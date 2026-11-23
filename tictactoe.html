@@ -422,4 +422,687 @@
                 <p><strong>5. Winning Small Boards:</strong> Getting 3-in-a-row inside a small board claims that entire board for you. Even if a small board is won, no further moves can be played inside it.</p>
             </div>
             <div class="mt-6 flex justify-end">
-                <button id="btn-got-it" class="px-5 py-2.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-
+                <button id="btn-got-it" class="px-5 py-2.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 shadow">
+                    Got it, let's play!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ULTIMATE TIC-TAC-TOE ENGINE
+         * Complete single-file implementation with state management, AI heuristic engine,
+         * Web Audio synthesizer SFX, undo stack, and responsive UI rendering.
+         */
+
+        // --- Constants & Winning Combinations ---
+        const WIN_LINES = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Cols
+            [0, 4, 8], [2, 4, 6]             // Diagonals
+        ];
+
+        const BOARD_NAMES = [
+            "Top-Left", "Top-Center", "Top-Right",
+            "Mid-Left", "Center", "Mid-Right",
+            "Bottom-Left", "Bottom-Center", "Bottom-Right"
+        ];
+
+        // --- Game State ---
+        let state = {
+            // 9 boards, each with 9 cells: null | 'X' | 'O'
+            boards: Array.from({ length: 9 }, () => Array(9).fill(null)),
+            // Status of each of the 9 macro boards: null | 'X' | 'O' | 'T' (Tie)
+            macroStatus: Array(9).fill(null),
+            currentPlayer: 'X',
+            // null means any non-decided board is valid (Free Move); 0-8 means specific board
+            activeBoard: null,
+            winner: null, // null | 'X' | 'O' | 'T'
+            winLine: null, // array of 3 macro indices if won
+            history: [], // stack of previous states for Undo
+            moveLog: [], // human-readable move records
+            lastMove: null, // { boardIdx, cellIdx }
+            mode: 'ai-smart', // 'pvp' | 'ai-easy' | 'ai-smart'
+            scores: { X: 0, O: 0, D: 0 },
+            soundEnabled: true,
+            aiThinking: false
+        };
+
+        let aiTimeoutId = null;
+
+        // --- Web Audio API Synthesizer for Subtle Crisp Sound Effects ---
+        const AudioEngine = (() => {
+            let ctx = null;
+            function getContext() {
+                if (!ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) ctx = new AudioCtx();
+                }
+                return ctx;
+            }
+
+            function playTone(freq, type = 'sine', duration = 0.1, vol = 0.08, delay = 0) {
+                if (!state.soundEnabled) return;
+                try {
+                    const audioCtx = getContext();
+                    if (!audioCtx) return;
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+
+                    gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(audioCtx.currentTime + delay);
+                    osc.stop(audioCtx.currentTime + delay + duration);
+                } catch (e) {
+                    // Fail silently if audio blocked
+                }
+            }
+
+            return {
+                moveX: () => playTone(520, 'triangle', 0.09, 0.07),
+                moveO: () => playTone(390, 'triangle', 0.09, 0.07),
+                localWin: () => {
+                    playTone(523.25, 'sine', 0.12, 0.09, 0);
+                    playTone(659.25, 'sine', 0.18, 0.09, 0.08);
+                },
+                macroWin: () => {
+                    playTone(523.25, 'triangle', 0.14, 0.12, 0);
+                    playTone(659.25, 'triangle', 0.14, 0.12, 0.1);
+                    playTone(783.99, 'triangle', 0.14, 0.12, 0.2);
+                    playTone(1046.5, 'triangle', 0.35, 0.14, 0.3);
+                },
+                undo: () => playTone(300, 'sine', 0.08, 0.06)
+            };
+        })();
+
+        // --- SVG Generators ---
+        function getPieceSVG(player, isOverlay = false) {
+            const cls = isOverlay ? 'overlay-svg' : 'piece-svg';
+            if (player === 'X') {
+                return `<svg class="${cls} piece-x" viewBox="0 0 100 100" fill="none" stroke-width="${isOverlay ? 12 : 13}" stroke-linecap="round">
+                    <line x1="22" y1="22" x2="78" y2="78" />
+                    <line x1="78" y1="22" x2="22" y2="78" />
+                </svg>`;
+            } else if (player === 'O') {
+                return `<svg class="${cls} piece-o" viewBox="0 0 100 100" fill="none" stroke-width="${isOverlay ? 12 : 13}">
+                    <circle cx="50" cy="50" r="30" />
+                </svg>`;
+            } else if (player === 'T') {
+                return `<svg class="${cls}" viewBox="0 0 100 100" fill="none" stroke="#94a3b8" stroke-width="10" stroke-linecap="round">
+                    <line x1="25" y1="50" x2="75" y2="50" />
+                </svg>`;
+            }
+            return '';
+        }
+
+        // --- Core Game Logic Helpers ---
+        function checkLineWin(cells) {
+            for (const line of WIN_LINES) {
+                const [a, b, c] = line;
+                if (cells[a] && cells[a] !== 'T' && cells[a] === cells[b] && cells[a] === cells[c]) {
+                    return { winner: cells[a], line };
+                }
+            }
+            if (cells.every(cell => cell !== null)) {
+                return { winner: 'T', line: null };
+            }
+            return null;
+        }
+
+        function isCellPlayable(boardIdx, cellIdx) {
+            if (state.winner || state.aiThinking) return false;
+            if (state.macroStatus[boardIdx] !== null) return false;
+            if (state.boards[boardIdx][cellIdx] !== null) return false;
+            if (state.activeBoard !== null && state.activeBoard !== boardIdx) return false;
+            return true;
+        }
+
+        function getValidMoves(boards, macroStatus, activeBoard) {
+            const moves = [];
+            const targetBoards = activeBoard !== null
+                ? [activeBoard]
+                : macroStatus.map((status, idx) => status === null ? idx : -1).filter(idx => idx !== -1);
+
+            for (const bIdx of targetBoards) {
+                if (macroStatus[bIdx] !== null) continue;
+                for (let cIdx = 0; cIdx < 9; cIdx++) {
+                    if (boards[bIdx][cIdx] === null) {
+                        moves.push({ boardIdx: bIdx, cellIdx: cIdx });
+                    }
+                }
+            }
+            return moves;
+        }
+
+        // --- Execute a Move ---
+        function makeMove(boardIdx, cellIdx, isAiMove = false) {
+            if (state.winner) return;
+            if (!isAiMove && state.aiThinking) return;
+            if (state.macroStatus[boardIdx] !== null || state.boards[boardIdx][cellIdx] !== null) return;
+            if (state.activeBoard !== null && state.activeBoard !== boardIdx) return;
+
+            // Save snapshot for Undo (only save before human move in AI mode, or every move in PvP)
+            if (!isAiMove) {
+                state.history.push({
+                    boards: state.boards.map(b => [...b]),
+                    macroStatus: [...state.macroStatus],
+                    currentPlayer: state.currentPlayer,
+                    activeBoard: state.activeBoard,
+                    lastMove: state.lastMove ? { ...state.lastMove } : null,
+                    moveLog: [...state.moveLog]
+                });
+            }
+
+            const player = state.currentPlayer;
+            state.boards[boardIdx][cellIdx] = player;
+            state.lastMove = { boardIdx, cellIdx };
+
+            // Check local board win/tie
+            const localResult = checkLineWin(state.boards[boardIdx]);
+            let localWonJustNow = false;
+            if (localResult) {
+                state.macroStatus[boardIdx] = localResult.winner;
+                if (localResult.winner === 'X' || localResult.winner === 'O') {
+                    localWonJustNow = true;
+                }
+            }
+
+            // Record move in history log
+            const moveNum = state.moveLog.length + 1;
+            const wonTag = localResult
+                ? (localResult.winner === 'T' ? ' [Board Tied]' : ` [Won ${BOARD_NAMES[boardIdx]}]`)
+                : '';
+            state.moveLog.push({
+                num: moveNum,
+                player,
+                text: `${BOARD_NAMES[boardIdx]} → ${BOARD_NAMES[cellIdx]}${wonTag}`
+            });
+
+            // Check macro board win/tie
+            const macroResult = checkLineWin(state.macroStatus);
+            if (macroResult) {
+                state.winner = macroResult.winner;
+                state.winLine = macroResult.line;
+                state.activeBoard = null;
+                state.aiThinking = false;
+
+                if (macroResult.winner === 'X') state.scores.X++;
+                else if (macroResult.winner === 'O') state.scores.O++;
+                else state.scores.D++;
+
+                AudioEngine.macroWin();
+                renderAll();
+                return;
+            }
+
+            // Play appropriate sound
+            if (localWonJustNow) {
+                AudioEngine.localWin();
+            } else {
+                player === 'X' ? AudioEngine.moveX() : AudioEngine.moveO();
+            }
+
+            // Determine next active board
+            state.activeBoard = state.macroStatus[cellIdx] === null ? cellIdx : null;
+            state.currentPlayer = player === 'X' ? 'O' : 'X';
+
+            renderAll();
+
+            // Trigger AI if applicable
+            if (!state.winner && state.currentPlayer === 'O' && state.mode !== 'pvp') {
+                state.aiThinking = true;
+                updateStatusBanner();
+                aiTimeoutId = setTimeout(() => {
+                    executeAIMove();
+                }, 420);
+            }
+        }
+
+        // --- AI Opponent Engine (Easy & Smart Heuristic Evaluator) ---
+        function executeAIMove() {
+            if (state.winner || state.currentPlayer !== 'O') {
+                state.aiThinking = false;
+                return;
+            }
+
+            const validMoves = getValidMoves(state.boards, state.macroStatus, state.activeBoard);
+            if (validMoves.length === 0) {
+                state.aiThinking = false;
+                return;
+            }
+
+            let chosenMove;
+            if (state.mode === 'ai-easy') {
+                chosenMove = validMoves[Math.floor(Math.random() * validMoves.length)];
+            } else {
+                chosenMove = getBestSmartMove(validMoves);
+            }
+
+            state.aiThinking = false;
+            makeMove(chosenMove.boardIdx, chosenMove.cellIdx, true);
+        }
+
+        function getBestSmartMove(validMoves) {
+            let bestScore = -Infinity;
+            let bestMoves = [];
+
+            for (const move of validMoves) {
+                const score = evaluateMoveHeuristic(move.boardIdx, move.cellIdx);
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMoves = [move];
+                } else if (score === bestScore) {
+                    bestMoves.push(move);
+                }
+            }
+            return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+        }
+
+        function evaluateMoveHeuristic(boardIdx, cellIdx) {
+            let score = 0;
+
+            // Clone local board & macro status for simulation
+            const simBoard = [...state.boards[boardIdx]];
+            simBoard[cellIdx] = 'O';
+            const simMacro = [...state.macroStatus];
+
+            // 1. Check if this move wins the local board
+            const localWin = checkLineWin(simBoard);
+            if (localWin && localWin.winner === 'O') {
+                score += 120;
+                simMacro[boardIdx] = 'O';
+
+                // Bonus for winning strategic macro boards (Center = 4, Corners = 0,2,6,8)
+                if (boardIdx === 4) score += 45;
+                else if ([0, 2, 6, 8].includes(boardIdx)) score += 25;
+
+                // Massive bonus if this wins the entire game!
+                const macroWin = checkLineWin(simMacro);
+                if (macroWin && macroWin.winner === 'O') {
+                    return 100000;
+                }
+
+                // Bonus for creating two-in-a-row on the macro board
+                score += countTwoInARow(simMacro, 'O') * 65;
+            } else if (localWin && localWin.winner === 'T') {
+                simMacro[boardIdx] = 'T';
+                score -= 10;
+            }
+
+            // 2. Check if this move blocks opponent ('X') from winning this local board
+            const blockBoard = [...state.boards[boardIdx]];
+            blockBoard[cellIdx] = 'X';
+            const blockedX = checkLineWin(blockBoard);
+            if (blockedX && blockedX.winner === 'X') {
+                score += 85;
+            }
+
+            // 3. Positional value inside the local board (center > corners > edges)
+            if (cellIdx === 4) score += 14;
+            else if ([0, 2, 6, 8].includes(cellIdx)) score += 8;
+
+            // 4. Local two-in-a-row creation
+            score += countTwoInARow(simBoard, 'O') * 18;
+
+            // 5. Evaluate where this move sends the opponent (cellIdx)
+            const nextBoardStatus = simMacro[cellIdx];
+            if (nextBoardStatus !== null) {
+                // Sending opponent to an already decided board gives them a FREE MOVE! Heavily penalize.
+                score -= 95;
+            } else {
+                // Check if opponent can immediately win the board we are sending them to
+                const targetBoard = cellIdx === boardIdx ? simBoard : state.boards[cellIdx];
+                if (canWinNextTurn(targetBoard, 'X')) {
+                    score -= 110;
+                }
+                // Check if opponent can win the ENTIRE GAME on the board we send them to
+                if (canWinMacroNextTurn(targetBoard, simMacro, cellIdx, 'X')) {
+                    score -= 50000;
+                }
+            }
+
+            // Small random jitter for natural variety among equal moves
+            score += (Math.random() - 0.5) * 4;
+            return score;
+        }
+
+        function countTwoInARow(cells, player) {
+            let count = 0;
+            for (const [a, b, c] of WIN_LINES) {
+                const line = [cells[a], cells[b], cells[c]];
+                if (line.filter(v => v === player).length === 2 && line.filter(v => v === null).length === 1) {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        function canWinNextTurn(board, player) {
+            for (let i = 0; i < 9; i++) {
+                if (board[i] === null) {
+                    const copy = [...board];
+                    copy[i] = player;
+                    const res = checkLineWin(copy);
+                    if (res && res.winner === player) return true;
+                }
+            }
+            return false;
+        }
+
+        function canWinMacroNextTurn(targetBoard, macroStatus, targetIdx, player) {
+            if (!canWinNextTurn(targetBoard, player)) return false;
+            const copyMacro = [...macroStatus];
+            copyMacro[targetIdx] = player;
+            const res = checkLineWin(copyMacro);
+            return res && res.winner === player;
+        }
+
+        // --- Undo & Reset Functions ---
+        function undoMove() {
+            if (state.history.length === 0 || state.winner) return;
+            if (aiTimeoutId) {
+                clearTimeout(aiTimeoutId);
+                aiTimeoutId = null;
+            }
+            state.aiThinking = false;
+
+            const prev = state.history.pop();
+            state.boards = prev.boards;
+            state.macroStatus = prev.macroStatus;
+            state.currentPlayer = prev.currentPlayer;
+            state.activeBoard = prev.activeBoard;
+            state.lastMove = prev.lastMove;
+            state.moveLog = prev.moveLog;
+            state.winner = null;
+            state.winLine = null;
+
+            AudioEngine.undo();
+            renderAll();
+        }
+
+        function resetGame() {
+            if (aiTimeoutId) {
+                clearTimeout(aiTimeoutId);
+                aiTimeoutId = null;
+            }
+            state.boards = Array.from({ length: 9 }, () => Array(9).fill(null));
+            state.macroStatus = Array(9).fill(null);
+            state.currentPlayer = 'X';
+            state.activeBoard = null;
+            state.winner = null;
+            state.winLine = null;
+            state.history = [];
+            state.moveLog = [];
+            state.lastMove = null;
+            state.aiThinking = false;
+
+            renderAll();
+        }
+
+        // --- UI Rendering ---
+        function buildGridDOM() {
+            const macroGrid = document.getElementById('macro-grid');
+            // Preserve the SVG win line
+            const winSvg = document.getElementById('macro-win-line');
+            macroGrid.innerHTML = '';
+
+            for (let bIdx = 0; bIdx < 9; bIdx++) {
+                const localBoard = document.createElement('div');
+                localBoard.className = 'local-board';
+                localBoard.dataset.board = bIdx;
+
+                for (let cIdx = 0; cIdx < 9; cIdx++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'micro-cell';
+                    cell.dataset.board = bIdx;
+                    cell.dataset.cell = cIdx;
+                    cell.addEventListener('click', () => makeMove(bIdx, cIdx));
+                    localBoard.appendChild(cell);
+                }
+
+                macroGrid.appendChild(localBoard);
+            }
+            macroGrid.appendChild(winSvg);
+        }
+
+        function renderAll() {
+            renderBoard();
+            updateStatusBanner();
+            updateControlsAndScores();
+            renderMoveHistory();
+        }
+
+        function renderBoard() {
+            const localBoards = document.querySelectorAll('.local-board');
+
+            localBoards.forEach((boardEl, bIdx) => {
+                const status = state.macroStatus[bIdx];
+                const isTarget = !state.winner && status === null && (state.activeBoard === null || state.activeBoard === bIdx);
+                const isDimmed = !state.winner && status === null && state.activeBoard !== null && state.activeBoard !== bIdx;
+
+                boardEl.classList.toggle('active-target', isTarget);
+                boardEl.classList.toggle('dimmed', isDimmed);
+
+                // Update micro cells
+                const cells = boardEl.querySelectorAll('.micro-cell');
+                cells.forEach((cellEl, cIdx) => {
+                    const val = state.boards[bIdx][cIdx];
+                    const playable = isCellPlayable(bIdx, cIdx);
+                    const isLast = state.lastMove && state.lastMove.boardIdx === bIdx && state.lastMove.cellIdx === cIdx;
+
+                    cellEl.classList.toggle('playable', playable);
+                    cellEl.classList.toggle('last-move', Boolean(isLast));
+
+                    const currentVal = cellEl.dataset.val || '';
+                    if (currentVal !== (val || '')) {
+                        cellEl.dataset.val = val || '';
+                        cellEl.innerHTML = val ? getPieceSVG(val, false) : '';
+                    }
+                });
+
+                // Manage Won/Tied Overlay
+                let overlay = boardEl.querySelector('.board-overlay');
+                if (status !== null) {
+                    if (!overlay) {
+                        overlay = document.createElement('div');
+                        overlay.className = `board-overlay ${status === 'X' ? 'won-x' : status === 'O' ? 'won-o' : 'tied'}`;
+                        overlay.innerHTML = getPieceSVG(status, true);
+                        boardEl.appendChild(overlay);
+                    }
+                } else if (overlay) {
+                    overlay.remove();
+                }
+            });
+
+            // Draw Macro Win Line if game is won
+            const winSvg = document.getElementById('macro-win-line');
+            if (state.winner && state.winLine) {
+                const coords = [
+                    { x: 50, y: 50 }, { x: 150, y: 50 }, { x: 250, y: 50 },
+                    { x: 50, y: 150 }, { x: 150, y: 150 }, { x: 250, y: 150 },
+                    { x: 50, y: 250 }, { x: 150, y: 250 }, { x: 250, y: 250 }
+                ];
+                const start = coords[state.winLine[0]];
+                const end = coords[state.winLine[2]];
+                const strokeColor = state.winner === 'X' ? '#38bdf8' : '#fb7185';
+
+                winSvg.innerHTML = `<line class="win-stroke" x1="${start.x}" y1="${start.y}" x2="${end.x}" y2="${end.y}" stroke="${strokeColor}" stroke-width="10" stroke-linecap="round" />`;
+                winSvg.classList.remove('hidden');
+            } else {
+                winSvg.classList.add('hidden');
+                winSvg.innerHTML = '';
+            }
+        }
+
+        function updateStatusBanner() {
+            const titleEl = document.getElementById('status-title');
+            const subEl = document.getElementById('status-subtitle');
+            const iconEl = document.getElementById('turn-indicator-icon');
+            const badgeEl = document.getElementById('free-move-badge');
+
+            if (state.winner) {
+                badgeEl.classList.add('hidden');
+                if (state.winner === 'T') {
+                    titleEl.textContent = "Game Over — It's a Draw!";
+                    subEl.textContent = "All macro boards decided with no 3-in-a-row.";
+                    iconEl.innerHTML = `<span class="text-slate-400 font-extrabold">=</span>`;
+                } else {
+                    const winnerName = (state.winner === 'O' && state.mode !== 'pvp')
+                        ? 'AI (Player O)'
+                        : `Player ${state.winner}`;
+                    titleEl.textContent = `${winnerName} Wins the Match!`;
+                    subEl.textContent = "Click 'New Game' to play another round.";
+                    iconEl.innerHTML = getPieceSVG(state.winner, false);
+                }
+                return;
+            }
+
+            const isAI = state.currentPlayer === 'O' && state.mode !== 'pvp';
+            const playerName = isAI ? 'AI (Player O)' : `Player ${state.currentPlayer}`;
+            iconEl.innerHTML = getPieceSVG(state.currentPlayer, false);
+
+            if (state.aiThinking) {
+                titleEl.textContent = "AI is calculating...";
+                subEl.textContent = "Evaluating board control and tactical threats";
+                badgeEl.classList.add('hidden');
+                return;
+            }
+
+            titleEl.textContent = `${playerName}'s Turn`;
+
+            if (state.activeBoard === null) {
+                subEl.textContent = "Play in ANY open square on the grid";
+                if (state.moveLog.length > 0) {
+                    badgeEl.classList.remove('hidden');
+                } else {
+                    badgeEl.classList.add('hidden');
+                }
+            } else {
+                subEl.textContent = `Must play in the ${BOARD_NAMES[state.activeBoard]} board`;
+                badgeEl.classList.add('hidden');
+            }
+        }
+
+        function updateControlsAndScores() {
+            document.getElementById('score-x').textContent = state.scores.X;
+            document.getElementById('score-o').textContent = state.scores.O;
+            document.getElementById('score-draw').textContent = state.scores.D;
+
+            document.getElementById('label-o').textContent = state.mode === 'pvp'
+                ? 'Human'
+                : (state.mode === 'ai-easy' ? 'AI (Easy)' : 'AI (Smart)');
+
+            const undoBtn = document.getElementById('btn-undo');
+            undoBtn.disabled = state.history.length === 0 || Boolean(state.winner) || state.aiThinking;
+
+            // Update mode buttons active appearance
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                const isSelected = btn.dataset.mode === state.mode;
+                if (isSelected) {
+                    btn.style.backgroundColor = 'var(--bg-tertiary)';
+                    btn.style.borderColor = '#38bdf8';
+                    btn.classList.add('text-sky-400');
+                } else {
+                    btn.style.backgroundColor = 'var(--bg-primary)';
+                    btn.style.borderColor = 'var(--border-micro)';
+                    btn.classList.remove('text-sky-400');
+                }
+            });
+        }
+
+        function renderMoveHistory() {
+            const container = document.getElementById('move-history');
+            const counter = document.getElementById('move-counter');
+            counter.textContent = `${state.moveLog.length} move${state.moveLog.length === 1 ? '' : 's'}`;
+
+            if (state.moveLog.length === 0) {
+                container.innerHTML = `<div class="opacity-50 italic text-center py-12">Make your first move to begin!</div>`;
+                return;
+            }
+
+            container.innerHTML = state.moveLog.map(entry => {
+                const badgeColor = entry.player === 'X' ? 'text-sky-400' : 'text-rose-400';
+                return `
+                    <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg" style="background-color: var(--bg-primary);">
+                        <div>
+                            <span class="opacity-50 mr-1.5">#${entry.num}</span>
+                            <span class="font-bold ${badgeColor}">${entry.player}</span>
+                            <span class="ml-1.5 opacity-90">${entry.text}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // --- Event Listeners Setup ---
+        function initEventListeners() {
+            document.getElementById('btn-new-game').addEventListener('click', resetGame);
+            document.getElementById('btn-undo').addEventListener('click', undoMove);
+
+            // Mode switching
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const selectedMode = btn.dataset.mode;
+                    if (state.mode !== selectedMode) {
+                        state.mode = selectedMode;
+                        state.scores = { X: 0, O: 0, D: 0 };
+                        resetGame();
+                    }
+                });
+            });
+
+            // Theme toggle
+            document.getElementById('btn-theme').addEventListener('click', () => {
+                document.body.classList.toggle('light-theme');
+                const isLight = document.body.classList.contains('light-theme');
+                document.getElementById('icon-sun').classList.toggle('hidden', !isLight);
+                document.getElementById('icon-moon').classList.toggle('hidden', isLight);
+            });
+
+            // Sound toggle
+            document.getElementById('btn-sound').addEventListener('click', () => {
+                state.soundEnabled = !state.soundEnabled;
+                document.getElementById('icon-sound-on').classList.toggle('hidden', !state.soundEnabled);
+                document.getElementById('icon-sound-off').classList.toggle('hidden', state.soundEnabled);
+                document.getElementById('sound-label').textContent = state.soundEnabled ? 'SFX On' : 'Muted';
+            });
+
+            // Rules Modal
+            const rulesModal = document.getElementById('rules-modal');
+            const openRules = () => {
+                rulesModal.classList.remove('hidden');
+                rulesModal.classList.add('flex');
+            };
+            const closeRules = () => {
+                rulesModal.classList.add('hidden');
+                rulesModal.classList.remove('flex');
+            };
+
+            document.getElementById('btn-rules').addEventListener('click', openRules);
+            document.getElementById('btn-close-rules').addEventListener('click', closeRules);
+            document.getElementById('btn-got-it').addEventListener('click', closeRules);
+            rulesModal.addEventListener('click', (e) => {
+                if (e.target === rulesModal) closeRules();
+            });
+        }
+
+        // --- Bootstrap Application ---
+        window.addEventListener('DOMContentLoaded', () => {
+            buildGridDOM();
+            initEventListeners();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
+```
