@@ -1,0 +1,425 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Tic-Tac-Toe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border-macro: #475569;
+            --border-micro: #334155;
+            --x-color: #38bdf8;
+            --x-glow: rgba(56, 189, 248, 0.35);
+            --o-color: #fb7185;
+            --o-glow: rgba(251, 113, 133, 0.35);
+            --active-board-bg: rgba(250, 204, 21, 0.08);
+            --active-board-border: #facc15;
+            --active-board-glow: rgba(250, 204, 21, 0.25);
+        }
+
+        body.light-theme {
+            --bg-primary: #f1f5f9;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #e2e8f0;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --border-macro: #94a3b8;
+            --border-micro: #cbd5e1;
+            --x-color: #0284c7;
+            --x-glow: rgba(2, 132, 199, 0.2);
+            --o-color: #e11d48;
+            --o-glow: rgba(225, 29, 72, 0.2);
+            --active-board-bg: rgba(234, 179, 8, 0.12);
+            --active-board-border: #eab308;
+            --active-board-glow: rgba(234, 179, 8, 0.3);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Macro Grid Container */
+        .macro-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 10px;
+            background-color: var(--border-macro);
+            padding: 10px;
+            border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+            position: relative;
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: 560px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 480px) {
+            .macro-grid {
+                gap: 6px;
+                padding: 6px;
+                border-radius: 12px;
+            }
+        }
+
+        /* Local 3x3 Board */
+        .local-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 3px;
+            background-color: var(--border-micro);
+            padding: 4px;
+            border-radius: 10px;
+            position: relative;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid transparent;
+        }
+
+        .local-board.active-target {
+            border-color: var(--active-board-border);
+            box-shadow: 0 0 16px var(--active-board-glow), inset 0 0 12px var(--active-board-bg);
+            transform: scale(1.015);
+            z-index: 5;
+        }
+
+        .local-board.dimmed {
+            opacity: 0.65;
+        }
+
+        /* Individual Micro Cell */
+        .micro-cell {
+            background-color: var(--bg-secondary);
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.15s ease, transform 0.1s ease;
+            position: relative;
+            user-select: none;
+            aspect-ratio: 1 / 1;
+        }
+
+        .micro-cell:hover.playable {
+            background-color: var(--bg-tertiary);
+        }
+
+        .micro-cell:active.playable {
+            transform: scale(0.92);
+        }
+
+        .micro-cell:not(.playable) {
+            cursor: default;
+        }
+
+        .micro-cell.last-move {
+            background-color: rgba(250, 204, 21, 0.18);
+            box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.6);
+        }
+
+        /* Piece Animations */
+        @keyframes popIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            70% { transform: scale(1.12); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .piece-svg {
+            width: 68%;
+            height: 68%;
+            animation: popIn 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .piece-x {
+            stroke: var(--x-color);
+            filter: drop-shadow(0 2px 4px var(--x-glow));
+        }
+
+        .piece-o {
+            stroke: var(--o-color);
+            filter: drop-shadow(0 2px 4px var(--o-glow));
+        }
+
+        /* Won Local Board Overlay */
+        .board-overlay {
+            position: absolute;
+            inset: 0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            backdrop-filter: blur(2.5px);
+            animation: fadeInOverlay 0.3s ease forwards;
+            pointer-events: none;
+        }
+
+        @keyframes fadeInOverlay {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .board-overlay.won-x {
+            background-color: rgba(14, 165, 233, 0.22);
+            border: 2px solid var(--x-color);
+        }
+
+        .board-overlay.won-o {
+            background-color: rgba(244, 63, 94, 0.22);
+            border: 2px solid var(--o-color);
+        }
+
+        .board-overlay.tied {
+            background-color: rgba(100, 116, 139, 0.35);
+            border: 2px solid #64748b;
+        }
+
+        .overlay-svg {
+            width: 72%;
+            height: 72%;
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Macro Win Strike Line */
+        #macro-win-line {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 25;
+        }
+
+        .win-stroke {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: drawLine 0.6s ease-out forwards;
+        }
+
+        @keyframes drawLine {
+            to { stroke-dashoffset: 0; }
+        }
+
+        /* Custom Scrollbar for History */
+        .history-scroll::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        .history-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .history-scroll::-webkit-scrollbar-thumb {
+            background: var(--border-macro);
+            border-radius: 9999px;
+        }
+
+        /* Button Styling */
+        .btn-control {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-micro);
+            color: var(--text-primary);
+            transition: all 0.2s ease;
+        }
+        .btn-control:hover:not(:disabled) {
+            background-color: var(--bg-tertiary);
+            transform: translateY(-1px);
+        }
+        .btn-control:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        .btn-control:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-sky-500 selection:text-white">
+
+    <!-- Top Navigation / Header -->
+    <header class="w-full max-w-5xl mx-auto px-4 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-rose-500 flex items-center justify-center shadow-lg">
+                <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M3 9h18M3 15h18M9 3v18M15 3v18" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-none">Ultimate Tic-Tac-Toe</h1>
+                <p class="text-xs opacity-70 mt-0.5">9×9 Tactical Meta-Strategy</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button id="btn-rules" class="btn-control px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm">
+                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                <span>Rules</span>
+            </button>
+            <button id="btn-theme" aria-label="Toggle Theme" class="btn-control p-2 rounded-xl shadow-sm" title="Switch Light/Dark Theme">
+                <svg id="icon-sun" class="w-5 h-5 text-amber-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <svg id="icon-moon" class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Layout -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-3 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left / Center Column: Status Banner & Board -->
+        <div class="lg:col-span-7 flex flex-col items-center w-full">
+
+            <!-- Status Banner -->
+            <div id="status-banner" class="w-full max-w-[560px] mb-3 px-4 py-3 rounded-2xl border transition-all duration-300 flex items-center justify-between shadow-md"
+                 style="background-color: var(--bg-secondary); border-color: var(--border-micro);">
+                <div class="flex items-center gap-3">
+                    <div id="turn-indicator-icon" class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-lg shadow-inner"
+                         style="background-color: var(--bg-tertiary);">
+                        <!-- Dynamic X or O icon -->
+                    </div>
+                    <div>
+                        <div id="status-title" class="font-bold text-sm sm:text-base leading-tight">Player X's Turn</div>
+                        <div id="status-subtitle" class="text-xs opacity-75 mt-0.5">Play anywhere on the board</div>
+                    </div>
+                </div>
+                <div id="free-move-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-400 border border-amber-400/40 animate-pulse">
+                    Free Move!
+                </div>
+            </div>
+
+            <!-- 9x9 Ultimate Board Container -->
+            <div class="w-full flex justify-center relative">
+                <div id="macro-grid" class="macro-grid">
+                    <!-- 9 Local Boards injected via JS -->
+                    <svg id="macro-win-line" viewBox="0 0 300 300" class="hidden"></svg>
+                </div>
+            </div>
+
+            <!-- Action Controls Bar -->
+            <div class="w-full max-w-[560px] mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <button id="btn-new-game" class="col-span-1 sm:col-span-2 py-2.5 px-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 shadow-md transition-all flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                    </svg>
+                    <span>New Game</span>
+                </button>
+                <button id="btn-undo" class="btn-control py-2.5 px-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-1.5 shadow-sm" disabled>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+                    </svg>
+                    <span>Undo</span>
+                </button>
+                <button id="btn-sound" class="btn-control py-2.5 px-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-1.5 shadow-sm" title="Toggle Sound Effects">
+                    <svg id="icon-sound-on" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                    </svg>
+                    <svg id="icon-sound-off" class="w-4 h-4 opacity-50 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+                    </svg>
+                    <span id="sound-label">SFX On</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Column: Game Settings, Scoreboard & Move History -->
+        <div class="lg:col-span-5 w-full max-w-[560px] mx-auto flex flex-col gap-4">
+
+            <!-- Game Mode & AI Difficulty Card -->
+            <div class="p-4 rounded-2xl border shadow-sm" style="background-color: var(--bg-secondary); border-color: var(--border-micro);">
+                <h2 class="text-xs font-bold uppercase tracking-wider opacity-70 mb-3">Game Mode</h2>
+                <div class="grid grid-cols-3 gap-2">
+                    <button data-mode="pvp" class="mode-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all text-center">
+                        2 Players
+                    </button>
+                    <button data-mode="ai-easy" class="mode-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all text-center">
+                        vs AI (Easy)
+                    </button>
+                    <button data-mode="ai-smart" class="mode-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all text-center">
+                        vs AI (Smart)
+                    </button>
+                </div>
+
+                <!-- Scoreboard -->
+                <div class="grid grid-cols-3 gap-2.5 mt-4 pt-4 border-t" style="border-color: var(--border-micro);">
+                    <div class="p-2.5 rounded-xl text-center" style="background-color: var(--bg-primary);">
+                        <div class="text-xs font-bold text-sky-400">PLAYER X</div>
+                        <div id="score-x" class="text-xl font-extrabold mt-0.5">0</div>
+                        <div id="label-x" class="text-[10px] opacity-60">Human</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl text-center" style="background-color: var(--bg-primary);">
+                        <div class="text-xs font-bold opacity-70">DRAWS</div>
+                        <div id="score-draw" class="text-xl font-extrabold mt-0.5">0</div>
+                        <div class="text-[10px] opacity-60">Ties</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl text-center" style="background-color: var(--bg-primary);">
+                        <div class="text-xs font-bold text-rose-400">PLAYER O</div>
+                        <div id="score-o" class="text-xl font-extrabold mt-0.5">0</div>
+                        <div id="label-o" class="text-[10px] opacity-60">Human</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Macro Board Mini-Map & Move Log -->
+            <div class="p-4 rounded-2xl border shadow-sm flex flex-col gap-3" style="background-color: var(--bg-secondary); border-color: var(--border-micro);">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider opacity-70">Move History</h2>
+                    <span id="move-counter" class="text-xs font-mono opacity-60">0 moves</span>
+                </div>
+                <div id="move-history" class="history-scroll h-44 overflow-y-auto pr-1 space-y-1.5 text-xs font-mono">
+                    <div class="opacity-50 italic text-center py-12">Make your first move to begin!</div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Collapsible Rules Modal -->
+    <div id="rules-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="w-full max-w-lg rounded-2xl border p-6 shadow-2xl relative animate-[popIn_0.2s_ease-out]"
+             style="background-color: var(--bg-secondary); border-color: var(--border-macro);">
+            <div class="flex items-center justify-between pb-3 border-b" style="border-color: var(--border-micro);">
+                <h3 class="text-lg font-extrabold flex items-center gap-2">
+                    <span class="text-amber-400">★</span> How to Play Ultimate Tic-Tac-Toe
+                </h3>
+                <button id="btn-close-rules" class="p-1.5 rounded-lg hover:bg-slate-700/40 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="space-y-3 mt-4 text-sm leading-relaxed opacity-90">
+                <p><strong>1. The Goal:</strong> Win <strong>three small boards in a row</strong> (horizontally, vertically, or diagonally) on the large 3×3 macro grid.</p>
+                <p><strong>2. The Golden Rule (Board Steering):</strong> The cell you choose inside a small board dictates <em>which small board</em> your opponent must play in next.
+                    <br><span class="text-xs opacity-75 italic">Example: If you play in the top-right square of any small board, your opponent is sent to the top-right small board.</span>
+                </p>
+                <p><strong>3. Highlighted Targets:</strong> Valid small boards where you are allowed to move are highlighted with a glowing yellow border.</p>
+                <p><strong>4. The "Free Move" Rule:</strong> If you are sent to a small board that has <strong>already been won or is completely full</strong>, you gain a <em>Free Move</em> and may play in any open square on the entire 9×9 board!</p>
+                <p><strong>5. Winning Small Boards:</strong> Getting 3-in-a-row inside a small board claims that entire board for you. Even if a small board is won, no further moves can be played inside it.</p>
+            </div>
+            <div class="mt-6 flex justify-end">
+                <button id="btn-got-it" class="px-5 py-2.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-
