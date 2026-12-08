@@ -26,7 +26,10 @@
       border-radius: 12px;
       box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
       width: 100%;
-      max-width: 600px;
+      max-width: 680px;
+    }
+    .container.editing-mode {
+      border: 2px solid #1565c0;
     }
     .login-box {
       max-width: 360px;
@@ -37,6 +40,16 @@
       margin-bottom: 20px;
       color: #333;
       text-align: center;
+    }
+    .form-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .form-header h2 {
+      margin: 0;
+      text-align: left;
     }
     .form-group {
       margin-bottom: 16px;
@@ -94,14 +107,14 @@
     button.secondary:hover {
       background-color: #0d47a1;
     }
-    button.lock-btn {
+    button.lock-btn, button.cancel-btn {
       width: auto;
       padding: 6px 12px;
       font-size: 13px;
       background-color: #616161;
       margin-top: 0;
     }
-    button.lock-btn:hover {
+    button.lock-btn:hover, button.cancel-btn:hover {
       background-color: #424242;
     }
     button:disabled {
@@ -113,7 +126,7 @@
       justify-content: space-between;
       align-items: center;
       width: 100%;
-      max-width: 600px;
+      max-width: 680px;
     }
     .top-bar span {
       font-size: 14px;
@@ -131,9 +144,15 @@
 
     .summary-cards {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 10px;
-      margin: 20px 0;
+      margin: 20px 0 10px;
+    }
+    .reimburse-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 0 0 20px;
     }
     .card {
       background: #f8f9fa;
@@ -141,6 +160,10 @@
       border-radius: 8px;
       padding: 12px 8px;
       text-align: center;
+    }
+    .card.highlight {
+      background: #fff8e1;
+      border-color: #ffe082;
     }
     .card-title {
       font-size: 12px;
@@ -154,13 +177,19 @@
       font-weight: 700;
       color: #222;
     }
+    .table-hint {
+      font-size: 12px;
+      color: #666;
+      margin: 8px 0 4px;
+      text-align: right;
+    }
     .table-wrapper {
       overflow-x: auto;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 10px;
+      margin-top: 6px;
       font-size: 13px;
     }
     th, td {
@@ -173,6 +202,16 @@
       background-color: #f8f9fa;
       font-weight: 600;
       color: #555;
+    }
+    tbody tr {
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+    tbody tr:hover {
+      background-color: #e3f2fd;
+    }
+    tbody tr.selected-row {
+      background-color: #bbdefb;
     }
     .amount-col {
       text-align: right;
@@ -214,13 +253,25 @@
     <button type="button" id="lockBtn" class="lock-btn">Lock</button>
   </div>
 
-  <!-- SECTION 1: LOG A BILL -->
-  <div class="container">
-    <h2>Log a Bill</h2>
+  <!-- SECTION 1: LOG / EDIT A BILL -->
+  <div class="container" id="billFormContainer">
+    <div class="form-header">
+      <h2 id="formHeading">Log a Bill</h2>
+      <button type="button" id="cancelEditBtn" class="cancel-btn hidden">Cancel Edit</button>
+    </div>
     <form id="billForm">
       <div class="form-group">
         <label for="billName">Bill Name</label>
-        <input type="text" id="billName" name="billName" placeholder="e.g., Electric, Internet" required>
+        <input
+          type="text"
+          id="billName"
+          name="billName"
+          list="billNameOptions"
+          placeholder="Select or type a bill name..."
+          autocomplete="off"
+          required
+        >
+        <datalist id="billNameOptions"></datalist>
       </div>
 
       <div class="form-row">
@@ -240,22 +291,40 @@
         <input type="number" id="amount" name="amount" step="0.01" min="0" placeholder="0.00" required>
       </div>
 
-      <div class="form-group">
-        <label for="paidBy">Paid By</label>
-        <select id="paidBy" name="paidBy" required>
-          <option value="" disabled selected>Select person...</option>
-          <option value="Gina">Gina</option>
-          <option value="Justin">Justin</option>
-        </select>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="paidBy">Paid By</label>
+          <select id="paidBy" name="paidBy" required>
+            <option value="" disabled selected>Select person...</option>
+            <option value="Gina">Gina</option>
+            <option value="Justin">Justin</option>
+            <option value="We">We</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="accountPaidFrom">Account Paid From</label>
+          <select id="accountPaidFrom" name="accountPaidFrom" required>
+            <option value="" disabled selected>Select account...</option>
+            <option value="Personal Credit Card">Personal Credit Card</option>
+            <option value="Joint Savings">Joint Savings</option>
+          </select>
+        </div>
       </div>
 
-      <div class="form-group">
-        <label for="accountPaidFrom">Account Paid From</label>
-        <select id="accountPaidFrom" name="accountPaidFrom" required>
-          <option value="" disabled selected>Select account...</option>
-          <option value="Personal Credit Card">Personal Credit Card</option>
-          <option value="Joint Savings">Joint Savings</option>
-        </select>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="reimbursed">Reimbursed?</label>
+          <select id="reimbursed" name="reimbursed" required>
+            <option value="No" selected>No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+
+        <div class="form-group hidden" id="dateReimbursedGroup">
+          <label for="dateReimbursed">Date Reimbursed</label>
+          <input type="date" id="dateReimbursed" name="dateReimbursed">
+        </div>
       </div>
 
       <button type="submit" id="submitBtn">Save to Spreadsheet</button>
@@ -284,11 +353,27 @@
           <div class="card-value" id="justinTotal">$0.00</div>
         </div>
         <div class="card">
+          <div class="card-title">We Paid</div>
+          <div class="card-value" id="weTotal">$0.00</div>
+        </div>
+        <div class="card">
           <div class="card-title">Total</div>
           <div class="card-value" id="grandTotal">$0.00</div>
         </div>
       </div>
 
+      <div class="reimburse-cards">
+        <div class="card highlight">
+          <div class="card-title">To be reimbursed to Gina</div>
+          <div class="card-value" id="ginaReimburseTotal">$0.00</div>
+        </div>
+        <div class="card highlight">
+          <div class="card-title">To be reimbursed to Justin</div>
+          <div class="card-value" id="justinReimburseTotal">$0.00</div>
+        </div>
+      </div>
+
+      <div class="table-hint">Click any row to edit that entry</div>
       <div class="table-wrapper">
         <table>
           <thead>
@@ -298,6 +383,8 @@
               <th>Bill</th>
               <th>Paid By</th>
               <th>Account</th>
+              <th>Reimbursed?</th>
+              <th>Date Reimbursed</th>
               <th class="amount-col">Amount</th>
             </tr>
           </thead>
@@ -311,6 +398,8 @@
 <script>
   const scriptURL = 'https://script.google.com/macros/s/AKfycbxTPFErSWVj3aLLJKSRmaw-j9E2vm_3gNELA_YJfYhrMN6UvXCRj7glNIEsUfzLycU/exec';
   let activePin = '';
+  let knownBillNames = [];
+  let editingRowIndex = null;
 
   const loginScreen = document.getElementById('loginScreen');
   const appScreen = document.getElementById('appScreen');
@@ -319,12 +408,131 @@
   const loginBtn = document.getElementById('loginBtn');
   const loginStatus = document.getElementById('loginStatus');
 
+  const billFormContainer = document.getElementById('billFormContainer');
+  const formHeading = document.getElementById('formHeading');
+  const cancelEditBtn = document.getElementById('cancelEditBtn');
+  const billNameOptions = document.getElementById('billNameOptions');
+  const paidBySelect = document.getElementById('paidBy');
+  const accountPaidFromSelect = document.getElementById('accountPaidFrom');
+  const reimbursedSelect = document.getElementById('reimbursed');
+  const dateReimbursedGroup = document.getElementById('dateReimbursedGroup');
+  const dateReimbursedInput = document.getElementById('dateReimbursed');
+
   // Helper to get local YYYY-MM-DD
   function getTodayLocal() {
     const now = new Date();
     const offset = now.getTimezoneOffset() * 60000;
     return new Date(now - offset).toISOString().slice(0, 10);
   }
+
+  // Populate datalist options for Bill Name
+  function renderBillNameOptions(names) {
+    knownBillNames = Array.from(new Set(names.map(n => n.trim()).filter(Boolean)))
+      .sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+
+    billNameOptions.innerHTML = '';
+    knownBillNames.forEach(name => {
+      const option = document.createElement('option');
+      option.value = name;
+      billNameOptions.appendChild(option);
+    });
+  }
+
+  function syncReimbursedVisibility(defaultTodayIfEmpty = true) {
+    if (reimbursedSelect.value === 'Yes') {
+      dateReimbursedGroup.classList.remove('hidden');
+      dateReimbursedInput.required = true;
+      if (defaultTodayIfEmpty && !dateReimbursedInput.value) {
+        dateReimbursedInput.value = getTodayLocal();
+      }
+    } else {
+      dateReimbursedGroup.classList.add('hidden');
+      dateReimbursedInput.required = false;
+      dateReimbursedInput.value = '';
+    }
+  }
+
+  // Show/hide Date Reimbursed based on Reimbursed? selection
+  reimbursedSelect.addEventListener('change', () => syncReimbursedVisibility(true));
+
+  // Automatically select "We" when "Joint Savings" is chosen
+  accountPaidFromSelect.addEventListener('change', () => {
+    if (accountPaidFromSelect.value === 'Joint Savings') {
+      paidBySelect.value = 'We';
+    }
+  });
+
+  // Ensure a select element has the target option even if a legacy sheet value differs
+  function setSelectValueSafely(selectEl, value) {
+    if (!value) {
+      selectEl.selectedIndex = 0;
+      return;
+    }
+    const exists = Array.from(selectEl.options).some(opt => opt.value === value);
+    if (!exists) {
+      const opt = document.createElement('option');
+      opt.value = value;
+      opt.textContent = value;
+      selectEl.appendChild(opt);
+    }
+    selectEl.value = value;
+  }
+
+  function exitEditMode(clearStatus = true) {
+    editingRowIndex = null;
+    billFormContainer.classList.remove('editing-mode');
+    formHeading.textContent = 'Log a Bill';
+    cancelEditBtn.classList.add('hidden');
+    submitBtn.textContent = 'Save to Spreadsheet';
+    submitBtn.classList.remove('secondary');
+
+    billForm.reset();
+    document.getElementById('datePaid').value = getTodayLocal();
+    dateReimbursedGroup.classList.add('hidden');
+    dateReimbursedInput.required = false;
+
+    if (clearStatus) {
+      statusDiv.textContent = '';
+      statusDiv.className = '';
+    }
+
+    document.querySelectorAll('#reportTableBody tr.selected-row').forEach(tr => {
+      tr.classList.remove('selected-row');
+    });
+  }
+
+  function startEditingBill(bill, rowEl) {
+    editingRowIndex = bill.rowIndex;
+
+    document.querySelectorAll('#reportTableBody tr.selected-row').forEach(tr => {
+      tr.classList.remove('selected-row');
+    });
+    if (rowEl) rowEl.classList.add('selected-row');
+
+    billFormContainer.classList.add('editing-mode');
+    formHeading.textContent = 'Edit Bill';
+    cancelEditBtn.classList.remove('hidden');
+    submitBtn.textContent = 'Update Entry';
+    submitBtn.classList.add('secondary');
+    statusDiv.textContent = '';
+    statusDiv.className = '';
+
+    document.getElementById('billName').value = bill.billName || '';
+    document.getElementById('dueDate').value = bill.dueDate || '';
+    document.getElementById('datePaid').value = bill.datePaid || '';
+    document.getElementById('amount').value = (parseFloat(bill.amount) || 0).toFixed(2);
+    setSelectValueSafely(paidBySelect, bill.paidBy);
+    setSelectValueSafely(accountPaidFromSelect, bill.accountPaidFrom);
+
+    const reimbVal = bill.reimbursed === 'Yes' ? 'Yes' : 'No';
+    reimbursedSelect.value = reimbVal;
+    dateReimbursedInput.value = bill.dateReimbursed || '';
+    syncReimbursedVisibility(false);
+
+    billFormContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  cancelEditBtn.addEventListener('click', () => exitEditMode(true));
 
   // Default Date Paid to today and Report Month to current YYYY-MM
   document.getElementById('datePaid').value = getTodayLocal();
@@ -351,6 +559,7 @@
         if (data.result === 'success') {
           activePin = enteredPin;
           pinInput.value = '';
+          renderBillNameOptions(data.billNames || []);
           loginScreen.classList.add('hidden');
           appScreen.classList.remove('hidden');
           document.body.style.justifyContent = 'flex-start';
@@ -374,30 +583,36 @@
   // --- LOCK / LOGOUT HANDLER ---
   document.getElementById('lockBtn').addEventListener('click', () => {
     activePin = '';
+    exitEditMode(true);
     appScreen.classList.add('hidden');
     loginScreen.classList.remove('hidden');
     document.body.style.justifyContent = 'center';
     document.getElementById('reportResults').classList.add('hidden');
-    document.getElementById('status').textContent = '';
     document.getElementById('reportStatus').textContent = '';
     pinInput.focus();
   });
 
-  // --- LOG BILL HANDLER ---
+  // --- LOG / UPDATE BILL HANDLER ---
   const billForm = document.getElementById('billForm');
   const statusDiv = document.getElementById('status');
   const submitBtn = document.getElementById('submitBtn');
 
   billForm.addEventListener('submit', e => {
     e.preventDefault();
+    const isEditing = editingRowIndex !== null;
+
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Saving...';
+    submitBtn.textContent = isEditing ? 'Updating...' : 'Saving...';
     statusDiv.textContent = '';
     statusDiv.className = '';
 
+    const enteredBillName = document.getElementById('billName').value.trim();
     const formData = new FormData(billForm);
-    formData.append('action', 'add');
+    formData.append('action', isEditing ? 'update' : 'add');
     formData.append('pin', activePin);
+    if (isEditing) {
+      formData.append('rowIndex', editingRowIndex);
+    }
 
     fetch(scriptURL, { method: 'POST', body: formData })
       .then(response => response.json())
@@ -405,20 +620,30 @@
         if (data.result === 'error') {
           throw new Error(data.error);
         }
-        statusDiv.textContent = 'Bill logged successfully!';
+
+        // Add newly typed bill name to the dropdown immediately
+        if (enteredBillName && !knownBillNames.some(n => n.toLowerCase() === enteredBillName.toLowerCase())) {
+          renderBillNameOptions([...knownBillNames, enteredBillName]);
+        }
+
+        exitEditMode(false);
+        statusDiv.textContent = isEditing ? 'Bill updated successfully!' : 'Bill logged successfully!';
         statusDiv.className = 'success';
-        billForm.reset();
-        document.getElementById('datePaid').value = getTodayLocal();
+
+        // Refresh the report automatically if it's currently visible
+        if (!reportResults.classList.contains('hidden')) {
+          loadMonthlyReport();
+        }
       })
       .catch(error => {
         statusDiv.textContent = error.message === 'Invalid PIN'
           ? 'Session expired or invalid PIN.'
-          : 'Error logging bill. Please try again.';
+          : `Error: ${error.message}`;
         statusDiv.className = 'error';
       })
       .finally(() => {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Save to Spreadsheet';
+        submitBtn.textContent = editingRowIndex !== null ? 'Update Entry' : 'Save to Spreadsheet';
       });
   });
 
@@ -428,7 +653,7 @@
   const reportResults = document.getElementById('reportResults');
   const reportTableBody = document.getElementById('reportTableBody');
 
-  fetchReportBtn.addEventListener('click', () => {
+  function loadMonthlyReport() {
     const selectedMonth = document.getElementById('reportMonth').value;
     if (!selectedMonth) {
       reportStatus.textContent = 'Please select a month first.';
@@ -462,30 +687,59 @@
 
         let ginaSum = 0;
         let justinSum = 0;
+        let weSum = 0;
         let totalSum = 0;
+        let ginaReimburseSum = 0;
+        let justinReimburseSum = 0;
         reportTableBody.innerHTML = '';
 
         bills.forEach(bill => {
           const amt = parseFloat(bill.amount) || 0;
+          const accountLower = String(bill.accountPaidFrom || '').trim().toLowerCase();
+          const isUnreimbursed = String(bill.reimbursed || 'No').trim().toLowerCase() === 'no';
+          const isJointSavings = accountLower === 'joint savings';
+          const needsReimbursement = isUnreimbursed && !isJointSavings;
+          const effectivePaidBy = isJointSavings ? 'We' : bill.paidBy;
+
           totalSum += amt;
-          if (bill.paidBy === 'Gina') ginaSum += amt;
-          if (bill.paidBy === 'Justin') justinSum += amt;
+
+          if (effectivePaidBy === 'We') {
+            weSum += amt;
+          } else if (effectivePaidBy === 'Gina') {
+            ginaSum += amt;
+            if (needsReimbursement) ginaReimburseSum += amt;
+          } else if (effectivePaidBy === 'Justin') {
+            justinSum += amt;
+            if (needsReimbursement) justinReimburseSum += amt;
+          }
 
           const row = document.createElement('tr');
+          row.title = 'Click to edit this bill';
+          if (editingRowIndex === bill.rowIndex) {
+            row.classList.add('selected-row');
+          }
+
           row.innerHTML = `
             <td>${bill.dueDate}</td>
             <td>${bill.datePaid || '-'}</td>
             <td>${bill.billName}</td>
-            <td>${bill.paidBy}</td>
+            <td>${effectivePaidBy}</td>
             <td>${bill.accountPaidFrom || '-'}</td>
+            <td>${bill.reimbursed || 'No'}</td>
+            <td>${bill.dateReimbursed || '-'}</td>
             <td class="amount-col">$${amt.toFixed(2)}</td>
           `;
+
+          row.addEventListener('click', () => startEditingBill(bill, row));
           reportTableBody.appendChild(row);
         });
 
         document.getElementById('ginaTotal').textContent = `$${ginaSum.toFixed(2)}`;
         document.getElementById('justinTotal').textContent = `$${justinSum.toFixed(2)}`;
+        document.getElementById('weTotal').textContent = `$${weSum.toFixed(2)}`;
         document.getElementById('grandTotal').textContent = `$${totalSum.toFixed(2)}`;
+        document.getElementById('ginaReimburseTotal').textContent = `$${ginaReimburseSum.toFixed(2)}`;
+        document.getElementById('justinReimburseTotal').textContent = `$${justinReimburseSum.toFixed(2)}`;
         reportResults.classList.remove('hidden');
       })
       .catch(error => {
@@ -498,7 +752,9 @@
         fetchReportBtn.disabled = false;
         fetchReportBtn.textContent = 'Get Report';
       });
-  });
+  }
+
+  fetchReportBtn.addEventListener('click', loadMonthlyReport);
 </script>
 
 </body>
