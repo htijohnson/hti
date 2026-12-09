@@ -1,0 +1,2277 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MORNING ROUTE '85 — 8-Bit Arcade Edition</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --nes-bg: #111118;
+      --nes-panel: #1c1c28;
+      --nes-border: #f8f8f8;
+      --nes-red: #e40058;
+      --nes-yellow: #f8b800;
+      --nes-cyan: #00e8d8;
+      --nes-green: #00a800;
+      --nes-blue: #0058f8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--nes-bg);
+      color: #ffffff;
+      font-family: 'Press Start 2P', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    #arcade-cabinet {
+      width: 100%;
+      max-width: 900px;
+      height: 100vh;
+      max-height: 760px;
+      display: flex;
+      flex-direction: column;
+      background: #000;
+      border: 4px solid #3a3a4a;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.9), inset 0 0 20px rgba(255, 255, 255, 0.05);
+      position: relative;
+    }
+
+    /* Retro Arcade Top HUD */
+    #hud {
+      background: #000000;
+      border-bottom: 4px solid var(--nes-border);
+      padding: 8px 12px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      font-size: clamp(9px, 1.5vw, 13px);
+      line-height: 1.4;
+      z-index: 10;
+    }
+
+    .hud-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hud-label {
+      color: var(--nes-cyan);
+      font-size: 0.78em;
+      margin-bottom: 3px;
+    }
+
+    .hud-val {
+      color: #ffffff;
+    }
+
+    .hud-val.highlight {
+      color: var(--nes-yellow);
+    }
+
+    .hud-sub-bar {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 2px dashed #333;
+      padding-top: 6px;
+      margin-top: 2px;
+      font-size: clamp(8px, 1.3vw, 11px);
+    }
+
+    #subscriber-dots {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .sub-dot {
+      width: 11px;
+      height: 11px;
+      border: 2px solid #fff;
+      display: inline-block;
+    }
+
+    .sub-dot.active { background: var(--nes-yellow); }
+    .sub-dot.delivered { background: var(--nes-green); }
+    .sub-dot.lost { background: var(--nes-red); border-color: #777; }
+
+    #audio-btn {
+      background: #222;
+      color: var(--nes-yellow);
+      border: 2px solid var(--nes-yellow);
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(8px, 1.2vw, 10px);
+      padding: 5px 8px;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    #audio-btn:hover {
+      background: var(--nes-yellow);
+      color: #000;
+    }
+
+    #audio-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Main Game Canvas Wrapper */
+    #canvas-container {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: #5c94fc;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+
+    /* Scanline CRT overlay effect */
+    #crt-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%, 
+        rgba(0, 0, 0, 0.18) 50%
+      );
+      background-size: 100% 4px;
+      z-index: 5;
+    }
+
+    /* Modal Screens (Start, Daily Report, Game Over) */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 10, 22, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      z-index: 20;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .title-banner {
+      background: var(--nes-red);
+      border: 4px solid #fff;
+      box-shadow: 6px 6px 0px #000, 0 0 25px rgba(228, 0, 88, 0.6);
+      padding: 16px 24px;
+      margin-bottom: 18px;
+      transform: rotate(-2deg);
+    }
+
+    .title-banner h1 {
+      margin: 0;
+      font-size: clamp(18px, 4.2vw, 34px);
+      color: var(--nes-yellow);
+      text-shadow: 4px 4px 0px #000;
+      letter-spacing: 2px;
+    }
+
+    .title-sub {
+      font-size: clamp(9px, 1.5vw, 12px);
+      color: #fff;
+      margin-top: 8px;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .rules-card {
+      background: #181828;
+      border: 3px solid var(--nes-cyan);
+      padding: 14px 18px;
+      max-width: 600px;
+      width: 100%;
+      margin-bottom: 18px;
+      font-size: clamp(9px, 1.3vw, 11px);
+      line-height: 1.7;
+      text-align: left;
+      border-radius: 6px;
+    }
+
+    .rules-card p {
+      margin: 6px 0;
+    }
+
+    .key-badge {
+      display: inline-block;
+      background: #333;
+      border: 2px solid #fff;
+      padding: 2px 6px;
+      color: var(--nes-yellow);
+      border-radius: 4px;
+    }
+
+    .retro-btn {
+      background: linear-gradient(180deg, #f8b800 0%, #e45c10 100%);
+      color: #000;
+      border: 4px solid #fff;
+      padding: 14px 26px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(12px, 2vw, 16px);
+      cursor: pointer;
+      border-radius: 8px;
+      box-shadow: 0 6px 0 #7c1800, 0 8px 15px rgba(0,0,0,0.6);
+      transition: transform 0.1s, box-shadow 0.1s;
+      animation: pulseBtn 1.2s infinite alternate;
+    }
+
+    .retro-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .retro-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #7c1800;
+    }
+
+    @keyframes pulseBtn {
+      from { transform: scale(1); }
+      to { transform: scale(1.04); }
+    }
+
+    .credits-text {
+      margin-top: 14px;
+      font-size: clamp(9px, 1.4vw, 12px);
+      color: var(--nes-cyan);
+      letter-spacing: 1px;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    /* Report Grid */
+    .report-box {
+      background: #141424;
+      border: 4px solid var(--nes-yellow);
+      padding: 18px;
+      max-width: 540px;
+      width: 100%;
+      margin-bottom: 18px;
+      font-size: clamp(10px, 1.5vw, 13px);
+      line-height: 1.8;
+    }
+
+    .report-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 2px dashed #333;
+      padding: 6px 0;
+    }
+
+    /* On-Screen Touch / Accessibility Controls */
+    #touch-controls {
+      background: #12121a;
+      border-top: 4px solid #3a3a4a;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      z-index: 15;
+    }
+
+    .dpad-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ctrl-btn {
+      background: linear-gradient(180deg, #3c3c4e 0%, #22222e 100%);
+      color: #fff;
+      border: 3px solid #888;
+      border-radius: 10px;
+      width: 52px;
+      height: 48px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #111;
+    }
+
+    .ctrl-btn:active, .ctrl-btn.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #111;
+      background: #55556e;
+      border-color: var(--nes-cyan);
+    }
+
+    .throw-btn {
+      background: linear-gradient(180deg, #e40058 0%, #980038 100%);
+      border: 3px solid #fff;
+      color: var(--nes-yellow);
+      border-radius: 12px;
+      padding: 0 18px;
+      height: 52px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(10px, 1.8vw, 13px);
+      cursor: pointer;
+      box-shadow: 0 4px 0 #4a001a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .throw-btn:active, .throw-btn.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #4a001a;
+      filter: brightness(1.2);
+    }
+
+    @media (min-width: 820px) {
+      /* Keep touch controls compact on desktop while still clickable */
+      #touch-controls {
+        padding: 6px 14px;
+      }
+      .ctrl-btn {
+        width: 44px;
+        height: 38px;
+        font-size: 12px;
+      }
+      .throw-btn {
+        height: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div id="arcade-cabinet">
+  <!-- TOP RETRO HUD -->
+  <div id="hud">
+    <div class="hud-box">
+      <span class="hud-label">DAY</span>
+      <span class="hud-val highlight" id="hud-day">MONDAY</span>
+    </div>
+    <div class="hud-box">
+      <span class="hud-label">SCORE</span>
+      <span class="hud-val" id="hud-score">000000</span>
+    </div>
+    <div class="hud-box">
+      <span class="hud-label">HIGH SCORE</span>
+      <span class="hud-val highlight" id="hud-high">005000</span>
+    </div>
+    <div class="hud-box">
+      <span class="hud-label">PAPERS / LIVES</span>
+      <span class="hud-val" id="hud-ammo-lives">📰10  🚲3</span>
+    </div>
+
+    <div class="hud-sub-bar">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="color:var(--nes-yellow);">SUBSCRIBERS:</span>
+        <div id="subscriber-dots"></div>
+      </div>
+      <div id="zone-indicator" style="color:var(--nes-cyan);">EASY STREET</div>
+      <button id="audio-btn" title="Toggle 8-Bit Audio">🔊 MUSIC: ON</button>
+    </div>
+  </div>
+
+  <!-- CANVAS AREA -->
+  <div id="canvas-container">
+    <canvas id="gameCanvas"></canvas>
+    <div id="crt-overlay"></div>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="overlay-screen">
+      <div class="title-banner">
+        <h1>MORNING ROUTE '85</h1>
+        <div class="title-sub">★ 8-BIT SUBURBAN DELIVERIES ★</div>
+      </div>
+
+      <div class="rules-card">
+        <p><span class="key-badge">←/→</span> or <span class="key-badge">A/D</span> Steer Bike &nbsp; <span class="key-badge">↑/↓</span> or <span class="key-badge">W/S</span> Speed</p>
+        <p><span class="key-badge">SPACE</span> or <span class="key-badge">Z</span> Throw Newspaper Left</p>
+        <p style="color:#00e8d8;">★ BRIGHT HOUSES = Subscribers! Hit Porch (+100) or Mailbox (+250).</p>
+        <p style="color:#ff77a8;">★ DARK HOUSES = Non-Subscribers! Smash windows (+50) for bonus!</p>
+        <p style="color:#f8b800;">★ Grab Blue/Red Paper Bundles to reload & survive to the Training Course!</p>
+      </div>
+
+      <button id="start-btn" class="retro-btn">PRESS START</button>
+      <div class="credits-text">A Game By Head Trauma, inc</div>
+    </div>
+
+    <!-- DAILY SUBSCRIPTION REPORT SCREEN -->
+    <div id="report-screen" class="overlay-screen hidden">
+      <h2 id="report-title" style="color:var(--nes-yellow); font-size:clamp(16px,3vw,24px); margin-bottom:14px;">MONDAY COMPLETE!</h2>
+      <div class="report-box">
+        <div class="report-row">
+          <span>DELIVERIES MADE:</span>
+          <span id="rep-delivered" style="color:var(--nes-green);">0 / 0</span>
+        </div>
+        <div class="report-row">
+          <span>SUBSCRIBERS LOST:</span>
+          <span id="rep-lost" style="color:var(--nes-red);">0</span>
+        </div>
+        <div class="report-row">
+          <span>NEW SUBSCRIBERS:</span>
+          <span id="rep-gained" style="color:var(--nes-cyan);">0</span>
+        </div>
+        <div class="report-row">
+          <span>PERFECT ROUTE BONUS:</span>
+          <span id="rep-bonus" style="color:var(--nes-yellow);">+0</span>
+        </div>
+        <div class="report-row" style="border-bottom:none; padding-top:10px;">
+          <span>TOTAL SCORE:</span>
+          <span id="rep-total" style="color:#fff;">000000</span>
+        </div>
+      </div>
+      <button id="next-day-btn" class="retro-btn">NEXT DAY ▶</button>
+    </div>
+
+    <!-- GAME OVER / VICTORY SCREEN -->
+    <div id="gameover-screen" class="overlay-screen hidden">
+      <h2 id="go-title" style="color:var(--nes-red); font-size:clamp(20px,4vw,34px); margin-bottom:12px; text-shadow:3px 3px 0 #000;">YOU'RE FIRED!</h2>
+      <p id="go-reason" style="color:#fff; font-size:clamp(10px,1.6vw,13px); max-width:500px; line-height:1.6; margin-bottom:18px;">
+        All subscribers cancelled or you ran out of bikes!
+      </p>
+      <div class="report-box" style="max-width:400px;">
+        <div class="report-row">
+          <span>FINAL SCORE:</span>
+          <span id="go-score" style="color:var(--nes-yellow);">000000</span>
+        </div>
+        <div class="report-row" style="border-bottom:none;">
+          <span>HIGH SCORE:</span>
+          <span id="go-high" style="color:var(--nes-cyan);">005000</span>
+        </div>
+      </div>
+      <button id="restart-btn" class="retro-btn">PLAY AGAIN</button>
+      <div class="credits-text">A Game By Head Trauma, inc</div>
+    </div>
+  </div>
+
+  <!-- ON-SCREEN TOUCH / MOUSE CONTROLS -->
+  <div id="touch-controls">
+    <div class="dpad-group">
+      <button class="ctrl-btn" id="btn-left" aria-label="Steer Left">◀</button>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <button class="ctrl-btn" id="btn-up" aria-label="Pedal Faster" style="height:36px;">▲</button>
+        <button class="ctrl-btn" id="btn-down" aria-label="Brake" style="height:36px;">▼</button>
+      </div>
+      <button class="ctrl-btn" id="btn-right" aria-label="Steer Right">▶</button>
+    </div>
+
+    <button class="throw-btn" id="btn-throw" aria-label="Throw Newspaper">
+      <span>📰</span><span>THROW PAPER</span>
+    </button>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. PROCEDURAL 8-BIT WEB AUDIO SYNTHESIZER (MUSIC & SOUND EFFECTS)
+ * ============================================================================
+ */
+class ChiptuneAudio {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+    this.isPlayingMusic = false;
+    this.step = 0;
+    this.tempo = 148; // BPM
+    this.nextNoteTime = 0;
+    this.timerID = null;
+    this.noiseBuffer = null;
+
+    // Catchy upbeat NES-style Paperboy-inspired main melody (MIDI note numbers, 0 = rest)
+    this.leadMelody = [
+      72, 0, 76, 79,  76, 0, 72, 0,   74, 0, 77, 81,  77, 0, 74, 0,
+      76, 0, 79, 84,  83, 0, 79, 0,   77, 76, 74, 72, 74, 0, 0, 0,
+      72, 0, 76, 79,  76, 0, 72, 0,   74, 0, 77, 81,  84, 0, 81, 0,
+      79, 0, 76, 72,  74, 0, 71, 0,   72, 0, 72, 0,   0, 0, 0, 0,
+      // Bridge section
+      81, 0, 81, 79,  77, 0, 76, 0,   79, 0, 79, 77,  76, 0, 74, 0,
+      77, 0, 77, 76,  74, 0, 72, 0,   74, 76, 77, 79, 81, 0, 83, 0
+    ];
+
+    // Bouncy triangle bassline
+    this.bassLine = [
+      48, 0, 55, 0,   48, 0, 55, 0,   50, 0, 57, 0,   50, 0, 57, 0,
+      52, 0, 59, 0,   52, 0, 59, 0,   53, 0, 55, 0,   55, 53, 52, 50,
+      48, 0, 55, 0,   48, 0, 55, 0,   50, 0, 57, 0,   53, 0, 57, 0,
+      55, 0, 52, 0,   55, 0, 43, 0,   48, 0, 48, 0,   0, 0, 0, 0,
+      // Bridge bass
+      53, 0, 60, 0,   53, 0, 60, 0,   48, 0, 55, 0,   48, 0, 55, 0,
+      50, 0, 57, 0,   50, 0, 57, 0,   55, 0, 55, 0,   55, 57, 59, 55
+    ];
+  }
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx();
+      this.createNoiseBuffer();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+
+  createNoiseBuffer() {
+    const bufferSize = this.ctx.sampleRate * 1.5;
+    this.noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = this.noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+  }
+
+  midiToFreq(m) {
+    return 440 * Math.pow(2, (m - 69) / 12);
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.muted) {
+      this.stopMusic();
+    } else {
+      this.init();
+      this.startMusic();
+    }
+    return this.muted;
+  }
+
+  startMusic() {
+    if (this.muted) return;
+    this.init();
+    if (this.isPlayingMusic) return;
+    this.isPlayingMusic = true;
+    this.nextNoteTime = this.ctx.currentTime + 0.05;
+    this.scheduler();
+  }
+
+  stopMusic() {
+    this.isPlayingMusic = false;
+    if (this.timerID) {
+      clearTimeout(this.timerID);
+      this.timerID = null;
+    }
+  }
+
+  scheduler() {
+    if (!this.isPlayingMusic || this.muted) return;
+    while (this.nextNoteTime < this.ctx.currentTime + 0.12) {
+      this.scheduleStep(this.step, this.nextNoteTime);
+      const secondsPer16th = (60.0 / this.tempo) / 4;
+      this.nextNoteTime += secondsPer16th;
+      this.step = (this.step + 1) % this.leadMelody.length;
+    }
+    this.timerID = setTimeout(() => this.scheduler(), 25);
+  }
+
+  scheduleStep(stepIndex, time) {
+    if (!this.ctx || this.muted) return;
+    const stepDur = (60.0 / this.tempo) / 4;
+
+    // 1. Lead Channel (Pulse/Square wave)
+    const leadNote = this.leadMelody[stepIndex];
+    if (leadNote > 0) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(this.midiToFreq(leadNote), time);
+
+      gain.gain.setValueAtTime(0.055, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + stepDur * 0.9);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(time);
+      osc.stop(time + stepDur * 0.92);
+    }
+
+    // 2. Bass Channel (Triangle wave)
+    const bassNote = this.bassLine[stepIndex];
+    if (bassNote > 0) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(this.midiToFreq(bassNote), time);
+
+      gain.gain.setValueAtTime(0.09, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + stepDur * 0.95);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(time);
+      osc.stop(time + stepDur);
+    }
+
+    // 3. Noise Percussion (Hi-hat & Snare)
+    if (stepIndex % 4 === 2) {
+      // Snare on backbeats
+      this.playNoiseBurst(time, 0.07, 0.04, 1200);
+    } else if (stepIndex % 2 === 0) {
+      // Crisp hi-hat
+      this.playNoiseBurst(time, 0.025, 0.018, 5000);
+    }
+  }
+
+  playNoiseBurst(time, duration, volume, filterFreq) {
+    if (!this.noiseBuffer || this.muted) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(filterFreq, time);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(volume, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    src.start(time);
+    src.stop(time + duration);
+  }
+
+  // --- RETRO 8-BIT SOUND EFFECTS ---
+  playThrow() {
+    if (this.muted) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(480, now);
+    osc.frequency.exponentialRampToValueAtTime(140, now + 0.14);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  }
+
+  playPorchHit() {
+    if (this.muted) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    const notes = [523.25, 659.25]; // C5 -> E5
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, now + i * 0.06);
+      gain.gain.setValueAtTime(0.1, now + i * 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.1);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now + i * 0.06);
+      osc.stop(now + i * 0.06 + 0.11);
+    });
+  }
+
+  playMailboxHit() {
+    if (this.muted) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    const notes = [587.33, 783.99, 1046.50, 1318.51]; // Bright chime arpeggio
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, now + i * 0.05);
+      gain.gain.setValueAtTime(0.11, now + i * 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.14);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now + i * 0.05);
+      osc.stop(now + i * 0.05 + 0.15);
+    });
+  }
+
+  playWindowShatter() {
+    if (this.muted) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    this.playNoiseBurst(now, 0.28, 0.22, 1800);
+    // High pitch glass tinkle
+    [1800, 2400, 1500, 2900].forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, now + i * 0.04);
+      gain.gain.setValueAtTime(0.07, now + i * 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.04 + 0.08);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now + i * 0.04);
+      osc.stop(now + i * 0.04 + 0.09);
+    });
+  }
+
+  playPickup() {
+    if (this.muted) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    const freqs = [440, 554, 659, 880];
+    freqs.forEach((f, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, now + idx * 0.045);
+      gain.gain.setValueAtTime(0.14, now + idx * 0.045);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.1);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now + idx * 0.045);
+      osc.stop(now + idx * 0.045 + 0.11);
+    });
+  }
+
+  playCarHorn() {
+    if (this.muted) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    [340, 420].forEach(freq => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.setValueAtTime(0.06, now + 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.23);
+    });
+  }
+
+  playJump() {
+    if (this.muted) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(660, now + 0.25);
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.27);
+  }
+
+  playCrash() {
+    if (this.muted) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    this.playNoiseBurst(now, 0.45, 0.28, 300);
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.42);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.45);
+  }
+}
+
+/**
+ * ============================================================================
+ * 2. GAME ENGINE & RETRO ISOMETRIC/ANGLED PERSPECTIVE RENDERER
+ * ============================================================================
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const audio = new ChiptuneAudio();
+
+// Virtual logical resolution for crisp NES pixel proportions
+const V_WIDTH = 800;
+const V_HEIGHT = 560;
+
+// Isometric slant factor: as worldY scrolls down the screen, X shifts left
+// Giving the iconic NES Paperboy diagonal street angle!
+const ISO_SLANT = -0.34;
+
+const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+
+// Game State
+const state = {
+  mode: 'START', // START, PLAYING, TRAINING, REPORT, GAMEOVER
+  dayIndex: 0,
+  score: 0,
+  highScore: parseInt(localStorage.getItem('paperboy_nes_high') || '5000', 10),
+  lives: 3,
+  papers: 10,
+  maxPapers: 12,
+  worldScroll: 0,
+  streetLength: 6200,
+  trainingLength: 2400,
+  cameraShake: 0,
+  pedalPhase: 0,
+  // Player properties in street cross-section coordinates (u: 0 = deep lawn, 1000 = far right curb)
+  player: {
+    u: 330,           // Sidewalk lane (Lawn: 0-240, Sidewalk: 240-390, Road: 390-740)
+    screenY: 430,
+    speed: 250,
+    baseSpeed: 250,
+    minSpeed: 150,
+    maxSpeed: 410,
+    z: 0,             // Jump height
+    vz: 0,
+    invulnTimer: 0,
+    throwCooldown: 0,
+    crashedTimer: 0
+  },
+  houses: [],
+  obstacles: [],
+  pickups: [],
+  targets: [],
+  ramps: [],
+  waterPits: [],
+  thrownPapers: [],
+  particles: [],
+  floatingTexts: [],
+  dayStats: {
+    delivered: 0,
+    totalSubs: 0,
+    lost: 0,
+    gained: 0
+  }
+};
+
+// Persistent neighborhood subscription status across the week (10 houses per block)
+let neighborhoodSubs = [true, true, false, true, true, false, true, false, true, true];
+
+// Input tracking
+const keys = {
+  left: false,
+  right: false,
+  up: false,
+  down: false
+};
+
+/**
+ * Convert world coordinates (u = lateral street position, wy = distance along street)
+ * into angled NES screen coordinates (sx, sy).
+ */
+function worldToScreen(u, wy) {
+  const relY = wy - state.worldScroll; // Distance ahead of player baseline
+  const sy = state.player.screenY - relY;
+  // Diagonal isometric offset based on vertical screen position
+  const sx = u + (sy - state.player.screenY) * ISO_SLANT;
+  return { x: sx, y: sy };
+}
+
+/**
+ * Resize canvas cleanly while keeping crisp pixel scaling
+ */
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = V_WIDTH;
+  canvas.height = V_HEIGHT;
+  ctx.imageSmoothingEnabled = false;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+/**
+ * Initialize or reset the full week (New Game)
+ */
+function startNewGame() {
+  audio.init();
+  audio.startMusic();
+  state.dayIndex = 0;
+  state.score = 0;
+  state.lives = 3;
+  neighborhoodSubs = [true, true, false, true, true, false, true, false, true, true];
+  setupDay(0);
+}
+
+/**
+ * Build houses, hazards, and pickups for the current day
+ */
+function setupDay(dayIdx) {
+  state.mode = 'PLAYING';
+  state.dayIndex = dayIdx;
+  state.papers = 10;
+  state.worldScroll = -200;
+  state.streetLength = 5800 + dayIdx * 350;
+
+  const speedScale = 1 + dayIdx * 0.08;
+  state.player.u = 325;
+  state.player.baseSpeed = 245 * speedScale;
+  state.player.minSpeed = 145 * speedScale;
+  state.player.maxSpeed = 400 * speedScale;
+  state.player.speed = state.player.baseSpeed;
+  state.player.z = 0;
+  state.player.vz = 0;
+  state.player.invulnTimer = 1.5;
+  state.player.crashedTimer = 0;
+
+  state.houses = [];
+  state.obstacles = [];
+  state.pickups = [];
+  state.thrownPapers = [];
+  state.particles = [];
+  state.floatingTexts = [];
+  state.targets = [];
+  state.ramps = [];
+  state.waterPits = [];
+
+  // Ensure at least 4 subscribers exist at start of day
+  if (neighborhoodSubs.filter(Boolean).length < 4) {
+    neighborhoodSubs[0] = true;
+    neighborhoodSubs[3] = true;
+    neighborhoodSubs[6] = true;
+  }
+
+  state.dayStats = {
+    delivered: 0,
+    totalSubs: neighborhoodSubs.filter(Boolean).length,
+    lost: 0,
+    gained: 0
+  };
+
+  // Generate 10 Houses along the left side of the street
+  const houseSpacing = 520;
+  const palettes = [
+    { wall: '#f8b800', roof: '#a81000', trim: '#ffffff' }, // Sunny Yellow / Red Roof
+    { wall: '#3cbcfc', roof: '#0040a8', trim: '#f8f8f8' }, // Sky Blue / Navy Roof
+    { wall: '#f87858', roof: '#7c0800', trim: '#fcfcfc' }, // Coral / Maroon Roof
+    { wall: '#98e800', roof: '#006800', trim: '#ffffff' }  // Lime / Forest Roof
+  ];
+
+  for (let i = 0; i < 10; i++) {
+    const isSub = neighborhoodSubs[i];
+    const pal = isSub
+      ? palettes[i % palettes.length]
+      : { wall: '#585868', roof: '#2c2c38', trim: '#888898' }; // Drab grey non-subscriber
+
+    state.houses.push({
+      index: i,
+      wy: 450 + i * houseSpacing,
+      isSubscriber: isSub,
+      delivered: false,
+      lostToday: false,
+      palette: pal,
+      windowsBroken: [false, false], // Left & Right front windows
+      mailboxHit: false,
+      porchHit: false
+    });
+  }
+
+  // Generate Newspaper Bundle Pickups along sidewalk/road edge
+  for (let wy = 700; wy < state.streetLength - 400; wy += 950) {
+    state.pickups.push({
+      wy: wy,
+      u: 270 + Math.random() * 160,
+      collected: false,
+      bobPhase: Math.random() * Math.PI * 2
+    });
+  }
+
+  // Generate Suburban Hazards & Obstacles (density scales with day)
+  const obstacleStep = Math.max(210, 340 - dayIdx * 20);
+  const hazardTypes = ['HYDRANT', 'TRASHCAN', 'SKATEBOARDER', 'DOG', 'LAWNMOWER', 'CAR', 'CAR_DOOR', 'GRATE'];
+
+  for (let wy = 550; wy < state.streetLength - 350; wy += obstacleStep) {
+    const type = hazardTypes[Math.floor(Math.random() * hazardTypes.length)];
+    let u = 320;
+    let vx = 0;
+    let vy = 0;
+    let w = 28;
+    let h = 28;
+
+    if (type === 'HYDRANT') {
+      u = 378; // Right on curb edge
+      w = 22; h = 26;
+    } else if (type === 'TRASHCAN') {
+      u = 255 + Math.random() * 110;
+      w = 24; h = 26;
+    } else if (type === 'GRATE') {
+      u = 415;
+      w = 34; h = 22;
+    } else if (type === 'LAWNMOWER') {
+      u = 200;
+      vx = 45 + dayIdx * 6; // Patrols horizontally across lawn & sidewalk
+      w = 32; h = 26;
+    } else if (type === 'DOG') {
+      u = 240;
+      vx = 75 + dayIdx * 8;
+      w = 28; h = 20;
+    } else if (type === 'SKATEBOARDER') {
+      u = 310 + Math.random() * 50;
+      vy = -90 - dayIdx * 10; // Rides down the sidewalk toward player
+      w = 24; h = 30;
+    } else if (type === 'CAR') {
+      u = 490 + (Math.random() > 0.5 ? 110 : 0);
+      vy = (Math.random() > 0.45 ? 110 : -130) * speedScale;
+      w = 54; h = 88;
+    } else if (type === 'CAR_DOOR') {
+      u = 425; // Parked car on left side of road
+      w = 52; h = 84;
+    }
+
+    state.obstacles.push({
+      type,
+      wy,
+      u,
+      startU: u,
+      vx,
+      vy,
+      w,
+      h,
+      honked: false,
+      doorOpen: false,
+      animPhase: Math.random() * 10
+    });
+  }
+
+  hideAllOverlays();
+  updateHUD();
+}
+
+/**
+ * Setup End-of-Street BMX Training / Bonus Obstacle Ramp Course
+ */
+function startTrainingCourse() {
+  state.mode = 'TRAINING';
+  state.worldScroll = -180;
+  state.player.u = 360;
+  state.player.speed = state.player.baseSpeed * 1.12;
+  state.player.z = 0;
+  state.player.vz = 0;
+  state.thrownPapers = [];
+  state.obstacles = [];
+  state.ramps = [];
+  state.waterPits = [];
+  state.targets = [];
+
+  // Reload papers for target practice!
+  state.papers = Math.max(state.papers, 10);
+
+  // Place jump ramps, water hazards, and bullseye targets
+  for (let i = 0; i < 5; i++) {
+    const baseWy = 420 + i * 420;
+    state.ramps.push({
+      wy: baseWy,
+      u: 330 + (i % 2) * 90,
+      w: 64,
+      h: 48
+    });
+
+    state.waterPits.push({
+      wy: baseWy + 95,
+      u: 320 + (i % 2) * 90,
+      w: 84,
+      h: 75
+    });
+
+    // Bullseye target on the left berm
+    state.targets.push({
+      wy: baseWy + 40,
+      u: 145,
+      hit: false,
+      points: 200
+    });
+  }
+
+  addFloatingText(state.player.u, state.worldScroll + 160, 'TRAINING COURSE!', '#00e8d8');
+  updateHUD();
+}
+
+/**
+ * ============================================================================
+ * 3. UPDATE LOOP (PHYSICS, COLLISIONS, PROJECTILES, AI HAZARDS)
+ * ============================================================================
+ */
+function update(dt) {
+  if (state.mode !== 'PLAYING' && state.mode !== 'TRAINING') return;
+
+  // Screen shake decay
+  if (state.cameraShake > 0) {
+    state.cameraShake = Math.max(0, state.cameraShake - dt * 28);
+  }
+
+  // Handle crash recovery pause
+  if (state.player.crashedTimer > 0) {
+    state.player.crashedTimer -= dt;
+    updateParticles(dt);
+    updateFloatingTexts(dt);
+    if (state.player.crashedTimer <= 0) {
+      if (state.lives <= 0) {
+        triggerGameOver('YOU RAN OUT OF BIKES!');
+        return;
+      }
+      // Respawn safely on the sidewalk
+      state.player.u = 325;
+      state.player.z = 0;
+      state.player.vz = 0;
+      state.player.speed = state.player.baseSpeed;
+      state.player.invulnTimer = 2.2;
+    }
+    return;
+  }
+
+  if (state.player.invulnTimer > 0) state.player.invulnTimer -= dt;
+  if (state.player.throwCooldown > 0) state.player.throwCooldown -= dt;
+
+  // Player Steering & Speed Control
+  const steerSpeed = 240;
+  if (keys.left) state.player.u -= steerSpeed * dt;
+  if (keys.right) state.player.u += steerSpeed * dt;
+
+  if (keys.up) {
+    state.player.speed = Math.min(state.player.maxSpeed, state.player.speed + 260 * dt);
+  } else if (keys.down) {
+    state.player.speed = Math.max(state.player.minSpeed, state.player.speed - 280 * dt);
+  } else {
+    // Gently return to cruising speed
+    if (state.player.speed > state.player.baseSpeed) {
+      state.player.speed = Math.max(state.player.baseSpeed, state.player.speed - 120 * dt);
+    } else if (state.player.speed < state.player.baseSpeed) {
+      state.player.speed = Math.min(state.player.baseSpeed, state.player.speed + 120 * dt);
+    }
+  }
+
+  // Clamp lateral boundaries (Deep yard wall on left, far curb on right)
+  state.player.u = Math.max(175, Math.min(685, state.player.u));
+
+  // Advance along street
+  state.worldScroll += state.player.speed * dt;
+  state.pedalPhase += (state.player.speed * 0.045) * dt;
+
+  // Jump physics (Z-axis)
+  if (state.player.z > 0 || state.player.vz !== 0) {
+    state.player.z += state.player.vz * dt;
+    state.player.vz -= 680 * dt; // Gravity
+    if (state.player.z <= 0) {
+      state.player.z = 0;
+      state.player.vz = 0;
+    }
+  }
+
+  // Check if reached end of Main Street -> Enter Training Course
+  if (state.mode === 'PLAYING' && state.worldScroll >= state.streetLength) {
+    startTrainingCourse();
+    return;
+  }
+
+  // Check if reached end of Training Course -> End of Day Report
+  if (state.mode === 'TRAINING' && state.worldScroll >= state.trainingLength) {
+    finishDay();
+    return;
+  }
+
+  // Update Thrown Newspapers
+  updateThrownPapers(dt);
+
+  // Update Pickups
+  if (state.mode === 'PLAYING') {
+    for (const p of state.pickups) {
+      p.bobPhase += dt * 5;
+      if (!p.collected) {
+        const dy = Math.abs(p.wy - state.worldScroll);
+        const du = Math.abs(p.u - state.player.u);
+        if (dy < 28 && du < 28 && state.player.z < 20) {
+          p.collected = true;
+          state.papers = Math.min(state.maxPapers, state.papers + 6);
+          addScore(50);
+          audio.playPickup();
+          addFloatingText(p.u, p.wy + 20, '+6 PAPERS!', '#00e8d8');
+          updateHUD();
+        }
+      }
+    }
+
+    // Update Suburban Obstacles
+    updateObstacles(dt);
+  } else if (state.mode === 'TRAINING') {
+    updateTrainingObstacles(dt);
+  }
+
+  updateParticles(dt);
+  updateFloatingTexts(dt);
+}
+
+/**
+ * Throw a rolled newspaper toward the left (houses / targets)
+ */
+function throwPaper() {
+  if (state.mode !== 'PLAYING' && state.mode !== 'TRAINING') return;
+  if (state.player.crashedTimer > 0 || state.player.throwCooldown > 0) return;
+
+  if (state.papers <= 0) {
+    addFloatingText(state.player.u, state.worldScroll + 35, 'OUT OF PAPERS!', '#e40058');
+    state.player.throwCooldown = 0.35;
+    return;
+  }
+
+  state.papers--;
+  state.player.throwCooldown = 0.22;
+  audio.playThrow();
+  updateHUD();
+
+  state.thrownPapers.push({
+    u: state.player.u - 12,
+    wy: state.worldScroll + 10,
+    z: 18 + state.player.z,
+    vu: -310, // Flies left toward porches & mailboxes
+    vwy: state.player.speed * 0.45,
+    vz: 115,
+    rot: 0,
+    active: true
+  });
+}
+
+function updateThrownPapers(dt) {
+  for (const paper of state.thrownPapers) {
+    if (!paper.active) continue;
+
+    paper.u += paper.vu * dt;
+    paper.wy += paper.vwy * dt;
+    paper.z += paper.vz * dt;
+    paper.vz -= 420 * dt;
+    paper.rot += 16 * dt;
+
+    // Check collisions with Houses (Porch, Mailbox, Windows)
+    if (state.mode === 'PLAYING') {
+      for (const h of state.houses) {
+        // 1. Mailbox check (located near curb at u = 235, wy = h.wy - 45)
+        const mbU = 235;
+        const mbWy = h.wy - 45;
+        if (!h.mailboxHit && Math.abs(paper.u - mbU) < 22 && Math.abs(paper.wy - mbWy) < 24 && paper.z < 36) {
+          paper.active = false;
+          h.mailboxHit = true;
+          spawnParticles(mbU, mbWy, '#f8b800', 10);
+
+          if (h.isSubscriber && !h.lostToday) {
+            h.delivered = true;
+            audio.playMailboxHit();
+            addScore(250);
+            addFloatingText(mbU, mbWy + 25, 'MAILBOX! +250', '#f8b800');
+          } else {
+            audio.playPorchHit();
+            addFloatingText(mbU, mbWy + 25, 'WRONG HOUSE!', '#aaa');
+          }
+          updateHUD();
+          break;
+        }
+
+        // 2. Front Porch / Mat check (u between 135 and 205, wy between h.wy - 35 and h.wy + 35)
+        if (paper.z <= 4 && paper.u >= 130 && paper.u <= 210 && Math.abs(paper.wy - h.wy) < 42) {
+          paper.active = false;
+          if (h.isSubscriber && !h.lostToday) {
+            if (!h.delivered) {
+              h.delivered = true;
+              h.porchHit = true;
+              audio.playPorchHit();
+              addScore(100);
+              addFloatingText(paper.u, paper.wy + 20, 'DELIVERED! +100', '#00e8d8');
+            } else {
+              addScore(25);
+              addFloatingText(paper.u, paper.wy + 20, 'EXTRA! +25', '#fff');
+            }
+          } else {
+            addFloatingText(paper.u, paper.wy + 20, 'NON-SUBSCRIBER', '#999');
+          }
+          updateHUD();
+          break;
+        }
+
+        // 3. House Windows check (u <= 128, paper still airborne z > 10)
+        if (paper.u <= 128 && paper.z > 8) {
+          const win1Wy = h.wy - 36;
+          const win2Wy = h.wy + 36;
+          let hitWin = -1;
+          if (!h.windowsBroken[0] && Math.abs(paper.wy - win1Wy) < 26) hitWin = 0;
+          else if (!h.windowsBroken[1] && Math.abs(paper.wy - win2Wy) < 26) hitWin = 1;
+
+          if (hitWin !== -1) {
+            h.windowsBroken[hitWin] = true;
+            paper.active = false;
+            audio.playWindowShatter();
+            state.cameraShake = 6;
+            spawnParticles(122, hitWin === 0 ? win1Wy : win2Wy, '#a8e8ff', 14);
+
+            if (h.isSubscriber) {
+              // Breaking a subscriber's window loses that subscriber!
+              h.lostToday = true;
+              h.delivered = false;
+              addFloatingText(135, paper.wy + 25, 'SUBSCRIBER LOST!', '#e40058');
+            } else {
+              // Bonus vandalism points on non-subscribers!
+              addScore(50);
+              addFloatingText(135, paper.wy + 25, 'SMASH! +50', '#f8b800');
+            }
+            updateHUD();
+            break;
+          }
+        }
+      }
+    } else if (state.mode === 'TRAINING') {
+      // Training Course Bullseye Targets
+      for (const t of state.targets) {
+        if (!t.hit && Math.abs(paper.u - t.u) < 28 && Math.abs(paper.wy - t.wy) < 32) {
+          t.hit = true;
+          paper.active = false;
+          audio.playMailboxHit();
+          addScore(t.points);
+          spawnParticles(t.u, t.wy, '#e40058', 16);
+          addFloatingText(t.u, t.wy + 25, 'BULLSEYE! +200', '#f8b800');
+          break;
+        }
+      }
+    }
+
+    // Ground stop
+    if (paper.z <= 0 && paper.active) {
+      paper.active = false;
+      spawnParticles(paper.u, paper.wy, '#ffffff', 4);
+    }
+  }
+
+  state.thrownPapers = state.thrownPapers.filter(p => p.active);
+}
+
+function updateObstacles(dt) {
+  for (const obs of state.obstacles) {
+    obs.animPhase += dt * 8;
+    const relY = obs.wy - state.worldScroll;
+
+    // Activate moving hazards when approaching player's viewport
+    if (relY < 620 && relY > -200) {
+      if (obs.type === 'LAWNMOWER' || obs.type === 'DOG') {
+        obs.u += obs.vx * dt;
+        if (obs.u > 365 || obs.u < 185) obs.vx *= -1;
+      } else if (obs.type === 'SKATEBOARDER' || obs.type === 'CAR') {
+        obs.wy += obs.vy * dt;
+        if (obs.type === 'CAR' && !obs.honked && relY < 340 && relY > 120) {
+          obs.honked = true;
+          audio.playCarHorn();
+        }
+      } else if (obs.type === 'CAR_DOOR' && !obs.doorOpen && relY < 260) {
+        obs.doorOpen = true;
+        audio.playCarHorn();
+      }
+    }
+
+    // Collision check with player bike
+    if (state.player.invulnTimer <= 0 && state.player.z < 18) {
+      let hitW = obs.w * 0.5 + 10;
+      let hitU = obs.u;
+
+      if (obs.type === 'CAR_DOOR' && obs.doorOpen) {
+        // Open door extends left toward the sidewalk!
+        hitU -= 14;
+        hitW += 14;
+      }
+
+      const du = Math.abs(state.player.u - hitU);
+      const dwy = Math.abs(state.worldScroll - obs.wy);
+      const hitH = obs.h * 0.5 + 12;
+
+      if (du < hitW && dwy < hitH) {
+        triggerCrash(obs.type);
+        break;
+      }
+    }
+  }
+}
+
+function updateTrainingObstacles(dt) {
+  // Check Jump Ramps
+  for (const ramp of state.ramps) {
+    const du = Math.abs(state.player.u - ramp.u);
+    const dwy = Math.abs(state.worldScroll - ramp.wy);
+    if (du < ramp.w * 0.5 && dwy < 22 && state.player.z < 6) {
+      state.player.vz = 290;
+      state.player.z = 8;
+      audio.playJump();
+      addScore(100);
+      addFloatingText(state.player.u, state.worldScroll + 30, 'AIR BONUS! +100', '#00e8d8');
+    }
+  }
+
+  // Check Water Pits
+  if (state.player.invulnTimer <= 0 && state.player.z <= 2) {
+    for (const pit of state.waterPits) {
+      const du = Math.abs(state.player.u - pit.u);
+      const dwy = Math.abs(state.worldScroll - pit.wy);
+      if (du < pit.w * 0.45 && dwy < pit.h * 0.42) {
+        triggerCrash('WATER HAZARD');
+        break;
+      }
+    }
+  }
+}
+
+function triggerCrash(reason) {
+  audio.playCrash();
+  state.cameraShake = 14;
+  state.lives--;
+  state.player.crashedTimer = 1.25;
+  spawnParticles(state.player.u, state.worldScroll, '#f8b800', 22);
+  spawnParticles(state.player.u, state.worldScroll, '#e40058', 16);
+  addFloatingText(state.player.u, state.worldScroll + 30, 'WIPEOUT!', '#e40058');
+  updateHUD();
+}
+
+/**
+ * End-of-day subscription tally & transition to Daily Report Screen
+ */
+function finishDay() {
+  state.mode = 'REPORT';
+
+  let deliveredCount = 0;
+  let lostCount = 0;
+  let gainedCount = 0;
+  const totalSubs = state.houses.filter(h => h.isSubscriber).length;
+
+  for (const h of state.houses) {
+    if (h.isSubscriber) {
+      if (h.lostToday || !h.delivered) {
+        // Subscriber cancels if window broken or paper missed!
+        neighborhoodSubs[h.index] = false;
+        lostCount++;
+      } else {
+        deliveredCount++;
+      }
+    }
+  }
+
+  // Perfect delivery route wins back a non-subscriber!
+  let perfectBonus = 0;
+  if (lostCount === 0 && deliveredCount === totalSubs) {
+    perfectBonus = 500;
+    addScore(perfectBonus);
+    const nonSubIdx = neighborhoodSubs.findIndex(sub => !sub);
+    if (nonSubIdx !== -1) {
+      neighborhoodSubs[nonSubIdx] = true;
+      gainedCount = 1;
+    }
+  }
+
+  // Check if all subscribers were lost
+  if (neighborhoodSubs.filter(Boolean).length === 0) {
+    triggerGameOver('ALL SUBSCRIBERS CANCELLED YOUR ROUTE!');
+    return;
+  }
+
+  // Check if Sunday completed -> Champion Victory!
+  if (state.dayIndex >= 6) {
+    triggerVictory();
+    return;
+  }
+
+  document.getElementById('report-title').textContent = `${DAYS[state.dayIndex]} COMPLETE!`;
+  document.getElementById('rep-delivered').textContent = `${deliveredCount} / ${totalSubs}`;
+  document.getElementById('rep-lost').textContent = `${lostCount}`;
+  document.getElementById('rep-gained').textContent = `+${gainedCount}`;
+  document.getElementById('rep-bonus').textContent = `+${perfectBonus}`;
+  document.getElementById('rep-total').textContent = String(state.score).padStart(6, '0');
+  document.getElementById('next-day-btn').textContent = `START ${DAYS[state.dayIndex + 1]} ▶`;
+
+  document.getElementById('report-screen').classList.remove('hidden');
+  updateHUD();
+}
+
+function triggerGameOver(reasonText) {
+  state.mode = 'GAMEOVER';
+  document.getElementById('go-title').textContent = "YOU'RE FIRED!";
+  document.getElementById('go-title').style.color = '#e40058';
+  document.getElementById('go-reason').textContent = reasonText;
+  document.getElementById('go-score').textContent = String(state.score).padStart(6, '0');
+  document.getElementById('go-high').textContent = String(state.highScore).padStart(6, '0');
+  document.getElementById('gameover-screen').classList.remove('hidden');
+}
+
+function triggerVictory() {
+  state.mode = 'GAMEOVER';
+  addScore(1500);
+  document.getElementById('go-title').textContent = 'ROUTE ' + "'85 CHAMPION!";
+  document.getElementById('go-title').style.color = '#f8b800';
+  document.getElementById('go-reason').textContent = 'CONGRATULATIONS! YOU CONQUERED ALL 7 DAYS OF THE SUBURBAN ROUTE!';
+  document.getElementById('go-score').textContent = String(state.score).padStart(6, '0');
+  document.getElementById('go-high').textContent = String(state.highScore).padStart(6, '0');
+  document.getElementById('gameover-screen').classList.remove('hidden');
+}
+
+function addScore(pts) {
+  state.score += pts;
+  if (state.score > state.highScore) {
+    state.highScore = state.score;
+    localStorage.setItem('paperboy_nes_high', String(state.highScore));
+  }
+}
+
+function spawnParticles(u, wy, color, count) {
+  for (let i = 0; i < count; i++) {
+    state.particles.push({
+      u,
+      wy,
+      z: 10 + Math.random() * 15,
+      vu: (Math.random() - 0.5) * 220,
+      vwy: (Math.random() - 0.5) * 220,
+      vz: 80 + Math.random() * 140,
+      color,
+      life: 0.45 + Math.random() * 0.25
+    });
+  }
+}
+
+function updateParticles(dt) {
+  for (const p of state.particles) {
+    p.u += p.vu * dt;
+    p.wy += p.vwy * dt;
+    p.z = Math.max(0, p.z + p.vz * dt);
+    p.vz -= 450 * dt;
+    p.life -= dt;
+  }
+  state.particles = state.particles.filter(p => p.life > 0);
+}
+
+function addFloatingText(u, wy, text, color) {
+  state.floatingTexts.push({
+    u,
+    wy,
+    z: 28,
+    text,
+    color,
+    life: 1.05
+  });
+}
+
+function updateFloatingTexts(dt) {
+  for (const ft of state.floatingTexts) {
+    ft.z += 38 * dt;
+    ft.life -= dt;
+  }
+  state.floatingTexts = state.floatingTexts.filter(ft => ft.life > 0);
+}
+
+/**
+ * ============================================================================
+ * 4. CRISP 8-BIT PIXEL CANVAS RENDERER
+ * ============================================================================
+ */
+function render() {
+  ctx.save();
+
+  // Apply camera shake on crash/shatter
+  if (state.cameraShake > 0) {
+    const dx = (Math.random() - 0.5) * state.cameraShake;
+    const dy = (Math.random() - 0.5) * state.cameraShake;
+    ctx.translate(dx, dy);
+  }
+
+  // 1. Draw Angled Suburban Terrain Strips (Lawn, Sidewalk, Curb, Asphalt Road, Far Grass)
+  drawTerrain();
+
+  if (state.mode === 'PLAYING' || state.mode === 'REPORT' || state.mode === 'GAMEOVER') {
+    // 2. Draw Pickups
+    for (const p of state.pickups) {
+      if (!p.collected) drawPickup(p);
+    }
+
+    // 3. Sort & Draw Houses, Obstacles, Player, and Papers back-to-front by world Y
+    const renderQueue = [];
+
+    for (const h of state.houses) {
+      if (Math.abs(h.wy - state.worldScroll) < 650) {
+        renderQueue.push({ wy: h.wy, type: 'HOUSE', data: h });
+      }
+    }
+
+    for (const obs of state.obstacles) {
+      if (Math.abs(obs.wy - state.worldScroll) < 650) {
+        renderQueue.push({ wy: obs.wy, type: 'OBSTACLE', data: obs });
+      }
+    }
+
+    renderQueue.push({ wy: state.worldScroll, type: 'PLAYER' });
+
+    // Higher wy is further up the screen (drawn first)
+    renderQueue.sort((a, b) => b.wy - a.wy);
+
+    for (const item of renderQueue) {
+      if (item.type === 'HOUSE') drawHouse(item.data);
+      else if (item.type === 'OBSTACLE') drawObstacle(item.data);
+      else if (item.type === 'PLAYER') drawPlayer();
+    }
+  } else if (state.mode === 'TRAINING') {
+    // Draw Ramps, Water Pits, and Bullseye Targets
+    for (const pit of state.waterPits) drawWaterPit(pit);
+    for (const ramp of state.ramps) drawRamp(ramp);
+    for (const target of state.targets) drawTarget(target);
+    drawPlayer();
+  }
+
+  // 4. Draw Thrown Newspapers
+  for (const paper of state.thrownPapers) {
+    drawPaper(paper);
+  }
+
+  // 5. Draw Particles & Floating Arcade Score Popups
+  drawParticles();
+  drawFloatingTexts();
+
+  ctx.restore();
+}
+
+function drawTerrain() {
+  const isTraining = state.mode === 'TRAINING';
+  const topY = -20;
+  const botY = V_HEIGHT + 20;
+
+  // Helper to fill an angled quadrilateral strip defined by uLeft and uRight
+  function fillStrip(uLeft, uRight, color) {
+    const tlX = uLeft + (topY - state.player.screenY) * ISO_SLANT;
+    const trX = uRight + (topY - state.player.screenY) * ISO_SLANT;
+    const blX = uLeft + (botY - state.player.screenY) * ISO_SLANT;
+    const brX = uRight + (botY - state.player.screenY) * ISO_SLANT;
+
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(tlX, topY);
+    ctx.lineTo(trX, topY);
+    ctx.lineTo(brX, botY);
+    ctx.lineTo(blX, botY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Deep lawn / dirt background
+  fillStrip(-300, 240, isTraining ? '#c87c38' : '#00a800');
+  // Alternating grass mowing stripes
+  const stripeSpacing = 80;
+  const startWy = Math.floor((state.worldScroll - 200) / stripeSpacing) * stripeSpacing;
+  for (let wy = startWy; wy < state.worldScroll + 700; wy += stripeSpacing) {
+    if (Math.floor(wy / stripeSpacing) % 2 === 0) {
+      const p1 = worldToScreen(-120, wy);
+      const p2 = worldToScreen(240, wy);
+      const p3 = worldToScreen(240, wy + stripeSpacing * 0.5);
+      const p4 = worldToScreen(-120, wy + stripeSpacing * 0.5);
+      ctx.fillStyle = isTraining ? '#b46828' : '#009000';
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.lineTo(p3.x, p3.y);
+      ctx.lineTo(p4.x, p4.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // Concrete Sidewalk
+  fillStrip(240, 385, isTraining ? '#d8a068' : '#bcbcbc');
+
+  // Sidewalk expansion joints (scrolling horizontal lines)
+  ctx.strokeStyle = isTraining ? '#9c6028' : '#888888';
+  ctx.lineWidth = 2;
+  for (let wy = startWy; wy < state.worldScroll + 700; wy += 60) {
+    const a = worldToScreen(240, wy);
+    const b = worldToScreen(385, wy);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+
+  // Curb edge
+  fillStrip(385, 398, '#747474');
+
+  // Asphalt Roadway
+  fillStrip(398, 730, isTraining ? '#b87030' : '#383844');
+
+  // Yellow dashed center lane line
+  ctx.strokeStyle = '#f8b800';
+  ctx.lineWidth = 4;
+  for (let wy = startWy; wy < state.worldScroll + 700; wy += 90) {
+    const a = worldToScreen(564, wy);
+    const b = worldToScreen(564, wy + 45);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+
+  // Far right curb & grass shoulder
+  fillStrip(730, 745, '#747474');
+  fillStrip(745, 1150, isTraining ? '#c87c38' : '#00a800');
+}
+
+function drawHouse(h) {
+  const pos = worldToScreen(135, h.wy);
+  const x = pos.x;
+  const y = pos.y;
+
+  // Driveway / Walkway to sidewalk
+  ctx.fillStyle = h.isSubscriber ? '#e8e8e8' : '#949494';
+  ctx.beginPath();
+  ctx.moveTo(x - 10, y - 16);
+  ctx.lineTo(x + 105, y - 16);
+  ctx.lineTo(x + 92, y + 18);
+  ctx.lineTo(x - 22, y + 18);
+  ctx.closePath();
+  ctx.fill();
+
+  // Front Porch Mat (Target zone!)
+  ctx.fillStyle = h.delivered ? '#00e8d8' : (h.isSubscriber ? '#e40058' : '#555');
+  ctx.fillRect(x + 2, y - 14, 34, 28);
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 2, y - 14, 34, 28);
+
+  // House Main Facade (2.5D Isometric Box)
+  const houseW = 110;
+  const houseH = 116;
+  const wallX = x - houseW;
+  const wallY = y - houseH * 0.5;
+
+  // Main Front Wall
+  ctx.fillStyle = h.palette.wall;
+  ctx.fillRect(wallX, wallY, houseW, houseH);
+  ctx.strokeStyle = '#111';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(wallX, wallY, houseW, houseH);
+
+  // Slanted Roof overhang
+  ctx.fillStyle = h.palette.roof;
+  ctx.beginPath();
+  ctx.moveTo(wallX - 18, wallY - 12);
+  ctx.lineTo(wallX + houseW + 8, wallY - 6);
+  ctx.lineTo(wallX + houseW + 8, wallY + houseH + 6);
+  ctx.lineTo(wallX - 18, wallY + houseH + 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Front Wall Face Strip facing the street
+  ctx.fillStyle = h.palette.wall;
+  ctx.fillRect(wallX + 62, wallY + 4, 46, houseH - 8);
+
+  // Front Door
+  ctx.fillStyle = h.palette.trim;
+  ctx.fillRect(wallX + 76, wallY + 42, 30, 32);
+  ctx.fillStyle = '#3c1800';
+  ctx.fillRect(wallX + 80, wallY + 45, 24, 26);
+
+  // Two Windows (Intact vs Shattered!)
+  [0, 1].forEach(idx => {
+    const wyOffset = idx === 0 ? 12 : 80;
+    const winX = wallX + 74;
+    const winY = wallY + wyOffset;
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(winX - 2, winY - 2, 26, 24);
+
+    if (h.windowsBroken[idx]) {
+      // Jagged black broken window
+      ctx.fillStyle = '#0a0a12';
+      ctx.fillRect(winX, winY, 22, 20);
+      ctx.strokeStyle = '#a8e8ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(winX, winY);
+      ctx.lineTo(winX + 10, winY + 9);
+      ctx.lineTo(winX + 22, winY + 2);
+      ctx.moveTo(winX + 4, winY + 20);
+      ctx.lineTo(winX + 12, winY + 11);
+      ctx.stroke();
+    } else {
+      // Bright blue/yellow lit window
+      ctx.fillStyle = h.isSubscriber ? '#58d8f8' : '#242434';
+      ctx.fillRect(winX, winY, 22, 20);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(winX + 11, winY);
+      ctx.lineTo(winX + 11, winY + 20);
+      ctx.moveTo(winX, winY + 10);
+      ctx.lineTo(winX + 22, winY + 10);
+      ctx.stroke();
+    }
+  });
+
+  // Mailbox near the sidewalk edge
+  const mbPos = worldToScreen(235, h.wy - 45);
+  // Post
+  ctx.fillStyle = '#7c4010';
+  ctx.fillRect(mbPos.x - 2, mbPos.y - 16, 4, 18);
+  // Mailbox body
+  ctx.fillStyle = h.isSubscriber ? (h.mailboxHit ? '#00a800' : '#0058f8') : '#555555';
+  ctx.fillRect(mbPos.x - 9, mbPos.y - 25, 18, 11);
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(mbPos.x - 9, mbPos.y - 25, 18, 11);
+
+  // Red mailbox flag (raised when delivered!)
+  ctx.fillStyle = '#e40058';
+  if (h.mailboxHit) {
+    ctx.fillRect(mbPos.x + 5, mbPos.y - 33, 4, 9);
+  } else {
+    ctx.fillRect(mbPos.x + 2, mbPos.y - 22, 8, 3);
+  }
+}
+
+function drawPlayer() {
+  const p = state.player;
+  const pos = worldToScreen(p.u, state.worldScroll);
+
+  // Blink during post-crash invulnerability
+  if (p.invulnTimer > 0 && Math.floor(p.invulnTimer * 14) % 2 === 0) {
+    return;
+  }
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+  ctx.beginPath();
+  ctx.ellipse(pos.x, pos.y + 8, 15, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const drawY = pos.y - p.z;
+  const wobble = Math.sin(state.pedalPhase) * 2;
+
+  ctx.save();
+  ctx.translate(pos.x, drawY);
+
+  // Rear & Front Bicycle Tires
+  ctx.fillStyle = '#111118';
+  ctx.fillRect(-3, 2, 6, 12);
+  ctx.fillRect(-3, -18, 6, 11);
+
+  // Red BMX Frame
+  ctx.strokeStyle = '#e40058';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 6);
+  ctx.lineTo(0, -14);
+  ctx.stroke();
+
+  // Handlebars
+  ctx.strokeStyle = '#e8e8e8';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-10, -13 + wobble * 0.4);
+  ctx.lineTo(10, -13 - wobble * 0.4);
+  ctx.stroke();
+
+  // Paperboy Jersey (Blue) & Bag of Newspapers
+  ctx.fillStyle = '#0058f8';
+  ctx.fillRect(-7, -11, 14, 13);
+
+  // Canvas Newspaper Satchel
+  ctx.fillStyle = '#f8d878';
+  ctx.fillRect(-10, -9, 6, 10);
+
+  // Pedaling Legs
+  ctx.fillStyle = '#002888';
+  const leftLegY = Math.sin(state.pedalPhase) * 4;
+  const rightLegY = -leftLegY;
+  ctx.fillRect(-6, 0 + leftLegY, 4, 6);
+  ctx.fillRect(2, 0 + rightLegY, 4, 6);
+
+  // Red Baseball Cap & Head
+  ctx.fillStyle = '#f8b878';
+  ctx.fillRect(-5, -20, 10, 8);
+  ctx.fillStyle = '#e40058';
+  ctx.fillRect(-6, -23, 12, 5);
+  ctx.fillRect(-9, -20, 6, 2); // Cap visor facing left toward houses
+
+  ctx.restore();
+}
+
+function drawPaper(paper) {
+  const pos = worldToScreen(paper.u, paper.wy);
+  // Shadow on ground
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(pos.x, pos.y, 7, 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Rolled white newspaper with red rubber band
+  ctx.save();
+  ctx.translate(pos.x, pos.y - paper.z);
+  ctx.rotate(paper.rot);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(-8, -3.5, 16, 7);
+  ctx.strokeStyle = '#222';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-8, -3.5, 16, 7);
+  ctx.fillStyle = '#e40058';
+  ctx.fillRect(-2, -3.5, 4, 7);
+  ctx.restore();
+}
+
+function drawPickup(p) {
+  const pos = worldToScreen(p.u, p.wy);
+  const bob = Math.sin(p.bobPhase) * 4;
+
+  // Glow ring
+  ctx.fillStyle = 'rgba(0, 232, 216, 0.35)';
+  ctx.beginPath();
+  ctx.arc(pos.x, pos.y - 6, 17, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Stack of newspapers tied with blue/red straps
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(pos.x - 11, pos.y - 14 + bob, 22, 13);
+  ctx.strokeStyle = '#0058f8';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(pos.x - 11, pos.y - 14 + bob, 22, 13);
+
+  ctx.fillStyle = '#e40058';
+  ctx.fillRect(pos.x - 11, pos.y - 9 + bob, 22, 3);
+}
+
+function drawObstacle(obs) {
+  const pos = worldToScreen(obs.u, obs.wy);
+  const x = pos.x;
+  const y = pos.y;
+
+  ctx.save();
+  if (obs.type === 'HYDRANT') {
+    ctx.fillStyle = '#e40058';
+    ctx.fillRect(x - 7, y - 20, 14, 20);
+    ctx.fillStyle = '#f8b800';
+    ctx.fillRect(x - 10, y - 15, 20, 4);
+    ctx.fillRect(x - 5, y - 24, 10, 4);
+  } else if (obs.type === 'TRASHCAN') {
+    ctx.fillStyle = '#687888';
+    ctx.fillRect(x - 10, y - 22, 20, 22);
+    ctx.strokeStyle = '#222';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x - 10, y - 22, 20, 22);
+    ctx.fillStyle = '#98a8b8';
+    ctx.fillRect(x - 12, y - 25, 24, 4);
+  } else if (obs.type === 'GRATE') {
+    ctx.fillStyle = '#181820';
+    ctx.fillRect(x - 15, y - 9, 30, 18);
+    ctx.strokeStyle = '#787888';
+    ctx.lineWidth = 2;
+    for (let gx = -11; gx <= 11; gx += 5) {
+      ctx.beginPath();
+      ctx.moveTo(x + gx, y - 8);
+      ctx.lineTo(x + gx, y + 8);
+      ctx.stroke();
+    }
+  } else if (obs.type === 'LAWNMOWER') {
+    ctx.fillStyle = '#e40058';
+    ctx.fillRect(x - 14, y - 14, 28, 14);
+    ctx.fillStyle = '#111';
+    ctx.fillRect(x - 15, y - 5, 6, 6);
+    ctx.fillRect(x + 9, y - 5, 6, 6);
+    // Handle
+    ctx.strokeStyle = '#ddd';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 14);
+    ctx.lineTo(x + (obs.vx > 0 ? -12 : 12), y - 28);
+    ctx.stroke();
+  } else if (obs.type === 'DOG') {
+    const bounce = Math.abs(Math.sin(obs.animPhase)) * 4;
+    ctx.fillStyle = '#a85010';
+    ctx.fillRect(x - 11, y - 12 - bounce, 22, 10);
+    // Head
+    const dir = obs.vx >= 0 ? 1 : -1;
+    ctx.fillRect(x + dir * 8, y - 18 - bounce, 9, 8);
+    // Legs
+    ctx.fillRect(x - 9, y - 4, 4, 5);
+    ctx.fillRect(x + 6, y - 4, 4, 5);
+  } else if (obs.type === 'SKATEBOARDER') {
+    // Skateboard
+    ctx.fillStyle = '#f8b800';
+    ctx.fillRect(x - 8, y - 3, 16, 4);
+    // Kid
+    ctx.fillStyle = '#00e8d8';
+    ctx.fillRect(x - 6, y - 18, 12, 14);
+    ctx.fillStyle = '#f8b878';
+    ctx.fillRect(x - 5, y - 25, 10, 7);
+  } else if (obs.type === 'CAR' || obs.type === 'CAR_DOOR') {
+    const isParked = obs.type === 'CAR_DOOR';
+    const bodyColor = isParked ? '#0058f8' : (obs.vy > 0 ? '#e40058' : '#f8b800');
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillRect(x - 26, y - 36, 52, 74);
+
+    // Car Body
+    ctx.fillStyle = bodyColor;
+    ctx.fillRect(x - 23, y - 40, 46, 76);
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x - 23, y - 40, 46, 76);
+
+    // Windshield & Roof
+    ctx.fillStyle = '#88e8ff';
+    ctx.fillRect(x - 18, y - 24, 36, 44);
+    ctx.fillStyle = bodyColor;
+    ctx.fillRect(x - 16, y - 12, 32, 22);
+
+    // Open Car Door hazard!
+    if (isParked && obs.doorOpen) {
+      ctx.fillStyle = '#00e8d8';
+      ctx.fillRect(x - 44, y - 6, 22, 6);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x - 44, y - 6, 22, 6);
+    }
+  }
+  ctx.restore();
+}
+
+function drawRamp(ramp) {
+  const pos = worldToScreen(ramp.u, ramp.wy);
+  ctx.fillStyle = '#f8b800';
+  ctx.beginPath();
+  ctx.moveTo(pos.x - 30, pos.y + 18);
+  ctx.lineTo(pos.x + 30, pos.y + 18);
+  ctx.lineTo(pos.x + 22, pos.y - 18);
+  ctx.lineTo(pos.x - 38, pos.y - 18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#e40058';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
+function drawWaterPit(pit) {
+  const pos = worldToScreen(pit.u, pit.wy);
+  ctx.fillStyle = '#0058f8';
+  ctx.beginPath();
+  ctx.ellipse(pos.x, pos.y, pit.w * 0.5, pit.h * 0.42, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#58f8f8';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
+function drawTarget(t) {
+  const pos = worldToScreen(t.u, t.wy);
+  // Post
+  ctx.fillStyle = '#5c3008';
+  ctx.fillRect(pos.x - 3, pos.y - 24, 6, 26);
+
+  if (t.hit) {
+    ctx.fillStyle = '#555';
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y - 32, 16, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+
+  // Concentric Red/White Bullseye
+  const rings = [
+    { r: 18, c: '#e40058' },
+    { r: 12, c: '#ffffff' },
+    { r: 6,  c: '#e40058' }
+  ];
+  for (const ring of rings) {
+    ctx.fillStyle = ring.c;
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y - 32, ring.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawParticles() {
+  for (const p of state.particles) {
+    const pos = worldToScreen(p.u, p.wy);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(pos.x - 3, pos.y - p.z - 3, 6, 6);
+  }
+}
+
+function drawFloatingTexts() {
+  ctx.font = '11px "Press Start 2P", monospace';
+  ctx.textAlign = 'center';
+  for (const ft of state.floatingTexts) {
+    const pos = worldToScreen(ft.u, ft.wy);
+    ctx.fillStyle = '#000';
+    ctx.fillText(ft.text, pos.x + 2, pos.y - ft.z + 2);
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, pos.x, pos.y - ft.z);
+  }
+}
+
+/**
+ * ============================================================================
+ * 5. HUD & UI CONTROLS BINDING
+ * ============================================================================
+ */
+function updateHUD() {
+  document.getElementById('hud-day').textContent = DAYS[state.dayIndex];
+  document.getElementById('hud-score').textContent = String(state.score).padStart(6, '0');
+  document.getElementById('hud-high').textContent = String(state.highScore).padStart(6, '0');
+  document.getElementById('hud-ammo-lives').textContent = `📰${state.papers}  🚲${Math.max(0, state.lives)}`;
+
+  const zoneEl = document.getElementById('zone-indicator');
+  if (state.mode === 'TRAINING') {
+    zoneEl.textContent = '★ TRAINING RAMP RUN ★';
+    zoneEl.style.color = '#f8b800';
+  } else {
+    zoneEl.textContent = state.dayIndex < 2 ? 'EASY STREET' : (state.dayIndex < 5 ? 'MIDDLE ROAD' : 'HARD WAY');
+    zoneEl.style.color = '#00e8d8';
+  }
+
+  // Render Subscriber Status Squares
+  const dotsContainer = document.getElementById('subscriber-dots');
+  dotsContainer.innerHTML = '';
+  state.houses.forEach(h => {
+    if (!h.isSubscriber) return;
+    const dot = document.createElement('span');
+    dot.className = 'sub-dot';
+    if (h.lostToday) dot.classList.add('lost');
+    else if (h.delivered) dot.classList.add('delivered');
+    else dot.classList.add('active');
+    dotsContainer.appendChild(dot);
+  });
+}
+
+function hideAllOverlays() {
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('report-screen').classList.add('hidden');
+  document.getElementById('gameover-screen').classList.add('hidden');
+}
+
+// Keyboard Listeners
+window.addEventListener('keydown', (e) => {
+  if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = true;
+  if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = true;
+  if (['ArrowUp', 'KeyW'].includes(e.code)) keys.up = true;
+  if (['ArrowDown', 'KeyS'].includes(e.code)) keys.down = true;
+
+  if (['Space', 'KeyZ', 'Enter'].includes(e.code)) {
+    if (state.mode === 'START') {
+      startNewGame();
+    } else if (state.mode === 'PLAYING' || state.mode === 'TRAINING') {
+      e.preventDefault();
+      throwPaper();
+    }
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = false;
+  if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = false;
+  if (['ArrowUp', 'KeyW'].includes(e.code)) keys.up = false;
+  if (['ArrowDown', 'KeyS'].includes(e.code)) keys.down = false;
+});
+
+// Touch / On-Screen Accessibility Buttons
+function bindHoldButton(btnId, keyProp) {
+  const btn = document.getElementById(btnId);
+  const press = (e) => {
+    e.preventDefault();
+    keys[keyProp] = true;
+    btn.classList.add('pressed');
+  };
+  const release = (e) => {
+    e.preventDefault();
+    keys[keyProp] = false;
+    btn.classList.remove('pressed');
+  };
+  btn.addEventListener('mousedown', press);
+  btn.addEventListener('touchstart', press, { passive: false });
+  btn.addEventListener('mouseup', release);
+  btn.addEventListener('mouseleave', release);
+  btn.addEventListener('touchend', release);
+}
+
+bindHoldButton('btn-left', 'left');
+bindHoldButton('btn-right', 'right');
+bindHoldButton('btn-up', 'up');
+bindHoldButton('btn-down', 'down');
+
+const throwBtn = document.getElementById('btn-throw');
+const handleThrowPress = (e) => {
+  e.preventDefault();
+  throwBtn.classList.add('pressed');
+  throwPaper();
+};
+const handleThrowRelease = () => throwBtn.classList.remove('pressed');
+throwBtn.addEventListener('mousedown', handleThrowPress);
+throwBtn.addEventListener('touchstart', handleThrowPress, { passive: false });
+throwBtn.addEventListener('mouseup', handleThrowRelease);
+throwBtn.addEventListener('mouseleave', handleThrowRelease);
+throwBtn.addEventListener('touchend', handleThrowRelease);
+
+// UI Screen Action Buttons
+document.getElementById('start-btn').addEventListener('click', startNewGame);
+document.getElementById('restart-btn').addEventListener('click', startNewGame);
+document.getElementById('next-day-btn').addEventListener('click', () => {
+  setupDay(state.dayIndex + 1);
+});
+
+const audioBtn = document.getElementById('audio-btn');
+audioBtn.addEventListener('click', () => {
+  const isMuted = audio.toggleMute();
+  audioBtn.textContent = isMuted ? '🔇 MUSIC: OFF' : '🔊 MUSIC: ON';
+  audioBtn.style.borderColor = isMuted ? '#888' : '#f8b800';
+  audioBtn.style.color = isMuted ? '#888' : '#f8b800';
+});
+
+/**
+ * ============================================================================
+ * 6. MAIN ANIMATION LOOP
+ * ============================================================================
+ */
+let lastTimestamp = 0;
+function gameLoop(timestamp) {
+  const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016);
+  lastTimestamp = timestamp;
+
+  update(dt);
+  render();
+
+  requestAnimationFrame(gameLoop);
+}
+
+window.onload = () => {
+  // Pre-populate backdrop scene for Start Screen
+  setupDay(0);
+  state.mode = 'START';
+  document.getElementById('start-screen').classList.remove('hidden');
+  updateHUD();
+  requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
