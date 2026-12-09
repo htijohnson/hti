@@ -1,0 +1,2293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Metro Dispatch: Fighters for Life — a game by Head Trauma, inc.</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b0f17;
+            font-family: 'Inter', sans-serif;
+            touch-action: none;
+        }
+        .font-display {
+            font-family: 'Chakra Petch', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Custom scrollbar for horizontal unit dock on mobile */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes pulseAlert {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            50% { transform: scale(1.02); box-shadow: 0 0 18px 4px rgba(239, 68, 68, 0.4); }
+        }
+        .alert-banner-anim {
+            animation: pulseAlert 1.5s infinite;
+        }
+        @keyframes sirenStrobe {
+            0%, 49% { background: linear-gradient(90deg, rgba(239,68,68,0.28) 0%, rgba(59,130,246,0.08) 100%); }
+            50%, 100% { background: linear-gradient(90deg, rgba(239,68,68,0.08) 0%, rgba(59,130,246,0.28) 100%); }
+        }
+        .siren-bg {
+            animation: sirenStrobe 1.2s infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-100 relative">
+
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- TOP HUD (Visible during gameplay) -->
+    <div id="topHud" class="hidden fixed top-0 left-0 right-0 z-20 pointer-events-none p-2 sm:p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2 pointer-events-auto bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl px-3 py-2 shadow-xl">
+            <!-- Left Stats: Reputation & Budget -->
+            <div class="flex items-center gap-3 sm:gap-5">
+                <!-- City Reputation -->
+                <div class="flex items-center gap-1.5" title="City Reputation">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/></svg>
+                    </div>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-none">City Rep</div>
+                        <div id="hudRep" class="font-display font-bold text-sm sm:text-base text-emerald-400 leading-tight">100%</div>
+                    </div>
+                </div>
+
+                <!-- Budget / Score -->
+                <div class="flex items-center gap-1.5" title="Department Budget">
+                    <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Budget</div>
+                        <div id="hudBudget" class="font-display font-bold text-sm sm:text-base text-amber-300 leading-tight">$1,500</div>
+                    </div>
+                </div>
+
+                <!-- Active Incidents -->
+                <div class="hidden xs:flex sm:flex items-center gap-1.5" title="Active Emergencies">
+                    <div class="w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    </div>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Calls</div>
+                        <div id="hudIncidents" class="font-display font-bold text-sm sm:text-base text-rose-400 leading-tight">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center Shift Info -->
+            <div class="text-center">
+                <div id="hudShiftLabel" class="text-[10px] uppercase tracking-widest text-sky-400 font-bold">DAY SHIFT</div>
+                <div id="hudTimer" class="font-display font-bold text-base sm:text-lg text-white tracking-wider">05:00</div>
+            </div>
+
+            <!-- Right Controls: HQ Jump, Mute, Pause -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button id="btnCenterHQ" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-600 text-xs font-semibold text-slate-200 flex items-center gap-1 transition" title="Center Camera on HQ">
+                    <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    <span class="hidden md:inline">HQ</span>
+                </button>
+                <button id="btnMute" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-600 text-slate-200 transition" title="Toggle Radio & Siren Audio">
+                    <svg id="iconSoundOn" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+                    <svg id="iconSoundOff" class="w-4 h-4 text-rose-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+                </button>
+                <button id="btnPause" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-600 text-slate-200 transition" title="Pause / Menu">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Dispatch Radio Alert Banner -->
+        <div id="radioBanner" class="hidden pointer-events-auto self-center max-w-md w-full bg-slate-900/95 border-2 border-rose-500 rounded-2xl px-3.5 py-2 shadow-2xl flex items-center justify-between gap-3 cursor-pointer alert-banner-anim">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span id="radioBadge" class="px-2 py-0.5 rounded-lg text-[10px] font-display font-bold uppercase bg-rose-600 text-white shrink-0">911 CALL</span>
+                <div class="truncate">
+                    <div id="radioTitle" class="font-display font-bold text-sm text-white truncate">Structure Fire Reported</div>
+                    <div id="radioSub" class="text-xs text-slate-300 truncate">Tap to jump camera to scene</div>
+                </div>
+            </div>
+            <span class="text-xs font-bold text-sky-400 shrink-0">LOCATE &rarr;</span>
+        </div>
+    </div>
+
+    <!-- MINIMAP (Top-Right below HUD) -->
+    <div id="minimapContainer" class="hidden fixed top-20 right-2 sm:right-3 z-20 bg-slate-900/90 backdrop-blur-md border-2 border-slate-700 rounded-2xl p-1.5 shadow-2xl">
+        <canvas id="minimapCanvas" width="132" height="100" class="rounded-xl cursor-pointer block"></canvas>
+        <div class="flex items-center justify-between px-1 pt-1 text-[9px] font-semibold text-slate-400">
+            <span>SECTOR MAP</span>
+            <span id="zoomLabel">1.0x</span>
+        </div>
+    </div>
+
+    <!-- SELECTED UNIT ACTION BAR (Contextual) -->
+    <div id="selectedUnitBar" class="hidden fixed bottom-28 sm:bottom-32 left-1/2 -translate-x-1/2 z-20 bg-slate-900/95 backdrop-blur-md border border-sky-500/60 rounded-2xl px-3.5 py-2 shadow-2xl flex items-center gap-3 max-w-[95vw]">
+        <div id="selUnitIcon" class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-lg shrink-0">🚒</div>
+        <div class="min-w-0">
+            <div id="selUnitName" class="font-display font-bold text-sm text-white truncate">Engine 1</div>
+            <div id="selUnitStatus" class="text-xs text-sky-300 truncate">Tap map or incident to dispatch</div>
+        </div>
+        <button id="btnReturnHQ" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-600 text-xs font-semibold text-slate-200 shrink-0">
+            RTB (HQ)
+        </button>
+        <button id="btnDeselect" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white shrink-0" title="Deselect">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+    </div>
+
+    <!-- BOTTOM DISPATCH & FLEET DOCK -->
+    <div id="bottomDock" class="hidden fixed bottom-0 left-0 right-0 z-20 bg-slate-950/92 backdrop-blur-md border-t border-slate-800 px-2 py-2 sm:px-4 sm:py-2.5 shadow-2xl">
+        <div class="max-w-5xl mx-auto flex flex-col gap-1.5">
+            <!-- Active Fleet Strip + Purchase/Deploy Buttons -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="fleetContainer">
+                <!-- Dynamically populated unit cards & buy buttons -->
+            </div>
+            <!-- Credit Footer -->
+            <div class="flex items-center justify-between text-[10px] text-slate-500 px-1">
+                <span>Tap unit &rarr; Tap map/incident to dispatch • Pinch/Scroll to zoom</span>
+                <span class="font-semibold text-slate-400">a game by Head Trauma, inc.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- TITLE SCREEN OVERLAY -->
+    <div id="titleScreen" class="fixed inset-0 z-40 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-between p-4 sm:p-6 overflow-y-auto">
+        <div class="w-full max-w-xl my-auto flex flex-col items-center text-center gap-4 sm:gap-5">
+            <!-- Strobe Badge -->
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-slate-700 siren-bg text-xs font-display font-bold tracking-widest uppercase text-slate-200">
+                <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                911 TACTICAL COMMAND
+                <span class="w-2 h-2 rounded-full bg-sky-500 animate-ping"></span>
+            </div>
+
+            <!-- Title -->
+            <div>
+                <h1 class="font-display font-bold text-4xl sm:text-6xl tracking-tight text-white uppercase drop-shadow-lg">
+                    METRO <span class="text-rose-500">DISPATCH</span>
+                </h1>
+                <p class="font-display font-semibold text-sm sm:text-lg tracking-widest uppercase text-sky-400 mt-1">
+                    Fighters for Life • City Emergency RTS
+                </p>
+                <p class="text-xs sm:text-sm font-semibold text-amber-400/90 mt-1.5 tracking-wide">
+                    a game by Head Trauma, inc.
+                </p>
+            </div>
+
+            <!-- Shift / Mode Selector -->
+            <div class="w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-xl">
+                <div class="text-xs font-display font-bold uppercase tracking-wider text-slate-400 mb-2.5">Select Shift Assignment</div>
+                <div class="grid grid-cols-3 gap-2">
+                    <button data-mode="day" class="mode-btn active-mode p-2.5 sm:p-3 rounded-xl border-2 border-sky-500 bg-sky-500/15 text-left transition">
+                        <div class="font-display font-bold text-xs sm:text-sm text-white">DAY SHIFT</div>
+                        <div class="text-[10px] sm:text-xs text-slate-300 mt-0.5">5 Min • Balanced</div>
+                    </button>
+                    <button data-mode="rush" class="mode-btn p-2.5 sm:p-3 rounded-xl border-2 border-slate-700 bg-slate-800/70 hover:border-slate-600 text-left transition">
+                        <div class="font-display font-bold text-xs sm:text-sm text-rose-400">RUSH HOUR</div>
+                        <div class="text-[10px] sm:text-xs text-slate-300 mt-0.5">6 Min • Intense</div>
+                    </button>
+                    <button data-mode="endless" class="mode-btn p-2.5 sm:p-3 rounded-xl border-2 border-slate-700 bg-slate-800/70 hover:border-slate-600 text-left transition">
+                        <div class="font-display font-bold text-xs sm:text-sm text-amber-400">ENDLESS</div>
+                        <div class="text-[10px] sm:text-xs text-slate-300 mt-0.5">Survive Escalation</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Start Button -->
+            <button id="btnStartGame" class="w-full py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-rose-600 via-red-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 active:scale-[0.98] font-display font-bold text-lg sm:text-xl tracking-wider uppercase text-white shadow-lg shadow-rose-600/30 border border-rose-400/40 transition">
+                START DISPATCH SHIFT
+            </button>
+
+            <!-- Compact Field Manual / Legend -->
+            <div class="w-full bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 text-left">
+                <div class="text-xs font-display font-bold uppercase tracking-wider text-slate-400 mb-2">Emergency Response Protocols</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <div class="flex items-start gap-2 bg-slate-800/60 p-2 rounded-xl">
+                        <span class="text-base">🚒</span>
+                        <div>
+                            <span class="font-bold text-rose-400">Fire Engine:</span> Extinguishes building/brush fires &amp; uses Jaws of Life to extract crash victims.
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-2 bg-slate-800/60 p-2 rounded-xl">
+                        <span class="text-base">🚑</span>
+                        <div>
+                            <span class="font-bold text-emerald-400">Ambulance:</span> Paramedics stabilize injured patients &amp; transport them back to Hospital HQ.
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-2 bg-slate-800/60 p-2 rounded-xl">
+                        <span class="text-base">🚓</span>
+                        <div>
+                            <span class="font-bold text-sky-400">Police Cruiser:</span> Arrests suspects, secures crime scenes &amp; directs traffic at crash sites.
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-2 bg-slate-800/60 p-2 rounded-xl">
+                        <span class="text-base">🏗️</span>
+                        <div>
+                            <span class="font-bold text-amber-400">Heavy Tow:</span> Hauls away wrecked vehicles once crash fires are out &amp; victims are rescued.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Title Footer -->
+        <footer class="w-full text-center pt-3 text-xs text-slate-400 font-medium">
+            a game by <span class="text-white font-bold">Head Trauma, inc.</span> &bull; Touch &amp; Mouse RTS
+        </footer>
+    </div>
+
+    <!-- PAUSE / SHIFT END MODAL -->
+    <div id="modalOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-5 sm:p-6 shadow-2xl text-center flex flex-col gap-4">
+            <div id="modalBadge" class="self-center px-3 py-1 rounded-full text-xs font-display font-bold uppercase bg-sky-500/20 text-sky-400 border border-sky-500/40">
+                SHIFT PAUSED
+            </div>
+            <h2 id="modalTitle" class="font-display font-bold text-2xl sm:text-3xl text-white">Dispatch Command</h2>
+            <p id="modalDesc" class="text-sm text-slate-300">Operations suspended. Review shift performance or resume active duty.</p>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-3 gap-2 bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3">
+                <div>
+                    <div class="text-[10px] uppercase text-slate-400 font-bold">Resolved</div>
+                    <div id="statResolved" class="font-display font-bold text-lg text-emerald-400">0</div>
+                </div>
+                <div>
+                    <div class="text-[10px] uppercase text-slate-400 font-bold">Budget</div>
+                    <div id="statBudget" class="font-display font-bold text-lg text-amber-300">$0</div>
+                </div>
+                <div>
+                    <div class="text-[10px] uppercase text-slate-400 font-bold">City Rep</div>
+                    <div id="statRep" class="font-display font-bold text-lg text-sky-400">100%</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5 mt-1">
+                <button id="btnResume" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-display font-bold text-sm uppercase tracking-wider text-white transition">
+                    Resume Shift
+                </button>
+                <button id="btnRestart" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-display font-bold text-sm uppercase tracking-wider text-white transition">
+                    Main Menu
+                </button>
+            </div>
+            <div class="text-[11px] text-slate-500 font-medium">a game by Head Trauma, inc.</div>
+        </div>
+    </div>
+
+<script>
+/**
+ * METRO DISPATCH: FIGHTERS FOR LIFE
+ * A mobile-first top-down emergency services RTS inspired by Emergency: Fighters for Life.
+ * Credited: a game by Head Trauma, inc.
+ */
+
+// ============================================================================
+// 1. PROCEDURAL WEB AUDIO ENGINE (Sirens, Radio Chirps, Hose, Chimes, Arrest)
+// ============================================================================
+class SoundSystem {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.sirenOsc = null;
+        this.sirenGain = null;
+        this.sirenTimer = 0;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+                this.ctx = new AudioCtx();
+            }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted && this.sirenGain && this.ctx) {
+            this.sirenGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+        }
+        return this.muted;
+    }
+
+    playTone(freq, type = 'sine', duration = 0.15, vol = 0.15, delay = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+    }
+
+    playDispatchAlert(category) {
+        if (this.muted) return;
+        // Classic 911 dual-tone dispatch alert
+        if (category === 'FIRE') {
+            this.playTone(880, 'triangle', 0.14, 0.18, 0);
+            this.playTone(660, 'triangle', 0.14, 0.18, 0.15);
+            this.playTone(880, 'triangle', 0.22, 0.20, 0.30);
+        } else if (category === 'POLICE') {
+            this.playTone(1046, 'sawtooth', 0.12, 0.12, 0);
+            this.playTone(784, 'sawtooth', 0.18, 0.12, 0.13);
+        } else if (category === 'CRASH') {
+            this.playTone(740, 'square', 0.12, 0.12, 0);
+            this.playTone(587, 'square', 0.12, 0.12, 0.13);
+            this.playTone(880, 'square', 0.20, 0.14, 0.26);
+        } else {
+            // Medical
+            this.playTone(987, 'sine', 0.15, 0.18, 0);
+            this.playTone(1318, 'sine', 0.22, 0.18, 0.16);
+        }
+    }
+
+    playRadioAck() {
+        this.playTone(1200, 'sine', 0.06, 0.1, 0);
+        this.playTone(1500, 'sine', 0.08, 0.1, 0.07);
+    }
+
+    playSuccess() {
+        this.playTone(523.25, 'triangle', 0.14, 0.16, 0);
+        this.playTone(659.25, 'triangle', 0.14, 0.16, 0.11);
+        this.playTone(783.99, 'triangle', 0.25, 0.18, 0.22);
+    }
+
+    playFail() {
+        this.playTone(300, 'sawtooth', 0.2, 0.14, 0);
+        this.playTone(220, 'sawtooth', 0.3, 0.14, 0.18);
+    }
+
+    updateSiren(dt, hasRespondingUnits) {
+        if (this.muted || !this.ctx || !hasRespondingUnits) {
+            if (this.sirenGain && this.ctx) {
+                this.sirenGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+            }
+            return;
+        }
+        if (!this.sirenOsc) {
+            this.sirenOsc = this.ctx.createOscillator();
+            this.sirenGain = this.ctx.createGain();
+            this.sirenOsc.type = 'triangle';
+            this.sirenGain.gain.value = 0;
+            this.sirenOsc.connect(this.sirenGain);
+            this.sirenGain.connect(this.ctx.destination);
+            this.sirenOsc.start();
+        }
+        this.sirenTimer += dt;
+        // Yelp / Hi-Lo emergency siren modulation
+        const cycle = this.sirenTimer % 1.4;
+        const freq = cycle < 0.7 ? 680 + (cycle / 0.7) * 260 : 940 - ((cycle - 0.7) / 0.7) * 260;
+        this.sirenOsc.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.04);
+        this.sirenGain.gain.setTargetAtTime(0.035, this.ctx.currentTime, 0.08);
+    }
+}
+
+const sound = new SoundSystem();
+
+// ============================================================================
+// 2. CITY MAP CONFIGURATION & GRID SYSTEM
+// ============================================================================
+// Grid of 22 columns x 16 rows, each tile = 96px in world space
+const TILE_SIZE = 96;
+const MAP_COLS = 22;
+const MAP_ROWS = 16;
+const WORLD_W = MAP_COLS * TILE_SIZE;
+const WORLD_H = MAP_ROWS * TILE_SIZE;
+
+// Tile types
+const T_ROAD = 0;
+const T_GRASS = 1;
+const T_BUILDING = 2;
+const T_WATER = 3;
+const T_BRIDGE = 4;
+const T_HQ = 5;
+const T_PARK = 6;
+
+// Road columns: 2, 7, 13, 19
+// Road rows: 2, 6, 10, 14
+// River at col 10 (with bridges at road rows 2, 6, 10, 14)
+const ROAD_COLS = [2, 7, 13, 19];
+const ROAD_ROWS = [2, 6, 10, 14];
+
+const UNIT_SPECS = {
+    FIRE: {
+        type: 'FIRE',
+        label: 'Fire Engine',
+        short: 'Engine',
+        icon: '🚒',
+        cost: 450,
+        speed: 175,
+        color: '#ef4444',
+        accent: '#fca5a5',
+        crewRole: 'Firefighter'
+    },
+    EMS: {
+        type: 'EMS',
+        label: 'Ambulance',
+        short: 'Medic',
+        icon: '🚑',
+        cost: 400,
+        speed: 195,
+        color: '#10b981',
+        accent: '#6ee7b7',
+        crewRole: 'Paramedic'
+    },
+    POLICE: {
+        type: 'POLICE',
+        label: 'Police Cruiser',
+        short: 'Patrol',
+        icon: '🚓',
+        cost: 350,
+        speed: 215,
+        color: '#3b82f6',
+        accent: '#93c5fd',
+        crewRole: 'Officer'
+    },
+    TOW: {
+        type: 'TOW',
+        label: 'Heavy Tow',
+        short: 'Tow',
+        icon: '🏗️',
+        cost: 300,
+        speed: 165,
+        color: '#f59e0b',
+        accent: '#fcd34d',
+        crewRole: 'Operator'
+    }
+};
+
+// ============================================================================
+// 3. GAME STATE & ENTITIES
+// ============================================================================
+const state = {
+    running: false,
+    paused: false,
+    mode: 'day', // 'day', 'rush', 'endless'
+    timeRemaining: 300,
+    elapsed: 0,
+    budget: 1400,
+    reputation: 100,
+    resolvedCount: 0,
+    failedCount: 0,
+    nextSpawnTimer: 3.0,
+
+    // Map data
+    grid: [],
+    buildings: [],
+    hqBayPos: { x: 7 * TILE_SIZE + TILE_SIZE / 2, y: 6 * TILE_SIZE + TILE_SIZE / 2 },
+
+    // Entities
+    units: [],
+    incidents: [],
+    civilians: [],
+    traffic: [],
+    particles: [],
+    waterStreams: [],
+    floatingTexts: [],
+
+    // Selection & Camera
+    selectedUnitId: null,
+    activeBannerIncidentId: null,
+    bannerTimer: 0,
+    camera: {
+        x: 7 * TILE_SIZE,
+        y: 6 * TILE_SIZE,
+        zoom: 0.85,
+        targetX: 7 * TILE_SIZE,
+        targetY: 6 * TILE_SIZE,
+        isFollowing: false
+    }
+};
+
+// ============================================================================
+// 4. CITY GENERATION & PATHFINDING
+// ============================================================================
+function buildCityMap() {
+    state.grid = [];
+    state.buildings = [];
+
+    const buildingPalettes = [
+        { roof: '#334155', trim: '#475569', kind: 'Residential' },
+        { roof: '#3b4252', trim: '#4c566a', kind: 'Commercial' },
+        { roof: '#3f3f46', trim: '#52525b', kind: 'Office' },
+        { roof: '#44403c', trim: '#57534e', kind: 'Industrial' },
+        { roof: '#1e3a5f', trim: '#2563eb', kind: 'Tech Plaza' }
+    ];
+
+    for (let r = 0; r < MAP_ROWS; r++) {
+        const row = [];
+        for (let c = 0; c < MAP_COLS; c++) {
+            const isRoadC = ROAD_COLS.includes(c);
+            const isRoadR = ROAD_ROWS.includes(r);
+
+            if (c === 10) {
+                // River column
+                row.push(isRoadR ? T_BRIDGE : T_WATER);
+            } else if (isRoadC || isRoadR) {
+                row.push(T_ROAD);
+            } else if (c >= 4 && c <= 6 && r >= 3 && r <= 5) {
+                // Central Emergency HQ Complex (Fire, Police, Hospital)
+                row.push(T_HQ);
+            } else if (c >= 14 && c <= 17 && r >= 7 && r <= 9) {
+                // Metro Central Park
+                row.push(T_PARK);
+            } else {
+                // City Blocks: mix of buildings and small courtyards
+                if ((r === 0 || r === MAP_ROWS - 1 || c === 0 || c === MAP_COLS - 1) && (r + c) % 3 === 0) {
+                    row.push(T_GRASS);
+                } else {
+                    row.push(T_BUILDING);
+                    const pal = buildingPalettes[(r * 7 + c * 3) % buildingPalettes.length];
+                    state.buildings.push({
+                        c, r,
+                        x: c * TILE_SIZE + 8,
+                        y: r * TILE_SIZE + 8,
+                        w: TILE_SIZE - 16,
+                        h: TILE_SIZE - 16,
+                        roof: pal.roof,
+                        trim: pal.trim,
+                        kind: pal.kind,
+                        hasAC: (r + c) % 2 === 0,
+                        hasHelipad: (c === 16 && r === 4)
+                    });
+                }
+            }
+        }
+        state.grid.push(row);
+    }
+
+    // HQ Dispatch Road Exit Point (just south of HQ complex on row 6, col 5)
+    state.hqBayPos = {
+        x: 5 * TILE_SIZE + TILE_SIZE / 2,
+        y: 6 * TILE_SIZE + TILE_SIZE / 2
+    };
+}
+
+function isDriveableTile(c, r) {
+    if (c < 0 || c >= MAP_COLS || r < 0 || r >= MAP_ROWS) return false;
+    const t = state.grid[r][c];
+    return t === T_ROAD || t === T_BRIDGE;
+}
+
+function worldToGrid(x, y) {
+    return {
+        c: Math.max(0, Math.min(MAP_COLS - 1, Math.floor(x / TILE_SIZE))),
+        r: Math.max(0, Math.min(MAP_ROWS - 1, Math.floor(y / TILE_SIZE)))
+    };
+}
+
+function nearestRoadTile(c, r) {
+    if (isDriveableTile(c, r)) return { c, r };
+    let best = { c: 5, r: 6 };
+    let bestDist = Infinity;
+    for (let rr = 0; rr < MAP_ROWS; rr++) {
+        for (let cc = 0; cc < MAP_COLS; cc++) {
+            if (isDriveableTile(cc, rr)) {
+                const d = Math.hypot(cc - c, rr - r);
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = { c: cc, r: rr };
+                }
+            }
+        }
+    }
+    return best;
+}
+
+// Breadth-First Search on road network
+function findRoadPath(startX, startY, endX, endY) {
+    const sGrid = nearestRoadTile(...Object.values(worldToGrid(startX, startY)));
+    const eGrid = nearestRoadTile(...Object.values(worldToGrid(endX, endY)));
+
+    const queue = [[sGrid]];
+    const visited = new Set([`${sGrid.c},${sGrid.r}`]);
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+    let tilePath = [sGrid];
+    while (queue.length > 0) {
+        const path = queue.shift();
+        const curr = path[path.length - 1];
+        if (curr.c === eGrid.c && curr.r === eGrid.r) {
+            tilePath = path;
+            break;
+        }
+        for (const [dc, dr] of dirs) {
+            const nc = curr.c + dc;
+            const nr = curr.r + dr;
+            const key = `${nc},${nr}`;
+            if (!visited.has(key) && isDriveableTile(nc, nr)) {
+                visited.add(key);
+                queue.push([...path, { c: nc, r: nr }]);
+            }
+        }
+    }
+
+    // Convert tile centers to world coordinates
+    const waypoints = tilePath.map(t => ({
+        x: t.c * TILE_SIZE + TILE_SIZE / 2,
+        y: t.r * TILE_SIZE + TILE_SIZE / 2
+    }));
+
+    // Add exact destination offset near road if valid
+    waypoints.push({ x: endX, y: endY });
+    return waypoints;
+}
+
+// ============================================================================
+// 5. UNITS, CREW & DISPATCH LOGIC
+// ============================================================================
+let unitIdCounter = 1;
+
+function createUnit(type, slotIndex = 0) {
+    const spec = UNIT_SPECS[type];
+    const parkOffsets = [
+        { x: 4.5 * TILE_SIZE, y: 5.5 * TILE_SIZE },
+        { x: 5.5 * TILE_SIZE, y: 5.5 * TILE_SIZE },
+        { x: 6.5 * TILE_SIZE, y: 5.5 * TILE_SIZE },
+        { x: 4.5 * TILE_SIZE, y: 4.5 * TILE_SIZE },
+        { x: 5.5 * TILE_SIZE, y: 4.5 * TILE_SIZE },
+        { x: 6.5 * TILE_SIZE, y: 4.5 * TILE_SIZE }
+    ];
+    const home = parkOffsets[slotIndex % parkOffsets.length];
+
+    const unit = {
+        id: unitIdCounter++,
+        name: `${spec.short} ${unitIdCounter - 1}`,
+        type,
+        spec,
+        x: home.x,
+        y: home.y,
+        homeX: home.x,
+        homeY: home.y,
+        angle: Math.PI / 2,
+        waypoints: [],
+        state: 'IDLE', // 'IDLE', 'RESPONDING', 'ON_SCENE', 'RETURNING'
+        targetIncidentId: null,
+        hasPatient: false,
+        sirenPhase: Math.random() * 10,
+        crew: [
+            { x: home.x, y: home.y, deployed: false, actionTimer: 0, targetObj: null },
+            { x: home.x, y: home.y, deployed: false, actionTimer: 0, targetObj: null }
+        ]
+    };
+    state.units.push(unit);
+    updateFleetUI();
+    return unit;
+}
+
+function dispatchUnitTo(unit, worldX, worldY, incidentId = null) {
+    // Recall crew first
+    unit.crew.forEach(c => {
+        c.deployed = false;
+        c.targetObj = null;
+    });
+
+    const roadTarget = nearestRoadTile(...Object.values(worldToGrid(worldX, worldY)));
+    const tx = roadTarget.c * TILE_SIZE + TILE_SIZE / 2;
+    const ty = roadTarget.r * TILE_SIZE + TILE_SIZE / 2;
+
+    unit.waypoints = findRoadPath(unit.x, unit.y, tx, ty);
+    unit.state = 'RESPONDING';
+    unit.targetIncidentId = incidentId;
+    sound.playRadioAck();
+    spawnFloatingText(unit.x, unit.y - 20, `${unit.name} En Route!`, unit.spec.accent);
+    updateFleetUI();
+    updateSelectedUnitBar();
+}
+
+function returnUnitToHQ(unit) {
+    unit.crew.forEach(c => {
+        c.deployed = false;
+        c.targetObj = null;
+    });
+    unit.waypoints = findRoadPath(unit.x, unit.y, state.hqBayPos.x, state.hqBayPos.y);
+    unit.waypoints.push({ x: unit.homeX, y: unit.homeY });
+    unit.state = 'RETURNING';
+    unit.targetIncidentId = null;
+    sound.playRadioAck();
+    updateFleetUI();
+    updateSelectedUnitBar();
+}
+
+function buyUnit(type) {
+    const spec = UNIT_SPECS[type];
+    if (state.units.length >= 8) {
+        spawnFloatingText(state.camera.x, state.camera.y, 'Max Fleet Size (8) Reached!', '#f87171');
+        return;
+    }
+    if (state.budget < spec.cost) {
+        spawnFloatingText(state.camera.x, state.camera.y, `Need $${spec.cost}!`, '#f87171');
+        sound.playFail();
+        return;
+    }
+    state.budget -= spec.cost;
+    const u = createUnit(type, state.units.length);
+    state.selectedUnitId = u.id;
+    sound.playSuccess();
+    spawnFloatingText(u.x, u.y - 25, `Deployed ${u.name}!`, '#34d399');
+    updateHUD();
+    updateFleetUI();
+    updateSelectedUnitBar();
+}
+
+// ============================================================================
+// 6. DYNAMIC EMERGENCY SCENARIOS (Fire, Medical, Car Crash, Policing)
+// ============================================================================
+let incidentIdCounter = 1;
+
+function spawnScenario(forcedCategory = null) {
+    const categories = ['FIRE', 'MEDICAL', 'CRASH', 'POLICE'];
+    const category = forcedCategory || categories[Math.floor(Math.random() * categories.length)];
+
+    // Pick valid location away from HQ
+    let loc = { x: 15 * TILE_SIZE, y: 4 * TILE_SIZE };
+    for (let attempt = 0; attempt < 30; attempt++) {
+        if (category === 'CRASH') {
+            // Pick a road intersection or segment
+            const rc = ROAD_COLS[Math.floor(Math.random() * ROAD_COLS.length)];
+            const rr = ROAD_ROWS[Math.floor(Math.random() * ROAD_ROWS.length)];
+            if (rc === 7 && rr === 6) continue; // Not right on HQ entrance
+            loc = {
+                x: rc * TILE_SIZE + TILE_SIZE / 2,
+                y: rr * TILE_SIZE + TILE_SIZE / 2
+            };
+            break;
+        } else if (category === 'FIRE') {
+            // Building or park tile
+            const b = state.buildings[Math.floor(Math.random() * state.buildings.length)];
+            if (b) {
+                loc = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+                break;
+            }
+        } else {
+            // Medical or Police: near sidewalks/buildings/park
+            const c = 1 + Math.floor(Math.random() * (MAP_COLS - 2));
+            const r = 1 + Math.floor(Math.random() * (MAP_ROWS - 2));
+            if (c >= 3 && c <= 7 && r >= 2 && r <= 6) continue;
+            if (state.grid[r][c] === T_WATER) continue;
+            loc = {
+                x: c * TILE_SIZE + TILE_SIZE / 2,
+                y: r * TILE_SIZE + TILE_SIZE / 2
+            };
+            break;
+        }
+    }
+
+    // Prevent overlapping existing incidents
+    if (state.incidents.some(inc => Math.hypot(inc.x - loc.x, inc.y - loc.y) < TILE_SIZE * 1.5)) {
+        return;
+    }
+
+    const inc = {
+        id: incidentIdCounter++,
+        category,
+        x: loc.x,
+        y: loc.y,
+        title: '',
+        subtitle: '',
+        reward: 350,
+        maxTime: 95,
+        timeLeft: 95,
+        fires: [],      // { x, y, hp, maxHp }
+        victims: [],    // { x, y, hp, maxHp, stabilized, trapped, beingLoaded }
+        suspects: [],   // { x, y, hp, maxHp, arrested, vx, vy }
+        wrecks: []      // { x, y, hp, maxHp, angle, color }
+    };
+
+    if (category === 'FIRE') {
+        const titles = ['Apartment Blaze', 'Commercial Kitchen Fire', 'Warehouse Fire', 'Electrical Fire'];
+        inc.title = titles[Math.floor(Math.random() * titles.length)];
+        inc.subtitle = 'Dispatch Fire Engine (+ EMS if injured)';
+        inc.reward = 420;
+        inc.maxTime = 100;
+        inc.timeLeft = 100;
+        const fireCount = state.mode === 'rush' ? 3 : 2;
+        for (let i = 0; i < fireCount; i++) {
+            inc.fires.push({
+                x: loc.x + (Math.random() - 0.5) * 44,
+                y: loc.y + (Math.random() - 0.5) * 44,
+                hp: 100,
+                maxHp: 100
+            });
+        }
+        if (Math.random() < 0.65) {
+            inc.victims.push({
+                x: loc.x + 28,
+                y: loc.y + 24,
+                hp: 100,
+                maxHp: 100,
+                stabilized: false,
+                trapped: false
+            });
+        }
+    } else if (category === 'MEDICAL') {
+        const titles = ['Cardiac Arrest', 'Severe Heatstroke', 'Construction Fall', 'Allergic Reaction'];
+        inc.title = titles[Math.floor(Math.random() * titles.length)];
+        inc.subtitle = 'Dispatch Ambulance to treat & transport';
+        inc.reward = 340;
+        inc.maxTime = 85;
+        inc.timeLeft = 85;
+        const count = Math.random() < 0.35 ? 2 : 1;
+        for (let i = 0; i < count; i++) {
+            inc.victims.push({
+                x: loc.x + (i * 22 - 10),
+                y: loc.y + (Math.random() - 0.5) * 18,
+                hp: 100,
+                maxHp: 100,
+                stabilized: false,
+                trapped: false
+            });
+        }
+    } else if (category === 'CRASH') {
+        const titles = ['Intersection Pileup', 'High-Speed T-Bone Crash', 'Fuel Leak Collision'];
+        inc.title = titles[Math.floor(Math.random() * titles.length)];
+        inc.subtitle = 'Fire (Extract/Extinguish) + EMS + Police/Tow';
+        inc.reward = 550;
+        inc.maxTime = 115;
+        inc.timeLeft = 115;
+
+        inc.wrecks.push(
+            { x: loc.x - 14, y: loc.y - 6, hp: 100, maxHp: 100, angle: 0.3, color: '#cbd5e1' },
+            { x: loc.x + 14, y: loc.y + 8, hp: 100, maxHp: 100, angle: -1.1, color: '#f87171' }
+        );
+        inc.fires.push({
+            x: loc.x - 10,
+            y: loc.y - 8,
+            hp: 85,
+            maxHp: 85
+        });
+        inc.victims.push({
+            x: loc.x + 16,
+            y: loc.y + 10,
+            hp: 100,
+            maxHp: 100,
+            stabilized: false,
+            trapped: true // Needs Fire Jaws of Life first!
+        });
+    } else if (category === 'POLICE') {
+        const titles = ['Armed Store Robbery', 'Street Assault in Progress', 'Suspect Fleeing Scene'];
+        inc.title = titles[Math.floor(Math.random() * titles.length)];
+        inc.subtitle = 'Dispatch Police Cruiser to apprehend';
+        inc.reward = 380;
+        inc.maxTime = 90;
+        inc.timeLeft = 90;
+
+        const suspectCount = state.mode === 'rush' ? 2 : 1;
+        for (let i = 0; i < suspectCount; i++) {
+            inc.suspects.push({
+                x: loc.x + (i * 24 - 12),
+                y: loc.y + (Math.random() - 0.5) * 20,
+                hp: 100,
+                maxHp: 100,
+                arrested: false,
+                vx: (Math.random() - 0.5) * 26,
+                vy: (Math.random() - 0.5) * 26
+            });
+        }
+        if (Math.random() < 0.45) {
+            inc.victims.push({
+                x: loc.x - 24,
+                y: loc.y + 20,
+                hp: 100,
+                maxHp: 100,
+                stabilized: false,
+                trapped: false
+            });
+        }
+    }
+
+    state.incidents.push(inc);
+    triggerRadioBanner(inc);
+    sound.playDispatchAlert(category);
+    updateHUD();
+}
+
+function triggerRadioBanner(inc) {
+    const banner = document.getElementById('radioBanner');
+    const badge = document.getElementById('radioBadge');
+    const title = document.getElementById('radioTitle');
+    const sub = document.getElementById('radioSub');
+
+    state.activeBannerIncidentId = inc.id;
+    state.bannerTimer = 7.5;
+
+    const colors = {
+        FIRE: 'bg-rose-600',
+        MEDICAL: 'bg-emerald-600',
+        CRASH: 'bg-amber-600',
+        POLICE: 'bg-blue-600'
+    };
+    badge.className = `px-2 py-0.5 rounded-lg text-[10px] font-display font-bold uppercase text-white shrink-0 ${colors[inc.category] || 'bg-rose-600'}`;
+    badge.textContent = `${inc.category} 911`;
+    title.textContent = inc.title;
+    sub.textContent = inc.subtitle;
+    banner.classList.remove('hidden');
+}
+
+// ============================================================================
+// 7. AMBIENT TRAFFIC & CIVILIANS
+// ============================================================================
+function initAmbientLife() {
+    state.traffic = [];
+    state.civilians = [];
+    const carColors = ['#94a3b8', '#64748b', '#e2e8f0', '#38bdf8', '#fbbf24', '#a78bfa'];
+
+    for (let i = 0; i < 14; i++) {
+        const horiz = i % 2 === 0;
+        const rc = ROAD_COLS[i % ROAD_COLS.length];
+        const rr = ROAD_ROWS[i % ROAD_ROWS.length];
+        state.traffic.push({
+            x: horiz ? Math.random() * WORLD_W : rc * TILE_SIZE + TILE_SIZE / 2,
+            y: horiz ? rr * TILE_SIZE + TILE_SIZE / 2 : Math.random() * WORLD_H,
+            dir: horiz ? (Math.random() < 0.5 ? 0 : Math.PI) : (Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2),
+            speed: 55 + Math.random() * 35,
+            color: carColors[i % carColors.length]
+        });
+    }
+
+    for (let i = 0; i < 24; i++) {
+        state.civilians.push({
+            x: 200 + Math.random() * (WORLD_W - 400),
+            y: 200 + Math.random() * (WORLD_H - 400),
+            vx: (Math.random() - 0.5) * 24,
+            vy: (Math.random() - 0.5) * 24,
+            color: i % 2 === 0 ? '#cbd5e1' : '#93c5fd',
+            timer: Math.random() * 4
+        });
+    }
+}
+
+// ============================================================================
+// 8. SIMULATION UPDATE LOOP
+// ============================================================================
+function spawnFloatingText(x, y, text, color = '#ffffff') {
+    state.floatingTexts.push({ x, y, text, color, life: 1.6, maxLife: 1.6 });
+}
+
+function updateSimulation(dt) {
+    if (!state.running || state.paused) {
+        sound.updateSiren(dt, false);
+        return;
+    }
+
+    state.elapsed += dt;
+
+    // Shift countdown (unless endless)
+    if (state.mode !== 'endless') {
+        state.timeRemaining -= dt;
+        if (state.timeRemaining <= 0) {
+            state.timeRemaining = 0;
+            endShift(true);
+            return;
+        }
+    }
+
+    // Banner auto-hide
+    if (state.bannerTimer > 0) {
+        state.bannerTimer -= dt;
+        if (state.bannerTimer <= 0) {
+            document.getElementById('radioBanner').classList.add('hidden');
+        }
+    }
+
+    // Dynamic Emergency Spawner
+    state.nextSpawnTimer -= dt;
+    const maxConcurrent = state.mode === 'rush' ? 5 : 4;
+    if (state.nextSpawnTimer <= 0 && state.incidents.length < maxConcurrent) {
+        spawnScenario();
+        const baseInterval = state.mode === 'rush' ? 14 : 19;
+        const escalation = Math.min(8, state.elapsed * 0.025);
+        state.nextSpawnTimer = Math.max(7, baseInterval - escalation + Math.random() * 5);
+    }
+
+    // Update Ambient Traffic
+    for (const car of state.traffic) {
+        // Yield if near an active crash or stopped emergency unit
+        const blocked = state.incidents.some(inc => inc.category === 'CRASH' && Math.hypot(inc.x - car.x, inc.y - car.y) < 95) ||
+                        state.units.some(u => u.state !== 'IDLE' && Math.hypot(u.x - car.x, u.y - car.y) < 60);
+        if (!blocked) {
+            car.x += Math.cos(car.dir) * car.speed * dt;
+            car.y += Math.sin(car.dir) * car.speed * dt;
+            if (car.x < -30) car.x = WORLD_W + 30;
+            if (car.x > WORLD_W + 30) car.x = -30;
+            if (car.y < -30) car.y = WORLD_H + 30;
+            if (car.y > WORLD_H + 30) car.y = -30;
+        }
+    }
+
+    // Update Pedestrians
+    for (const civ of state.civilians) {
+        civ.timer -= dt;
+        if (civ.timer <= 0) {
+            civ.timer = 2 + Math.random() * 4;
+            civ.vx = (Math.random() - 0.5) * 24;
+            civ.vy = (Math.random() - 0.5) * 24;
+        }
+        const nx = civ.x + civ.vx * dt;
+        const ny = civ.y + civ.vy * dt;
+        const g = worldToGrid(nx, ny);
+        if (state.grid[g.r] && state.grid[g.r][g.c] !== T_WATER && state.grid[g.r][g.c] !== T_BUILDING) {
+            civ.x = nx;
+            civ.y = ny;
+        } else {
+            civ.vx *= -1;
+            civ.vy *= -1;
+        }
+    }
+
+    // Clear water streams each frame (rebuilt by active firefighters)
+    state.waterStreams = [];
+
+    // Update Emergency Units
+    let anyResponding = false;
+    for (const u of state.units) {
+        u.sirenPhase += dt * 10;
+
+        if (u.state === 'RESPONDING' || u.state === 'RETURNING') {
+            if (u.state === 'RESPONDING') anyResponding = true;
+
+            if (u.waypoints.length > 0) {
+                const wp = u.waypoints[0];
+                const dx = wp.x - u.x;
+                const dy = wp.y - u.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist < 10) {
+                    u.waypoints.shift();
+                } else {
+                    u.angle = Math.atan2(dy, dx);
+                    u.x += Math.cos(u.angle) * u.spec.speed * dt;
+                    u.y += Math.sin(u.angle) * u.spec.speed * dt;
+                }
+            } else {
+                if (u.state === 'RETURNING') {
+                    u.state = 'IDLE';
+                    if (u.hasPatient) {
+                        u.hasPatient = false;
+                        state.budget += 120;
+                        spawnFloatingText(u.x, u.y - 25, 'Patient Delivered +$120', '#34d399');
+                        sound.playSuccess();
+                    }
+                    updateFleetUI();
+                    updateSelectedUnitBar();
+                } else {
+                    u.state = 'ON_SCENE';
+                    updateFleetUI();
+                    updateSelectedUnitBar();
+                }
+            }
+        }
+
+        // Autonomous On-Scene Crew Deployment & Task Execution
+        if (u.state === 'ON_SCENE' || u.state === 'IDLE') {
+            // Find nearest active incident within 175px
+            let nearestInc = null;
+            let bestDist = 175;
+            for (const inc of state.incidents) {
+                const d = Math.hypot(inc.x - u.x, inc.y - u.y);
+                if (d < bestDist) {
+                    bestDist = d;
+                    nearestInc = inc;
+                }
+            }
+
+            if (nearestInc) {
+                u.state = 'ON_SCENE';
+                deployCrewLogic(u, nearestInc, dt);
+            } else if (u.state === 'ON_SCENE') {
+                // Scene cleared! Recall crew
+                u.crew.forEach(c => { c.deployed = false; });
+                if (u.hasPatient) {
+                    // Ambulance automatically transports patient to Hospital HQ!
+                    spawnFloatingText(u.x, u.y - 22, 'Transporting to Hospital!', '#34d399');
+                    returnUnitToHQ(u);
+                } else {
+                    u.state = 'IDLE';
+                    updateFleetUI();
+                    updateSelectedUnitBar();
+                }
+            }
+        }
+    }
+
+    sound.updateSiren(dt, anyResponding);
+
+    // Update Active Incidents (Timers, Fire Smoke, Suspect Movement, Resolution)
+    for (let i = state.incidents.length - 1; i >= 0; i--) {
+        const inc = state.incidents[i];
+        inc.timeLeft -= dt;
+
+        // Emit smoke/fire particles
+        for (const f of inc.fires) {
+            if (Math.random() < 0.45) {
+                state.particles.push({
+                    x: f.x + (Math.random() - 0.5) * 16,
+                    y: f.y + (Math.random() - 0.5) * 16,
+                    vx: (Math.random() - 0.5) * 18,
+                    vy: -25 - Math.random() * 25,
+                    size: 6 + Math.random() * 8,
+                    alpha: 0.75,
+                    color: Math.random() < 0.5 ? '#f97316' : '#475569',
+                    life: 0.9
+                });
+            }
+        }
+
+        // Suspect wandering
+        for (const s of inc.suspects) {
+            if (!s.arrested) {
+                s.x += s.vx * dt;
+                s.y += s.vy * dt;
+                if (Math.hypot(s.x - inc.x, s.y - inc.y) > 45) {
+                    s.vx *= -1;
+                    s.vy *= -1;
+                }
+            }
+        }
+
+        // Check if all objectives in incident are resolved
+        const firesDone = inc.fires.length === 0;
+        const victimsDone = inc.victims.length === 0;
+        const suspectsDone = inc.suspects.every(s => s.arrested);
+        const wrecksDone = inc.wrecks.length === 0;
+
+        if (firesDone && victimsDone && suspectsDone && wrecksDone) {
+            state.budget += inc.reward;
+            state.reputation = Math.min(100, state.reputation + 4);
+            state.resolvedCount++;
+            spawnFloatingText(inc.x, inc.y - 20, `INCIDENT RESOLVED +$${inc.reward}`, '#34d399');
+            sound.playSuccess();
+            state.incidents.splice(i, 1);
+            updateHUD();
+            continue;
+        }
+
+        // Check failure timeout
+        if (inc.timeLeft <= 0) {
+            state.reputation = Math.max(0, state.reputation - 15);
+            state.failedCount++;
+            spawnFloatingText(inc.x, inc.y - 20, 'INCIDENT FAILED -15% REP', '#ef4444');
+            sound.playFail();
+            state.incidents.splice(i, 1);
+            updateHUD();
+
+            if (state.reputation <= 0) {
+                endShift(false);
+                return;
+            }
+        }
+    }
+
+    // Update Particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        p.alpha = Math.max(0, p.life);
+        if (p.life <= 0) state.particles.splice(i, 1);
+    }
+
+    // Update Floating Texts
+    for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y -= 24 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+    }
+
+    updateHUD();
+}
+
+function deployCrewLogic(unit, inc, dt) {
+    unit.crew.forEach((member, idx) => {
+        member.deployed = true;
+        const offsetAngle = unit.angle + (idx === 0 ? -0.9 : 0.9);
+        let standX = unit.x + Math.cos(offsetAngle) * 28;
+        let standY = unit.y + Math.sin(offsetAngle) * 28;
+
+        if (unit.type === 'FIRE') {
+            // Priority 1: Extract trapped crash victims using Jaws of Life
+            const trappedVictim = inc.victims.find(v => v.trapped);
+            if (trappedVictim) {
+                standX = trappedVictim.x - 14;
+                standY = trappedVictim.y;
+                moveCrewMember(member, standX, standY, dt);
+                if (Math.hypot(member.x - standX, member.y - standY) < 16) {
+                    member.actionTimer += dt;
+                    // Sparks effect
+                    if (Math.random() < 0.4) {
+                        state.particles.push({
+                            x: trappedVictim.x, y: trappedVictim.y,
+                            vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60,
+                            size: 3, alpha: 1, color: '#fde047', life: 0.35
+                        });
+                    }
+                    if (member.actionTimer >= 2.2) {
+                        trappedVictim.trapped = false;
+                        member.actionTimer = 0;
+                        spawnFloatingText(trappedVictim.x, trappedVictim.y - 18, 'Victim Extracted!', '#38bdf8');
+                    }
+                }
+                return;
+            }
+
+            // Priority 2: Spray water on fires
+            const fire = inc.fires[idx % inc.fires.length];
+            if (fire) {
+                const angleToFire = Math.atan2(fire.y - unit.y, fire.x - unit.x);
+                standX = fire.x - Math.cos(angleToFire) * 44;
+                standY = fire.y - Math.sin(angleToFire) * 44;
+                moveCrewMember(member, standX, standY, dt);
+
+                if (Math.hypot(member.x - standX, member.y - standY) < 22) {
+                    state.waterStreams.push({ x1: member.x, y1: member.y, x2: fire.x, y2: fire.y });
+                    fire.hp -= 24 * dt;
+                    if (fire.hp <= 0) {
+                        const fIdx = inc.fires.indexOf(fire);
+                        if (fIdx > -1) inc.fires.splice(fIdx, 1);
+                        spawnFloatingText(fire.x, fire.y - 12, 'Fire Extinguished!', '#38bdf8');
+                    }
+                }
+            }
+        } else if (unit.type === 'EMS') {
+            // Treat non-trapped injured victims
+            const victim = inc.victims.find(v => !v.trapped);
+            if (victim && !unit.hasPatient) {
+                standX = victim.x + 12;
+                standY = victim.y;
+                moveCrewMember(member, standX, standY, dt);
+                if (Math.hypot(member.x - standX, member.y - standY) < 16) {
+                    victim.hp -= 30 * dt; // Progress bar toward stabilization
+                    if (victim.hp <= 0) {
+                        const vIdx = inc.victims.indexOf(victim);
+                        if (vIdx > -1) inc.victims.splice(vIdx, 1);
+                        unit.hasPatient = true;
+                        spawnFloatingText(unit.x, unit.y - 24, 'Patient Loaded! Returning to Hospital', '#34d399');
+                        returnUnitToHQ(unit);
+                    }
+                }
+            } else {
+                moveCrewMember(member, standX, standY, dt);
+            }
+        } else if (unit.type === 'POLICE') {
+            // Apprehend suspects
+            const suspect = inc.suspects.find(s => !s.arrested);
+            if (suspect) {
+                moveCrewMember(member, suspect.x, suspect.y, dt, 130);
+                if (Math.hypot(member.x - suspect.x, member.y - suspect.y) < 16) {
+                    suspect.hp -= 45 * dt;
+                    if (suspect.hp <= 0) {
+                        suspect.arrested = true;
+                        spawnFloatingText(suspect.x, suspect.y - 16, 'Suspect Arrested!', '#60a5fa');
+                    }
+                }
+            } else {
+                moveCrewMember(member, standX, standY, dt);
+            }
+        } else if (unit.type === 'TOW') {
+            // Clear wrecks only after fires are out and no trapped victims remain
+            const safeToTow = inc.fires.length === 0 && !inc.victims.some(v => v.trapped);
+            const wreck = inc.wrecks[0];
+            if (wreck && safeToTow) {
+                standX = wreck.x - 16;
+                standY = wreck.y;
+                moveCrewMember(member, standX, standY, dt);
+                if (Math.hypot(member.x - standX, member.y - standY) < 18) {
+                    wreck.hp -= 35 * dt;
+                    if (wreck.hp <= 0) {
+                        inc.wrecks.shift();
+                        spawnFloatingText(wreck.x, wreck.y - 14, 'Wreck Cleared!', '#fbbf24');
+                    }
+                }
+            } else {
+                moveCrewMember(member, standX, standY, dt);
+            }
+        }
+    });
+}
+
+function moveCrewMember(member, tx, ty, dt, speed = 95) {
+    const dx = tx - member.x;
+    const dy = ty - member.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 3) {
+        member.x += (dx / dist) * speed * dt;
+        member.y += (dy / dist) * speed * dt;
+    }
+}
+
+// ============================================================================
+// 9. CANVAS RENDERING (Top-Down Vector City, Units, Effects, Minimap)
+// ============================================================================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const miniCanvas = document.getElementById('minimapCanvas');
+const miniCtx = miniCanvas.getContext('2d');
+
+function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resizeCanvas);
+
+function render() {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, vw, vh);
+
+    ctx.save();
+    ctx.translate(vw / 2, vh / 2);
+    ctx.scale(state.camera.zoom, state.camera.zoom);
+    ctx.translate(-state.camera.x, -state.camera.y);
+
+    // 1. Draw Map Tiles
+    for (let r = 0; r < MAP_ROWS; r++) {
+        for (let c = 0; c < MAP_COLS; c++) {
+            const x = c * TILE_SIZE;
+            const y = r * TILE_SIZE;
+            const t = state.grid[r][c];
+
+            if (t === T_ROAD) {
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                // Dashed lane markings
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([10, 10]);
+                ctx.beginPath();
+                if (ROAD_COLS.includes(c)) {
+                    ctx.moveTo(x + TILE_SIZE / 2, y);
+                    ctx.lineTo(x + TILE_SIZE / 2, y + TILE_SIZE);
+                }
+                if (ROAD_ROWS.includes(r)) {
+                    ctx.moveTo(x, y + TILE_SIZE / 2);
+                    ctx.lineTo(x + TILE_SIZE, y + TILE_SIZE / 2);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+            } else if (t === T_WATER) {
+                ctx.fillStyle = '#0369a1';
+                ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                // Subtle water shimmer
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+                const wave = Math.sin(state.elapsed * 2 + r) * 8;
+                ctx.fillRect(x + 14 + wave, y + 20, 40, 4);
+                ctx.fillRect(x + 28 - wave, y + 62, 46, 4);
+            } else if (t === T_BRIDGE) {
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                ctx.fillStyle = '#64748b';
+                ctx.fillRect(x, y + 6, TILE_SIZE, 6);
+                ctx.fillRect(x, y + TILE_SIZE - 12, TILE_SIZE, 6);
+            } else if (t === T_PARK) {
+                ctx.fillStyle = '#14532d';
+                ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                // Park trees
+                ctx.fillStyle = '#166534';
+                ctx.beginPath();
+                ctx.arc(x + 28, y + 30, 16, 0, Math.PI * 2);
+                ctx.arc(x + 68, y + 64, 18, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (t === T_HQ) {
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+            } else {
+                // Grass / sidewalk base
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                ctx.fillStyle = '#162032';
+                ctx.fillRect(x + 4, y + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+            }
+        }
+    }
+
+    // 2. Draw Central Emergency HQ Complex
+    drawEmergencyHQ();
+
+    // 3. Draw Buildings
+    for (const b of state.buildings) {
+        // Shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.fillRect(b.x + 6, b.y + 6, b.w, b.h);
+        // Roof
+        ctx.fillStyle = b.roof;
+        ctx.beginPath();
+        ctx.roundRect(b.x, b.y, b.w, b.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = b.trim;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        if (b.hasAC) {
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(b.x + 14, b.y + 14, 16, 12);
+        }
+        if (b.hasHelipad) {
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(b.x + b.w / 2, b.y + b.h / 2, 22, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#facc15';
+            ctx.font = 'bold 18px Chakra Petch, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('H', b.x + b.w / 2, b.y + b.h / 2);
+        }
+    }
+
+    // 4. Draw Ambient Traffic & Civilians
+    for (const car of state.traffic) {
+        ctx.save();
+        ctx.translate(car.x, car.y);
+        ctx.rotate(car.dir);
+        ctx.fillStyle = car.color;
+        ctx.beginPath();
+        ctx.roundRect(-13, -7, 26, 14, 4);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-4, -5, 10, 10);
+        ctx.restore();
+    }
+
+    for (const civ of state.civilians) {
+        ctx.fillStyle = civ.color;
+        ctx.beginPath();
+        ctx.arc(civ.x, civ.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 5. Draw Active Incidents (Wrecks, Victims, Suspects, Fires, Timer Rings)
+    for (const inc of state.incidents) {
+        drawIncident(inc);
+    }
+
+    // 6. Draw Water Spray Streams
+    for (const ws of state.waterStreams) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(ws.x1, ws.y1);
+        ctx.lineTo(ws.x2 + (Math.random() - 0.5) * 8, ws.y2 + (Math.random() - 0.5) * 8);
+        ctx.stroke();
+    }
+
+    // 7. Draw Emergency Units & Deployed Crew
+    for (const u of state.units) {
+        drawUnit(u);
+    }
+
+    // 8. Draw Smoke & Spark Particles
+    for (const p of state.particles) {
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 9. Draw Floating Status Texts
+    for (const ft of state.floatingTexts) {
+        ctx.globalAlpha = Math.min(1, ft.life / 0.5);
+        ctx.font = 'bold 13px Chakra Petch, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+
+    // 10. Render Minimap
+    renderMinimap();
+}
+
+function drawEmergencyHQ() {
+    const x = 4 * TILE_SIZE + 8;
+    const y = 3 * TILE_SIZE + 8;
+    const w = 3 * TILE_SIZE - 16;
+    const h = 3 * TILE_SIZE - 16;
+
+    // Apron pad
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 14);
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Station Roof Banner
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.roundRect(x + 12, y + 12, w - 24, 54, 10);
+    ctx.fill();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 16px Chakra Petch, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('METRO EMERGENCY HQ', x + w / 2, y + 34);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '600 11px Inter, sans-serif';
+    ctx.fillText('FIRE • HOSPITAL • PRECINCT', x + w / 2, y + 52);
+
+    // Parking bay markings
+    for (let i = 0; i < 3; i++) {
+        const bx = x + 22 + i * 86;
+        const by = y + h - 75;
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, 68, 56);
+    }
+}
+
+function drawIncident(inc) {
+    const pulse = 1 + Math.sin(state.elapsed * 6) * 0.08;
+    const ringColors = {
+        FIRE: 'rgba(239, 68, 68, 0.35)',
+        MEDICAL: 'rgba(16, 185, 129, 0.35)',
+        CRASH: 'rgba(245, 158, 11, 0.35)',
+        POLICE: 'rgba(59, 130, 246, 0.35)'
+    };
+
+    // Pulsing incident zone
+    ctx.fillStyle = ringColors[inc.category] || 'rgba(239, 68, 68, 0.3)';
+    ctx.beginPath();
+    ctx.arc(inc.x, inc.y, 48 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wrecks
+    for (const w of inc.wrecks) {
+        ctx.save();
+        ctx.translate(w.x, w.y);
+        ctx.rotate(w.angle);
+        ctx.fillStyle = w.color;
+        ctx.beginPath();
+        ctx.roundRect(-16, -9, 32, 18, 4);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // Victims
+    for (const v of inc.victims) {
+        ctx.fillStyle = v.trapped ? '#f59e0b' : '#10b981';
+        ctx.beginPath();
+        ctx.arc(v.x, v.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Cross icon / status
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(v.trapped ? 'TRAPPED' : '+EMS', v.x, v.y - 12);
+    }
+
+    // Suspects
+    for (const s of inc.suspects) {
+        ctx.fillStyle = s.arrested ? '#64748b' : '#3b82f6';
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = s.arrested ? '#94a3b8' : '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        if (!s.arrested) {
+            ctx.fillStyle = '#fca5a5';
+            ctx.font = 'bold 10px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('SUSPECT', s.x, s.y - 12);
+        }
+    }
+
+    // Fires
+    for (const f of inc.fires) {
+        const r = 10 + (f.hp / f.maxHp) * 10 + Math.sin(state.elapsed * 18) * 2;
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, r * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Incident Header Tag + Timer Bar
+    const pct = Math.max(0, inc.timeLeft / inc.maxTime);
+    const barW = 64;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.beginPath();
+    ctx.roundRect(inc.x - barW / 2 - 4, inc.y - 68, barW + 8, 22, 6);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px Chakra Petch, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(inc.category, inc.x, inc.y - 56);
+
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(inc.x - barW / 2, inc.y - 52, barW, 4);
+    ctx.fillStyle = pct > 0.4 ? '#38bdf8' : '#ef4444';
+    ctx.fillRect(inc.x - barW / 2, inc.y - 52, barW * pct, 4);
+}
+
+function drawUnit(u) {
+    const isSelected = u.id === state.selectedUnitId;
+
+    // Draw planned route if selected
+    if (isSelected && u.waypoints.length > 0) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(u.x, u.y);
+        for (const wp of u.waypoints) {
+            ctx.lineTo(wp.x, wp.y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+
+    // Draw deployed crew members
+    for (const c of u.crew) {
+        if (c.deployed) {
+            ctx.fillStyle = u.spec.color;
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+    }
+
+    // Selection ring
+    if (isSelected) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(u.x, u.y, 28, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    // Vehicle Body
+    ctx.save();
+    ctx.translate(u.x, u.y);
+    ctx.rotate(u.angle);
+
+    const len = u.type === 'FIRE' ? 38 : (u.type === 'POLICE' ? 30 : 34);
+    const wid = u.type === 'FIRE' ? 18 : 16;
+
+    // Drop shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillRect(-len / 2 + 3, -wid / 2 + 3, len, wid);
+
+    // Chassis
+    ctx.fillStyle = u.type === 'EMS' ? '#f8fafc' : u.spec.color;
+    ctx.beginPath();
+    ctx.roundRect(-len / 2, -wid / 2, len, wid, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Roof stripe / details
+    if (u.type === 'EMS') {
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(-len / 2 + 4, -3, len - 12, 6);
+    } else if (u.type === 'FIRE') {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(-len / 2 + 4, -2, len - 14, 4);
+    }
+
+    // Windshield
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(len / 2 - 10, -wid / 2 + 2, 6, wid - 4);
+
+    // Flashing Emergency Lightbar when active
+    if (u.state === 'RESPONDING' || u.state === 'ON_SCENE') {
+        const flash = Math.sin(u.sirenPhase) > 0;
+        ctx.fillStyle = flash ? '#ef4444' : '#3b82f6';
+        ctx.beginPath();
+        ctx.arc(2, -wid / 2 + 3, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = !flash ? '#ef4444' : '#ffffff';
+        ctx.beginPath();
+        ctx.arc(2, wid / 2 - 3, 5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.restore();
+
+    // Unit Callsign Label
+    ctx.font = 'bold 10px Chakra Petch, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText(u.name, u.x, u.y - 22);
+}
+
+function renderMinimap() {
+    const mw = miniCanvas.width;
+    const mh = miniCanvas.height;
+    const sx = mw / WORLD_W;
+    const sy = mh / WORLD_H;
+
+    miniCtx.fillStyle = '#0f172a';
+    miniCtx.fillRect(0, 0, mw, mh);
+
+    // Roads & water
+    for (let r = 0; r < MAP_ROWS; r++) {
+        for (let c = 0; c < MAP_COLS; c++) {
+            const t = state.grid[r][c];
+            if (t === T_ROAD || t === T_BRIDGE) miniCtx.fillStyle = '#334155';
+            else if (t === T_WATER) miniCtx.fillStyle = '#0284c7';
+            else if (t === T_HQ) miniCtx.fillStyle = '#38bdf8';
+            else if (t === T_PARK) miniCtx.fillStyle = '#166534';
+            else continue;
+            miniCtx.fillRect(c * TILE_SIZE * sx, r * TILE_SIZE * sy, TILE_SIZE * sx + 0.5, TILE_SIZE * sy + 0.5);
+        }
+    }
+
+    // Active Incidents (pulsing dots)
+    for (const inc of state.incidents) {
+        miniCtx.fillStyle = inc.category === 'FIRE' ? '#ef4444' : (inc.category === 'POLICE' ? '#3b82f6' : (inc.category === 'MEDICAL' ? '#10b981' : '#f59e0b'));
+        miniCtx.beginPath();
+        miniCtx.arc(inc.x * sx, inc.y * sy, 4, 0, Math.PI * 2);
+        miniCtx.fill();
+    }
+
+    // Units
+    for (const u of state.units) {
+        miniCtx.fillStyle = '#ffffff';
+        miniCtx.fillRect(u.x * sx - 2, u.y * sy - 2, 4, 4);
+    }
+
+    // Viewport rectangle
+    const vw = (window.innerWidth / state.camera.zoom) * sx;
+    const vh = (window.innerHeight / state.camera.zoom) * sy;
+    const vx = state.camera.x * sx - vw / 2;
+    const vy = state.camera.y * sy - vh / 2;
+    miniCtx.strokeStyle = 'rgba(255,255,255,0.75)';
+    miniCtx.lineWidth = 1.2;
+    miniCtx.strokeRect(vx, vy, vw, vh);
+}
+
+// ============================================================================
+// 10. TOUCH & MOUSE CAMERA + RTS COMMAND INPUTS
+// ============================================================================
+let pointerDown = false;
+let pointerMoved = false;
+let lastPointer = { x: 0, y: 0 };
+let pinchStartDist = 0;
+let pinchStartZoom = 1;
+
+function screenToWorld(clientX, clientY) {
+    return {
+        x: (clientX - window.innerWidth / 2) / state.camera.zoom + state.camera.x,
+        y: (clientY - window.innerHeight / 2) / state.camera.zoom + state.camera.y
+    };
+}
+
+function clampCamera() {
+    state.camera.x = Math.max(120, Math.min(WORLD_W - 120, state.camera.x));
+    state.camera.y = Math.max(120, Math.min(WORLD_H - 120, state.camera.y));
+    state.camera.zoom = Math.max(0.45, Math.min(1.6, state.camera.zoom));
+    document.getElementById('zoomLabel').textContent = `${state.camera.zoom.toFixed(1)}x`;
+}
+
+function handleMapTap(clientX, clientY) {
+    if (!state.running || state.paused) return;
+    const worldPos = screenToWorld(clientX, clientY);
+
+    // 1. Check if user tapped on one of their own units to select it
+    for (const u of state.units) {
+        if (Math.hypot(u.x - worldPos.x, u.y - worldPos.y) < 34) {
+            state.selectedUnitId = u.id;
+            sound.playRadioAck();
+            updateFleetUI();
+            updateSelectedUnitBar();
+            return;
+        }
+    }
+
+    // 2. If a unit is currently selected, dispatch it to tapped incident or map location
+    const selectedUnit = state.units.find(u => u.id === state.selectedUnitId);
+    if (selectedUnit) {
+        // Check if tapped near an incident
+        const tappedInc = state.incidents.find(inc => Math.hypot(inc.x - worldPos.x, inc.y - worldPos.y) < 60);
+        if (tappedInc) {
+            dispatchUnitTo(selectedUnit, tappedInc.x, tappedInc.y, tappedInc.id);
+        } else {
+            dispatchUnitTo(selectedUnit, worldPos.x, worldPos.y, null);
+        }
+    } else {
+        // If no unit selected, check if user tapped an incident and auto-select best idle unit!
+        const tappedInc = state.incidents.find(inc => Math.hypot(inc.x - worldPos.x, inc.y - worldPos.y) < 60);
+        if (tappedInc) {
+            const preferredType = tappedInc.category === 'FIRE' ? 'FIRE' :
+                                  tappedInc.category === 'MEDICAL' ? 'EMS' :
+                                  tappedInc.category === 'POLICE' ? 'POLICE' : 'FIRE';
+            const candidate = state.units.find(u => u.type === preferredType && u.state === 'IDLE') ||
+                              state.units.find(u => u.state === 'IDLE');
+            if (candidate) {
+                state.selectedUnitId = candidate.id;
+                dispatchUnitTo(candidate, tappedInc.x, tappedInc.y, tappedInc.id);
+                updateFleetUI();
+                updateSelectedUnitBar();
+            } else {
+                spawnFloatingText(tappedInc.x, tappedInc.y - 30, 'All units busy! Deploy more in dock', '#fbbf24');
+            }
+        }
+    }
+}
+
+// Mouse Listeners
+canvas.addEventListener('mousedown', e => {
+    pointerDown = true;
+    pointerMoved = false;
+    lastPointer = { x: e.clientX, y: e.clientY };
+});
+
+window.addEventListener('mousemove', e => {
+    if (!pointerDown) return;
+    const dx = e.clientX - lastPointer.x;
+    const dy = e.clientY - lastPointer.y;
+    if (Math.hypot(dx, dy) > 5) pointerMoved = true;
+    if (pointerMoved) {
+        state.camera.x -= dx / state.camera.zoom;
+        state.camera.y -= dy / state.camera.zoom;
+        clampCamera();
+        lastPointer = { x: e.clientX, y: e.clientY };
+    }
+});
+
+window.addEventListener('mouseup', e => {
+    if (pointerDown && !pointerMoved && e.target === canvas) {
+        handleMapTap(e.clientX, e.clientY);
+    }
+    pointerDown = false;
+});
+
+canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.1 : 0.9;
+    state.camera.zoom *= factor;
+    clampCamera();
+}, { passive: false });
+
+// Touch Listeners (Single finger pan/tap + Two-finger pinch zoom)
+canvas.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) {
+        pointerDown = true;
+        pointerMoved = false;
+        lastPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    } else if (e.touches.length === 2) {
+        pointerDown = false;
+        pinchStartDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+        );
+        pinchStartZoom = state.camera.zoom;
+    }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    if (e.touches.length === 1 && pointerDown) {
+        const dx = e.touches[0].clientX - lastPointer.x;
+        const dy = e.touches[0].clientY - lastPointer.y;
+        if (Math.hypot(dx, dy) > 6) pointerMoved = true;
+        if (pointerMoved) {
+            state.camera.x -= dx / state.camera.zoom;
+            state.camera.y -= dy / state.camera.zoom;
+            clampCamera();
+            lastPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+    } else if (e.touches.length === 2 && pinchStartDist > 0) {
+        const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+        );
+        state.camera.zoom = pinchStartZoom * (dist / pinchStartDist);
+        clampCamera();
+    }
+}, { passive: false });
+
+canvas.addEventListener('touchend', e => {
+    if (pointerDown && !pointerMoved && e.changedTouches.length > 0) {
+        handleMapTap(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+    }
+    if (e.touches.length === 0) {
+        pointerDown = false;
+        pinchStartDist = 0;
+    }
+});
+
+// Minimap Click/Tap to Jump Camera
+miniCanvas.addEventListener('click', e => {
+    const rect = miniCanvas.getBoundingClientRect();
+    const rx = (e.clientX - rect.left) / rect.width;
+    const ry = (e.clientY - rect.top) / rect.height;
+    state.camera.x = rx * WORLD_W;
+    state.camera.y = ry * WORLD_H;
+    clampCamera();
+});
+
+// ============================================================================
+// 11. UI BINDINGS & HUD UPDATES
+// ============================================================================
+function updateHUD() {
+    document.getElementById('hudRep').textContent = `${Math.round(state.reputation)}%`;
+    document.getElementById('hudRep').className = `font-display font-bold text-sm sm:text-base leading-tight ${
+        state.reputation > 50 ? 'text-emerald-400' : (state.reputation > 25 ? 'text-amber-400' : 'text-rose-500')
+    }`;
+    document.getElementById('hudBudget').textContent = `$${state.budget.toLocaleString()}`;
+    document.getElementById('hudIncidents').textContent = state.incidents.length;
+
+    if (state.mode === 'endless') {
+        const mins = Math.floor(state.elapsed / 60).toString().padStart(2, '0');
+        const secs = Math.floor(state.elapsed % 60).toString().padStart(2, '0');
+        document.getElementById('hudTimer').textContent = `${mins}:${secs}`;
+    } else {
+        const mins = Math.floor(state.timeRemaining / 60).toString().padStart(2, '0');
+        const secs = Math.floor(state.timeRemaining % 60).toString().padStart(2, '0');
+        document.getElementById('hudTimer').textContent = `${mins}:${secs}`;
+    }
+}
+
+function updateSelectedUnitBar() {
+    const bar = document.getElementById('selectedUnitBar');
+    const u = state.units.find(unit => unit.id === state.selectedUnitId);
+    if (!u) {
+        bar.classList.add('hidden');
+        return;
+    }
+    bar.classList.remove('hidden');
+    document.getElementById('selUnitIcon').textContent = u.spec.icon;
+    document.getElementById('selUnitName').textContent = `${u.name} (${u.spec.label})`;
+    const statusMap = {
+        IDLE: 'Ready at HQ — Tap map or incident to dispatch',
+        RESPONDING: 'Code 3 En Route — Tap elsewhere to reroute',
+        ON_SCENE: 'Crew Deployed on Scene',
+        RETURNING: 'Returning to HQ Base'
+    };
+    document.getElementById('selUnitStatus').textContent = statusMap[u.state] || u.state;
+}
+
+function updateFleetUI() {
+    const container = document.getElementById('fleetContainer');
+    container.innerHTML = '';
+
+    // Active Unit Cards
+    for (const u of state.units) {
+        const isSel = u.id === state.selectedUnitId;
+        const statusDot = u.state === 'IDLE' ? 'bg-emerald-400' :
+                          u.state === 'RESPONDING' ? 'bg-rose-500 animate-ping' :
+                          u.state === 'ON_SCENE' ? 'bg-amber-400' : 'bg-sky-400';
+
+        const card = document.createElement('button');
+        card.className = `shrink-0 flex items-center gap-2 px-3 py-2 rounded-2xl border-2 transition active:scale-95 ${
+            isSel
+                ? 'bg-sky-500/20 border-sky-400 shadow-lg shadow-sky-500/20'
+                : 'bg-slate-900/90 border-slate-700 hover:border-slate-500'
+        }`;
+        card.innerHTML = `
+            <span class="text-xl">${u.spec.icon}</span>
+            <div class="text-left">
+                <div class="flex items-center gap-1.5">
+                    <span class="font-display font-bold text-xs text-white">${u.name}</span>
+                    <span class="w-2 h-2 rounded-full ${statusDot}"></span>
+                </div>
+                <div class="text-[10px] font-semibold text-slate-400 uppercase">${u.state.replace('_', ' ')}</div>
+            </div>
+        `;
+        card.onclick = () => {
+            if (state.selectedUnitId === u.id) {
+                // Double tap centers camera on unit
+                state.camera.x = u.x;
+                state.camera.y = u.y;
+                clampCamera();
+            } else {
+                state.selectedUnitId = u.id;
+                sound.playRadioAck();
+            }
+            updateFleetUI();
+            updateSelectedUnitBar();
+        };
+        container.appendChild(card);
+    }
+
+    // Divider
+    const div = document.createElement('div');
+    div.className = 'w-px h-9 bg-slate-800 shrink-0 mx-1';
+    container.appendChild(div);
+
+    // Purchase / Reinforcements Buttons
+    ['FIRE', 'EMS', 'POLICE', 'TOW'].forEach(type => {
+        const spec = UNIT_SPECS[type];
+        const canAfford = state.budget >= spec.cost && state.units.length < 8;
+        const btn = document.createElement('button');
+        btn.className = `shrink-0 flex items-center gap-1.5 px-2.5 py-2 rounded-2xl border transition active:scale-95 ${
+            canAfford
+                ? 'bg-slate-800/90 hover:bg-slate-700 border-slate-600 text-white'
+                : 'bg-slate-900/50 border-slate-800 text-slate-500 opacity-60'
+        }`;
+        btn.innerHTML = `
+            <span class="text-base">${spec.icon}</span>
+            <div class="text-left">
+                <div class="text-[10px] font-display font-bold uppercase leading-none">+${spec.short}</div>
+                <div class="text-[10px] font-bold text-amber-400 leading-tight">$${spec.cost}</div>
+            </div>
+        `;
+        btn.onclick = () => buyUnit(type);
+        container.appendChild(btn);
+    });
+}
+
+function startGame() {
+    sound.init();
+    buildCityMap();
+    initAmbientLife();
+
+    unitIdCounter = 1;
+    incidentIdCounter = 1;
+    state.units = [];
+    state.incidents = [];
+    state.particles = [];
+    state.waterStreams = [];
+    state.floatingTexts = [];
+    state.elapsed = 0;
+    state.resolvedCount = 0;
+    state.failedCount = 0;
+    state.reputation = 100;
+    state.paused = false;
+    state.running = true;
+
+    if (state.mode === 'day') {
+        state.timeRemaining = 300;
+        state.budget = 1400;
+        document.getElementById('hudShiftLabel').textContent = 'DAY SHIFT';
+    } else if (state.mode === 'rush') {
+        state.timeRemaining = 360;
+        state.budget = 1600;
+        document.getElementById('hudShiftLabel').textContent = 'RUSH HOUR';
+    } else {
+        state.timeRemaining = 9999;
+        state.budget = 1500;
+        document.getElementById('hudShiftLabel').textContent = 'ENDLESS DUTY';
+    }
+
+    // Starter Fleet: 1 Fire Engine, 1 Ambulance, 1 Police Cruiser
+    const u1 = createUnit('FIRE', 0);
+    createUnit('EMS', 1);
+    createUnit('POLICE', 2);
+    state.selectedUnitId = u1.id;
+
+    // Center camera on HQ
+    state.camera.x = state.hqBayPos.x;
+    state.camera.y = state.hqBayPos.y;
+    state.camera.zoom = window.innerWidth < 640 ? 0.72 : 0.9;
+    clampCamera();
+
+    // Hide title, show HUD
+    document.getElementById('titleScreen').classList.add('hidden');
+    document.getElementById('modalOverlay').classList.add('hidden');
+    document.getElementById('topHud').classList.remove('hidden');
+    document.getElementById('minimapContainer').classList.remove('hidden');
+    document.getElementById('bottomDock').classList.remove('hidden');
+
+    updateHUD();
+    updateFleetUI();
+    updateSelectedUnitBar();
+
+    // Spawn initial emergency right away so action begins immediately
+    setTimeout(() => {
+        if (state.running) spawnScenario('FIRE');
+    }, 900);
+}
+
+function endShift(victory) {
+    state.running = false;
+    sound.updateSiren(0, false);
+
+    const modal = document.getElementById('modalOverlay');
+    const badge = document.getElementById('modalBadge');
+    const title = document.getElementById('modalTitle');
+    const desc = document.getElementById('modalDesc');
+    const btnResume = document.getElementById('btnResume');
+
+    badge.textContent = victory ? 'SHIFT COMPLETE' : 'CITY CRISIS';
+    badge.className = `self-center px-3 py-1 rounded-full text-xs font-display font-bold uppercase border ${
+        victory ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40' : 'bg-rose-500/20 text-rose-400 border-rose-500/40'
+    }`;
+    title.textContent = victory ? 'Outstanding Service, Chief!' : 'Department Overwhelmed';
+    desc.textContent = victory
+        ? 'Your emergency services protected Metro City throughout the entire shift.'
+        : 'City reputation dropped to 0%. Regroup and deploy units faster on your next shift.';
+
+    document.getElementById('statResolved').textContent = state.resolvedCount;
+    document.getElementById('statBudget').textContent = `$${state.budget.toLocaleString()}`;
+    document.getElementById('statRep').textContent = `${Math.round(state.reputation)}%`;
+
+    btnResume.classList.add('hidden');
+    modal.classList.remove('hidden');
+}
+
+// Mode selection buttons
+document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-btn').forEach(b => {
+            b.classList.remove('border-sky-500', 'bg-sky-500/15');
+            b.classList.add('border-slate-700', 'bg-slate-800/70');
+        });
+        btn.classList.remove('border-slate-700', 'bg-slate-800/70');
+        btn.classList.add('border-sky-500', 'bg-sky-500/15');
+        state.mode = btn.dataset.mode;
+    });
+});
+
+document.getElementById('btnStartGame').addEventListener('click', startGame);
+
+document.getElementById('btnCenterHQ').addEventListener('click', () => {
+    state.camera.x = state.hqBayPos.x;
+    state.camera.y = state.hqBayPos.y;
+    clampCamera();
+});
+
+document.getElementById('btnMute').addEventListener('click', () => {
+    const muted = sound.toggleMute();
+    document.getElementById('iconSoundOn').classList.toggle('hidden', muted);
+    document.getElementById('iconSoundOff').classList.toggle('hidden', !muted);
+});
+
+document.getElementById('btnPause').addEventListener('click', () => {
+    if (!state.running) return;
+    state.paused = true;
+    document.getElementById('modalBadge').textContent = 'SHIFT PAUSED';
+    document.getElementById('modalTitle').textContent = 'Dispatch Command';
+    document.getElementById('modalDesc').textContent = 'Operations suspended. Resume duty or return to the main menu.';
+    document.getElementById('statResolved').textContent = state.resolvedCount;
+    document.getElementById('statBudget').textContent = `$${state.budget.toLocaleString()}`;
+    document.getElementById('statRep').textContent = `${Math.round(state.reputation)}%`;
+    document.getElementById('btnResume').classList.remove('hidden');
+    document.getElementById('modalOverlay').classList.remove('hidden');
+});
+
+document.getElementById('btnResume').addEventListener('click', () => {
+    state.paused = false;
+    document.getElementById('modalOverlay').classList.add('hidden');
+});
+
+document.getElementById('btnRestart').addEventListener('click', () => {
+    state.running = false;
+    state.paused = false;
+    document.getElementById('modalOverlay').classList.add('hidden');
+    document.getElementById('topHud').classList.add('hidden');
+    document.getElementById('minimapContainer').classList.add('hidden');
+    document.getElementById('bottomDock').classList.add('hidden');
+    document.getElementById('selectedUnitBar').classList.add('hidden');
+    document.getElementById('titleScreen').classList.remove('hidden');
+});
+
+document.getElementById('radioBanner').addEventListener('click', () => {
+    const inc = state.incidents.find(i => i.id === state.activeBannerIncidentId) || state.incidents[state.incidents.length - 1];
+    if (inc) {
+        state.camera.x = inc.x;
+        state.camera.y = inc.y;
+        clampCamera();
+    }
+});
+
+document.getElementById('btnReturnHQ').addEventListener('click', () => {
+    const u = state.units.find(unit => unit.id === state.selectedUnitId);
+    if (u) returnUnitToHQ(u);
+});
+
+document.getElementById('btnDeselect').addEventListener('click', () => {
+    state.selectedUnitId = null;
+    updateFleetUI();
+    updateSelectedUnitBar();
+});
+
+// ============================================================================
+// 12. MAIN ANIMATION LOOP
+// ============================================================================
+let lastTimestamp = 0;
+
+function gameLoop(timestamp) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+    lastTimestamp = timestamp;
+
+    // Gentle background camera drift while on Title Screen
+    if (!state.running && !state.paused) {
+        state.elapsed += dt;
+        state.camera.x = WORLD_W / 2 + Math.cos(state.elapsed * 0.15) * 320;
+        state.camera.y = WORLD_H / 2 + Math.sin(state.elapsed * 0.12) * 200;
+    }
+
+    updateSimulation(dt);
+    render();
+    requestAnimationFrame(gameLoop);
+}
+
+window.onload = function () {
+    resizeCanvas();
+    buildCityMap();
+    initAmbientLife();
+    requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
