@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -38,7 +37,6 @@
       font-family: 'Press Start 2P', monospace;
     }
 
-    /* Cozy Wooden UI Frames */
     .wood-panel {
       background: var(--cream);
       border: 4px solid var(--wood-dark);
@@ -84,7 +82,6 @@
       transform: translateY(-2px);
     }
 
-    /* Animated Clouds in Background */
     .cloud {
       position: fixed;
       background: rgba(255, 255, 255, 0.75);
@@ -117,7 +114,6 @@
       to { transform: translateX(calc(100vw + 250px)); }
     }
 
-    /* Farm Canvas Container */
     #canvas-wrapper {
       position: relative;
       border: 6px solid var(--wood-dark);
@@ -134,7 +130,6 @@
       cursor: pointer;
     }
 
-    /* Floating Toast & Particle Animations */
     @keyframes popBounce {
       0% { transform: scale(0.8); opacity: 0; }
       70% { transform: scale(1.05); opacity: 1; }
@@ -145,7 +140,6 @@
       animation: popBounce 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
     }
 
-    /* Custom Scrollbar */
     ::-webkit-scrollbar {
       width: 8px;
       height: 8px;
@@ -173,7 +167,6 @@
        ========================================================= -->
   <div id="splash-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
     <div class="wood-panel max-w-lg w-full p-6 sm:p-8 text-center relative modal-pop">
-      <!-- Retro Sunburst Badge -->
       <div class="inline-block bg-amber-300 border-4 border-[#5c3a21] rounded-full px-4 py-1.5 mb-4 shadow">
         <span class="pixel-font text-[10px] sm:text-xs text-[#5c3a21] tracking-wider">★ 8-BIT EDITION ★</span>
       </div>
@@ -182,14 +175,12 @@
         HARVEST<br/>VALLEY
       </h1>
 
-      <!-- Prominent Studio Credit -->
       <div class="my-4 py-2.5 px-4 bg-amber-100/90 border-2 border-dashed border-[#8b5a2b] rounded-xl">
         <p class="pixel-font text-xs sm:text-sm text-[#5c3a21] leading-relaxed">
           A game by <span class="text-red-700 underline decoration-wavy">Head Trauma, inc.</span>
         </p>
       </div>
 
-      <!-- Mini Farm Preview Icons -->
       <div class="flex justify-center gap-3 sm:gap-5 my-5 text-3xl sm:text-4xl">
         <span class="animate-bounce" style="animation-delay: 0s;">🚜</span>
         <span class="animate-bounce" style="animation-delay: 0.1s;">🌾</span>
@@ -203,10 +194,10 @@
       </p>
 
       <div class="flex flex-col sm:flex-row gap-3 justify-center">
-        <button id="btn-start-game" onclick="if(window.startFarmGame)window.startFarmGame()" class="btn-retro bg-emerald-500 hover:bg-emerald-400 text-white pixel-font text-xs sm:text-sm py-4 px-6 rounded-xl flex-1">
+        <button id="btn-start-game" type="button" onclick="if(window.startFarmGame){window.startFarmGame();}else{document.getElementById('splash-screen').classList.add('hidden');}" class="btn-retro bg-emerald-500 hover:bg-emerald-400 text-white pixel-font text-xs sm:text-sm py-4 px-6 rounded-xl flex-1">
           ▶ PLAY FARM
         </button>
-        <button id="btn-splash-credits" onclick="if(window.openModal)window.openModal('info-modal')" class="btn-retro bg-amber-200 hover:bg-amber-100 text-[#5c3a21] pixel-font text-xs py-4 px-5 rounded-xl">
+        <button id="btn-splash-credits" type="button" onclick="if(window.openModal)window.openModal('info-modal')" class="btn-retro bg-amber-200 hover:bg-amber-100 text-[#5c3a21] pixel-font text-xs py-4 px-5 rounded-xl">
           CREDITS
         </button>
       </div>
@@ -223,7 +214,7 @@
   <header class="relative z-20 w-full max-w-6xl mx-auto px-2 sm:px-4 pt-2 sm:pt-3">
     <div class="wood-panel px-3 py-2 sm:px-5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
       
-      <!-- Left: Title & Level / XP -->
+      <!-- Left: Title, Level/XP & Energy -->
       <div class="flex items-center gap-2 sm:gap-4">
         <div class="flex items-center gap-2">
           <span class="text-2xl sm:text-3xl">🌻</span>
@@ -248,22 +239,36 @@
             </div>
           </div>
         </div>
+
+        <!-- Energy & Stamina Bar -->
+        <button id="btn-energy-hud" type="button" class="btn-retro bg-amber-100 hover:bg-amber-200 px-2.5 py-1 rounded-xl flex items-center gap-2 text-left transition-colors" title="Open Energy & Farmhouse Rest Menu">
+          <span id="hud-energy-icon" class="text-base sm:text-lg">⚡</span>
+          <div class="w-24 sm:w-28">
+            <div class="flex justify-between text-[10px] font-bold text-[#5c3a21] mb-0.5">
+              <span id="hud-energy-text">30/30</span>
+              <span id="hud-energy-timer" class="text-emerald-700">FULL</span>
+            </div>
+            <div class="w-full h-2.5 bg-[#d6c2a3] rounded-full overflow-hidden border border-[#5c3a21]">
+              <div id="hud-energy-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 100%;"></div>
+            </div>
+          </div>
+        </button>
       </div>
 
-      <!-- Center: Coins & Expand Farm -->
+      <!-- Center: Coins, Orders & Expand Farm -->
       <div class="flex items-center gap-2 sm:gap-3">
         <div class="bg-amber-100 border-2 border-[#5c3a21] rounded-xl px-3 py-1.5 flex items-center gap-2 shadow-inner">
           <span class="text-lg sm:text-xl">🪙</span>
           <span id="hud-coins" class="pixel-font text-xs sm:text-sm text-amber-800">150</span>
         </div>
 
-        <button id="btn-orders" class="btn-retro bg-sky-400 text-[#1e293b] px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5 relative">
+        <button id="btn-orders" type="button" class="btn-retro bg-sky-400 text-[#1e293b] px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5 relative">
           <span>📋</span>
           <span class="hidden md:inline">Orders</span>
-          <span id="orders-badge" class="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full border border-[#5c3a21]">2</span>
+          <span id="orders-badge" class="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-[#5c3a21]">2</span>
         </button>
 
-        <button id="btn-expand" class="btn-retro bg-purple-300 text-[#3b0764] px-2.5 py-1.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1" title="Expand Farm Grid">
+        <button id="btn-expand" type="button" class="btn-retro bg-purple-300 text-[#3b0764] px-2.5 py-1.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1" title="Expand Farm Grid">
           <span>📐</span>
           <span id="expand-label" class="hidden sm:inline">Expand (250🪙)</span>
         </button>
@@ -271,22 +276,22 @@
 
       <!-- Right: Audio Toggles & Menu -->
       <div class="flex items-center gap-1.5 sm:gap-2">
-        <button id="btn-toggle-bgm" class="btn-retro bg-emerald-300 text-[#064e3b] px-2.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1" title="Toggle 8-Bit Soundtrack">
+        <button id="btn-toggle-bgm" type="button" class="btn-retro bg-emerald-300 text-[#064e3b] px-2.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1" title="Toggle 8-Bit Soundtrack">
           <span id="bgm-icon">🎵</span>
           <span id="bgm-status" class="hidden lg:inline">BGM: ON</span>
         </button>
 
-        <button id="btn-toggle-sfx" class="btn-retro bg-amber-300 text-[#5c3a21] px-2.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1" title="Toggle Sound Effects">
+        <button id="btn-toggle-sfx" type="button" class="btn-retro bg-amber-300 text-[#5c3a21] px-2.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1" title="Toggle Sound Effects">
           <span id="sfx-icon">🔊</span>
           <span id="sfx-status" class="hidden lg:inline">SFX: ON</span>
         </button>
 
-        <button id="btn-hud-reset" class="btn-retro bg-rose-200 hover:bg-rose-300 text-rose-900 px-2.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1" title="Reset Farm Save">
+        <button id="btn-hud-reset" type="button" class="btn-retro bg-rose-200 hover:bg-rose-300 text-rose-900 px-2.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1" title="Reset Farm Save">
           <span>🗑️</span>
           <span class="hidden xl:inline">Reset</span>
         </button>
 
-        <button id="btn-info" class="btn-retro bg-stone-200 text-[#5c3a21] px-2.5 py-1.5 rounded-xl font-bold text-xs" title="Credits & Help">
+        <button id="btn-info" type="button" class="btn-retro bg-stone-200 text-[#5c3a21] px-2.5 py-1.5 rounded-xl font-bold text-xs" title="Credits & Help">
           ℹ️
         </button>
       </div>
@@ -298,18 +303,14 @@
        MAIN FARM VIEWPORT
        ========================================================= -->
   <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-2 sm:px-4 py-2 my-auto">
-    
-    <!-- Quick Status / Hover Info Bar -->
     <div id="tile-inspector" class="mb-2 px-4 py-1.5 rounded-full bg-[#fdf6e3]/95 border-2 border-[#5c3a21] shadow text-xs sm:text-sm font-semibold text-[#5c3a21] flex items-center gap-2 min-h-[34px]">
       <span id="inspector-icon">🌱</span>
       <span id="inspector-text">Select a tool below and click or drag across your farm plots!</span>
     </div>
 
-    <!-- Responsive Isometric / Top-Down Cozy Farm Canvas -->
     <div id="canvas-wrapper" class="w-full max-w-[680px] aspect-square max-h-[58vh] sm:max-h-[62vh]">
       <canvas id="farm-canvas"></canvas>
     </div>
-
   </main>
 
   <!-- =========================================================
@@ -322,51 +323,55 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 sm:pb-0 w-full sm:w-auto justify-center sm:justify-start">
           
-          <button data-tool="till" class="tool-btn btn-retro bg-amber-100 px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold">
+          <button data-tool="till" type="button" class="tool-btn btn-retro bg-amber-100 px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold">
             <span class="text-lg">⛏️</span>
-            <span>Plow</span>
+            <span>Plow <span id="till-cost-badge" class="text-[10px] text-amber-800">(2⚡)</span></span>
           </button>
 
-          <button data-tool="plant" id="tool-plant-btn" class="tool-btn btn-retro bg-emerald-100 px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold">
+          <button data-tool="plant" id="tool-plant-btn" type="button" class="tool-btn btn-retro bg-emerald-100 px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold">
             <span id="active-seed-emoji" class="text-lg">🌾</span>
             <span id="active-seed-name">Plant Wheat</span>
           </button>
 
-          <button data-tool="water" class="tool-btn btn-retro bg-sky-100 px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold">
+          <button data-tool="water" type="button" class="tool-btn btn-retro bg-sky-100 px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold">
             <span class="text-lg">💧</span>
             <span>Water</span>
           </button>
 
-          <button data-tool="harvest" class="tool-btn btn-retro bg-yellow-100 px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold">
+          <button data-tool="harvest" type="button" class="tool-btn btn-retro bg-yellow-100 px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold">
             <span class="text-lg">🧺</span>
-            <span>Harvest</span>
+            <span>Harvest <span id="harvest-cost-badge" class="text-[10px] text-amber-800">(1⚡)</span></span>
           </button>
 
-          <button data-tool="clear" class="tool-btn btn-retro bg-rose-100 px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold" title="Remove crop, animal, or decor">
+          <button data-tool="clear" type="button" class="tool-btn btn-retro bg-rose-100 px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold" title="Remove crop, animal, or decor">
             <span class="text-lg">🧹</span>
             <span class="hidden md:inline">Clear</span>
           </button>
 
           <!-- Unlockable Vehicle Tools -->
-          <button data-tool="tractor" id="tool-tractor-btn" class="tool-btn btn-retro hidden bg-red-200 border-red-800 px-3 py-2 rounded-xl items-center gap-1.5 text-xs sm:text-sm font-bold" title="Plow or Harvest an area at once!">
+          <button data-tool="tractor" id="tool-tractor-btn" type="button" class="tool-btn btn-retro hidden bg-red-200 border-red-800 px-3 py-2 rounded-xl items-center gap-1.5 text-xs sm:text-sm font-bold" title="Plow or Harvest an area at once for discounted energy!">
             <span id="tractor-btn-emoji" class="text-lg">🚜</span>
-            <span id="tractor-btn-label">Tractor (3x3)</span>
+            <span id="tractor-btn-label">Tractor 3x3 (3⚡)</span>
           </button>
 
-          <button data-tool="water_rig" id="tool-water-rig-btn" class="tool-btn btn-retro hidden bg-cyan-200 border-cyan-800 px-3 py-2 rounded-xl items-center gap-1.5 text-xs sm:text-sm font-bold" title="Water a 3x3 area at once!">
+          <button data-tool="water_rig" id="tool-water-rig-btn" type="button" class="tool-btn btn-retro hidden bg-cyan-200 border-cyan-800 px-3 py-2 rounded-xl items-center gap-1.5 text-xs sm:text-sm font-bold" title="Water a 3x3 area at once!">
             <span class="text-lg">🚛</span>
             <span>Water Rig (3x3)</span>
           </button>
 
         </div>
 
-        <!-- Shop & Garage Buttons -->
+        <!-- Rest, Garage & Shop Buttons -->
         <div class="flex items-center gap-2 w-full sm:w-auto">
-          <button id="btn-open-garage" class="btn-retro bg-gradient-to-b from-red-400 to-red-500 text-white px-3.5 py-2 rounded-xl pixel-font text-[10px] sm:text-xs flex items-center justify-center gap-1.5 flex-1 sm:flex-initial">
+          <button id="btn-open-energy" type="button" class="btn-retro bg-gradient-to-b from-emerald-400 to-emerald-500 text-white px-3 py-2 rounded-xl pixel-font text-[10px] sm:text-xs flex items-center justify-center gap-1.5 flex-1 sm:flex-initial">
+            <span class="text-base">⚡</span>
+            <span>REST</span>
+          </button>
+          <button id="btn-open-garage" type="button" class="btn-retro bg-gradient-to-b from-red-400 to-red-500 text-white px-3.5 py-2 rounded-xl pixel-font text-[10px] sm:text-xs flex items-center justify-center gap-1.5 flex-1 sm:flex-initial">
             <span class="text-base">🚜</span>
             <span>GARAGE</span>
           </button>
-          <button id="btn-open-shop" class="btn-retro bg-gradient-to-b from-amber-400 to-amber-500 text-[#3d2514] px-4 py-2 rounded-xl pixel-font text-[10px] sm:text-xs flex items-center justify-center gap-1.5 flex-1 sm:flex-initial">
+          <button id="btn-open-shop" type="button" class="btn-retro bg-gradient-to-b from-amber-400 to-amber-500 text-[#3d2514] px-4 py-2 rounded-xl pixel-font text-[10px] sm:text-xs flex items-center justify-center gap-1.5 flex-1 sm:flex-initial">
             <span class="text-base">🏪</span>
             <span>SHOP</span>
           </button>
@@ -374,9 +379,7 @@
       </div>
 
       <!-- Quick Seed & Item Hotbar -->
-      <div id="hotbar-container" class="flex items-center gap-1.5 overflow-x-auto pt-1 border-t-2 border-[#e6d5b8]">
-        <!-- Populated dynamically by JS -->
-      </div>
+      <div id="hotbar-container" class="flex items-center gap-1.5 overflow-x-auto pt-1 border-t-2 border-[#e6d5b8]"></div>
 
       <!-- Persistent Footer Credits -->
       <div class="flex flex-wrap items-center justify-between text-[11px] text-[#7a5230] px-1 pt-0.5">
@@ -387,30 +390,26 @@
   </footer>
 
   <!-- =========================================================
-       MODAL: SEED, LIVESTOCK & DECOR SHOP
+       MODAL: SEED, LIVESTOCK, DECOR & GARAGE SHOP
        ========================================================= -->
   <div id="shop-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs">
     <div class="wood-panel max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden modal-pop">
       <div class="wood-header px-5 py-3 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <span class="text-2xl">🏪</span>
-          <h2 class="pixel-font text-xs sm:text-sm">GENERAL STORE & NURSERY</h2>
+          <h2 class="pixel-font text-xs sm:text-sm">GENERAL STORE & GARAGE</h2>
         </div>
-        <button id="btn-close-shop" class="btn-retro bg-red-500 text-white px-3 py-1 rounded-lg pixel-font text-xs">X</button>
+        <button id="btn-close-shop" type="button" class="btn-retro bg-red-500 text-white px-3 py-1 rounded-lg pixel-font text-xs">X</button>
       </div>
 
-      <!-- Shop Category Tabs -->
       <div class="flex flex-wrap gap-2 p-3 bg-[#f3e6cf] border-b-2 border-[#d6c2a3]">
-        <button data-shop-tab="crops" class="shop-tab-btn btn-retro bg-emerald-400 text-[#064e3b] px-3 py-1.5 rounded-lg font-bold text-xs sm:text-sm">🌱 Seeds</button>
-        <button data-shop-tab="animals" class="shop-tab-btn btn-retro bg-amber-100 text-[#5c3a21] px-3 py-1.5 rounded-lg font-bold text-xs sm:text-sm">🐔 Livestock</button>
-        <button data-shop-tab="decor" class="shop-tab-btn btn-retro bg-amber-100 text-[#5c3a21] px-3 py-1.5 rounded-lg font-bold text-xs sm:text-sm">🌻 Decor</button>
-        <button data-shop-tab="garage" class="shop-tab-btn btn-retro bg-red-100 text-[#7f1d1d] px-3 py-1.5 rounded-lg font-bold text-xs sm:text-sm">🚜 Garage & Upgrades</button>
+        <button data-shop-tab="crops" type="button" class="shop-tab-btn btn-retro bg-emerald-400 text-[#064e3b] px-3 py-1.5 rounded-lg font-bold text-xs sm:text-sm">🌱 Seeds</button>
+        <button data-shop-tab="animals" type="button" class="shop-tab-btn btn-retro bg-amber-100 text-[#5c3a21] px-3 py-1.5 rounded-lg font-bold text-xs sm:text-sm">🐔 Livestock</button>
+        <button data-shop-tab="decor" type="button" class="shop-tab-btn btn-retro bg-amber-100 text-[#5c3a21] px-3 py-1.5 rounded-lg font-bold text-xs sm:text-sm">🌻 Decor</button>
+        <button data-shop-tab="garage" type="button" class="shop-tab-btn btn-retro bg-red-100 text-[#7f1d1d] px-3 py-1.5 rounded-lg font-bold text-xs sm:text-sm">🚜 Garage & Upgrades</button>
       </div>
 
-      <!-- Shop Items List -->
-      <div id="shop-items-grid" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <!-- Populated dynamically -->
-      </div>
+      <div id="shop-items-grid" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
     </div>
   </div>
 
@@ -424,7 +423,7 @@
           <span class="text-2xl">📋</span>
           <h2 class="pixel-font text-xs sm:text-sm">TOWN MARKET ORDERS</h2>
         </div>
-        <button id="btn-close-orders" class="btn-retro bg-red-500 text-white px-3 py-1 rounded-lg pixel-font text-xs">X</button>
+        <button id="btn-close-orders" type="button" class="btn-retro bg-red-500 text-white px-3 py-1 rounded-lg pixel-font text-xs">X</button>
       </div>
 
       <div class="p-4 overflow-y-auto space-y-3">
@@ -432,29 +431,23 @@
           <p class="text-xs sm:text-sm text-[#5c3a21] font-medium flex-1">
             Harvest crops & animal goods to fulfill deliveries for bonus Coins & XP!
           </p>
-          <button id="btn-refresh-orders" class="btn-retro bg-amber-200 hover:bg-amber-300 text-[#5c3a21] px-2.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1 shrink-0">
+          <button id="btn-refresh-orders" type="button" class="btn-retro bg-amber-200 hover:bg-amber-300 text-[#5c3a21] px-2.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1 shrink-0">
             <span>🔄</span>
             <span id="refresh-orders-label">Refresh (25🪙)</span>
           </button>
         </div>
 
-        <!-- Active Fleet Bonus Banner -->
         <div id="truck-bonus-banner" class="hidden bg-emerald-100 border-2 border-emerald-700 rounded-xl px-3 py-2 text-xs font-bold text-emerald-900 flex items-center gap-2">
           <span class="text-lg">🛻</span>
           <span>Delivery Pickup Truck Active: +30% Order Coins & FREE Order Refreshes!</span>
         </div>
 
-        <!-- Barn Inventory Strip -->
         <div class="bg-amber-100 border-2 border-[#5c3a21] rounded-xl p-2.5">
           <div class="text-xs font-bold text-[#5c3a21] mb-1.5">🧺 Harvested Barn Goods (Auto-sold on harvest, kept for orders!):</div>
-          <div id="barn-inventory-list" class="flex flex-wrap gap-2 text-xs font-bold">
-            <!-- Populated dynamically -->
-          </div>
+          <div id="barn-inventory-list" class="flex flex-wrap gap-2 text-xs font-bold"></div>
         </div>
 
-        <div id="orders-list" class="space-y-3">
-          <!-- Populated dynamically -->
-        </div>
+        <div id="orders-list" class="space-y-3"></div>
       </div>
     </div>
   </div>
@@ -466,7 +459,7 @@
     <div class="wood-panel max-w-md w-full overflow-hidden modal-pop">
       <div class="wood-header px-5 py-3 flex items-center justify-between">
         <h2 class="pixel-font text-xs sm:text-sm">ABOUT & CREDITS</h2>
-        <button id="btn-close-info" class="btn-retro bg-red-500 text-white px-3 py-1 rounded-lg pixel-font text-xs">X</button>
+        <button id="btn-close-info" type="button" class="btn-retro bg-red-500 text-white px-3 py-1 rounded-lg pixel-font text-xs">X</button>
       </div>
 
       <div class="p-5 space-y-4 text-center">
@@ -483,18 +476,18 @@
 
         <div class="text-left bg-[#f3e6cf] border-2 border-[#d6c2a3] rounded-xl p-3 text-xs space-y-1.5">
           <div class="font-bold text-[#5c3a21] text-sm mb-1">🚜 How to Farm:</div>
-          <div>1. <b>Plow (⛏️):</b> Till green grass into rich soil.</div>
+          <div>1. <b>Plow (⛏️ 2⚡):</b> Till green grass into rich soil.</div>
           <div>2. <b>Plant (🌱):</b> Sow seeds on tilled soil.</div>
           <div>3. <b>Water (💧):</b> Boosts crop growth speed by <b>2x</b>!</div>
-          <div>4. <b>Harvest (🧺):</b> Collect ripe crops & animal goods for Coins & XP.</div>
-          <div>5. <b>Drag:</b> Click & drag across tiles to plow, plant, water, or harvest fast!</div>
+          <div>4. <b>Harvest (🧺 1⚡):</b> Collect ripe crops & animal goods for Coins & XP.</div>
+          <div>5. <b>Restore Energy (⚡):</b> Eat harvested crops, drink Farm Coffee, take a Power Nap, or place Picnic Tables!</div>
         </div>
 
         <div class="pt-2 flex justify-between items-center gap-2">
-          <button id="btn-reset-save" class="btn-retro bg-rose-500 text-white px-3 py-2 rounded-xl text-xs font-bold">
+          <button id="btn-reset-save" type="button" class="btn-retro bg-rose-500 text-white px-3 py-2 rounded-xl text-xs font-bold">
             🗑️ Reset Farm Save
           </button>
-          <button id="btn-close-info-bottom" class="btn-retro bg-emerald-500 text-white px-5 py-2 rounded-xl pixel-font text-xs">
+          <button id="btn-close-info-bottom" type="button" class="btn-retro bg-emerald-500 text-white px-5 py-2 rounded-xl pixel-font text-xs">
             BACK TO FARM
           </button>
         </div>
@@ -503,28 +496,100 @@
   </div>
 
   <!-- =========================================================
-       MODAL: WELCOME BACK (OFFLINE PROGRESS REPORT)
+       MODAL: ENERGY & FARMHOUSE REST MENU
        ========================================================= -->
-  <div id="welcome-back-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-xs">
-    <div class="wood-panel max-w-md w-full overflow-hidden modal-pop">
+  <div id="energy-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs">
+    <div class="wood-panel max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden modal-pop">
       <div class="wood-header px-5 py-3 flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <span class="text-xl">🌅</span>
-          <h2 class="pixel-font text-xs sm:text-sm">WELCOME BACK, FARMER!</h2>
+          <span class="text-2xl">⚡</span>
+          <h2 class="pixel-font text-xs sm:text-sm">FARMHOUSE & ENERGY</h2>
         </div>
-        <button id="btn-close-welcome" class="btn-retro bg-red-500 text-white px-3 py-1 rounded-lg pixel-font text-xs">X</button>
+        <button id="btn-close-energy" type="button" class="btn-retro bg-red-500 text-white px-3 py-1 rounded-lg pixel-font text-xs">X</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4">
+        <div class="bg-amber-100 border-2 border-[#5c3a21] rounded-xl p-3">
+          <div class="flex justify-between items-center text-xs sm:text-sm font-bold text-[#5c3a21] mb-1.5">
+            <span>⚡ Stamina: <span id="modal-energy-text" class="text-emerald-700">30 / 30</span></span>
+            <span id="modal-regen-rate" class="text-xs text-[#7a5230]">Regen: +1⚡ / 8.0s</span>
+          </div>
+          <div class="w-full h-3.5 bg-[#d6c2a3] rounded-full overflow-hidden border-2 border-[#5c3a21]">
+            <div id="modal-energy-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 100%;"></div>
+          </div>
+          <p class="text-[11px] text-[#6b4423] mt-1.5">
+            Plowing costs <b>2⚡</b> (1⚡ with Golden Tools) & Harvesting costs <b>1⚡</b>. Tractors clear whole areas at a steep energy discount!
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-amber-50 border-3 border-[#5c3a21] rounded-2xl p-3 flex flex-col justify-between gap-2">
+            <div>
+              <div class="font-bold text-sm text-[#3d2514] flex items-center gap-1.5">
+                <span class="text-xl">☕</span>
+                <span>Hot Farm Coffee</span>
+              </div>
+              <p class="text-xs text-[#6b4423] mt-1">Freshly brewed country roast! Instantly restores <b>+15⚡</b> energy.</p>
+            </div>
+            <button id="btn-drink-coffee" type="button" class="btn-retro bg-amber-400 hover:bg-amber-300 text-[#3d2514] px-3 py-2 rounded-xl font-bold text-xs w-full">
+              ☕ Drink Coffee (25🪙)
+            </button>
+          </div>
+
+          <div class="bg-sky-50 border-3 border-[#5c3a21] rounded-2xl p-3 flex flex-col justify-between gap-2">
+            <div>
+              <div class="font-bold text-sm text-[#1e3a8a] flex items-center gap-1.5">
+                <span class="text-xl">🛏️</span>
+                <span>Farmhouse Power Nap</span>
+              </div>
+              <p class="text-xs text-[#334155] mt-1">Free 10-second nap in your cozy bed to recharge stamina to <b>100% FULL</b>!</p>
+            </div>
+            <button id="btn-start-nap" type="button" class="btn-retro bg-sky-400 hover:bg-sky-300 text-[#0f172a] px-3 py-2 rounded-xl font-bold text-xs w-full">
+              💤 Take Power Nap (Free)
+            </button>
+          </div>
+        </div>
+
+        <div id="nap-active-box" class="hidden bg-indigo-950 text-amber-100 border-3 border-[#5c3a21] rounded-2xl p-4 text-center space-y-2.5">
+          <div class="text-3xl animate-bounce">😴💤</div>
+          <div class="pixel-font text-xs text-amber-300">RESTING IN FARMHOUSE...</div>
+          <p id="nap-countdown-text" class="text-xs text-indigo-200">Recharging energy rapidly... 10s left</p>
+          <div class="w-full h-3 bg-indigo-900 rounded-full overflow-hidden border border-indigo-400">
+            <div id="nap-progress-bar" class="h-full bg-amber-400 transition-all duration-100" style="width: 0%;"></div>
+          </div>
+          <button id="btn-cancel-nap" type="button" class="btn-retro bg-rose-500 text-white px-4 py-1.5 rounded-xl font-bold text-xs">
+            Wake Up Early
+          </button>
+        </div>
+
+        <div class="bg-[#f3e6cf] border-2 border-[#5c3a21] rounded-2xl p-3">
+          <div class="font-bold text-xs sm:text-sm text-[#5c3a21] mb-1">🧺 Farmhouse Lunchbox (Eat Crops for Energy):</div>
+          <p class="text-[11px] text-[#7a5230] mb-2.5">Snack on harvested crops from your barn to restore stamina on the spot!</p>
+          <div id="snack-items-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: WELCOME BACK (OFFLINE PROGRESS REPORT)
+       ========================================================= -->
+  <div id="welcome-back-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-xs">
+    <div class="wood-panel max-w-md w-full overflow-hidden modal-pop">
+      <div class="wood-header px-5 py-3 flex items-center justify-between">
+        <h2 class="pixel-font text-xs text-amber-200">🌅 WELCOME BACK!</h2>
+        <button id="btn-close-welcome" type="button" class="btn-retro bg-red-500 text-white px-3 py-1 rounded-lg pixel-font text-xs">X</button>
       </div>
       <div class="p-5 text-center space-y-4">
-        <div class="bg-amber-100 border-2 border-[#5c3a21] rounded-xl p-4 space-y-2">
-          <p class="text-sm font-bold text-[#5c3a21]">
-            You were away for <span id="offline-duration-text" class="text-emerald-700 underline">0m</span>!
-          </p>
-          <p id="offline-summary-text" class="text-xs sm:text-sm text-[#6b4423]">
-            Your crops and livestock kept growing while your browser was closed.
-          </p>
-        </div>
-        <button id="btn-collect-welcome" class="btn-retro bg-emerald-500 hover:bg-emerald-400 text-white px-6 py-3 rounded-xl pixel-font text-xs w-full">
-          🚜 CHECK MY FARM!
+        <div class="text-4xl">🚜🌾🐔</div>
+        <p class="text-sm font-bold text-[#3d2514]">
+          You were away for <span id="offline-duration-text" class="text-emerald-700">0s</span>.
+        </p>
+        <p id="offline-summary-text" class="text-xs text-[#5c3a21] bg-amber-100 border-2 border-[#5c3a21] rounded-xl p-3 leading-relaxed">
+          Your farm kept growing while you were gone!
+        </p>
+        <button id="btn-collect-welcome" type="button" class="btn-retro bg-emerald-500 hover:bg-emerald-400 text-white px-5 py-2.5 rounded-xl pixel-font text-xs w-full">
+          AWESOME!
         </button>
       </div>
     </div>
@@ -537,7 +602,7 @@
     <div class="wood-panel max-w-sm w-full overflow-hidden modal-pop">
       <div class="wood-header px-5 py-3 flex items-center justify-between">
         <h2 class="pixel-font text-xs text-amber-200">⚠️ WIPE FARM SAVE?</h2>
-        <button id="btn-cancel-reset-x" class="btn-retro bg-red-500 text-white px-3 py-1 rounded-lg pixel-font text-xs">X</button>
+        <button id="btn-cancel-reset-x" type="button" class="btn-retro bg-red-500 text-white px-3 py-1 rounded-lg pixel-font text-xs">X</button>
       </div>
       <div class="p-5 text-center space-y-4">
         <p class="text-sm font-bold text-[#3d2514]">
@@ -547,10 +612,10 @@
           All coins, levels, crops, livestock, and expanded plots will be permanently deleted.
         </p>
         <div class="flex gap-3 justify-center pt-1">
-          <button id="btn-cancel-reset" class="btn-retro bg-stone-200 text-[#5c3a21] px-4 py-2.5 rounded-xl font-bold text-xs flex-1">
+          <button id="btn-cancel-reset" type="button" class="btn-retro bg-stone-200 text-[#5c3a21] px-4 py-2.5 rounded-xl font-bold text-xs flex-1">
             Keep Farm
           </button>
-          <button id="btn-confirm-reset" class="btn-retro bg-rose-600 hover:bg-rose-500 text-white px-4 py-2.5 rounded-xl pixel-font text-[10px] flex-1">
+          <button id="btn-confirm-reset" type="button" class="btn-retro bg-rose-600 hover:bg-rose-500 text-white px-4 py-2.5 rounded-xl pixel-font text-[10px] flex-1">
             YES, WIPE IT
           </button>
         </div>
@@ -568,8 +633,6 @@
     /**
      * =========================================================================
      * 1. PROCEDURAL 8-BIT CHIPTUNE AUDIO ENGINE (Web Audio API)
-     *    - Upbeat Farm-Style Country/Folk Chiptune Soundtrack (BGM)
-     *    - Toggleable Sound Effects (SFX) for every farming interaction
      * =========================================================================
      */
     class RetroFarmAudio {
@@ -580,7 +643,7 @@
         this.isPlayingBgm = false;
         this.step = 0;
         this.timerId = null;
-        this.tempo = 138; // Cheerful country hoedown tempo (BPM)
+        this.tempo = 138;
       }
 
       init() {
@@ -617,13 +680,11 @@
         return this.sfxEnabled;
       }
 
-      // Helper: Convert MIDI note number to Frequency (Hz)
       midiToFreq(midi) {
         if (!midi) return 0;
         return 440 * Math.pow(2, (midi - 69) / 12);
       }
 
-      // Play a single 8-bit oscillator note
       playTone(freq, duration, type = 'square', volume = 0.08, delay = 0, slideTo = null) {
         if (!this.ctx || !freq) return;
         try {
@@ -649,12 +710,9 @@
 
           osc.start(now);
           osc.stop(now + duration + 0.02);
-        } catch (e) {
-          // Ignore audio playback errors blocked by browser policies
-        }
+        } catch (e) {}
       }
 
-      // Play white noise burst (for soil plow, water splash, snare)
       playNoise(duration, volume = 0.07, filterFreq = 1200) {
         if (!this.ctx) return;
         try {
@@ -686,116 +744,28 @@
 
           noise.start(now);
           noise.stop(now + duration);
-        } catch (e) {
-          // Ignore noise playback errors blocked by browser policies
-        }
+        } catch (e) {}
       }
 
-      toggleBgm() {
-        this.bgmEnabled = !this.bgmEnabled;
-        if (this.bgmEnabled) {
-          this.startBgm();
-        } else {
-          this.stopBgm();
-        }
-        return this.bgmEnabled;
-      }
-
-      toggleSfx() {
-        this.sfxEnabled = !this.sfxEnabled;
-        if (this.sfxEnabled) {
-          this.playClick();
-        }
-        return this.sfxEnabled;
-      }
-
-      // Helper: Convert MIDI note number to Frequency (Hz)
-      midiToFreq(midi) {
-        if (!midi) return 0;
-        return 440 * Math.pow(2, (midi - 69) / 12);
-      }
-
-      // Play a single 8-bit oscillator note
-      playTone(freq, duration, type = 'square', volume = 0.08, delay = 0, slideTo = null) {
-        if (!this.ctx || !freq) return;
-        const now = this.ctx.currentTime + delay;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, now);
-        if (slideTo) {
-          osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
-        }
-
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(volume, now + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-
-        osc.start(now);
-        osc.stop(now + duration + 0.02);
-      }
-
-      // Play white noise burst (for soil plow, water splash, snare)
-      playNoise(duration, volume = 0.07, filterFreq = 1200) {
-        if (!this.ctx) return;
-        const bufferSize = this.ctx.sampleRate * duration;
-        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          data[i] = Math.random() * 2 - 1;
-        }
-
-        const noise = this.ctx.createBufferSource();
-        noise.buffer = buffer;
-
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.value = filterFreq;
-
-        const gain = this.ctx.createGain();
-        const now = this.ctx.currentTime;
-        gain.gain.setValueAtTime(volume, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(this.ctx.destination);
-
-        noise.start(now);
-        noise.stop(now + duration);
-      }
-
-      // Cheerful 32-step Country/Bluegrass 8-bit Melody (Key of C Major / G Mixolydian)
       startBgm() {
         this.init();
         if (this.isPlayingBgm || !this.bgmEnabled) return;
         this.isPlayingBgm = true;
 
-        // 32 eighth-note steps (4 bars of 4/4 country hoedown)
         const leadMelody = [
-          // Bar 1 (C Major)
           72, 76, 79, 76,  81, 79, 76, 72,
-          // Bar 2 (F Major -> C Major)
           77, 81, 84, 81,  79, 76, 72, 0,
-          // Bar 3 (G7 Country Banjo lick)
           74, 77, 79, 83,  81, 79, 77, 74,
-          // Bar 4 (Turnaround to C)
           76, 79, 76, 74,  72, 0,  72, 0
         ];
 
-        // Country alternating root-fifth bassline (Triangle wave)
         const bassLine = [
-          48, 0, 55, 0,  48, 0, 55, 0, // C - G
-          53, 0, 60, 0,  48, 0, 55, 0, // F - C
-          55, 0, 50, 0,  55, 0, 59, 0, // G - D - G - B
-          48, 0, 55, 0,  48, 52, 55, 0 // C turnaround
+          48, 0, 55, 0,  48, 0, 55, 0,
+          53, 0, 60, 0,  48, 0, 55, 0,
+          55, 0, 50, 0,  55, 0, 59, 0,
+          48, 0, 55, 0,  48, 52, 55, 0
         ];
 
-        // Off-beat "chick" banjo accompaniment
         const chordHits = [
           0, 64, 0, 64,  0, 64, 0, 64,
           0, 69, 0, 69,  0, 64, 0, 64,
@@ -803,21 +773,18 @@
           0, 64, 0, 67,  0, 64, 0, 0
         ];
 
-        const stepMs = (60 / this.tempo / 2) * 1000; // Eighth note duration
+        const stepMs = (60 / this.tempo / 2) * 1000;
 
         const tick = () => {
           if (!this.bgmEnabled || !this.isPlayingBgm) return;
           const idx = this.step % 32;
 
-          // Lead square wave
           if (leadMelody[idx]) {
             this.playTone(this.midiToFreq(leadMelody[idx]), 0.16, 'square', 0.042);
           }
-          // Warm triangle bass
           if (bassLine[idx]) {
             this.playTone(this.midiToFreq(bassLine[idx]), 0.2, 'triangle', 0.085);
           }
-          // Banjo off-beat pluck
           if (chordHits[idx]) {
             this.playTone(this.midiToFreq(chordHits[idx]), 0.08, 'square', 0.022);
           }
@@ -837,7 +804,6 @@
         }
       }
 
-      // --- 8-BIT SOUND EFFECTS (SFX) ---
       playClick() {
         if (!this.sfxEnabled) return;
         this.init();
@@ -869,17 +835,16 @@
       playHarvest() {
         if (!this.sfxEnabled) return;
         this.init();
-        // Cheerful 3-note coin/harvest arpeggio
-        this.playTone(523.25, 0.09, 'square', 0.07, 0);     // C5
-        this.playTone(659.25, 0.09, 'square', 0.07, 0.06);  // E5
-        this.playTone(1046.5, 0.18, 'square', 0.08, 0.12);  // C6
+        this.playTone(523.25, 0.09, 'square', 0.07, 0);
+        this.playTone(659.25, 0.09, 'square', 0.07, 0.06);
+        this.playTone(1046.5, 0.18, 'square', 0.08, 0.12);
       }
 
       playBuy() {
         if (!this.sfxEnabled) return;
         this.init();
-        this.playTone(987.77, 0.08, 'square', 0.07, 0);     // B5
-        this.playTone(1318.5, 0.22, 'square', 0.08, 0.07);  // E6
+        this.playTone(987.77, 0.08, 'square', 0.07, 0);
+        this.playTone(1318.5, 0.22, 'square', 0.08, 0.07);
       }
 
       playLevelUp() {
@@ -901,7 +866,6 @@
       playTractor() {
         if (!this.sfxEnabled) return;
         this.init();
-        // Chiptune engine putt-putt-rumble
         const notes = [95, 110, 90, 120, 100];
         notes.forEach((freq, i) => {
           this.playTone(freq, 0.07, 'sawtooth', 0.08, i * 0.055, freq * 0.85);
@@ -925,6 +889,31 @@
           this.playTone(f, i === 4 ? 0.3 : 0.09, 'square', 0.075, i * 0.07);
         });
       }
+
+      playEat() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        this.playNoise(0.06, 0.06, 1600);
+        this.playTone(392.0, 0.07, 'square', 0.06, 0.04);
+        this.playTone(523.25, 0.08, 'square', 0.065, 0.11);
+        this.playTone(783.99, 0.14, 'square', 0.07, 0.18);
+      }
+
+      playLowEnergy() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        this.playTone(165, 0.11, 'sawtooth', 0.075, 0, 130);
+        this.playTone(130, 0.16, 'sawtooth', 0.075, 0.12, 95);
+      }
+
+      playNapComplete() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((f, i) => {
+          this.playTone(f, 0.16, 'triangle', 0.09, i * 0.09);
+        });
+      }
     }
 
     const audio = new RetroFarmAudio();
@@ -943,7 +932,7 @@
         maxTier: 1,
         costs: [350],
         unlockLevel: 1,
-        desc: 'Unlocks the Tractor (3x3) tool! Plows grass OR harvests ripe crops in a 3x3 area at once.'
+        desc: 'Unlocks the Tractor (3x3) tool! Plows or harvests 9 plots at once for only 3⚡ energy.'
       },
       {
         id: 'water_rig',
@@ -973,7 +962,7 @@
         maxTier: 1,
         costs: [1800],
         unlockLevel: 3,
-        desc: 'Upgrades your Tractor into a massive 5x5 Harvester/Plower and adds +1 bonus yield on every harvest!'
+        desc: 'Upgrades your Tractor into a 5x5 Harvester/Plower (only 4⚡ for 25 plots!) and adds +1 bonus yield.'
       },
       {
         id: 'golden_tools',
@@ -984,7 +973,7 @@
         costs: [250, 700, 1500],
         tierNames: ['Bronze Tools', 'Silver Tools', 'Golden Tools'],
         unlockLevel: 1,
-        desc: 'Boosts harvest XP by +25%/tier and grants a 15% / 30% / 50% chance for double crop & animal yield!'
+        desc: '+10 Max Energy per tier, cuts hand plowing cost to 1⚡ at Tier 2+, +25% XP/tier, and up to 50% double yield!'
       },
       {
         id: 'auto_sprinkler',
@@ -1005,12 +994,11 @@
         costs: [500, 1200],
         tierNames: ['Deluxe Red Barn', 'Grand Barn & Silo'],
         unlockLevel: 2,
-        desc: 'Boosts direct harvest sell prices by +20% / +40% and generates passive farm income every 10s!'
+        desc: '+10 Max Energy per tier, boosts direct harvest sell prices by +20% / +40%, and generates passive coins every 10s!'
       }
     ];
 
     const ITEMS = {
-      // CROPS
       wheat: {
         id: 'wheat',
         category: 'crops',
@@ -1018,11 +1006,12 @@
         emoji: '🌾',
         seedCost: 10,
         sellPrice: 22,
+        energyRestore: 3,
         xp: 8,
-        growTime: 10, // seconds (5s when watered!)
+        growTime: 10,
         unlockLevel: 1,
         colors: { sprout: '#86efac', mid: '#facc15', ripe: '#eab308' },
-        desc: 'Fast-growing golden grain. Great starter cash crop!'
+        desc: 'Fast-growing golden grain. Great starter crop & +3⚡ snack!'
       },
       carrot: {
         id: 'carrot',
@@ -1031,11 +1020,12 @@
         emoji: '🥕',
         seedCost: 20,
         sellPrice: 44,
+        energyRestore: 7,
         xp: 14,
         growTime: 18,
         unlockLevel: 1,
         colors: { sprout: '#86efac', mid: '#4ade80', ripe: '#f97316' },
-        desc: 'Crunchy orange roots loved by town bakers.'
+        desc: 'Crunchy orange roots loved by town bakers. Restores +7⚡!'
       },
       corn: {
         id: 'corn',
@@ -1044,11 +1034,12 @@
         emoji: '🌽',
         seedCost: 35,
         sellPrice: 78,
+        energyRestore: 5,
         xp: 22,
         growTime: 28,
         unlockLevel: 2,
         colors: { sprout: '#86efac', mid: '#22c55e', ripe: '#fde047' },
-        desc: 'Tall stalks heavy with buttery yellow ears.'
+        desc: 'Tall stalks heavy with buttery yellow ears. Restores +5⚡!'
       },
       tomato: {
         id: 'tomato',
@@ -1057,11 +1048,12 @@
         emoji: '🍅',
         seedCost: 55,
         sellPrice: 125,
+        energyRestore: 10,
         xp: 32,
         growTime: 38,
         unlockLevel: 3,
         colors: { sprout: '#86efac', mid: '#16a34a', ripe: '#ef4444' },
-        desc: 'Juicy vine-ripened heirloom tomatoes.'
+        desc: 'Juicy vine-ripened heirloom tomatoes. Restores +10⚡!'
       },
       strawberry: {
         id: 'strawberry',
@@ -1070,11 +1062,12 @@
         emoji: '🍓',
         seedCost: 85,
         sellPrice: 195,
+        energyRestore: 14,
         xp: 48,
         growTime: 50,
         unlockLevel: 4,
         colors: { sprout: '#86efac', mid: '#22c55e', ripe: '#f43f5e' },
-        desc: 'Sweet ruby berries that fetch top coin at market.'
+        desc: 'Sweet ruby berries that fetch top coin & restore +14⚡!'
       },
       pumpkin: {
         id: 'pumpkin',
@@ -1083,14 +1076,13 @@
         emoji: '🎃',
         seedCost: 130,
         sellPrice: 310,
+        energyRestore: 20,
         xp: 75,
         growTime: 68,
         unlockLevel: 5,
         colors: { sprout: '#86efac', mid: '#15803d', ripe: '#ea580c' },
-        desc: 'Prize-winning autumn gourds with huge payouts!'
+        desc: 'Prize-winning autumn gourds with huge payouts & +20⚡!'
       },
-
-      // LIVESTOCK (Produces goods periodically on grass!)
       chicken: {
         id: 'chicken',
         category: 'animals',
@@ -1100,10 +1092,11 @@
         productName: 'Fresh Egg',
         seedCost: 120,
         sellPrice: 35,
+        energyRestore: 6,
         xp: 18,
         growTime: 22,
         unlockLevel: 2,
-        desc: 'Pecks around on grass & lays Fresh Eggs every 22s!'
+        desc: 'Pecks around on grass & lays Fresh Eggs every 22s (+6⚡ snack)!'
       },
       cow: {
         id: 'cow',
@@ -1114,10 +1107,11 @@
         productName: 'Creamy Milk',
         seedCost: 260,
         sellPrice: 75,
+        energyRestore: 12,
         xp: 35,
         growTime: 35,
         unlockLevel: 3,
-        desc: 'Grazes happily & produces Creamy Milk every 35s!'
+        desc: 'Grazes happily & produces Creamy Milk every 35s (+12⚡ drink)!'
       },
       sheep: {
         id: 'sheep',
@@ -1133,8 +1127,6 @@
         unlockLevel: 4,
         desc: 'Produces soft Cozy Wool bundles every 45s!'
       },
-
-      // DECORATIONS (Boost adjacent crop growth speed by +15%!)
       scarecrow: {
         id: 'scarecrow',
         category: 'decor',
@@ -1163,28 +1155,40 @@
         seedCost: 220,
         xp: 50,
         unlockLevel: 2,
-        desc: 'Auto-waters adjacent crops! Keeps soil damp.'
+        desc: 'Auto-waters adjacent crops & boosts passive energy regen by +15%!'
+      },
+      picnic_table: {
+        id: 'picnic_table',
+        category: 'decor',
+        name: 'Picnic Table',
+        emoji: '🧺🪑',
+        seedCost: 160,
+        xp: 35,
+        unlockLevel: 1,
+        desc: 'Cozy shaded resting spot! Boosts passive energy regeneration by +25% each.'
       }
     };
 
     /**
      * =========================================================================
-     * 3. GAME STATE & PERSISTENCE
+     * 3. GAME STATE, ENERGY & PERSISTENCE
      * =========================================================================
      */
     const STORAGE_KEY = 'head_trauma_harvest_valley_v1';
 
     let state = {
       coins: 150,
+      energy: 30,
+      maxEnergy: 30,
       xp: 0,
       level: 1,
-      gridSize: 6, // Expandable: 6 -> 7 -> 8 -> 9 -> 10
-      activeTool: 'till', // 'till' | 'plant' | 'water' | 'harvest' | 'clear' | 'tractor' | 'water_rig'
+      gridSize: 6,
+      activeTool: 'till',
       selectedItem: 'wheat',
       shopTab: 'crops',
-      tiles: [], // 2D array [row][col]
-      barn: {},  // { wheat: 2, carrot: 1, ... }
-      orders: [], // Active town delivery requests
+      tiles: [],
+      barn: {},
+      orders: [],
       upgrades: {
         tractor: 0,
         water_rig: 0,
@@ -1199,13 +1203,80 @@
       lastSavedTimestamp: Date.now()
     };
 
+    function getComputedMaxEnergy() {
+      const toolBonus = (state.upgrades.golden_tools || 0) * 10;
+      const barnBonus = (state.upgrades.deluxe_barn || 0) * 10;
+      return 30 + toolBonus + barnBonus;
+    }
+
+    function getEnergyRegenInterval() {
+      let speedMult = 1.0;
+      for (let r = 0; r < state.gridSize; r++) {
+        for (let c = 0; c < state.gridSize; c++) {
+          const t = state.tiles[r] && state.tiles[r][c];
+          if (t && t.state === 'decor') {
+            if (t.itemId === 'picnic_table') speedMult += 0.25;
+            if (t.itemId === 'well') speedMult += 0.15;
+          }
+        }
+      }
+      return Math.max(2.0, 8.0 / speedMult);
+    }
+
+    function getHandPlowCost() {
+      return (state.upgrades.golden_tools || 0) >= 2 ? 1 : 2;
+    }
+
+    function getHandHarvestCost() {
+      return 1;
+    }
+
+    function getVehicleEnergyCost() {
+      return state.upgrades.combine > 0 ? 4 : 3;
+    }
+
+    function consumeEnergy(amount) {
+      state.maxEnergy = getComputedMaxEnergy();
+      if (state.energy < amount) {
+        audio.playLowEnergy();
+        const hudBtn = document.getElementById('btn-energy-hud');
+        if (hudBtn) {
+          hudBtn.classList.remove('bg-amber-100');
+          hudBtn.classList.add('bg-rose-300', 'border-rose-700');
+          setTimeout(() => {
+            hudBtn.classList.remove('bg-rose-300', 'border-rose-700');
+            hudBtn.classList.add('bg-amber-100');
+          }, 550);
+        }
+        showToast(`⚡ Need ${amount} Energy! Eat crops, drink Coffee, or Rest.`, 'bg-rose-200');
+        return false;
+      }
+      state.energy = Math.max(0, state.energy - amount);
+      updateHud();
+      return true;
+    }
+
+    function restoreEnergy(amount, sourceLabel = '') {
+      state.maxEnergy = getComputedMaxEnergy();
+      const before = state.energy;
+      state.energy = Math.min(state.maxEnergy, state.energy + amount);
+      const gained = state.energy - before;
+      updateHud();
+      renderEnergyModal();
+      saveGame();
+      if (sourceLabel && gained > 0) {
+        showToast(`⚡ +${gained} Energy (${sourceLabel})!`, 'bg-emerald-200');
+      }
+      return gained;
+    }
+
     function createEmptyTile() {
       return {
-        state: 'grass', // 'grass' | 'tilled' | 'planted' | 'animal' | 'decor'
+        state: 'grass',
         itemId: null,
-        progress: 0,    // 0 to 1
+        progress: 0,
         watered: false,
-        bounce: 0       // Visual pop animation timer
+        bounce: 0
       };
     }
 
@@ -1218,7 +1289,6 @@
         }
         grid.push(row);
       }
-      // Give the player 4 pre-tilled starter plots in the center
       const mid = Math.floor(size / 2) - 1;
       for (let r = mid; r <= mid + 1; r++) {
         for (let c = mid; c <= mid + 1; c++) {
@@ -1252,7 +1322,7 @@
 
       while (state.orders.length < 3) {
         const pick = unlockedHarvestables[Math.floor(Math.random() * unlockedHarvestables.length)];
-        const qty = Math.floor(Math.random() * 3) + 2; // 2 to 4 items
+        const qty = Math.floor(Math.random() * 3) + 2;
         const baseValue = pick.sellPrice * qty;
         const rewardCoins = Math.round(baseValue * 1.45);
         const rewardXp = Math.round(pick.xp * qty * 1.35);
@@ -1300,6 +1370,15 @@
       let progressedCount = 0;
       let newlyFinishedCount = 0;
 
+      state.maxEnergy = getComputedMaxEnergy();
+      const regenInterval = getEnergyRegenInterval();
+      const energyBefore = state.energy;
+      const offlineEnergyGained = Math.floor(elapsedSeconds / regenInterval);
+      if (offlineEnergyGained > 0 && state.energy < state.maxEnergy) {
+        state.energy = Math.min(state.maxEnergy, state.energy + offlineEnergyGained);
+      }
+      const actualEnergyRestored = state.energy - energyBefore;
+
       for (let r = 0; r < state.gridSize; r++) {
         for (let c = 0; c < state.gridSize; c++) {
           const tile = state.tiles[r][c];
@@ -1324,11 +1403,12 @@
         }
       }
 
-      if (elapsedSeconds > 10 && progressedCount > 0) {
+      if (elapsedSeconds > 10 && (progressedCount > 0 || actualEnergyRestored > 0)) {
         pendingOfflineReport = {
           durationText: formatOfflineDuration(elapsedSeconds),
           progressedCount,
-          newlyFinishedCount
+          newlyFinishedCount,
+          actualEnergyRestored
         };
       }
     }
@@ -1355,6 +1435,8 @@
             };
             audio.bgmEnabled = state.bgmEnabled !== undefined ? state.bgmEnabled : true;
             audio.sfxEnabled = state.sfxEnabled !== undefined ? state.sfxEnabled : true;
+            state.maxEnergy = getComputedMaxEnergy();
+            state.energy = state.energy !== undefined ? Math.min(state.maxEnergy, state.energy) : state.maxEnergy;
             if (!state.orders || state.orders.length === 0) generateOrders();
 
             if (parsed.lastSavedTimestamp) {
@@ -1377,8 +1459,8 @@
      * 4. UI NOTIFICATIONS, PROGRESSION & HUD UPDATES
      * =========================================================================
      */
-    const floatingPopups = []; // Canvas floating text particles (+22🪙, +8 XP!)
-    const vehicleAnimations = []; // Driving tractor / water spray animations on canvas
+    const floatingPopups = [];
+    const vehicleAnimations = [];
 
     function spawnVehicleAnim(row, col, emoji, radius = 1) {
       vehicleAnimations.push({
@@ -1386,7 +1468,7 @@
         col,
         emoji,
         radius,
-        progress: 0 // 0 -> 1
+        progress: 0
       });
     }
 
@@ -1403,6 +1485,7 @@
 
     function showToast(msg, bgClass = 'bg-amber-100') {
       const container = document.getElementById('toast-container');
+      if (!container) return;
       const toast = document.createElement('div');
       toast.className = `${bgClass} border-3 border-[#5c3a21] shadow-lg px-4 py-2 rounded-full pixel-font text-[10px] sm:text-xs text-[#5c3a21] modal-pop`;
       toast.textContent = msg;
@@ -1434,6 +1517,9 @@
     }
 
     function updateHud() {
+      state.maxEnergy = getComputedMaxEnergy();
+      state.energy = Math.min(state.maxEnergy, state.energy);
+
       document.getElementById('hud-coins').textContent = state.coins.toLocaleString();
       document.getElementById('hud-level').textContent = state.level;
 
@@ -1442,7 +1528,37 @@
       const pct = Math.min(100, Math.round((state.xp / needed) * 100));
       document.getElementById('hud-xp-bar').style.width = `${pct}%`;
 
-      // Expand button
+      const energyPct = Math.max(0, Math.min(100, Math.round((state.energy / state.maxEnergy) * 100)));
+      const energyBar = document.getElementById('hud-energy-bar');
+      const energyText = document.getElementById('hud-energy-text');
+      const energyTimer = document.getElementById('hud-energy-timer');
+
+      if (energyText) energyText.textContent = `${state.energy}/${state.maxEnergy}`;
+      if (energyBar) {
+        energyBar.style.width = `${energyPct}%`;
+        energyBar.className = `h-full transition-all duration-300 ${
+          energyPct <= 20 ? 'bg-rose-500' : energyPct <= 50 ? 'bg-amber-400' : 'bg-emerald-500'
+        }`;
+      }
+      if (energyTimer) {
+        if (isNapping) {
+          energyTimer.textContent = `💤 ${Math.ceil(napRemaining)}s`;
+          energyTimer.className = 'text-indigo-700 font-bold';
+        } else if (state.energy >= state.maxEnergy) {
+          energyTimer.textContent = 'FULL';
+          energyTimer.className = 'text-emerald-700';
+        } else {
+          const secsLeft = Math.max(1, Math.ceil(getEnergyRegenInterval() - energyRegenTimer));
+          energyTimer.textContent = `+1 in ${secsLeft}s`;
+          energyTimer.className = 'text-amber-800';
+        }
+      }
+
+      const tillCostBadge = document.getElementById('till-cost-badge');
+      if (tillCostBadge) tillCostBadge.textContent = `(${getHandPlowCost()}⚡)`;
+      const harvestCostBadge = document.getElementById('harvest-cost-badge');
+      if (harvestCostBadge) harvestCostBadge.textContent = `(${getHandHarvestCost()}⚡)`;
+
       const expandCost = getExpandCost(state.gridSize);
       const expandBtn = document.getElementById('btn-expand');
       const expandLabel = document.getElementById('expand-label');
@@ -1454,7 +1570,6 @@
         expandBtn.disabled = state.coins < expandCost;
       }
 
-      // Orders badge (count fulfillable orders)
       const readyOrders = state.orders.filter(o => (state.barn[o.itemId] || 0) >= o.qty).length;
       const badge = document.getElementById('orders-badge');
       badge.textContent = readyOrders > 0 ? `${readyOrders} READY` : state.orders.length;
@@ -1462,19 +1577,19 @@
         ? 'bg-emerald-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-[#5c3a21] animate-pulse'
         : 'bg-amber-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-[#5c3a21]';
 
-      // Active tool styling
       document.querySelectorAll('.tool-btn').forEach(btn => {
         btn.classList.toggle('tool-active', btn.dataset.tool === state.activeTool);
       });
 
-      // Show/Hide Unlocked Vehicle Tool Buttons
       const tractorBtn = document.getElementById('tool-tractor-btn');
       if (state.upgrades.tractor > 0 || state.upgrades.combine > 0) {
         tractorBtn.classList.remove('hidden');
         tractorBtn.classList.add('flex');
         const isCombine = state.upgrades.combine > 0;
         document.getElementById('tractor-btn-emoji').textContent = isCombine ? '🌾🚜' : '🚜';
-        document.getElementById('tractor-btn-label').textContent = isCombine ? 'Combine (5x5)' : 'Tractor (3x3)';
+        document.getElementById('tractor-btn-label').textContent = isCombine
+          ? `Combine 5x5 (${getVehicleEnergyCost()}⚡)`
+          : `Tractor 3x3 (${getVehicleEnergyCost()}⚡)`;
       } else {
         tractorBtn.classList.add('hidden');
         tractorBtn.classList.remove('flex');
@@ -1506,6 +1621,7 @@
         const isSelected = state.selectedItem === item.id && state.activeTool === 'plant';
 
         const btn = document.createElement('button');
+        btn.type = 'button';
         btn.className = `btn-retro shrink-0 px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 text-xs font-bold ${
           isSelected ? 'bg-emerald-300 border-emerald-700' : 'bg-[#fdf6e3]'
         }`;
@@ -1535,7 +1651,7 @@
 
     /**
      * =========================================================================
-     * 5. SHOP & ORDERS MODALS
+     * 5. SHOP, GARAGE, ENERGY & ORDERS MODALS
      * =========================================================================
      */
     function renderShop() {
@@ -1586,7 +1702,7 @@
           </div>
           <div class="flex items-center justify-between pt-2 border-t border-[#e6d5b8]">
             <span class="text-[11px] text-[#5c3a21]">${statsLine}</span>
-            <button class="select-shop-item btn-retro bg-emerald-500 text-white px-3 py-1 rounded-lg font-bold text-xs" ${locked ? 'disabled' : ''}>
+            <button type="button" class="select-shop-item btn-retro bg-emerald-500 text-white px-3 py-1 rounded-lg font-bold text-xs" ${locked ? 'disabled' : ''}>
               ${locked ? 'Locked' : `Equip (${item.seedCost}🪙)`}
             </button>
           </div>
@@ -1645,7 +1761,7 @@
             <span class="text-[11px] font-bold text-[#5c3a21]">
               ${upg.category === 'vehicle' ? '🚜 Farm Vehicle' : '⚙️ Farm Upgrade'}
             </span>
-            <button class="buy-upgrade-btn btn-retro ${
+            <button type="button" class="buy-upgrade-btn btn-retro ${
               isMaxed ? 'bg-emerald-600 text-white' : 'bg-amber-400 hover:bg-amber-300 text-[#3d2514]'
             } px-3 py-1.5 rounded-lg font-bold text-xs" ${locked || isMaxed ? 'disabled' : ''}>
               ${locked ? `Lvl ${upg.unlockLevel}` : isMaxed ? '✅ Maxed' : `Buy (${nextCost}🪙)`}
@@ -1663,7 +1779,6 @@
             state.coins -= nextCost;
             state.upgrades[upg.id] = currentTier + 1;
 
-            // Auto-equip newly bought vehicle tools!
             if (upg.id === 'tractor' || upg.id === 'combine') {
               state.activeTool = 'tractor';
             } else if (upg.id === 'water_rig') {
@@ -1671,6 +1786,10 @@
             }
 
             audio.playUpgrade();
+            state.maxEnergy = getComputedMaxEnergy();
+            if (upg.id === 'golden_tools' || upg.id === 'deluxe_barn') {
+              state.energy = Math.min(state.maxEnergy, state.energy + 10);
+            }
             addXp(35 * (currentTier + 1));
             showToast(`🎉 Purchased ${displayName}!`, 'bg-yellow-300');
             saveGame();
@@ -1680,6 +1799,89 @@
         }
 
         grid.appendChild(card);
+      });
+    }
+
+    function renderEnergyModal() {
+      const modal = document.getElementById('energy-modal');
+      if (!modal) return;
+
+      state.maxEnergy = getComputedMaxEnergy();
+      const energyPct = Math.max(0, Math.min(100, Math.round((state.energy / state.maxEnergy) * 100)));
+
+      const textEl = document.getElementById('modal-energy-text');
+      const barEl = document.getElementById('modal-energy-bar');
+      const rateEl = document.getElementById('modal-regen-rate');
+      if (textEl) textEl.textContent = `${state.energy} / ${state.maxEnergy}`;
+      if (barEl) barEl.style.width = `${energyPct}%`;
+      if (rateEl) rateEl.textContent = `Regen: +1⚡ / ${getEnergyRegenInterval().toFixed(1)}s`;
+
+      const coffeeBtn = document.getElementById('btn-drink-coffee');
+      if (coffeeBtn) {
+        coffeeBtn.disabled = state.coins < 25 || state.energy >= state.maxEnergy || isNapping;
+      }
+
+      const napBtn = document.getElementById('btn-start-nap');
+      const napBox = document.getElementById('nap-active-box');
+      if (napBtn && napBox) {
+        if (isNapping) {
+          napBtn.disabled = true;
+          napBox.classList.remove('hidden');
+          const secs = Math.max(1, Math.ceil(napRemaining));
+          const pct = Math.min(100, Math.round(((10 - napRemaining) / 10) * 100));
+          document.getElementById('nap-countdown-text').textContent = `Recharging energy rapidly... ${secs}s left`;
+          document.getElementById('nap-progress-bar').style.width = `${pct}%`;
+        } else {
+          napBtn.disabled = state.energy >= state.maxEnergy;
+          napBox.classList.add('hidden');
+        }
+      }
+
+      const snackList = document.getElementById('snack-items-list');
+      if (!snackList) return;
+      snackList.innerHTML = '';
+
+      const edibleEntries = Object.entries(state.barn).filter(([id, count]) => {
+        const it = ITEMS[id];
+        return count > 0 && it && it.energyRestore;
+      });
+
+      if (edibleEntries.length === 0) {
+        snackList.innerHTML = `<div class="col-span-full text-xs text-[#8b5a2b] italic py-2 text-center">No edible crops or milk/eggs in your barn yet — harvest some crops first!</div>`;
+        return;
+      }
+
+      edibleEntries.forEach(([id, count]) => {
+        const it = ITEMS[id];
+        const card = document.createElement('div');
+        card.className = 'bg-white border-2 border-[#5c3a21] rounded-xl p-2 flex items-center justify-between gap-2';
+        card.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="text-2xl">${it.productEmoji || it.emoji}</span>
+            <div class="leading-tight">
+              <div class="font-bold text-xs text-[#3d2514]">${it.productName || it.name} <span class="text-amber-700">(x${count})</span></div>
+              <div class="text-[11px] font-bold text-emerald-700">+${it.energyRestore}⚡ Energy</div>
+            </div>
+          </div>
+          <button type="button" class="eat-snack-btn btn-retro bg-emerald-500 hover:bg-emerald-400 text-white px-2.5 py-1.5 rounded-lg font-bold text-xs" ${state.energy >= state.maxEnergy ? 'disabled' : ''}>
+            Eat
+          </button>
+        `;
+
+        card.querySelector('.eat-snack-btn').addEventListener('click', () => {
+          if ((state.barn[id] || 0) <= 0) return;
+          if (state.energy >= state.maxEnergy) {
+            showToast('⚡ Energy is already full!', 'bg-amber-200');
+            return;
+          }
+          state.barn[id]--;
+          audio.playEat();
+          const gained = restoreEnergy(it.energyRestore, `Ate ${it.productName || it.name}`);
+          const midTile = Math.floor(state.gridSize / 2);
+          spawnPopup(midTile, midTile, `+${gained}⚡`, '#4ade80');
+        });
+
+        snackList.appendChild(card);
       });
     }
 
@@ -1744,7 +1946,7 @@
               </div>
             </div>
           </div>
-          <button class="deliver-btn btn-retro ${canDeliver ? 'bg-emerald-500 text-white' : 'bg-stone-300 text-stone-600'} px-3 py-2 rounded-xl pixel-font text-[10px]" ${canDeliver ? '' : 'disabled'}>
+          <button type="button" class="deliver-btn btn-retro ${canDeliver ? 'bg-emerald-500 text-white' : 'bg-stone-300 text-stone-600'} px-3 py-2 rounded-xl pixel-font text-[10px]" ${canDeliver ? '' : 'disabled'}>
             ${canDeliver ? 'SHIP!' : 'NEED MORE'}
           </button>
         `;
@@ -1775,19 +1977,21 @@
 
     function openModal(id) {
       const m = document.getElementById(id);
+      if (!m) return;
       m.classList.remove('hidden');
       m.classList.add('flex');
     }
 
     function closeModal(id) {
       const m = document.getElementById(id);
+      if (!m) return;
       m.classList.add('hidden');
       m.classList.remove('flex');
     }
 
     /**
      * =========================================================================
-     * 6. FARM INTERACTION LOGIC (TILL, PLANT, WATER, HARVEST, CLEAR)
+     * 6. FARM INTERACTION LOGIC (TILL, PLANT, WATER, HARVEST, CLEAR, VEHICLES)
      * =========================================================================
      */
     function hasAdjacentBonus(row, col, bonusType = 'speed') {
@@ -1814,17 +2018,37 @@
       // Area Vehicle Tools: Tractor / Combine Harvester (3x3 or 5x5)
       if (tool === 'tractor') {
         if (isDrag) return;
-        const radius = state.upgrades.combine > 0 ? 2 : 1; // 5x5 vs 3x3
-        let tilledCount = 0;
-        let harvestedCount = 0;
+        const radius = state.upgrades.combine > 0 ? 2 : 1;
+        let eligibleCount = 0;
 
         for (let r = row - radius; r <= row + radius; r++) {
           for (let c = col - radius; c <= col + radius; c++) {
             if (r >= 0 && r < state.gridSize && c >= 0 && c < state.gridSize) {
               const t = state.tiles[r][c];
+              if (((t.state === 'planted' || t.state === 'animal') && t.progress >= 1) || t.state === 'grass') {
+                eligibleCount++;
+              }
+            }
+          }
+        }
+
+        if (eligibleCount === 0) {
+          audio.playError();
+          return;
+        }
+
+        const vehicleCost = getVehicleEnergyCost();
+        if (!consumeEnergy(vehicleCost)) {
+          return;
+        }
+
+        let tilledCount = 0;
+        for (let r = row - radius; r <= row + radius; r++) {
+          for (let c = col - radius; c <= col + radius; c++) {
+            if (r >= 0 && r < state.gridSize && c >= 0 && c < state.gridSize) {
+              const t = state.tiles[r][c];
               if ((t.state === 'planted' || t.state === 'animal') && t.progress >= 1) {
-                harvestTile(r, c, true);
-                harvestedCount++;
+                harvestTile(r, c, true, false);
               } else if (t.state === 'grass') {
                 t.state = 'tilled';
                 t.watered = hasAdjacentBonus(r, c, 'well');
@@ -1835,22 +2059,19 @@
           }
         }
 
-        if (tilledCount > 0 || harvestedCount > 0) {
-          audio.playTractor();
-          spawnVehicleAnim(row, col, state.upgrades.combine > 0 ? '🌾🚜' : '🚜', radius);
-          if (tilledCount > 0) addXp(tilledCount);
-          updateHud();
-          saveGame();
-        } else {
-          audio.playError();
-        }
+        audio.playTractor();
+        spawnVehicleAnim(row, col, state.upgrades.combine > 0 ? '🌾🚜' : '🚜', radius);
+        spawnPopup(row, col, `-${vehicleCost}⚡`, '#38bdf8');
+        if (tilledCount > 0) addXp(tilledCount);
+        updateHud();
+        saveGame();
         return;
       }
 
       // Area Vehicle Tool: Water Tanker Rig (3x3)
       if (tool === 'water_rig') {
         if (isDrag) return;
-        const radius = 1; // 3x3 area
+        const radius = 1;
         let wateredCount = 0;
         for (let r = row - radius; r <= row + radius; r++) {
           for (let c = col - radius; c <= col + radius; c++) {
@@ -1876,7 +2097,7 @@
         return;
       }
 
-      // Smart convenience: If clicking a ripe crop/animal regardless of tool, harvest it!
+      // Smart convenience: clicking a ripe crop/animal harvests it
       if (!isDrag && (tile.state === 'planted' || tile.state === 'animal') && tile.progress >= 1 && tool !== 'clear') {
         harvestTile(row, col);
         return;
@@ -1884,10 +2105,13 @@
 
       if (tool === 'till') {
         if (tile.state === 'grass') {
+          const plowCost = getHandPlowCost();
+          if (!consumeEnergy(plowCost)) return;
           tile.state = 'tilled';
           tile.watered = hasAdjacentBonus(row, col, 'well');
           tile.bounce = 1;
           audio.playTill();
+          spawnPopup(row, col, `-${plowCost}⚡`, '#38bdf8');
           addXp(1);
           saveGame();
         } else if (!isDrag) {
@@ -1898,10 +2122,18 @@
         if (!item) return;
 
         if (item.category === 'crops') {
-          // Auto-till grass if player has enough coins? Better to require tilled soil or auto-till for smooth UX:
           if (tile.state === 'grass') {
-            // Auto-till for convenience!
+            if (state.coins < item.seedCost) {
+              if (!isDrag) {
+                audio.playError();
+                showToast('Not enough coins for seeds!', 'bg-rose-200');
+              }
+              return;
+            }
+            const plowCost = getHandPlowCost();
+            if (!consumeEnergy(plowCost)) return;
             tile.state = 'tilled';
+            spawnPopup(row, col, `-${plowCost}⚡`, '#38bdf8');
           }
           if (tile.state === 'tilled') {
             if (state.coins >= item.seedCost) {
@@ -1966,21 +2198,26 @@
           tile.bounce = 0.8;
           audio.playTill();
           saveGame();
+        } else if (!isDrag) {
+          audio.playError();
         }
       }
     }
 
-    function harvestTile(row, col, silent = false) {
+    function harvestTile(row, col, silent = false, chargeEnergy = true) {
       const tile = state.tiles[row][col];
       const item = ITEMS[tile.itemId];
       if (!item) return;
 
-      // Apply Deluxe Barn sell bonus (+20% / +40%)
+      if (chargeEnergy) {
+        const harvestCost = getHandHarvestCost();
+        if (!consumeEnergy(harvestCost)) return;
+      }
+
       const barnTier = state.upgrades.deluxe_barn || 0;
       const sellMult = 1 + barnTier * 0.2;
       const earnedCoins = Math.round(item.sellPrice * sellMult);
 
-      // Apply Golden Tools XP bonus (+25% per tier) & Double Yield chance (15%/30%/50%)
       const toolTier = state.upgrades.golden_tools || 0;
       const xpMult = 1 + toolTier * 0.25;
       const earnedXp = Math.round(item.xp * xpMult);
@@ -1996,17 +2233,16 @@
       addXp(earnedXp);
 
       const bonusTag = yieldQty > 1 ? ` (x${yieldQty}!)` : '';
-      spawnPopup(row, col, `+${earnedCoins}🪙 +${earnedXp}XP${bonusTag}`, '#fde047');
+      const energyTag = chargeEnergy ? ` -${getHandHarvestCost()}⚡` : '';
+      spawnPopup(row, col, `+${earnedCoins}🪙 +${earnedXp}XP${bonusTag}${energyTag}`, '#fde047');
 
       if (tile.state === 'planted') {
-        // Return to tilled soil ready for next planting
         tile.state = 'tilled';
         tile.itemId = null;
         tile.progress = 0;
         tile.watered = hasAdjacentBonus(row, col, 'well');
         tile.bounce = 1;
       } else if (tile.state === 'animal') {
-        // Animal stays on pasture and starts producing again!
         tile.progress = 0;
         tile.bounce = 1;
       }
@@ -2017,7 +2253,7 @@
 
     /**
      * =========================================================================
-     * 7. RESPONSIVE HTML5 CANVAS RENDERER (COZY PIXEL-ART FARM GRID)
+     * 7. RESPONSIVE HTML5 CANVAS RENDERER
      * =========================================================================
      */
     const canvas = document.getElementById('farm-canvas');
@@ -2028,6 +2264,7 @@
 
     function resizeCanvas() {
       const wrapper = document.getElementById('canvas-wrapper');
+      if (!wrapper) return;
       const rect = wrapper.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
       canvas.width = rect.width * dpr;
@@ -2094,7 +2331,6 @@
       }
     }
 
-    // Pointer / Touch Listeners for Canvas
     canvas.addEventListener('pointerdown', (e) => {
       isPointerDown = true;
       const cell = getTileFromEvent(e);
@@ -2129,14 +2365,13 @@
       updateInspector();
     });
 
-    // Main Render Function
     function renderFarm(nowSec) {
       const rect = canvas.getBoundingClientRect();
       const w = rect.width;
       const h = rect.height;
+      if (w <= 0 || h <= 0) return;
       ctx.clearRect(0, 0, w, h);
 
-      // Outer Grass Frame
       ctx.fillStyle = '#5da135';
       ctx.fillRect(0, 0, w, h);
 
@@ -2152,38 +2387,32 @@
           const y = pad + r * cellSize + gap / 2;
           const size = cellSize - gap;
 
-          // Bounce scale animation
           const scale = 1 + Math.sin(tile.bounce * Math.PI) * 0.07;
           ctx.save();
           ctx.translate(x + size / 2, y + size / 2);
           ctx.scale(scale, scale);
           ctx.translate(-(x + size / 2), -(y + size / 2));
 
-          // 1. Base Tile Color (Checkerboard Grass or Tilled Soil)
           const isEven = (r + c) % 2 === 0;
           if (tile.state === 'grass' || tile.state === 'animal' || tile.state === 'decor') {
             ctx.fillStyle = isEven ? '#7ec850' : '#73bc46';
             roundRect(ctx, x, y, size, size, 10);
             ctx.fill();
 
-            // Subtle pixel grass tufts
             ctx.fillStyle = '#65a83b';
             ctx.fillRect(x + size * 0.22, y + size * 0.28, 4, 4);
             ctx.fillRect(x + size * 0.72, y + size * 0.65, 4, 4);
           } else {
-            // Tilled Soil (Darker rich brown if watered)
             ctx.fillStyle = tile.watered ? '#5c3a21' : '#8b5a2b';
             roundRect(ctx, x, y, size, size, 10);
             ctx.fill();
 
-            // Plowed Furrow Stripes
             ctx.fillStyle = tile.watered ? '#4a2e19' : '#734821';
             const stripeH = Math.max(3, size * 0.08);
             for (let sy = y + size * 0.22; sy < y + size * 0.82; sy += size * 0.25) {
               ctx.fillRect(x + size * 0.14, sy, size * 0.72, stripeH);
             }
 
-            // Water droplet badge if moist
             if (tile.watered) {
               ctx.font = `${Math.max(10, Math.floor(size * 0.22))}px sans-serif`;
               ctx.textAlign = 'left';
@@ -2192,7 +2421,6 @@
             }
           }
 
-          // 2. Render Crop, Animal, or Decor on Tile
           if (tile.state === 'planted' && tile.itemId) {
             const item = ITEMS[tile.itemId];
             if (item) drawCropStage(ctx, x, y, size, tile, item, nowSec);
@@ -2209,7 +2437,6 @@
             }
           }
 
-          // 3. Hover Highlight Border (supports 3x3 / 5x5 area preview for vehicles!)
           if (hoveredTile) {
             const isAreaTool = state.activeTool === 'tractor' || state.activeTool === 'water_rig';
             const radius = state.activeTool === 'tractor'
@@ -2232,7 +2459,6 @@
         }
       }
 
-      // 3.5 Driving Vehicle Animations (Tractor / Water Rig sweeping across plots)
       for (let i = vehicleAnimations.length - 1; i >= 0; i--) {
         const v = vehicleAnimations[i];
         const startX = pad + (v.col - v.radius + 0.2) * cellSize;
@@ -2248,7 +2474,6 @@
         ctx.restore();
       }
 
-      // 4. Floating Popups (+Coins / +XP)
       for (let i = floatingPopups.length - 1; i >= 0; i--) {
         const p = floatingPopups[i];
         const px = pad + (p.col + 0.5) * cellSize;
@@ -2272,14 +2497,12 @@
       const cy = y + size / 2;
 
       if (tile.progress < 0.33) {
-        // Stage 1: Tiny Sprout
         ctx.fillStyle = item.colors.sprout;
         ctx.beginPath();
         ctx.arc(cx - 4, cy, size * 0.08, 0, Math.PI * 2);
         ctx.arc(cx + 4, cy - 2, size * 0.08, 0, Math.PI * 2);
         ctx.fill();
       } else if (tile.progress < 0.85) {
-        // Stage 2: Leafy Growing Plant
         ctx.fillStyle = item.colors.mid;
         ctx.beginPath();
         ctx.arc(cx, cy, size * 0.22, 0, Math.PI * 2);
@@ -2289,13 +2512,11 @@
         ctx.arc(cx - 4, cy - 4, size * 0.08, 0, Math.PI * 2);
         ctx.fill();
       } else if (tile.progress < 1) {
-        // Stage 3: Almost Ripe
         ctx.font = `${Math.floor(size * 0.44)}px sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(item.emoji, cx, cy);
       } else {
-        // Stage 4: RIPE & READY (Gentle bobbing + golden glow badge)
         const bob = Math.sin(nowSec * 5) * 3;
         ctx.fillStyle = 'rgba(253, 224, 71, 0.38)';
         ctx.beginPath();
@@ -2307,12 +2528,10 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(item.emoji, cx, cy + bob);
 
-        // Ready Star Badge
         ctx.font = `${Math.floor(size * 0.24)}px sans-serif`;
         ctx.fillText('✨', x + size * 0.8, y + size * 0.22);
       }
 
-      // Growth Progress Bar (if not yet 100%)
       if (tile.progress < 1) {
         const barW = size * 0.72;
         const barH = 5;
@@ -2336,7 +2555,6 @@
       ctx.fillText(item.emoji, cx, cy - hop);
 
       if (tile.progress >= 1) {
-        // Ready Product Bubble (Egg / Milk / Wool)
         ctx.fillStyle = '#fef08a';
         ctx.beginPath();
         ctx.arc(x + size * 0.76, y + size * 0.26, size * 0.19, 0, Math.PI * 2);
@@ -2382,12 +2600,53 @@
     let autoSaveTimer = 0;
     let sprinklerTimer = 0;
     let barnIncomeTimer = 0;
+    let energyRegenTimer = 0;
+    let hudTimerTick = 0;
+    let isNapping = false;
+    let napRemaining = 0;
 
     function gameLoop(now) {
       const dt = Math.min(0.1, (now - lastTime) / 1000);
       lastTime = now;
 
-      // Auto-Sprinkler System: waters planted crops every 4s
+      if (isNapping) {
+        napRemaining -= dt;
+        const napRate = state.maxEnergy / 10;
+        energyRegenTimer += dt * napRate;
+        while (energyRegenTimer >= 1 && state.energy < state.maxEnergy) {
+          energyRegenTimer -= 1;
+          state.energy = Math.min(state.maxEnergy, state.energy + 1);
+        }
+        if (napRemaining <= 0 || state.energy >= state.maxEnergy) {
+          isNapping = false;
+          napRemaining = 0;
+          energyRegenTimer = 0;
+          state.energy = state.maxEnergy;
+          audio.playNapComplete();
+          showToast('🌅 Well rested! Energy is 100% FULL!', 'bg-emerald-300');
+          saveGame();
+        }
+        updateHud();
+        renderEnergyModal();
+      } else if (state.energy < state.maxEnergy) {
+        const regenInterval = getEnergyRegenInterval();
+        energyRegenTimer += dt;
+        if (energyRegenTimer >= regenInterval) {
+          energyRegenTimer -= regenInterval;
+          state.energy = Math.min(state.maxEnergy, state.energy + 1);
+          updateHud();
+          renderEnergyModal();
+        } else {
+          hudTimerTick += dt;
+          if (hudTimerTick >= 0.5) {
+            hudTimerTick = 0;
+            updateHud();
+          }
+        }
+      } else {
+        energyRegenTimer = 0;
+      }
+
       if (state.upgrades.auto_sprinkler > 0) {
         sprinklerTimer += dt;
         if (sprinklerTimer >= 4) {
@@ -2403,7 +2662,6 @@
         }
       }
 
-      // Deluxe Barn & Silo passive income every 10s
       if (state.upgrades.deluxe_barn > 0) {
         barnIncomeTimer += dt;
         if (barnIncomeTimer >= 10) {
@@ -2414,7 +2672,6 @@
         }
       }
 
-      // Update crops, animals & tile bounce animations
       for (let r = 0; r < state.gridSize; r++) {
         for (let c = 0; c < state.gridSize; c++) {
           const tile = state.tiles[r][c];
@@ -2435,7 +2692,6 @@
         }
       }
 
-      // Update vehicle animations
       for (let i = vehicleAnimations.length - 1; i >= 0; i--) {
         vehicleAnimations[i].progress += dt * 1.8;
         if (vehicleAnimations[i].progress >= 1) {
@@ -2443,7 +2699,6 @@
         }
       }
 
-      // Update floating popups
       for (let i = floatingPopups.length - 1; i >= 0; i--) {
         floatingPopups[i].life -= dt * 0.85;
         floatingPopups[i].offsetY += dt * 28;
@@ -2452,7 +2707,6 @@
         }
       }
 
-      // Periodic auto-save every 5s
       autoSaveTimer += dt;
       if (autoSaveTimer >= 5) {
         autoSaveTimer = 0;
@@ -2479,11 +2733,19 @@
     let gameStarted = false;
 
     function startFarmGame() {
+      // Dismiss splash screen immediately so audio/storage never block starting
+      const splash = document.getElementById('splash-screen');
+      if (splash) {
+        splash.classList.add('hidden');
+      }
+
       if (!gameInitialized) {
         initFarmApp();
       }
       if (gameStarted) return;
       gameStarted = true;
+
+      resizeCanvas();
 
       try {
         audio.init();
@@ -2495,19 +2757,21 @@
         console.warn('Audio start warning:', e);
       }
 
-      const splash = document.getElementById('splash-screen');
-      if (splash) {
-        splash.classList.add('hidden');
-      }
-      resizeCanvas();
-
       if (pendingOfflineReport) {
-        document.getElementById('offline-duration-text').textContent = pendingOfflineReport.durationText;
+        const durEl = document.getElementById('offline-duration-text');
         const summaryEl = document.getElementById('offline-summary-text');
-        if (pendingOfflineReport.newlyFinishedCount > 0) {
-          summaryEl.innerHTML = `<b>${pendingOfflineReport.newlyFinishedCount}</b> crop(s) or animal product(s) finished growing and are ready to harvest!`;
-        } else {
-          summaryEl.innerHTML = `<b>${pendingOfflineReport.progressedCount}</b> crop(s) or animal(s) made growth progress while you were away.`;
+        if (durEl) durEl.textContent = pendingOfflineReport.durationText;
+        if (summaryEl) {
+          const energyLine = pendingOfflineReport.actualEnergyRestored > 0
+            ? `<br/>⚡ You also recovered <b>+${pendingOfflineReport.actualEnergyRestored} Energy</b> while resting!`
+            : '';
+          if (pendingOfflineReport.newlyFinishedCount > 0) {
+            summaryEl.innerHTML = `<b>${pendingOfflineReport.newlyFinishedCount}</b> crop(s) or animal product(s) finished growing and are ready to harvest!${energyLine}`;
+          } else if (pendingOfflineReport.progressedCount > 0) {
+            summaryEl.innerHTML = `<b>${pendingOfflineReport.progressedCount}</b> crop(s) or animal(s) made growth progress while you were away.${energyLine}`;
+          } else {
+            summaryEl.innerHTML = `Welcome back to Harvest Valley!${energyLine}`;
+          }
         }
         openModal('welcome-back-modal');
         pendingOfflineReport = null;
@@ -2516,6 +2780,11 @@
 
     window.startFarmGame = startFarmGame;
     window.openModal = openModal;
+
+    function bindClick(id, handler) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', handler);
+    }
 
     function initFarmApp() {
       if (gameInitialized) return;
@@ -2527,47 +2796,40 @@
       renderHotbar();
       syncAudioToggleUI();
 
-      // Update Splash button text if returning farmer
       const startBtn = document.getElementById('btn-start-game');
       if (startBtn && hasExistingSave) {
         startBtn.textContent = '▶ CONTINUE FARM';
       }
 
-      // Splash Screen Start Button
-      if (startBtn) {
-        startBtn.addEventListener('click', startFarmGame);
-      }
-
-      document.getElementById('btn-close-welcome').addEventListener('click', () => {
-        audio.playClick();
-        closeModal('welcome-back-modal');
-      });
-      document.getElementById('btn-collect-welcome').addEventListener('click', () => {
-        audio.playClick();
-        closeModal('welcome-back-modal');
-      });
-
-      document.getElementById('btn-splash-credits').addEventListener('click', () => {
+      bindClick('btn-start-game', startFarmGame);
+      bindClick('btn-splash-credits', () => {
         audio.playClick();
         openModal('info-modal');
       });
 
-      // Audio Toggles (persisted in localStorage)
-      document.getElementById('btn-toggle-bgm').addEventListener('click', () => {
+      bindClick('btn-close-welcome', () => {
+        audio.playClick();
+        closeModal('welcome-back-modal');
+      });
+      bindClick('btn-collect-welcome', () => {
+        audio.playClick();
+        closeModal('welcome-back-modal');
+      });
+
+      bindClick('btn-toggle-bgm', () => {
         const on = audio.toggleBgm();
         syncAudioToggleUI();
         saveGame();
         showToast(on ? '🎵 8-Bit Country Soundtrack: ON' : '🔇 Background Music: Muted');
       });
 
-      document.getElementById('btn-toggle-sfx').addEventListener('click', () => {
+      bindClick('btn-toggle-sfx', () => {
         const on = audio.toggleSfx();
         syncAudioToggleUI();
         saveGame();
         showToast(on ? '🔊 Sound Effects: ON' : '🔈 Sound Effects: Muted');
       });
 
-      // Tool Selection
       document.querySelectorAll('.tool-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           audio.playClick();
@@ -2577,8 +2839,7 @@
         });
       });
 
-      // Expand Farm Plot
-      document.getElementById('btn-expand').addEventListener('click', () => {
+      bindClick('btn-expand', () => {
         const cost = getExpandCost(state.gridSize);
         if (cost !== null && state.coins >= cost) {
           state.coins -= cost;
@@ -2602,23 +2863,74 @@
         }
       });
 
-      // Shop & Garage Modals
-      document.getElementById('btn-open-shop').addEventListener('click', () => {
+      bindClick('btn-open-shop', () => {
         audio.playClick();
         if (state.shopTab === 'garage') state.shopTab = 'crops';
         renderShop();
         openModal('shop-modal');
       });
-      document.getElementById('btn-open-garage').addEventListener('click', () => {
+      bindClick('btn-close-shop', () => {
+        audio.playClick();
+        closeModal('shop-modal');
+      });
+      bindClick('btn-open-garage', () => {
         audio.playClick();
         state.shopTab = 'garage';
         renderShop();
         openModal('shop-modal');
       });
-      document.getElementById('btn-close-shop').addEventListener('click', () => {
+
+      const openEnergyMenu = () => {
         audio.playClick();
-        closeModal('shop-modal');
+        renderEnergyModal();
+        openModal('energy-modal');
+      };
+      bindClick('btn-energy-hud', openEnergyMenu);
+      bindClick('btn-open-energy', openEnergyMenu);
+      bindClick('btn-close-energy', () => {
+        audio.playClick();
+        closeModal('energy-modal');
       });
+
+      bindClick('btn-drink-coffee', () => {
+        if (state.coins < 25) {
+          audio.playError();
+          showToast('Need 25🪙 for Hot Farm Coffee!', 'bg-rose-200');
+          return;
+        }
+        if (state.energy >= state.maxEnergy) {
+          showToast('⚡ Energy is already full!', 'bg-amber-200');
+          return;
+        }
+        state.coins -= 25;
+        audio.playEat();
+        const gained = restoreEnergy(15, 'Hot Farm Coffee');
+        const midTile = Math.floor(state.gridSize / 2);
+        spawnPopup(midTile, midTile, `☕ +${gained}⚡`, '#4ade80');
+      });
+
+      bindClick('btn-start-nap', () => {
+        if (state.energy >= state.maxEnergy) {
+          showToast('⚡ Energy is already full!', 'bg-amber-200');
+          return;
+        }
+        isNapping = true;
+        napRemaining = 10;
+        energyRegenTimer = 0;
+        audio.playClick();
+        renderEnergyModal();
+        updateHud();
+      });
+
+      bindClick('btn-cancel-nap', () => {
+        isNapping = false;
+        napRemaining = 0;
+        energyRegenTimer = 0;
+        audio.playClick();
+        renderEnergyModal();
+        updateHud();
+      });
+
       document.querySelectorAll('.shop-tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           audio.playClick();
@@ -2627,13 +2939,12 @@
         });
       });
 
-      // Orders Modal & Order Refresh
-      document.getElementById('btn-orders').addEventListener('click', () => {
+      bindClick('btn-orders', () => {
         audio.playClick();
         renderOrders();
         openModal('orders-modal');
       });
-      document.getElementById('btn-refresh-orders').addEventListener('click', () => {
+      bindClick('btn-refresh-orders', () => {
         const hasTruck = state.upgrades.pickup_truck > 0;
         const cost = hasTruck ? 0 : 25;
         if (state.coins < cost) {
@@ -2650,53 +2961,49 @@
         renderOrders();
         showToast(hasTruck ? '🛻 Free Truck Order Refresh!' : '🔄 New Town Orders Posted!');
       });
-      document.getElementById('btn-close-orders').addEventListener('click', () => {
+      bindClick('btn-close-orders', () => {
         audio.playClick();
         closeModal('orders-modal');
       });
 
-      // Credits / Info Modal
-      document.getElementById('btn-info').addEventListener('click', () => {
+      bindClick('btn-info', () => {
         audio.playClick();
         openModal('info-modal');
       });
-      document.getElementById('btn-close-info').addEventListener('click', () => {
+      bindClick('btn-close-info', () => {
         audio.playClick();
         closeModal('info-modal');
       });
-      document.getElementById('btn-close-info-bottom').addEventListener('click', () => {
+      bindClick('btn-close-info-bottom', () => {
         audio.playClick();
         closeModal('info-modal');
       });
 
-      // Reset Save Confirmation Modal (triggered from HUD or Credits modal)
       const openResetConfirm = () => {
         audio.playError();
         openModal('reset-confirm-modal');
       };
-      document.getElementById('btn-hud-reset').addEventListener('click', openResetConfirm);
-      document.getElementById('btn-reset-save').addEventListener('click', openResetConfirm);
+      bindClick('btn-hud-reset', openResetConfirm);
+      bindClick('btn-reset-save', openResetConfirm);
 
-      document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+      bindClick('btn-cancel-reset', () => {
         audio.playClick();
         closeModal('reset-confirm-modal');
       });
-      document.getElementById('btn-cancel-reset-x').addEventListener('click', () => {
+      bindClick('btn-cancel-reset-x', () => {
         audio.playClick();
         closeModal('reset-confirm-modal');
       });
-      document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+      bindClick('btn-confirm-reset', () => {
         localStorage.removeItem(STORAGE_KEY);
         location.reload();
       });
 
-      // Save when closing tab or switching away
       window.addEventListener('beforeunload', () => saveGame());
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') saveGame();
       });
 
-      // Start Animation Loop
       requestAnimationFrame(gameLoop);
     }
 
