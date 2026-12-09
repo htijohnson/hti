@@ -1,0 +1,2851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Unicorn Rush - Rainbow Kingdom</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #e0f2fe;
+            color: #1e293b;
+            font-family: 'Fredoka', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            touch-action: none;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #game-shell {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(180deg, #bae6fd 0%, #fce7f3 50%, #fef9c3 100%);
+        }
+
+        #gameCanvas {
+            position: absolute;
+            inset: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .text-stroke {
+            text-shadow: 0 2px 0 rgba(88, 28, 135, 0.45), 0 0 10px rgba(255, 255, 255, 0.8);
+        }
+
+        .text-stroke-sm {
+            text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+        }
+
+        /* Top Light-Theme Pastel HUD Bar */
+        #hud-top {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        .hud-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            max-width: 560px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .hud-pill {
+            background: rgba(255, 255, 255, 0.90);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2.5px solid #f472b6;
+            border-radius: 16px;
+            padding: 5px 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 6px 16px rgba(236, 72, 153, 0.18);
+            font-weight: 800;
+            font-size: 13px;
+            color: #831843;
+            white-space: nowrap;
+        }
+
+        .hud-coins-pill {
+            border-color: #facc15;
+            color: #a16207;
+        }
+
+        .hud-controls {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            pointer-events: auto;
+        }
+
+        .btn-hud {
+            background: rgba(255, 255, 255, 0.92);
+            border: 2.5px solid #38bdf8;
+            border-radius: 14px;
+            height: 36px;
+            padding: 0 9px;
+            color: #0369a1;
+            font-family: inherit;
+            font-weight: 800;
+            font-size: 11px;
+            letter-spacing: 0.03em;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.22);
+            transition: transform 0.1s ease, background-color 0.15s ease, opacity 0.15s ease;
+        }
+
+        .btn-hud:active {
+            transform: scale(0.94);
+        }
+
+        .btn-hud.auto-active {
+            background: linear-gradient(135deg, #ec4899, #8b5cf6);
+            color: #ffffff;
+            border-color: #fbcfe8;
+        }
+
+        .btn-audio {
+            border-color: #c084fc;
+            color: #6b21a8;
+            padding: 0 8px;
+        }
+
+        .btn-audio.muted {
+            opacity: 0.55;
+            border-color: #fb7185;
+            color: #be123c;
+        }
+
+        /* Tug of War Frontline Meter */
+        .frontline-wrap {
+            max-width: 460px;
+            width: 100%;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.90);
+            border: 2.5px solid #e879f9;
+            border-radius: 999px;
+            padding: 4px 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 14px rgba(192, 132, 252, 0.22);
+        }
+
+        .frontline-track {
+            flex: 1;
+            height: 11px;
+            background: #6b21a8;
+            border-radius: 999px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #hud-progress {
+            height: 100%;
+            width: 20%;
+            background: linear-gradient(90deg, #f43f5e, #fb923c, #facc15, #4ade80, #38bdf8, #a855f7);
+            border-radius: 999px;
+            transition: width 0.12s ease-out;
+        }
+
+        /* Loop Rainbow Power-Up Status Pill */
+        #powerup-hud {
+            max-width: 390px;
+            width: 100%;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.92);
+            border: 2px solid #60a5fa;
+            border-radius: 14px;
+            padding: 4px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 800;
+            color: #1e3a8a;
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.2);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        #powerup-hud.active-buff {
+            border-color: #ec4899;
+            box-shadow: 0 0 16px rgba(236, 72, 153, 0.45);
+            background: linear-gradient(90deg, #fdf2f8, #fefce8, #f0f9ff);
+        }
+
+        /* Boss Alert Banner & Health Bar */
+        #boss-hud {
+            max-width: 390px;
+            width: 100%;
+            margin: 0 auto;
+            background: linear-gradient(90deg, #581c87, #3b0764, #581c87);
+            border: 2.5px solid #e879f9;
+            border-radius: 14px;
+            padding: 5px 10px;
+            box-shadow: 0 6px 18px rgba(88, 28, 135, 0.35);
+        }
+
+        .boss-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #f5d0fe;
+            margin-bottom: 3px;
+        }
+
+        .boss-track {
+            width: 100%;
+            height: 9px;
+            background: #1e1b4b;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid rgba(232, 121, 249, 0.5);
+        }
+
+        #boss-hp-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #9333ea, #ec4899, #facc15);
+            transition: width 0.1s linear;
+        }
+
+        /* Bottom Mega Rainbow Surge Bar */
+        #super-bar-container {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 370px;
+            padding: 0 16px;
+            z-index: 15;
+            pointer-events: auto;
+        }
+
+        #btn-mega-hydrant {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.94);
+            border: 2.5px solid #ec4899;
+            border-radius: 999px;
+            padding: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(236, 72, 153, 0.28);
+            transition: transform 0.1s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        #btn-mega-hydrant.ready-pulse {
+            border-color: #eab308;
+            box-shadow: 0 0 20px rgba(250, 204, 21, 0.9), 0 8px 20px rgba(236, 72, 153, 0.35);
+            animation: readyBounce 0.9s infinite alternate ease-in-out;
+        }
+
+        @keyframes readyBounce {
+            from { transform: scale(1); }
+            to { transform: scale(1.03); }
+        }
+
+        #btn-mega-hydrant:active {
+            transform: scale(0.97);
+        }
+
+        #super-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #f472b6, #a855f7, #38bdf8);
+            border: 2px solid #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .super-track {
+            flex: 1;
+            height: 18px;
+            background: #f1f5f9;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 999px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #super-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #f43f5e, #fb923c, #facc15, #4ade80, #38bdf8, #a855f7);
+            transition: width 0.08s linear;
+        }
+
+        #super-text {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            color: #1e293b;
+        }
+
+        .hud-credit {
+            text-align: center;
+            margin-top: 4px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #6b21a8;
+            pointer-events: none;
+        }
+
+        /* Tutorial Hint Banner */
+        #tutorial-hint {
+            position: absolute;
+            bottom: 84px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.94);
+            border: 2px solid #ec4899;
+            color: #831843;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 6px 14px;
+            border-radius: 999px;
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 14;
+            box-shadow: 0 6px 16px rgba(236, 72, 153, 0.2);
+        }
+
+        /* Light Pastel Modal Overlays */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(253, 242, 248, 0.58);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 30;
+        }
+
+        .modal-card {
+            background: linear-gradient(180deg, #ffffff 0%, #fdf2f8 100%);
+            border: 4px solid #ec4899;
+            border-radius: 30px;
+            padding: 24px 20px;
+            max-width: 380px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 22px 44px rgba(219, 39, 119, 0.25);
+            color: #1e293b;
+        }
+
+        .modal-card.victory-card {
+            border-color: #10b981;
+            background: linear-gradient(180deg, #ffffff 0%, #ecfdf5 100%);
+        }
+
+        .modal-card.defeat-card {
+            border-color: #a855f7;
+            background: linear-gradient(180deg, #ffffff 0%, #faf5ff 100%);
+        }
+
+        .hero-badge {
+            width: 78px;
+            height: 78px;
+            margin: 0 auto 12px auto;
+            border-radius: 24px;
+            background: linear-gradient(135deg, #f472b6, #c084fc, #38bdf8);
+            border: 3px solid #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            box-shadow: 0 10px 22px rgba(236, 72, 153, 0.35);
+        }
+
+        .studio-credit {
+            color: #db2777;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin: 4px 0 12px 0;
+        }
+
+        .studio-credit-subtle {
+            color: #7e22ce;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-top: 14px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 15px 20px;
+            border: none;
+            border-radius: 20px;
+            background: linear-gradient(90deg, #ec4899 0%, #a855f7 50%, #38bdf8 100%);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 20px;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #7e22ce, 0 10px 20px rgba(168, 85, 247, 0.35);
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+
+        .btn-primary:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #7e22ce;
+        }
+
+        .btn-primary.btn-green {
+            background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+            box-shadow: 0 5px 0 #047857, 0 10px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-primary.btn-green:active {
+            box-shadow: 0 2px 0 #047857;
+        }
+
+        .btn-primary.btn-red {
+            background: linear-gradient(180deg, #c084fc 0%, #9333ea 100%);
+            box-shadow: 0 6px 0 #6b21a8, 0 10px 20px rgba(147, 51, 234, 0.3);
+        }
+
+        .btn-primary.btn-red:active {
+            box-shadow: 0 2px 0 #6b21a8;
+        }
+
+        /* Light Pastel Upgrade Shop Cards */
+        .shop-box {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 12px;
+            margin-bottom: 16px;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .shop-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 800;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding: 0 2px;
+        }
+
+        .upg-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #ffffff;
+            border: 2px solid #f9a8d4;
+            border-radius: 14px;
+            padding: 10px;
+            color: #1e293b;
+            font-family: inherit;
+            text-align: left;
+            cursor: pointer;
+            transition: transform 0.08s ease, border-color 0.15s ease;
+        }
+
+        .upg-btn:hover:not(:disabled) {
+            border-color: #ec4899;
+        }
+
+        .upg-btn:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .upg-btn:disabled {
+            opacity: 0.48;
+            cursor: not-allowed;
+        }
+
+        .upg-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .upg-cost {
+            background: #fef9c3;
+            border: 1.5px solid #facc15;
+            color: #a16207;
+            font-weight: 800;
+            font-size: 12px;
+            padding: 6px 10px;
+            border-radius: 10px;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-shell">
+        <!-- Main 2.5D Cloud Kingdom Rainbow Road Canvas -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Top HUD Overlay -->
+        <div id="hud-top">
+            <div class="hud-row">
+                <div class="hud-pill">
+                    <span style="font-size: 16px;">🦄</span>
+                    <span id="hud-level" style="color: #db2777;">CLOUD 1</span>
+                </div>
+
+                <div class="hud-controls">
+                    <button id="btn-auto" class="btn-hud" title="Toggle Auto-Deploy">AUTO: OFF</button>
+                    <div class="hud-pill hud-coins-pill">
+                        <span style="font-size: 15px;">⭐</span>
+                        <span id="hud-coins">0</span>
+                    </div>
+                    <button id="btn-music" class="btn-hud btn-audio" title="Toggle Magical Unicorn Harp Music">🦄 ON</button>
+                    <button id="btn-sfx" class="btn-hud btn-audio" title="Toggle Sparkle Sound FX">✨ ON</button>
+                </div>
+            </div>
+
+            <!-- Frontline Tug-of-War Bar -->
+            <div class="frontline-wrap">
+                <span style="font-size: 12px; font-weight: 800; color: #db2777;">🦄 <span id="hud-blue-count">0</span></span>
+                <div class="frontline-track">
+                    <div id="hud-progress"></div>
+                </div>
+                <span style="font-size: 12px; font-weight: 800; color: #7e22ce;"><span id="hud-red-count">0</span> 👾</span>
+            </div>
+
+            <!-- Loop-Driven Rainbow Power-Up Status -->
+            <div id="powerup-hud" class="hidden">
+                <span id="powerup-label" style="color: #0284c7;">🌈 RAINBOW BUFF: 0/3 LOOPS</span>
+                <span id="powerup-timer" style="color: #db2777;">NEXT: PRISM TRIPLE</span>
+            </div>
+
+            <!-- Occasional Shadow Goblin Boss Health Bar -->
+            <div id="boss-hud" class="hidden">
+                <div class="boss-header">
+                    <span id="boss-name">👾 GLOOM OGRE</span>
+                    <span id="boss-hp-text">450 / 450</span>
+                </div>
+                <div class="boss-track">
+                    <div id="boss-hp-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tutorial Hint -->
+        <div id="tutorial-hint" class="hidden">
+            Hold &amp; drag through Rainbow Multiplier Gates — Rainbow Power-Ups auto-deploy every 3 loops!
+        </div>
+
+        <!-- Bottom Mega Rainbow Beam Bar -->
+        <div id="super-bar-container" class="hidden">
+            <button id="btn-mega-hydrant" title="Unleash Mega Rainbow Beam">
+                <div id="super-icon">🌈</div>
+                <div class="super-track">
+                    <div id="super-fill"></div>
+                    <span id="super-text">MEGA RAINBOW: 0%</span>
+                </div>
+            </button>
+            <div class="hud-credit">A Game By Head Trauma, inc.</div>
+        </div>
+
+        <!-- Start Overlay -->
+        <div id="overlay-start" class="modal-overlay">
+            <div class="modal-card">
+                <div class="hero-badge">🦄</div>
+                <h1 style="margin: 0; font-size: 32px; font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em; color: #7e22ce;">
+                    Unicorn <span style="color: #ec4899;">Rush</span>
+                </h1>
+                <div class="studio-credit">A Game By Head Trauma, inc.</div>
+                <p style="margin: 0 0 20px 0; color: #475569; font-size: 14px; line-height: 1.5; font-weight: 600;">
+                    Command your <strong style="color: #ec4899;">Rainbow Chariot</strong> across the clouds! Multiply your <strong style="color: #8b5cf6;">Unicorn Herd</strong>, banish <strong style="color: #6b21a8;">Shadow Goblins</strong>, and trigger <strong style="color: #0284c7;">Auto Rainbow Power-Ups</strong> every 3 harp loops!
+                </p>
+                <button id="btn-start" class="btn-primary">GALLOP FORTH!</button>
+            </div>
+        </div>
+
+        <!-- Victory / Cloud Sanctuary Upgrade Shop Overlay -->
+        <div id="overlay-victory" class="modal-overlay hidden">
+            <div class="modal-card victory-card">
+                <div style="font-size: 46px; line-height: 1; margin-bottom: 6px;">🌈</div>
+                <h2 style="margin: 0 0 4px 0; font-size: 26px; font-weight: 900; color: #059669; text-transform: uppercase;">
+                    Cloud Kingdom Saved!
+                </h2>
+                <p id="victory-reward-text" style="margin: 0 0 14px 0; color: #d97706; font-weight: 800; font-size: 15px;">
+                    +135 Starlight Gems Earned
+                </p>
+
+                <div class="shop-box">
+                    <div class="shop-header">
+                        <span>Rainbow Sanctuary Upgrades</span>
+                        <span style="color: #d97706;">⭐ <span id="shop-coins">0</span></span>
+                    </div>
+
+                    <button id="upg-rate" class="upg-btn">
+                        <div class="upg-left">
+                            <span style="font-size: 24px;">✨</span>
+                            <div>
+                                <div style="font-weight: 800; font-size: 14px;">Starlight Engine <span id="lvl-rate" style="color: #ec4899; font-size: 12px;">Lv.1</span></div>
+                                <div style="color: #64748b; font-size: 11px;">Faster unicorn summoning</div>
+                            </div>
+                        </div>
+                        <div class="upg-cost">⭐ <span id="cost-rate">90</span></div>
+                    </button>
+
+                    <button id="upg-gate" class="upg-btn">
+                        <div class="upg-left">
+                            <span style="font-size: 24px;">🌈</span>
+                            <div>
+                                <div style="font-weight: 800; font-size: 14px;">Prism Blessing <span id="lvl-gate" style="color: #ec4899; font-size: 12px;">Lv.1</span></div>
+                                <div style="color: #64748b; font-size: 11px;">Extra unicorns from multiplier gates</div>
+                            </div>
+                        </div>
+                        <div class="upg-cost">⭐ <span id="cost-gate">110</span></div>
+                    </button>
+
+                    <button id="upg-chief" class="upg-btn">
+                        <div class="upg-left">
+                            <span style="font-size: 24px;">👑</span>
+                            <div>
+                                <div style="font-weight: 800; font-size: 14px;">Celestial Alicorn <span id="lvl-chief" style="color: #ec4899; font-size: 12px;">Lv.1</span></div>
+                                <div style="color: #64748b; font-size: 11px;">Stronger Giant Winged Alicorn</div>
+                            </div>
+                        </div>
+                        <div class="upg-cost">⭐ <span id="cost-chief">130</span></div>
+                    </button>
+                </div>
+
+                <button id="btn-next-level" class="btn-primary btn-green">NEXT CLOUD ➔</button>
+                <div class="studio-credit-subtle">A Game By Head Trauma, inc.</div>
+            </div>
+        </div>
+
+        <!-- Defeat Overlay -->
+        <div id="overlay-defeat" class="modal-overlay hidden">
+            <div class="modal-card defeat-card">
+                <div style="font-size: 48px; line-height: 1; margin-bottom: 8px;">🌧️</div>
+                <h2 style="margin: 0 0 8px 0; font-size: 28px; font-weight: 900; color: #7e22ce; text-transform: uppercase;">
+                    Storm Clouds Won!
+                </h2>
+                <p style="margin: 0 0 20px 0; color: #475569; font-size: 14px; line-height: 1.5; font-weight: 600;">
+                    The Shadow Goblins dimmed the rainbow! Stack multiplier gates and unleash <strong style="color: #ec4899;">MEGA RAINBOW</strong> to banish Bosses!
+                </p>
+                <button id="btn-retry" class="btn-primary btn-red">TRY AGAIN</button>
+                <div class="studio-credit-subtle">A Game By Head Trauma, inc.</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // ==========================================
+        // 1. PROCEDURAL MAGICAL UNICORN HARP & MUSIC-BOX ENGINE
+        // Dreamy Lydian / Major Arpeggio Harp + Celesta Bell Chimes
+        // ==========================================
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.sfxMuted = false;
+                this.musicMuted = false;
+                this.musicPlaying = false;
+                this.musicTimer = null;
+                this.step = 0;
+                this.loopCount = 0;
+                this.onLoopComplete = null;
+                this.nextNoteTime = 0;
+                this.lastPop = 0;
+                this.lastImpact = 0;
+                this.noiseBuffer = null;
+
+                // 116 BPM Sparkling Unicorn Harp & Celesta Waltz/Groove in C Lydian / F Major
+                // Notes: C4=261.63, D4=293.66, E4=329.63, F#4=369.99 (magical Lydian #4!), G4=392.00, A4=440.00, B4=493.88, C5=523.25, D5=587.33, E5=659.25, G5=783.99, B5=987.77, C6=1046.50
+                this.tempo = 116;
+
+                // 32-step (2-bar) Shimmering Harp Arpeggio Pattern
+                this.harpPattern = [
+                    261.63, 329.63, 392.00, 493.88, 523.25, 659.25, 783.99, 659.25, // Cmaj7 shimmering sweep
+                    293.66, 369.99, 440.00, 587.33, 739.99, 880.00, 739.99, 587.33, // D/C Lydian sparkle
+                    329.63, 392.00, 493.88, 659.25, 783.99, 987.77, 783.99, 659.25, // Em7 fairy ascent
+                    349.23, 440.00, 523.25, 659.25, 783.99, 880.00, 987.77, 1046.50 // Fmaj9#11 cascade
+                ];
+
+                // Music-Box Celesta Melody on top
+                this.celestaPattern = [
+                    1046.50, 0, 0, 987.77, 783.99, 0, 659.25, 0,
+                    739.99, 0, 880.00, 0, 783.99, 0, 0, 0,
+                    987.77, 0, 1046.50, 0, 1174.66, 0, 987.77, 0,
+                    880.00, 0, 783.99, 0, 1046.50, 0, 0, 0
+                ];
+            }
+
+            init() {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) {
+                            this.ctx = new AudioCtx();
+                            const len = Math.floor(this.ctx.sampleRate * 0.45);
+                            this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                            const ch = this.noiseBuffer.getChannelData(0);
+                            for (let i = 0; i < len; i++) {
+                                ch[i] = Math.random() * 2 - 1;
+                            }
+                        }
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                    this.startMusicLoop();
+                } catch (err) {}
+            }
+
+            toggleMusic() {
+                this.musicMuted = !this.musicMuted;
+                if (!this.musicMuted) {
+                    this.init();
+                }
+                return this.musicMuted;
+            }
+
+            toggleSfx() {
+                this.sfxMuted = !this.sfxMuted;
+                return this.sfxMuted;
+            }
+
+            startMusicLoop() {
+                if (!this.ctx || this.musicPlaying) return;
+                this.musicPlaying = true;
+                this.nextNoteTime = this.ctx.currentTime + 0.05;
+
+                const scheduler = () => {
+                    if (!this.musicPlaying || !this.ctx) return;
+                    const lookahead = 0.14;
+                    const sixteenth = 60 / this.tempo / 4;
+
+                    while (this.nextNoteTime < this.ctx.currentTime + lookahead) {
+                        if (!this.musicMuted && this.ctx.state === 'running') {
+                            this.scheduleUnicornStep(this.step, this.nextNoteTime, sixteenth);
+                        }
+                        this.nextNoteTime += sixteenth;
+                        this.step = (this.step + 1) % 32;
+
+                        if (this.step === 0) {
+                            this.loopCount += 1;
+                            if (typeof this.onLoopComplete === 'function') {
+                                this.onLoopComplete(this.loopCount);
+                            }
+                        }
+                    }
+                    this.musicTimer = setTimeout(scheduler, 30);
+                };
+                scheduler();
+            }
+
+            scheduleUnicornStep(step, time, sixteenth) {
+                try {
+                    // 1. Plucked Harp Arpeggio (Warm Triangle + Soft Sine Harmonic)
+                    const harpFreq = this.harpPattern[step];
+                    if (harpFreq > 0) {
+                        const harp = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        harp.type = 'triangle';
+                        harp.frequency.setValueAtTime(harpFreq, time);
+
+                        const dur = sixteenth * 2.8;
+                        gain.gain.setValueAtTime(0.045, time);
+                        gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+                        harp.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        harp.start(time);
+                        harp.stop(time + dur + 0.01);
+                    }
+
+                    // 2. Twinkling Music-Box Celesta Bell
+                    const bellFreq = this.celestaPattern[step];
+                    if (bellFreq > 0) {
+                        const bell = this.ctx.createOscillator();
+                        const bellOvertone = this.ctx.createOscillator();
+                        const bGain = this.ctx.createGain();
+
+                        bell.type = 'sine';
+                        bell.frequency.setValueAtTime(bellFreq, time);
+
+                        bellOvertone.type = 'sine';
+                        bellOvertone.frequency.setValueAtTime(bellFreq * 2, time);
+
+                        const bDur = sixteenth * 3.5;
+                        bGain.gain.setValueAtTime(0.032, time);
+                        bGain.gain.exponentialRampToValueAtTime(0.001, time + bDur);
+
+                        bell.connect(bGain);
+                        bellOvertone.connect(bGain);
+                        bGain.connect(this.ctx.destination);
+
+                        bell.start(time);
+                        bellOvertone.start(time);
+                        bell.stop(time + bDur + 0.01);
+                        bellOvertone.stop(time + bDur + 0.01);
+                    }
+
+                    // 3. Soft Dreamy Pad Bass on Bar Downbeats (Steps 0, 8, 16, 24)
+                    if (step % 8 === 0) {
+                        const bassNotes = [130.81, 146.83, 164.81, 174.61]; // C3, D3, E3, F3
+                        const bassFreq = bassNotes[(step / 8) % 4];
+                        const pad = this.ctx.createOscillator();
+                        const pGain = this.ctx.createGain();
+                        pad.type = 'sine';
+                        pad.frequency.setValueAtTime(bassFreq, time);
+
+                        const pDur = sixteenth * 7.5;
+                        pGain.gain.setValueAtTime(0.065, time);
+                        pGain.gain.exponentialRampToValueAtTime(0.001, time + pDur);
+
+                        pad.connect(pGain);
+                        pGain.connect(this.ctx.destination);
+                        pad.start(time);
+                        pad.stop(time + pDur + 0.02);
+                    }
+
+                    // 4. Gentle Fairy Bell Shaker on Offbeats
+                    if (step % 4 === 2 && this.noiseBuffer) {
+                        const chime = this.ctx.createBufferSource();
+                        chime.buffer = this.noiseBuffer;
+                        const filter = this.ctx.createBiquadFilter();
+                        filter.type = 'highpass';
+                        filter.frequency.value = 7800;
+                        const cGain = this.ctx.createGain();
+                        cGain.gain.setValueAtTime(0.014, time);
+                        cGain.gain.exponentialRampToValueAtTime(0.001, time + 0.06);
+                        chime.connect(filter);
+                        filter.connect(cGain);
+                        cGain.connect(this.ctx.destination);
+                        chime.start(time);
+                        chime.stop(time + 0.065);
+                    }
+                } catch (e) {}
+            }
+
+            // --- SPARKLE & RAINBOW SFX CHANNEL ---
+            playSparklePop() {
+                if (this.sfxMuted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                if (now - this.lastPop < 0.06) return;
+                this.lastPop = now;
+
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    const startF = 660 + Math.random() * 240;
+                    osc.frequency.setValueAtTime(startF, now);
+                    osc.frequency.exponentialRampToValueAtTime(startF * 1.45, now + 0.065);
+
+                    gain.gain.setValueAtTime(0.065, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.075);
+                } catch (e) {}
+            }
+
+            playGateChime(positive = true) {
+                if (this.sfxMuted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = positive ? 'sine' : 'sawtooth';
+                    const baseFreq = positive ? 783.99 : 195;
+                    osc.frequency.setValueAtTime(baseFreq, now);
+                    osc.frequency.exponentialRampToValueAtTime(positive ? baseFreq * 1.5 : 110, now + 0.16);
+
+                    gain.gain.setValueAtTime(0.095, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.18);
+                } catch (e) {}
+            }
+
+            playPowerupActivate() {
+                if (this.sfxMuted || !this.ctx) return;
+                // Ascending Rainbow Lydian Harp Glissando
+                const notes = [523.25, 659.25, 739.99, 783.99, 987.77, 1046.50];
+                notes.forEach((f, idx) => {
+                    try {
+                        const now = this.ctx.currentTime + idx * 0.04;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(f, now);
+                        gain.gain.setValueAtTime(0.08, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.26);
+                    } catch (e) {}
+                });
+            }
+
+            playMagicZap() {
+                if (this.sfxMuted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                if (now - this.lastImpact < 0.085) return;
+                this.lastImpact = now;
+
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(540 + Math.random() * 180, now);
+                    osc.frequency.exponentialRampToValueAtTime(220, now + 0.055);
+
+                    gain.gain.setValueAtTime(0.045, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.065);
+                } catch (e) {}
+            }
+
+            playCloudBurst() {
+                if (this.sfxMuted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(320, now);
+                    osc.frequency.exponentialRampToValueAtTime(640, now + 0.20);
+
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.23);
+                } catch (e) {}
+            }
+
+            playBossRoar() {
+                if (this.sfxMuted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(125, now);
+                    osc.frequency.linearRampToValueAtTime(68, now + 0.45);
+
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.50);
+                } catch (e) {}
+            }
+
+            playMegaRainbow() {
+                if (this.sfxMuted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.exponentialRampToValueAtTime(1318.5, now + 0.38);
+
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.44);
+                } catch (e) {}
+            }
+
+            playVictory() {
+                if (this.sfxMuted || !this.ctx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((freq, idx) => {
+                    try {
+                        const now = this.ctx.currentTime + idx * 0.11;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now);
+                        gain.gain.setValueAtTime(0.12, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.36);
+                    } catch (e) {}
+                });
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        // ==========================================
+        // 2. GAME STATE & LOOP-BASED RAINBOW POWER-UPS
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let viewW = window.innerWidth || 390;
+        let viewH = window.innerHeight || 844;
+
+        const LOOPS_PER_POWERUP = 3;
+        const LOOP_DURATION_SEC = (60 / 116 / 4) * 32; // ~8.27 seconds per 2-bar harp loop
+
+        const RAINBOW_COLORS = ['#f43f5e', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#a855f7'];
+
+        const RAINBOW_POWERUPS = [
+            {
+                id: 'PRISM_TRIPLE',
+                name: '🌈 PRISM TRIPLE UNICORN STREAM!',
+                shortName: 'PRISM TRIPLE',
+                color: '#ec4899',
+                duration: 8.5
+            },
+            {
+                id: 'STARLIGHT_RUSH',
+                name: '✨ STARLIGHT OVERDRIVE + FREE AUTO!',
+                shortName: 'STARLIGHT RUSH',
+                color: '#eab308',
+                duration: 8.5
+            },
+            {
+                id: 'TWIN_PEAGASUS_CARTS',
+                name: '🦄 TWIN RAINBOW ESCORT CHARIOTS!',
+                shortName: 'TWIN CHARIOTS',
+                color: '#0ea5e9',
+                duration: 9.0
+            }
+        ];
+
+        const state = {
+            screen: 'START',
+            level: 1,
+            coins: 0,
+            upgrades: {
+                rate: 1,
+                gate: 1,
+                chief: 1
+            },
+            playerX: 0,
+            targetPlayerX: 0,
+            isFiring: false,
+            autoDeploy: false,
+            hasInteracted: false,
+            fireTimer: 0,
+            superCharge: 0,
+            levelElapsed: 0,
+            time: 0,
+            shake: 0,
+
+            loopsCompleted: 0,
+            loopProgressTimer: 0,
+            powerupCycleIndex: 0,
+            activePowerup: null,
+
+            blueUnits: [],   // Magical Unicorns
+            redUnits: [],    // Shadow Goblins
+            tracers: [],     // Rainbow Magic Beams
+            bosses: [],      // Occasional Storm / Shadow Bosses
+            bossSpawnedCount: 0,
+            nextBossTime: 10.5,
+            gates: [],
+            barricades: [],  // Storm Cloud Barricades
+            particles: [],
+            hydrantWaves: [], // Mega Rainbow Beams
+            scenery: [],     // Candy trees, puffy clouds, pastel crystals
+
+            fortressHP: 460,
+            fortressMaxHP: 460,
+            redSpawnTimer: 0,
+            redWaveBurstTimer: 6.5
+        };
+
+        const MAX_VISUAL_BLUE = 520;
+        const MAX_VISUAL_RED = 420;
+
+        // ==========================================
+        // 3. WINDING RAINBOW CLOUD ROAD 2.5D PERSPECTIVE ENGINE
+        // ==========================================
+        function resizeCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            viewW = window.innerWidth || document.documentElement.clientWidth || 390;
+            viewH = window.innerHeight || document.documentElement.clientHeight || 844;
+            canvas.width = Math.floor(viewW * dpr);
+            canvas.height = Math.floor(viewH * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function roadToScreen(t, u = 0) {
+            const clampedT = Math.max(0, Math.min(1.05, t));
+            const persp = Math.pow(clampedT, 0.86);
+            const bottomY = viewH * 0.96;
+            const topY = viewH * 0.11;
+            const y = bottomY - (bottomY - topY) * persp;
+
+            const curveAmp = Math.min(viewW * 0.24, 155);
+            const centerX = viewW * 0.5 + Math.sin(clampedT * Math.PI * 1.45 - 0.35) * curveAmp * Math.sin(clampedT * Math.PI * 0.92 + 0.15);
+
+            const baseHalfW = Math.min(viewW * 0.41, 235);
+            const scale = 1 - clampedT * 0.52;
+            const halfW = baseHalfW * scale;
+
+            return {
+                x: centerX + u * halfW,
+                y,
+                scale,
+                halfW,
+                centerX
+            };
+        }
+
+        function screenXToPlayerU(clientX) {
+            const base = roadToScreen(0.032, 0);
+            const u = (clientX - base.centerX) / Math.max(1, base.halfW);
+            return Math.max(-0.85, Math.min(0.85, u));
+        }
+
+        function roundRect(context, x, y, width, height, radius) {
+            const r = Math.min(radius, width / 2, height / 2);
+            context.beginPath();
+            context.moveTo(x + r, y);
+            context.arcTo(x + width, y, x + width, y + height, r);
+            context.arcTo(x + width, y + height, x, y + height, r);
+            context.arcTo(x, y + height, x, y, r);
+            context.arcTo(x, y, x + width, y, r);
+            context.closePath();
+        }
+
+        // ==========================================
+        // 4. LEVEL GENERATION, BOSSES & LOOP POWER-UPS
+        // ==========================================
+        let nextEntityId = 1;
+
+        function addGate(t, u, widthU, op, val, moveAmp = 0) {
+            state.gates.push({
+                id: nextEntityId++,
+                t,
+                baseU: u,
+                u,
+                widthU,
+                op,
+                val,
+                moveAmp,
+                movePhase: Math.random() * Math.PI * 2,
+                pulse: 0,
+                lastAddTime: 0
+            });
+        }
+
+        function addBarricade(t, u, widthU, hp) {
+            state.barricades.push({
+                id: nextEntityId++,
+                t,
+                u,
+                widthU,
+                hp,
+                maxHp: hp,
+                hitFlash: 0
+            });
+        }
+
+        function addParticle(t, u, type, text = '', color = '#ec4899') {
+            if (state.particles.length > 150) return;
+            state.particles.push({
+                t,
+                u,
+                vt: type === 'text' ? 0.08 : (0.02 + Math.random() * 0.04),
+                vu: (Math.random() - 0.5) * 0.16,
+                type,
+                text,
+                color,
+                hue: Math.floor(Math.random() * 360),
+                life: 1.0,
+                decay: type === 'text' ? 1.15 : 1.85
+            });
+        }
+
+        function addTracer(t1, u1, t2, u2, color = '#ec4899') {
+            if (state.tracers.length > 65) return;
+            state.tracers.push({
+                t1,
+                u1,
+                t2,
+                u2,
+                color,
+                life: 1.0
+            });
+        }
+
+        function triggerLoopRainbowPowerup() {
+            if (state.screen !== 'PLAYING') return;
+            const template = RAINBOW_POWERUPS[state.powerupCycleIndex % RAINBOW_POWERUPS.length];
+            state.powerupCycleIndex += 1;
+
+            state.activePowerup = {
+                id: template.id,
+                name: template.name,
+                shortName: template.shortName,
+                color: template.color,
+                remaining: template.duration
+            };
+
+            sound.playPowerupActivate();
+            state.shake = 6;
+            addParticle(0.13, state.playerX, 'text', template.name, template.color);
+
+            // Bonus Giant Celestial Alicorn escort on activation
+            spawnUnicorn(state.playerX, true);
+        }
+
+        function advanceMusicLoopCounter() {
+            if (state.screen !== 'PLAYING') return;
+            state.loopsCompleted += 1;
+            if (state.loopsCompleted >= LOOPS_PER_POWERUP) {
+                state.loopsCompleted = 0;
+                triggerLoopRainbowPowerup();
+            } else {
+                addParticle(0.11, state.playerX, 'text', `LOOP ${state.loopsCompleted}/${LOOPS_PER_POWERUP}`, '#8b5cf6');
+            }
+        }
+
+        sound.onLoopComplete = () => {
+            if (state.screen === 'PLAYING' && sound.ctx && sound.ctx.state === 'running') {
+                state.loopProgressTimer = 0;
+                advanceMusicLoopCounter();
+            }
+        };
+
+        const BOSS_ARCHETYPES = [
+            { name: '👾 GLOOM OGRE', body: '#581c87', trim: '#e879f9', eyes: '#facc15', speed: 0.017, hpMult: 1.0 },
+            { name: '⛈️ THUNDER TROLL', body: '#312e81', trim: '#38bdf8', eyes: '#f43f5e', speed: 0.020, hpMult: 1.1 },
+            { name: '🦇 SHADOW DRAGON', body: '#3b0764', trim: '#c084fc', eyes: '#fb923c', speed: 0.015, hpMult: 1.25 }
+        ];
+
+        function spawnShadowBoss() {
+            const arch = BOSS_ARCHETYPES[(state.level + state.bossSpawnedCount - 1) % BOSS_ARCHETYPES.length];
+            const baseHP = 240 + state.level * 125 + state.bossSpawnedCount * 95;
+            const maxHp = Math.round(baseHP * arch.hpMult);
+
+            const boss = {
+                id: nextEntityId++,
+                name: arch.name,
+                body: arch.body,
+                trim: arch.trim,
+                eyes: arch.eyes,
+                t: 0.92,
+                u: (Math.random() - 0.5) * 0.4,
+                vu: 0,
+                speed: arch.speed + Math.min(0.008, state.level * 0.001),
+                hp: maxHp,
+                maxHp,
+                hitFlash: 0,
+                burstTimer: 3.5,
+                phase: Math.random() * Math.PI * 2
+            };
+
+            state.bosses.push(boss);
+            state.bossSpawnedCount += 1;
+            state.shake = 8;
+            sound.playBossRoar();
+            addParticle(0.84, 0, 'text', `BOSS: ${boss.name}!`, '#7e22ce');
+        }
+
+        function buildLevel(levelNum) {
+            state.blueUnits = [];
+            state.redUnits = [];
+            state.tracers = [];
+            state.bosses = [];
+            state.bossSpawnedCount = 0;
+            state.nextBossTime = levelNum === 1 ? 10.5 : 7.5;
+            state.gates = [];
+            state.barricades = [];
+            state.particles = [];
+            state.hydrantWaves = [];
+            state.scenery = [];
+            state.superCharge = 0;
+            state.fireTimer = 0;
+            state.levelElapsed = 0;
+            state.loopsCompleted = 0;
+            state.loopProgressTimer = 0;
+            state.activePowerup = null;
+            state.redSpawnTimer = 0;
+            state.redWaveBurstTimer = 6.5;
+            state.shake = 0;
+
+            state.fortressMaxHP = Math.round(460 + (levelNum - 1) * 280);
+            state.fortressHP = state.fortressMaxHP;
+
+            const initialRedCount = Math.min(340, 175 + levelNum * 40);
+            for (let i = 0; i < initialRedCount; i++) {
+                const t = 0.56 + Math.random() * 0.40;
+                const u = Math.random() * 1.75 - 0.875;
+                state.redUnits.push({
+                    t,
+                    u,
+                    vu: (Math.random() - 0.5) * 0.16,
+                    speed: 0.032 + Math.random() * 0.011 + Math.min(0.024, levelNum * 0.003),
+                    power: 1 + Math.floor(levelNum / 3),
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+
+            if (levelNum === 1) {
+                addGate(0.22, 0.46, 0.78, 'mul', 2, 0);
+                addGate(0.55, 0.44, 0.74, 'sub', 8, 0.25);
+
+                addBarricade(0.20, -0.46, 0.86, 65);
+                addGate(0.29, -0.46, 0.82, 'mul', 3, 0);
+                addGate(0.37, -0.46, 0.82, 'mul', 3, 0);
+                addGate(0.45, -0.46, 0.82, 'mul', 4, 0);
+
+                addGate(0.64, -0.15, 0.80, 'add', 12, 0.35);
+            } else if (levelNum === 2) {
+                addGate(0.19, -0.44, 0.76, 'add', 10, 0);
+                addGate(0.19, 0.44, 0.76, 'mul', 2, 0);
+
+                addBarricade(0.31, 0.45, 0.86, 110);
+                addGate(0.40, 0.45, 0.82, 'mul', 3, 0);
+                addGate(0.48, 0.45, 0.82, 'mul', 4, 0);
+                addGate(0.56, 0.45, 0.82, 'mul', 4, 0);
+
+                addGate(0.44, -0.35, 0.76, 'mul', 3, 0.42);
+                addGate(0.63, -0.35, 0.76, 'sub', 14, 0.35);
+            } else {
+                const bonusSide = levelNum % 2 === 1 ? -1 : 1;
+                const openSide = -bonusSide;
+
+                addGate(0.20, openSide * 0.44, 0.76, 'mul', 2, 0);
+
+                const barHP = Math.round(95 + levelNum * 45);
+                addBarricade(0.20, bonusSide * 0.45, 0.86, barHP);
+                addGate(0.29, bonusSide * 0.45, 0.80, 'mul', 3, 0);
+                addGate(0.37, bonusSide * 0.45, 0.80, 'mul', 4, 0);
+                addGate(0.45, bonusSide * 0.45, 0.80, 'mul', 4 + (levelNum % 2), 0);
+
+                addGate(0.56, openSide * 0.36, 0.74, 'add', 12 + levelNum * 4, 0.45);
+                addGate(0.56, bonusSide * 0.40, 0.72, 'sub', 12 + levelNum * 5, 0.45);
+
+                addGate(0.71, 0, 0.82, 'mul', 3, 0.55);
+            }
+
+            // Pastel Cloud Kingdom Scenery (Cotton-candy trees, puffy clouds, star crystals)
+            for (let i = 0; i < 42; i++) {
+                const t = 0.04 + (i / 42) * 0.93;
+                const side = i % 2 === 0 ? -1 : 1;
+                const u = side * (1.26 + Math.random() * 0.75);
+                const roll = Math.random();
+                state.scenery.push({
+                    t,
+                    u,
+                    side,
+                    type: roll < 0.45 ? 'candy_tree' : (roll < 0.78 ? 'puffy_cloud' : 'crystal'),
+                    hue: (i * 47) % 360,
+                    size: 0.75 + Math.random() * 0.55
+                });
+            }
+        }
+
+        // ==========================================
+        // 5. GAMEPLAY SIMULATION & RAINBOW MAGIC
+        // ==========================================
+        function spawnUnicorn(u, isAlicorn = false, extraPowerMult = 1.0) {
+            const startU = u + (Math.random() - 0.5) * 0.14;
+            const basePower = (1.05 + (state.upgrades.chief - 1) * 0.12) * extraPowerMult;
+            const maneColors = ['#f43f5e', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#c084fc'];
+            const unit = {
+                t: 0.055,
+                u: Math.max(-0.88, Math.min(0.88, startU)),
+                vu: (Math.random() - 0.5) * 0.16,
+                speed: isAlicorn ? 0.21 : (0.245 + Math.random() * 0.025),
+                power: isAlicorn ? (24 + state.upgrades.chief * 12) : basePower,
+                isAlicorn,
+                maneColor: maneColors[Math.floor(Math.random() * maneColors.length)],
+                passedGates: new Set(),
+                phase: Math.random() * Math.PI * 2
+            };
+
+            if (state.blueUnits.length < MAX_VISUAL_BLUE) {
+                state.blueUnits.push(unit);
+            } else {
+                const idx = Math.floor(Math.random() * state.blueUnits.length);
+                state.blueUnits[idx].power += unit.power;
+            }
+        }
+
+        function fireRainbowSalvo() {
+            const pId = state.activePowerup ? state.activePowerup.id : null;
+
+            if (pId === 'PRISM_TRIPLE') {
+                spawnUnicorn(state.playerX - 0.18, false, 1.15);
+                spawnUnicorn(state.playerX, false, 1.15);
+                spawnUnicorn(state.playerX + 0.18, false, 1.15);
+            } else if (pId === 'TWIN_PEAGASUS_CARTS') {
+                const leftCartU = Math.max(-0.82, state.playerX - 0.44);
+                const rightCartU = Math.min(0.82, state.playerX + 0.44);
+                spawnUnicorn(leftCartU, false, 1.1);
+                spawnUnicorn(state.playerX, false, 1.15);
+                spawnUnicorn(rightCartU, false, 1.1);
+            } else if (pId === 'STARLIGHT_RUSH') {
+                spawnUnicorn(state.playerX, false, 1.45);
+            } else {
+                spawnUnicorn(state.playerX, false, 1.0);
+            }
+        }
+
+        function triggerMegaRainbow() {
+            if (state.screen !== 'PLAYING' || state.superCharge < 100) return;
+            state.superCharge = 0;
+
+            spawnUnicorn(state.playerX, true);
+            state.hydrantWaves.push({
+                t: 0.06,
+                speed: 0.52,
+                power: 32 + state.upgrades.chief * 16,
+                damagedBarricades: new Set(),
+                damagedBosses: new Set()
+            });
+
+            sound.playMegaRainbow();
+            state.shake = 6;
+            addParticle(0.11, state.playerX, 'text', 'MEGA RAINBOW BEAM!', '#ec4899');
+        }
+
+        function spawnGoblinUnit(t = 0.96, u = null) {
+            if (state.redUnits.length >= MAX_VISUAL_RED) return;
+            const laneU = u !== null ? u : (Math.random() * 1.75 - 0.875);
+            const power = 1 + Math.floor(state.level / 3);
+
+            state.redUnits.push({
+                t,
+                u: laneU,
+                vu: (Math.random() - 0.5) * 0.15,
+                speed: 0.034 + Math.random() * 0.011 + Math.min(0.024, state.level * 0.003),
+                power,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+
+        function updateParticles(dt) {
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.t += p.vt * dt;
+                p.u += p.vu * dt;
+                p.life -= p.decay * dt;
+                if (p.life <= 0) {
+                    state.particles.splice(i, 1);
+                }
+            }
+            for (let i = state.tracers.length - 1; i >= 0; i--) {
+                state.tracers[i].life -= dt * 9.0;
+                if (state.tracers[i].life <= 0) {
+                    state.tracers.splice(i, 1);
+                }
+            }
+        }
+
+        function update(dt) {
+            state.time += dt;
+            if (state.shake > 0) {
+                state.shake = Math.max(0, state.shake - dt * 28);
+            }
+
+            if (state.screen !== 'PLAYING') {
+                updateParticles(dt);
+                return;
+            }
+
+            state.levelElapsed += dt;
+            state.playerX += (state.targetPlayerX - state.playerX) * Math.min(1, dt * 19);
+
+            if (!sound.ctx || sound.ctx.state !== 'running') {
+                state.loopProgressTimer += dt;
+                if (state.loopProgressTimer >= LOOP_DURATION_SEC) {
+                    state.loopProgressTimer -= LOOP_DURATION_SEC;
+                    advanceMusicLoopCounter();
+                }
+            }
+
+            if (state.activePowerup) {
+                state.activePowerup.remaining -= dt;
+                if (state.activePowerup.remaining <= 0) {
+                    state.activePowerup = null;
+                }
+            }
+
+            // Occasional Shadow Boss Spawner
+            if (state.bosses.length === 0 && state.bossSpawnedCount < 2 && state.levelElapsed >= state.nextBossTime) {
+                spawnShadowBoss();
+                state.nextBossTime = state.levelElapsed + 18.0;
+            }
+
+            // 1. Player Deployment Stream
+            const isStarlightRush = state.activePowerup && state.activePowerup.id === 'STARLIGHT_RUSH';
+            const activeFiring = state.isFiring || state.autoDeploy || isStarlightRush;
+            const baseInterval = Math.max(0.048, 0.135 - (state.upgrades.rate - 1) * 0.015);
+            const fireInterval = isStarlightRush ? baseInterval * 0.55 : baseInterval;
+
+            if (activeFiring) {
+                state.fireTimer += dt;
+                while (state.fireTimer >= fireInterval) {
+                    state.fireTimer -= fireInterval;
+                    fireRainbowSalvo();
+                    sound.playSparklePop();
+
+                    const chargeGain = 1.95 + (state.upgrades.chief - 1) * 0.35;
+                    state.superCharge = Math.min(100, state.superCharge + chargeGain);
+                }
+            }
+
+            // 1b. Update Mega Rainbow Surge Beam
+            for (let i = state.hydrantWaves.length - 1; i >= 0; i--) {
+                const wave = state.hydrantWaves[i];
+                wave.t += wave.speed * dt;
+
+                if (Math.random() < 0.8) {
+                    addParticle(wave.t, Math.random() * 1.7 - 0.85, 'spark');
+                }
+
+                for (let rIdx = state.redUnits.length - 1; rIdx >= 0; rIdx--) {
+                    const r = state.redUnits[rIdx];
+                    if (Math.abs(r.t - wave.t) < 0.045) {
+                        const dmg = Math.min(r.power, wave.power);
+                        r.power -= dmg;
+                        wave.power -= dmg * 0.45;
+                        if (r.power <= 0) {
+                            state.redUnits.splice(rIdx, 1);
+                            state.coins += 1;
+                        }
+                    }
+                }
+
+                for (let bIdx = state.barricades.length - 1; bIdx >= 0; bIdx--) {
+                    const bar = state.barricades[bIdx];
+                    if (!wave.damagedBarricades.has(bar.id) && Math.abs(bar.t - wave.t) < 0.04) {
+                        wave.damagedBarricades.add(bar.id);
+                        bar.hp -= 22 + state.upgrades.chief * 8;
+                        bar.hitFlash = 1.0;
+                        sound.playMagicZap();
+                        if (bar.hp <= 0) {
+                            sound.playCloudBurst();
+                            state.coins += 20;
+                            addParticle(bar.t, bar.u, 'text', 'SPARKLED! +20 ⭐', '#ec4899');
+                            state.barricades.splice(bIdx, 1);
+                        }
+                    }
+                }
+
+                for (let bossIdx = state.bosses.length - 1; bossIdx >= 0; bossIdx--) {
+                    const boss = state.bosses[bossIdx];
+                    if (!wave.damagedBosses.has(boss.id) && Math.abs(boss.t - wave.t) < 0.05) {
+                        wave.damagedBosses.add(boss.id);
+                        const bossDmg = 65 + state.upgrades.chief * 22;
+                        boss.hp -= bossDmg;
+                        boss.hitFlash = 1.0;
+                        boss.t = Math.min(0.92, boss.t + 0.045);
+                        sound.playMagicZap();
+                        addParticle(boss.t, boss.u, 'text', `-${bossDmg}`, '#ec4899');
+                        if (boss.hp <= 0) {
+                            defeatBoss(bossIdx);
+                        }
+                    }
+                }
+
+                if (wave.t >= 0.96 || wave.power <= 0) {
+                    if (wave.t >= 0.96) {
+                        state.fortressHP = Math.max(0, state.fortressHP - 24);
+                        if (state.fortressHP <= 0) {
+                            triggerVictory();
+                            return;
+                        }
+                    }
+                    state.hydrantWaves.splice(i, 1);
+                }
+            }
+
+            // 2. Update Moving Gates & Barricade Flash
+            for (const gate of state.gates) {
+                if (gate.moveAmp > 0) {
+                    gate.u = gate.baseU + Math.sin(state.time * 1.75 + gate.movePhase) * gate.moveAmp;
+                    gate.u = Math.max(-0.58, Math.min(0.58, gate.u));
+                }
+                if (gate.pulse > 0) gate.pulse = Math.max(0, gate.pulse - dt * 4);
+            }
+
+            for (const bar of state.barricades) {
+                if (bar.hitFlash > 0) bar.hitFlash = Math.max(0, bar.hitFlash - dt * 6);
+            }
+
+            // 2b. Update Shadow Bosses
+            for (let i = state.bosses.length - 1; i >= 0; i--) {
+                const boss = state.bosses[i];
+                boss.t -= boss.speed * dt;
+                boss.u = Math.sin(state.time * 0.95 + boss.phase) * 0.44;
+                if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt * 6);
+
+                boss.burstTimer -= dt;
+                if (boss.burstTimer <= 0) {
+                    boss.burstTimer = 4.2;
+                    state.shake = 5;
+                    for (let k = 0; k < 5; k++) {
+                        spawnGoblinUnit(Math.min(0.95, boss.t + 0.02), boss.u + (Math.random() - 0.5) * 0.6);
+                    }
+                }
+
+                if (boss.t <= 0.07) {
+                    triggerDefeat();
+                    return;
+                }
+            }
+
+            // 3. Advance Unicorns & Check Gates / Barricades / Bosses / Storm Castle
+            const newlyMultiplied = [];
+            for (let i = state.blueUnits.length - 1; i >= 0; i--) {
+                const b = state.blueUnits[i];
+                const prevT = b.t;
+                b.t += b.speed * dt;
+                b.u += b.vu * dt;
+                b.vu *= 0.94;
+
+                if (b.u < -0.88) { b.u = -0.88; b.vu = Math.abs(b.vu) * 0.5; }
+                if (b.u > 0.88) { b.u = 0.88; b.vu = -Math.abs(b.vu) * 0.5; }
+
+                // Check Boss Clashes
+                let hitBoss = false;
+                for (let bossIdx = state.bosses.length - 1; bossIdx >= 0; bossIdx--) {
+                    const boss = state.bosses[bossIdx];
+                    if (Math.abs(b.t - boss.t) < 0.045 && Math.abs(b.u - boss.u) < 0.44) {
+                        hitBoss = true;
+                        boss.hitFlash = 1.0;
+                        const dmg = b.isAlicorn ? b.power * 2.2 : b.power * 1.15;
+                        boss.hp -= dmg;
+                        boss.t = Math.min(0.93, boss.t + (b.isAlicorn ? 0.015 : 0.0005));
+                        addTracer(b.t, b.u, boss.t, boss.u, b.maneColor);
+                        addParticle(boss.t, b.u, 'spark');
+                        sound.playMagicZap();
+                        state.blueUnits.splice(i, 1);
+
+                        if (boss.hp <= 0) {
+                            defeatBoss(bossIdx);
+                        }
+                        break;
+                    }
+                }
+                if (hitBoss) continue;
+
+                // Check Storm Cloud Barricade Collisions
+                let blockedByBarricade = false;
+                for (let j = state.barricades.length - 1; j >= 0; j--) {
+                    const bar = state.barricades[j];
+                    if (Math.abs(b.t - bar.t) < 0.028 && Math.abs(b.u - bar.u) <= bar.widthU * 0.54) {
+                        blockedByBarricade = true;
+                        bar.hitFlash = 1.0;
+                        addTracer(b.t - 0.02, b.u, bar.t, b.u, b.maneColor);
+
+                        if (b.isAlicorn) {
+                            const dmg = Math.min(bar.hp, b.power * 2.6);
+                            bar.hp -= dmg;
+                            b.power -= dmg * 0.30;
+                            addParticle(bar.t, b.u, 'spark');
+                            sound.playMagicZap();
+                            if (b.power <= 0) {
+                                state.blueUnits.splice(i, 1);
+                            }
+                        } else {
+                            bar.hp -= b.power * 1.6;
+                            addParticle(bar.t, b.u, 'spark');
+                            sound.playMagicZap();
+                            state.blueUnits.splice(i, 1);
+                        }
+
+                        if (bar.hp <= 0) {
+                            sound.playCloudBurst();
+                            state.shake = 7;
+                            state.coins += 20;
+                            addParticle(bar.t, bar.u, 'text', 'SPARKLED! +20 ⭐', '#ec4899');
+                            for (let k = 0; k < 14; k++) {
+                                addParticle(bar.t, bar.u + (Math.random() - 0.5) * bar.widthU, 'smoke');
+                            }
+                            state.barricades.splice(j, 1);
+                        }
+                        break;
+                    }
+                }
+                if (blockedByBarricade) continue;
+
+                // Check Multiplier & Storm Gate Crossings
+                for (const gate of state.gates) {
+                    if (b.passedGates.has(gate.id)) continue;
+                    if (prevT < gate.t && b.t >= gate.t && Math.abs(b.u - gate.u) <= gate.widthU * 0.54) {
+                        b.passedGates.add(gate.id);
+                        gate.pulse = 1.0;
+
+                        if (gate.op === 'mul') {
+                            sound.playGateChime(true);
+                            const gateBonus = Math.floor((state.upgrades.gate - 1) * 0.6);
+                            const totalCopies = (gate.val - 1) + gateBonus;
+                            const maneColors = ['#f43f5e', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#c084fc'];
+                            for (let c = 0; c < totalCopies; c++) {
+                                newlyMultiplied.push({
+                                    t: b.t + (Math.random() - 0.5) * 0.015,
+                                    u: Math.max(-0.88, Math.min(0.88, b.u + (Math.random() - 0.5) * 0.22)),
+                                    vu: (Math.random() - 0.5) * 0.30,
+                                    speed: b.speed * (0.97 + Math.random() * 0.07),
+                                    power: b.power,
+                                    isAlicorn: b.isAlicorn,
+                                    maneColor: maneColors[c % maneColors.length],
+                                    passedGates: new Set(b.passedGates),
+                                    phase: Math.random() * Math.PI * 2
+                                });
+                            }
+                        } else if (gate.op === 'add') {
+                            sound.playGateChime(true);
+                            if (!gate.lastAddTime || state.time - gate.lastAddTime > 0.36) {
+                                gate.lastAddTime = state.time;
+                                const count = gate.val + (state.upgrades.gate - 1) * 5;
+                                const basePower = 1.05 + (state.upgrades.chief - 1) * 0.12;
+                                const maneColors = ['#f43f5e', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#c084fc'];
+                                addParticle(gate.t, gate.u, 'text', `+${count} 🦄`, '#db2777');
+                                for (let c = 0; c < count; c++) {
+                                    newlyMultiplied.push({
+                                        t: gate.t + Math.random() * 0.015,
+                                        u: Math.max(-0.88, Math.min(0.88, gate.u + (Math.random() - 0.5) * gate.widthU * 0.8)),
+                                        vu: (Math.random() - 0.5) * 0.26,
+                                        speed: b.speed,
+                                        power: basePower,
+                                        isAlicorn: false,
+                                        maneColor: maneColors[c % maneColors.length],
+                                        passedGates: new Set(b.passedGates),
+                                        phase: Math.random() * Math.PI * 2
+                                    });
+                                }
+                            }
+                        } else if (gate.op === 'sub') {
+                            sound.playGateChime(false);
+                            addParticle(gate.t, b.u, 'smoke');
+                            state.blueUnits.splice(i, 1);
+                            break;
+                        }
+                    }
+                }
+
+                // Check Reached Top Shadow Storm Castle
+                if (state.blueUnits[i] && b.t >= 0.96) {
+                    state.fortressHP -= b.power * 1.15;
+                    state.coins += 2;
+                    addTracer(b.t - 0.02, b.u, 0.98, b.u, b.maneColor);
+                    addParticle(0.96, b.u, 'spark');
+                    sound.playMagicZap();
+                    state.blueUnits.splice(i, 1);
+
+                    if (state.fortressHP <= 0) {
+                        state.fortressHP = 0;
+                        triggerVictory();
+                        return;
+                    }
+                }
+            }
+
+            for (const unit of newlyMultiplied) {
+                if (state.blueUnits.length < MAX_VISUAL_BLUE) {
+                    state.blueUnits.push(unit);
+                } else {
+                    const idx = Math.floor(Math.random() * state.blueUnits.length);
+                    state.blueUnits[idx].power += unit.power;
+                }
+            }
+
+            // 4. Spawn & Advance Shadow Goblins from Top Castle
+            const isGracePeriod = state.levelElapsed < 4.5;
+            const baseRedInterval = Math.max(0.038, 0.095 - state.level * 0.008);
+            const redSpawnRate = isGracePeriod ? baseRedInterval * 1.45 : baseRedInterval;
+
+            state.redSpawnTimer += dt;
+            while (state.redSpawnTimer >= redSpawnRate) {
+                state.redSpawnTimer -= redSpawnRate;
+                spawnGoblinUnit(0.97);
+            }
+
+            if (!isGracePeriod) {
+                state.redWaveBurstTimer -= dt;
+                if (state.redWaveBurstTimer <= 0) {
+                    state.redWaveBurstTimer = Math.max(5.0, 7.5 - state.level * 0.35);
+                    const burstCount = Math.min(40, 16 + state.level * 4);
+                    for (let k = 0; k < burstCount; k++) {
+                        spawnGoblinUnit(0.95 + Math.random() * 0.04);
+                    }
+                }
+            }
+
+            const speedFactor = isGracePeriod ? 0.80 : 1.0;
+            for (let i = state.redUnits.length - 1; i >= 0; i--) {
+                const r = state.redUnits[i];
+                r.t -= r.speed * speedFactor * dt;
+                r.u += r.vu * dt;
+                r.vu *= 0.96;
+
+                if (r.u < -0.88) { r.u = -0.88; r.vu = Math.abs(r.vu) * 0.5; }
+                if (r.u > 0.88) { r.u = 0.88; r.vu = -Math.abs(r.vu) * 0.5; }
+
+                if (r.t <= 0.055) {
+                    triggerDefeat();
+                    return;
+                }
+            }
+
+            // 5. Frontline Sparkle Clash: Unicorns vs. Shadow Goblins
+            const BUCKETS = 24;
+            const redBuckets = Array.from({ length: BUCKETS }, () => []);
+            for (const r of state.redUnits) {
+                const bi = Math.max(0, Math.min(BUCKETS - 1, Math.floor(r.t * BUCKETS)));
+                redBuckets[bi].push(r);
+            }
+
+            let clashCount = 0;
+            for (const b of state.blueUnits) {
+                if (b.power <= 0) continue;
+                const bi = Math.max(0, Math.min(BUCKETS - 1, Math.floor(b.t * BUCKETS)));
+                for (let offset = -1; offset <= 1; offset++) {
+                    const idx = bi + offset;
+                    if (idx < 0 || idx >= BUCKETS) continue;
+                    const bucket = redBuckets[idx];
+                    for (const r of bucket) {
+                        if (r.power <= 0) continue;
+                        if (Math.abs(b.t - r.t) < 0.036 && Math.abs(b.u - r.u) < 0.20) {
+                            const dmg = Math.min(b.power, r.power);
+                            b.power -= dmg;
+                            r.power -= dmg;
+                            clashCount++;
+
+                            if (clashCount % 2 === 1) {
+                                addTracer(b.t, b.u, r.t, r.u, b.maneColor);
+                                addParticle((b.t + r.t) * 0.5, (b.u + r.u) * 0.5, 'spark');
+                                sound.playMagicZap();
+                            }
+
+                            if (r.power > 0) {
+                                r.t = Math.min(0.96, r.t + 0.003);
+                            }
+
+                            if (b.power <= 0) break;
+                        }
+                    }
+                    if (b.power <= 0) break;
+                }
+            }
+
+            let banished = 0;
+            for (let i = state.blueUnits.length - 1; i >= 0; i--) {
+                if (state.blueUnits[i].power <= 0) state.blueUnits.splice(i, 1);
+            }
+            for (let i = state.redUnits.length - 1; i >= 0; i--) {
+                if (state.redUnits[i].power <= 0) {
+                    state.redUnits.splice(i, 1);
+                    banished++;
+                }
+            }
+            if (banished > 0) {
+                state.coins += banished;
+            }
+
+            updateParticles(dt);
+        }
+
+        function defeatBoss(bossIdx) {
+            const boss = state.bosses[bossIdx];
+            if (!boss) return;
+            sound.playCloudBurst();
+            state.shake = 10;
+            const reward = 60 + state.level * 20;
+            state.coins += reward;
+            addParticle(boss.t, boss.u, 'text', `RAINBOW VICTORY! +${reward} ⭐`, '#db2777');
+            for (let k = 0; k < 24; k++) {
+                addParticle(boss.t + (Math.random() - 0.5) * 0.05, boss.u + (Math.random() - 0.5) * 0.6, 'spark');
+            }
+            state.bosses.splice(bossIdx, 1);
+        }
+
+        // ==========================================
+        // 6. 2.5D LIGHT PASTEL CLOUD KINGDOM & UNICORN RENDERING
+        // ==========================================
+        function render() {
+            ctx.save();
+            if (state.shake > 0.1) {
+                ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+            }
+
+            // 1. Bright Pastel Sky & Sunbeam Backdrop
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+            bgGrad.addColorStop(0, '#bae6fd');   // Bright Sky Blue
+            bgGrad.addColorStop(0.45, '#fbcfe8'); // Cotton Candy Pink
+            bgGrad.addColorStop(1, '#fef9c3');    // Warm Cream Sunlight
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, viewW, viewH);
+
+            // Soft Floating Background Sky Clouds
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+            for (let i = 0; i < 6; i++) {
+                const cx = ((i * 190 + state.time * 12) % (viewW + 160)) - 80;
+                const cy = viewH * (0.14 + (i % 3) * 0.22);
+                ctx.beginPath();
+                ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+                ctx.arc(cx + 28, cy - 8, 28, 0, Math.PI * 2);
+                ctx.arc(cx + 52, cy + 4, 24, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 2. Winding Cloud-Brick & Rainbow-Trimmed Skyway
+            const STEPS = 54;
+            const leftPts = [];
+            const rightPts = [];
+            for (let i = 0; i <= STEPS; i++) {
+                const t = i / STEPS;
+                leftPts.push(roadToScreen(t, -1));
+                rightPts.push(roadToScreen(t, 1));
+            }
+
+            // Extruded Soft Lavender Cloud Cliff Below Road
+            ctx.fillStyle = '#c4b5fd';
+            ctx.beginPath();
+            for (let i = 0; i <= STEPS; i++) {
+                const p = leftPts[i];
+                const depth = 24 * p.scale;
+                if (i === 0) ctx.moveTo(p.x, p.y + depth);
+                else ctx.lineTo(p.x, p.y + depth);
+            }
+            for (let i = STEPS; i >= 0; i--) {
+                const p = rightPts[i];
+                const depth = 24 * p.scale;
+                ctx.lineTo(p.x, p.y + depth);
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            // Pearlescent White & Pastel Cream Cloud Road Surface
+            const roadGrad = ctx.createLinearGradient(0, viewH * 0.1, 0, viewH);
+            roadGrad.addColorStop(0, '#f8fafc');
+            roadGrad.addColorStop(0.5, '#ffffff');
+            roadGrad.addColorStop(1, '#fdf4ff');
+            ctx.fillStyle = roadGrad;
+            ctx.beginPath();
+            for (let i = 0; i <= STEPS; i++) {
+                const p = leftPts[i];
+                if (i === 0) ctx.moveTo(p.x, p.y);
+                else ctx.lineTo(p.x, p.y);
+            }
+            for (let i = STEPS; i >= 0; i--) {
+                const p = rightPts[i];
+                ctx.lineTo(p.x, p.y);
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            // Crisp Pastel Pink Road Rim
+            ctx.strokeStyle = '#f472b6';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+
+            // Subtle Shimmering Rainbow Center Trail Stripes
+            ctx.strokeStyle = 'rgba(236, 72, 153, 0.25)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([12, 14]);
+            ctx.beginPath();
+            for (let i = 1; i < STEPS; i++) {
+                const c = roadToScreen(i / STEPS, 0);
+                if (i === 1) ctx.moveTo(c.x, c.y);
+                else ctx.lineTo(c.x, c.y);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 3. Top Shadow Storm Castle Target (t = 0.96)
+            drawStormCastle();
+
+            // 4. Depth-Sorted Entities
+            const renderables = [];
+            for (const sc of state.scenery) renderables.push({ t: sc.t, kind: 'scenery', data: sc });
+            for (const g of state.gates) renderables.push({ t: g.t, kind: 'gate', data: g });
+            for (const b of state.barricades) renderables.push({ t: b.t, kind: 'barricade', data: b });
+            for (const u of state.blueUnits) renderables.push({ t: u.t, kind: 'blue', data: u });
+            for (const r of state.redUnits) renderables.push({ t: r.t, kind: 'red', data: r });
+            for (const boss of state.bosses) renderables.push({ t: boss.t, kind: 'boss', data: boss });
+
+            renderables.sort((a, b) => b.t - a.t);
+
+            for (const item of renderables) {
+                if (item.kind === 'scenery') drawScenery(item.data);
+                else if (item.kind === 'gate') drawGate(item.data);
+                else if (item.kind === 'barricade') drawBarricade(item.data);
+                else if (item.kind === 'blue') drawUnicorn(item.data);
+                else if (item.kind === 'red') drawGoblin(item.data);
+                else if (item.kind === 'boss') drawShadowBoss(item.data);
+            }
+
+            // 5. Player Rainbow Chariot + Escort Chariots when active
+            drawRainbowChariot(state.playerX, 1.0, false);
+            if (state.activePowerup && state.activePowerup.id === 'TWIN_PEAGASUS_CARTS') {
+                const leftCartU = Math.max(-0.82, state.playerX - 0.44);
+                const rightCartU = Math.min(0.82, state.playerX + 0.44);
+                drawRainbowChariot(leftCartU, 0.80, true);
+                drawRainbowChariot(rightCartU, 0.80, true);
+            }
+
+            // 6. Mega Rainbow Wave, Magic Tracers & Rainbow Sparkles
+            drawMegaRainbowWaves();
+            drawTracers();
+            drawParticles();
+
+            ctx.restore();
+        }
+
+        function drawStormCastle() {
+            const topCenter = roadToScreen(0.97, 0);
+            const w = topCenter.halfW * 2.15;
+            const h = 34 * topCenter.scale;
+
+            ctx.save();
+            // Purple Storm Cloud Aura
+            const glow = ctx.createRadialGradient(topCenter.x, topCenter.y, 4, topCenter.x, topCenter.y, w * 0.72);
+            glow.addColorStop(0, '#c084fc');
+            glow.addColorStop(0.4, '#7e22ce');
+            glow.addColorStop(0.8, '#3b0764');
+            glow.addColorStop(1, 'rgba(59, 7, 100, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.ellipse(topCenter.x, topCenter.y, w * 0.72, h * 1.4, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Dark Violet Storm Keep Silhouette
+            const vw = w * 0.82;
+            const vh = 24 * topCenter.scale;
+            ctx.fillStyle = '#3b0764';
+            roundRect(ctx, topCenter.x - vw / 2, topCenter.y - vh, vw, vh, 6 * topCenter.scale);
+            ctx.fill();
+            ctx.strokeStyle = '#e879f9';
+            ctx.lineWidth = 2 * topCenter.scale;
+            ctx.stroke();
+
+            // Castle HP Pill
+            const hpPct = Math.max(0, state.fortressHP / Math.max(1, state.fortressMaxHP));
+            const barW = Math.max(92, w * 0.78);
+            const barH = 14;
+            const bx = topCenter.x - barW / 2;
+            const by = topCenter.y - 32;
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+            roundRect(ctx, bx, by, barW, barH, 7);
+            ctx.fill();
+
+            ctx.fillStyle = '#9333ea';
+            roundRect(ctx, bx + 2, by + 2, (barW - 4) * hpPct, barH - 4, 5);
+            ctx.fill();
+
+            ctx.fillStyle = '#1e1b4b';
+            ctx.font = '900 10px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`⛈️ ${Math.ceil(state.fortressHP)}`, topCenter.x, by + barH / 2);
+            ctx.restore();
+        }
+
+        function drawShadowBoss(boss) {
+            const pos = roadToScreen(boss.t, boss.u);
+            const stomp = Math.abs(Math.sin(state.time * 7 + boss.phase)) * 5.5 * pos.scale;
+            const s = pos.scale * 2.85;
+
+            ctx.save();
+            ctx.translate(pos.x, pos.y - stomp);
+
+            const aura = ctx.createRadialGradient(0, 0, 4 * s, 0, 0, 24 * s);
+            aura.addColorStop(0, 'rgba(147, 51, 234, 0.55)');
+            aura.addColorStop(1, 'rgba(88, 28, 135, 0)');
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.ellipse(0, stomp, 24 * s, 11 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Grumpy Purple Storm Ogre Body
+            ctx.fillStyle = boss.hitFlash > 0.1 ? '#fae8ff' : boss.body;
+            roundRect(ctx, -14 * s, -26 * s, 28 * s, 24 * s, 8 * s);
+            ctx.fill();
+            ctx.lineWidth = 2.2 * s;
+            ctx.strokeStyle = boss.trim;
+            ctx.stroke();
+
+            // Horns & Glowing Eyes
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.moveTo(-11 * s, -26 * s);
+            ctx.lineTo(-16 * s, -35 * s);
+            ctx.lineTo(-5 * s, -26 * s);
+            ctx.moveTo(11 * s, -26 * s);
+            ctx.lineTo(16 * s, -35 * s);
+            ctx.lineTo(5 * s, -26 * s);
+            ctx.fill();
+
+            ctx.fillStyle = boss.eyes;
+            ctx.fillRect(-7 * s, -20 * s, 4 * s, 3.5 * s);
+            ctx.fillRect(3 * s, -20 * s, 4 * s, 3.5 * s);
+
+            // Boss HP Pill above head
+            const hpPct = Math.max(0, boss.hp / Math.max(1, boss.maxHp));
+            const bw = 38 * s;
+            const bh = 6 * s;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+            roundRect(ctx, -bw / 2, -44 * s, bw, bh, 3 * s);
+            ctx.fill();
+            ctx.fillStyle = '#9333ea';
+            roundRect(ctx, -bw / 2 + 1, -44 * s + 1, (bw - 2) * hpPct, bh - 2, 2 * s);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawScenery(sc) {
+            const pos = roadToScreen(sc.t, sc.u);
+            const s = pos.scale * sc.size;
+            ctx.save();
+            ctx.translate(pos.x, pos.y);
+
+            if (sc.type === 'candy_tree') {
+                // White Candy Trunk & Pastel Cotton-Candy Canopy
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(-3 * s, -12 * s, 6 * s, 12 * s);
+                ctx.fillStyle = `hsl(${sc.hue}, 85%, 74%)`;
+                ctx.beginPath();
+                ctx.arc(0, -18 * s, 12 * s, 0, Math.PI * 2);
+                ctx.arc(-8 * s, -14 * s, 8 * s, 0, Math.PI * 2);
+                ctx.arc(8 * s, -14 * s, 8 * s, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (sc.type === 'puffy_cloud') {
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(-8 * s, -6 * s, 9 * s, 0, Math.PI * 2);
+                ctx.arc(0, -10 * s, 11 * s, 0, Math.PI * 2);
+                ctx.arc(9 * s, -6 * s, 8 * s, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                // Pastel Rainbow Crystal Spire
+                ctx.fillStyle = `hsl(${sc.hue}, 90%, 68%)`;
+                ctx.beginPath();
+                ctx.moveTo(0, -22 * s);
+                ctx.lineTo(7 * s, -6 * s);
+                ctx.lineTo(0, 0);
+                ctx.lineTo(-7 * s, -6 * s);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawGate(gate) {
+            const center = roadToScreen(gate.t, gate.u);
+            const left = roadToScreen(gate.t, gate.u - gate.widthU * 0.5);
+            const right = roadToScreen(gate.t, gate.u + gate.widthU * 0.5);
+            const w = Math.max(38, right.x - left.x);
+            const s = center.scale * (1 + gate.pulse * 0.12);
+            const h = 34 * s;
+
+            ctx.save();
+            const isGood = gate.op !== 'sub';
+            if (isGood) {
+                const grad = ctx.createLinearGradient(center.x - w / 2, 0, center.x + w / 2, 0);
+                grad.addColorStop(0, 'rgba(244, 63, 94, 0.85)');
+                grad.addColorStop(0.25, 'rgba(251, 146, 60, 0.85)');
+                grad.addColorStop(0.5, 'rgba(74, 222, 128, 0.85)');
+                grad.addColorStop(0.75, 'rgba(56, 189, 248, 0.85)');
+                grad.addColorStop(1, 'rgba(168, 85, 247, 0.85)');
+                ctx.fillStyle = grad;
+            } else {
+                ctx.fillStyle = 'rgba(88, 28, 135, 0.88)';
+            }
+
+            roundRect(ctx, center.x - w / 2, center.y - h, w, h, 10 * s);
+            ctx.fill();
+            ctx.lineWidth = Math.max(2, 2.8 * s);
+            ctx.strokeStyle = isGood ? '#ffffff' : '#e879f9';
+            ctx.stroke();
+
+            // Golden / Purple Gate Pillars
+            ctx.fillStyle = isGood ? '#facc15' : '#581c87';
+            ctx.fillRect(center.x - w / 2 - 2 * s, center.y - h - 3 * s, 5 * s, h + 6 * s);
+            ctx.fillRect(center.x + w / 2 - 3 * s, center.y - h - 3 * s, 5 * s, h + 6 * s);
+
+            let label = '';
+            if (gate.op === 'mul') {
+                const bonus = Math.floor((state.upgrades.gate - 1) * 0.6);
+                label = `x${gate.val + bonus}`;
+            } else if (gate.op === 'add') {
+                const bonus = (state.upgrades.gate - 1) * 5;
+                label = `+${gate.val + bonus}`;
+            } else {
+                label = `-${gate.val}`;
+            }
+
+            ctx.font = `900 ${Math.max(13, Math.round(20 * s))}px Fredoka, Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineWidth = 3.5 * s;
+            ctx.strokeStyle = '#3b0764';
+            ctx.strokeText(label, center.x, center.y - h * 0.48);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(label, center.x, center.y - h * 0.48);
+
+            ctx.restore();
+        }
+
+        function drawBarricade(bar) {
+            const center = roadToScreen(bar.t, bar.u);
+            const left = roadToScreen(bar.t, bar.u - bar.widthU * 0.5);
+            const right = roadToScreen(bar.t, bar.u + bar.widthU * 0.5);
+            const w = Math.max(42, right.x - left.x);
+            const s = center.scale;
+            const h = 28 * s;
+
+            ctx.save();
+            // Puffy Dark Storm Cloud Wall Barricade
+            const puffCount = 5;
+            const puffW = w / puffCount;
+            for (let i = 0; i < puffCount; i++) {
+                const px = center.x - w / 2 + puffW * (i + 0.5);
+                ctx.fillStyle = bar.hitFlash > 0.1 ? '#fae8ff' : (i % 2 === 0 ? '#6b21a8' : '#7e22ce');
+                ctx.beginPath();
+                ctx.arc(px, center.y - h * 0.52, puffW * 0.65, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#e879f9';
+                ctx.lineWidth = 1.5 * s;
+                ctx.stroke();
+            }
+
+            const hpText = Math.max(1, Math.ceil(bar.hp)).toString();
+            ctx.font = `900 ${Math.max(13, Math.round(18 * s))}px Fredoka, Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineWidth = 3.5 * s;
+            ctx.strokeStyle = '#1e1b4b';
+            ctx.strokeText(hpText, center.x, center.y - h * 0.48);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(hpText, center.x, center.y - h * 0.48);
+
+            ctx.restore();
+        }
+
+        function drawUnicorn(u) {
+            const pos = roadToScreen(u.t, u.u);
+            const gallop = Math.abs(Math.sin(state.time * 17 + u.phase)) * 4.2 * pos.scale;
+            const s = pos.scale * (u.isAlicorn ? 1.85 : 1.0);
+
+            ctx.save();
+            ctx.translate(pos.x, pos.y - gallop);
+
+            // Soft pastel ground shadow
+            ctx.fillStyle = 'rgba(131, 24, 67, 0.18)';
+            ctx.beginPath();
+            ctx.ellipse(0, gallop, 6.5 * s, 3 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Alicorn Wings if Champion
+            if (u.isAlicorn) {
+                const flap = Math.sin(state.time * 20) * 3 * s;
+                ctx.fillStyle = '#fbcfe8';
+                ctx.beginPath();
+                ctx.moveTo(-4 * s, -9 * s);
+                ctx.lineTo(-14 * s, (-16 + flap) * s);
+                ctx.lineTo(-6 * s, -5 * s);
+                ctx.moveTo(4 * s, -9 * s);
+                ctx.lineTo(14 * s, (-16 + flap) * s);
+                ctx.lineTo(6 * s, -5 * s);
+                ctx.fill();
+            }
+
+            // Snow-White Unicorn Body & Head
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, -7 * s, 6 * s, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#f472b6';
+            ctx.lineWidth = 1.2 * s;
+            ctx.stroke();
+
+            // Vibrant Rainbow Mane Crest
+            ctx.fillStyle = u.maneColor;
+            ctx.beginPath();
+            ctx.arc(-3 * s, -11 * s, 3.8 * s, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Unicorn Head
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(1 * s, -12.5 * s, 4.2 * s, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Spiraling Golden Unicorn Horn!
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.moveTo(-0.5 * s, -15.5 * s);
+            ctx.lineTo(2.5 * s, -22.5 * s);
+            ctx.lineTo(3.5 * s, -15.5 * s);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawGoblin(r) {
+            const pos = roadToScreen(r.t, r.u);
+            const bounce = Math.abs(Math.sin(state.time * 16 + r.phase)) * 3.2 * pos.scale;
+            const s = pos.scale * (1 + (r.power - 1) * 0.14);
+
+            ctx.save();
+            ctx.translate(pos.x, pos.y - bounce);
+
+            // Shadow
+            ctx.fillStyle = 'rgba(59, 7, 100, 0.22)';
+            ctx.beginPath();
+            ctx.ellipse(0, bounce, 6 * s, 3 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Dark Violet Shadow Goblin Body
+            ctx.fillStyle = '#6b21a8';
+            ctx.beginPath();
+            ctx.arc(0, -7 * s, 6 * s, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Goblin Head & Pointy Ears
+            ctx.fillStyle = '#4c1d95';
+            ctx.beginPath();
+            ctx.arc(0, -12 * s, 4.4 * s, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(-4 * s, -13 * s);
+            ctx.lineTo(-8 * s, -15 * s);
+            ctx.lineTo(-4 * s, -10 * s);
+            ctx.moveTo(4 * s, -13 * s);
+            ctx.lineTo(8 * s, -15 * s);
+            ctx.lineTo(4 * s, -10 * s);
+            ctx.fill();
+
+            // Yellow Mischievous Eyes
+            ctx.fillStyle = '#fde047';
+            ctx.fillRect(-2.5 * s, -12.5 * s, 1.8 * s, 1.5 * s);
+            ctx.fillRect(0.8 * s, -12.5 * s, 1.8 * s, 1.5 * s);
+
+            ctx.restore();
+        }
+
+        function drawRainbowChariot(laneU, scaleMult = 1.0, isEscort = false) {
+            const pos = roadToScreen(0.032, laneU);
+            const s = pos.scale * 1.15 * scaleMult;
+            const isRush = state.activePowerup && state.activePowerup.id === 'STARLIGHT_RUSH';
+            const isTriple = state.activePowerup && state.activePowerup.id === 'PRISM_TRIPLE';
+            const isActiveFiring = state.isFiring || state.autoDeploy || isRush;
+            const recoil = isActiveFiring ? Math.sin(state.time * 45) * 2.5 : 0;
+
+            ctx.save();
+            ctx.translate(pos.x, pos.y + recoil);
+
+            // Rainbow Power-Up Aura Ring when buffed
+            if (state.activePowerup && !isEscort) {
+                ctx.strokeStyle = state.activePowerup.color;
+                ctx.lineWidth = 3.5 * s;
+                ctx.beginPath();
+                ctx.ellipse(0, -4 * s, 29 * s, 23 * s, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Soft cloud shadow
+            ctx.fillStyle = 'rgba(131, 24, 67, 0.22)';
+            roundRect(ctx, -22 * s, -12 * s, 44 * s, 26 * s, 10 * s);
+            ctx.fill();
+
+            // Golden Chariot Wheels
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(-23 * s, -16 * s, 6 * s, 11 * s);
+            ctx.fillRect(17 * s, -16 * s, 6 * s, 11 * s);
+            ctx.fillRect(-23 * s, 2 * s, 6 * s, 11 * s);
+            ctx.fillRect(17 * s, 2 * s, 6 * s, 11 * s);
+
+            // Pearlescent Pink & White Unicorn Chariot Body
+            ctx.fillStyle = isEscort ? '#fce7f3' : '#ffffff';
+            roundRect(ctx, -18 * s, -22 * s, 36 * s, 34 * s, 10 * s);
+            ctx.fill();
+            ctx.lineWidth = 3 * s;
+            ctx.strokeStyle = state.activePowerup ? state.activePowerup.color : '#ec4899';
+            ctx.stroke();
+
+            // Rainbow Stripe Deck inside Chariot
+            const stripeH = 18 * s / RAINBOW_COLORS.length;
+            RAINBOW_COLORS.forEach((col, idx) => {
+                ctx.fillStyle = col;
+                ctx.fillRect(-11 * s, (-15 + idx * (18 / RAINBOW_COLORS.length)) * s, 22 * s, stripeH + 0.5);
+            });
+
+            // Golden Star Horn Launcher(s)
+            ctx.fillStyle = '#facc15';
+            if (isTriple && !isEscort) {
+                roundRect(ctx, -13 * s, -34 * s, 6 * s, 18 * s, 3 * s);
+                ctx.fill();
+                roundRect(ctx, -3 * s, -38 * s, 6 * s, 22 * s, 3 * s);
+                ctx.fill();
+                roundRect(ctx, 7 * s, -34 * s, 6 * s, 18 * s, 3 * s);
+                ctx.fill();
+            } else {
+                roundRect(ctx, -4.5 * s, -36 * s, 9 * s, 20 * s, 4 * s);
+                ctx.fill();
+            }
+
+            // Rainbow Starburst Glow when launching
+            if (isActiveFiring) {
+                ctx.fillStyle = 'rgba(244, 114, 182, 0.85)';
+                ctx.beginPath();
+                ctx.arc(0, -39 * s, (7 + Math.sin(state.time * 55) * 3) * s, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function drawMegaRainbowWaves() {
+            for (const wave of state.hydrantWaves) {
+                const left = roadToScreen(wave.t, -0.95);
+                const right = roadToScreen(wave.t, 0.95);
+                const center = roadToScreen(wave.t, 0);
+                const w = right.x - left.x;
+                const h = 24 * center.scale;
+
+                ctx.save();
+                const grad = ctx.createLinearGradient(center.x - w / 2, 0, center.x + w / 2, 0);
+                grad.addColorStop(0, 'rgba(244, 63, 94, 0.92)');
+                grad.addColorStop(0.2, 'rgba(251, 146, 60, 0.92)');
+                grad.addColorStop(0.4, 'rgba(250, 204, 21, 0.92)');
+                grad.addColorStop(0.6, 'rgba(74, 222, 128, 0.92)');
+                grad.addColorStop(0.8, 'rgba(56, 189, 248, 0.92)');
+                grad.addColorStop(1, 'rgba(168, 85, 247, 0.92)');
+                ctx.fillStyle = grad;
+                roundRect(ctx, center.x - w / 2, center.y - h, w, h * 1.35, 12 * center.scale);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function drawTracers() {
+            for (const tr of state.tracers) {
+                const p1 = roadToScreen(tr.t1, tr.u1);
+                const p2 = roadToScreen(tr.t2, tr.u2);
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, tr.life);
+                ctx.strokeStyle = tr.color;
+                ctx.lineWidth = 2.6 * p1.scale;
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y - 9 * p1.scale);
+                ctx.lineTo(p2.x, p2.y - 9 * p2.scale);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function drawParticles() {
+            for (const p of state.particles) {
+                const pos = roadToScreen(p.t, p.u);
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+
+                if (p.type === 'spark') {
+                    ctx.fillStyle = `hsl(${(p.hue + state.time * 180) % 360}, 95%, 62%)`;
+                    ctx.beginPath();
+                    ctx.arc(pos.x, pos.y - 8 * pos.scale, (5 + (1 - p.life) * 5) * pos.scale, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (p.type === 'smoke') {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(pos.x, pos.y - 7 * pos.scale, (6 + (1 - p.life) * 8) * pos.scale, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (p.type === 'text') {
+                    ctx.font = '900 15px Fredoka, Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.lineWidth = 3.5;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.strokeText(p.text, pos.x, pos.y - 16);
+                    ctx.fillStyle = p.color;
+                    ctx.fillText(p.text, pos.x, pos.y - 16);
+                }
+
+                ctx.restore();
+            }
+        }
+
+        // ==========================================
+        // 7. HUD, UPGRADES & INPUT CONTROLS
+        // ==========================================
+        function updateHUD() {
+            document.getElementById('hud-level').textContent = `CLOUD ${state.level}`;
+            document.getElementById('hud-coins').textContent = state.coins;
+
+            const totalBluePower = Math.round(state.blueUnits.reduce((acc, u) => acc + u.power, 0));
+            const totalRedPower = Math.round(state.redUnits.reduce((acc, u) => acc + u.power, 0));
+            const bossTotalHP = Math.round(state.bosses.reduce((acc, b) => acc + Math.max(0, b.hp), 0));
+
+            document.getElementById('hud-blue-count').textContent = totalBluePower;
+            document.getElementById('hud-red-count').textContent = totalRedPower + bossTotalHP + Math.ceil(state.fortressHP);
+
+            // Loop-Driven Rainbow Power-Up HUD
+            const pHud = document.getElementById('powerup-hud');
+            pHud.classList.remove('hidden');
+            if (state.activePowerup) {
+                pHud.classList.add('active-buff');
+                document.getElementById('powerup-label').textContent = `🌈 ${state.activePowerup.shortName} ACTIVE!`;
+                document.getElementById('powerup-label').style.color = state.activePowerup.color;
+                document.getElementById('powerup-timer').textContent = `${state.activePowerup.remaining.toFixed(1)}s`;
+            } else {
+                pHud.classList.remove('active-buff');
+                const nextUp = RAINBOW_POWERUPS[state.powerupCycleIndex % RAINBOW_POWERUPS.length];
+                document.getElementById('powerup-label').textContent = `🌈 RAINBOW BUFF: ${state.loopsCompleted}/${LOOPS_PER_POWERUP} LOOPS`;
+                document.getElementById('powerup-label').style.color = '#0284c7';
+                document.getElementById('powerup-timer').textContent = nextUp.shortName;
+            }
+
+            // Boss HUD visibility & bar
+            const bossHud = document.getElementById('boss-hud');
+            if (state.bosses.length > 0) {
+                const activeBoss = state.bosses[0];
+                bossHud.classList.remove('hidden');
+                document.getElementById('boss-name').textContent = activeBoss.name;
+                document.getElementById('boss-hp-text').textContent = `${Math.max(0, Math.ceil(activeBoss.hp))} / ${activeBoss.maxHp}`;
+                const bPct = Math.max(0, Math.min(100, (activeBoss.hp / activeBoss.maxHp) * 100));
+                document.getElementById('boss-hp-fill').style.width = `${bPct}%`;
+            } else {
+                bossHud.classList.add('hidden');
+            }
+
+            const maxBlueT = state.blueUnits.reduce((max, u) => Math.max(max, u.t), 0.08);
+            const pct = Math.min(100, Math.max(8, Math.round(maxBlueT * 100)));
+            document.getElementById('hud-progress').style.width = `${pct}%`;
+
+            const chargePct = Math.floor(state.superCharge);
+            const btnMega = document.getElementById('btn-mega-hydrant');
+            document.getElementById('super-fill').style.width = `${chargePct}%`;
+            if (chargePct >= 100) {
+                document.getElementById('super-text').textContent = 'READY! TAP FOR MEGA RAINBOW';
+                btnMega.classList.add('ready-pulse');
+            } else {
+                document.getElementById('super-text').textContent = `MEGA RAINBOW: ${chargePct}%`;
+                btnMega.classList.remove('ready-pulse');
+            }
+
+            if (state.hasInteracted || state.autoDeploy) {
+                document.getElementById('tutorial-hint').classList.add('hidden');
+            }
+        }
+
+        function getUpgradeCost(type) {
+            const lvl = state.upgrades[type];
+            if (type === 'rate') return 90 + (lvl - 1) * 75;
+            if (type === 'gate') return 110 + (lvl - 1) * 90;
+            return 130 + (lvl - 1) * 105;
+        }
+
+        function refreshUpgradeShop() {
+            document.getElementById('shop-coins').textContent = state.coins;
+            ['rate', 'gate', 'chief'].forEach((type) => {
+                const cost = getUpgradeCost(type);
+                document.getElementById(`lvl-${type}`).textContent = `Lv.${state.upgrades[type]}`;
+                document.getElementById(`cost-${type}`).textContent = cost;
+                document.getElementById(`upg-${type}`).disabled = state.coins < cost;
+            });
+        }
+
+        function buyUpgrade(type) {
+            const cost = getUpgradeCost(type);
+            if (state.coins < cost) return;
+            state.coins -= cost;
+            state.upgrades[type] += 1;
+            sound.playGateChime(true);
+            refreshUpgradeShop();
+            updateHUD();
+        }
+
+        function startCloudLevel(levelNum) {
+            state.level = levelNum;
+            buildLevel(levelNum);
+            state.screen = 'PLAYING';
+
+            document.getElementById('overlay-start').classList.add('hidden');
+            document.getElementById('overlay-victory').classList.add('hidden');
+            document.getElementById('overlay-defeat').classList.add('hidden');
+            document.getElementById('super-bar-container').classList.remove('hidden');
+            document.getElementById('powerup-hud').classList.remove('hidden');
+
+            if (!state.hasInteracted && !state.autoDeploy) {
+                document.getElementById('tutorial-hint').classList.remove('hidden');
+            }
+            updateHUD();
+        }
+
+        function triggerVictory() {
+            if (state.screen !== 'PLAYING') return;
+            state.screen = 'VICTORY';
+            state.isFiring = false;
+            const bonus = 100 + state.level * 35;
+            state.coins += bonus;
+            sound.playVictory();
+
+            document.getElementById('victory-reward-text').textContent = `+${bonus} Starlight Gems Earned`;
+            document.getElementById('super-bar-container').classList.add('hidden');
+            document.getElementById('tutorial-hint').classList.add('hidden');
+            document.getElementById('boss-hud').classList.add('hidden');
+            document.getElementById('powerup-hud').classList.add('hidden');
+            refreshUpgradeShop();
+            updateHUD();
+            document.getElementById('overlay-victory').classList.remove('hidden');
+        }
+
+        function triggerDefeat() {
+            if (state.screen !== 'PLAYING') return;
+            state.screen = 'DEFEAT';
+            state.isFiring = false;
+            document.getElementById('super-bar-container').classList.add('hidden');
+            document.getElementById('tutorial-hint').classList.add('hidden');
+            document.getElementById('boss-hud').classList.add('hidden');
+            document.getElementById('powerup-hud').classList.add('hidden');
+            document.getElementById('overlay-defeat').classList.remove('hidden');
+        }
+
+        document.getElementById('btn-start').addEventListener('click', () => {
+            sound.init();
+            startCloudLevel(1);
+        });
+
+        document.getElementById('btn-next-level').addEventListener('click', () => {
+            sound.init();
+            startCloudLevel(state.level + 1);
+        });
+
+        document.getElementById('btn-retry').addEventListener('click', () => {
+            sound.init();
+            startCloudLevel(state.level);
+        });
+
+        document.getElementById('upg-rate').addEventListener('click', () => buyUpgrade('rate'));
+        document.getElementById('upg-gate').addEventListener('click', () => buyUpgrade('gate'));
+        document.getElementById('upg-chief').addEventListener('click', () => buyUpgrade('chief'));
+
+        document.getElementById('btn-music').addEventListener('click', (e) => {
+            sound.init();
+            const muted = sound.toggleMusic();
+            e.currentTarget.textContent = muted ? '🦄 OFF' : '🦄 ON';
+            e.currentTarget.classList.toggle('muted', muted);
+        });
+
+        document.getElementById('btn-sfx').addEventListener('click', (e) => {
+            sound.init();
+            const muted = sound.toggleSfx();
+            e.currentTarget.textContent = muted ? '🔇 OFF' : '✨ ON';
+            e.currentTarget.classList.toggle('muted', muted);
+        });
+
+        document.getElementById('btn-auto').addEventListener('click', (e) => {
+            sound.init();
+            state.autoDeploy = !state.autoDeploy;
+            state.hasInteracted = true;
+            e.currentTarget.textContent = state.autoDeploy ? 'AUTO: ON' : 'AUTO: OFF';
+            e.currentTarget.classList.toggle('auto-active', state.autoDeploy);
+            updateHUD();
+        });
+
+        document.getElementById('btn-mega-hydrant').addEventListener('click', () => {
+            sound.init();
+            triggerMegaRainbow();
+        });
+
+        function handlePointerDown(clientX) {
+            if (state.screen !== 'PLAYING') return;
+            sound.init();
+            state.isFiring = true;
+            state.hasInteracted = true;
+            const rect = canvas.getBoundingClientRect();
+            state.targetPlayerX = screenXToPlayerU(clientX - rect.left);
+        }
+
+        function handlePointerMove(clientX) {
+            if (state.screen !== 'PLAYING') return;
+            const isRush = state.activePowerup && state.activePowerup.id === 'STARLIGHT_RUSH';
+            if (!state.isFiring && !state.autoDeploy && !isRush) return;
+            const rect = canvas.getBoundingClientRect();
+            state.targetPlayerX = screenXToPlayerU(clientX - rect.left);
+        }
+
+        function handlePointerUp() {
+            state.isFiring = false;
+        }
+
+        canvas.addEventListener('mousedown', (e) => handlePointerDown(e.clientX));
+        window.addEventListener('mousemove', (e) => handlePointerMove(e.clientX));
+        window.addEventListener('mouseup', handlePointerUp);
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+                handlePointerDown(e.touches[0].clientX);
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                handlePointerMove(e.touches[0].clientX);
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchend', handlePointerUp);
+
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'Space' && state.screen === 'PLAYING') {
+                sound.init();
+                state.isFiring = true;
+                state.hasInteracted = true;
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+            if (e.code === 'Space') {
+                state.isFiring = false;
+            }
+        });
+
+        // ==========================================
+        // 8. MAIN ANIMATION LOOP & SAFE INITIALIZATION
+        // ==========================================
+        let lastFrameTime = performance.now();
+
+        function gameLoop(now) {
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+            lastFrameTime = now;
+
+            if (state.screen === 'PLAYING') {
+                const steerSpeed = 1.65;
+                if (keys['ArrowLeft'] || keys['KeyA']) {
+                    state.targetPlayerX = Math.max(-0.85, state.targetPlayerX - steerSpeed * dt);
+                }
+                if (keys['ArrowRight'] || keys['KeyD']) {
+                    state.targetPlayerX = Math.min(0.85, state.targetPlayerX + steerSpeed * dt);
+                }
+            }
+
+            update(dt);
+            render();
+            if (state.screen === 'PLAYING') {
+                updateHUD();
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function initApp() {
+            resizeCanvas();
+            buildLevel(1);
+            updateHUD();
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            render();
+        });
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    })();
+    </script>
+</body>
+</html>
