@@ -28,6 +28,11 @@
             touch-action: none;
         }
 
+        input {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
         .hidden {
             display: none !important;
         }
@@ -76,7 +81,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 6px;
+            gap: 5px;
             max-width: 560px;
             width: 100%;
             margin: 0 auto;
@@ -88,13 +93,13 @@
             -webkit-backdrop-filter: blur(8px);
             border: 2px solid rgba(56, 189, 248, 0.6);
             border-radius: 14px;
-            padding: 5px 10px;
+            padding: 5px 9px;
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
             box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
             font-weight: 800;
-            font-size: 13px;
+            font-size: 12px;
             white-space: nowrap;
         }
 
@@ -103,10 +108,15 @@
             color: #fde047;
         }
 
+        .hud-score-pill {
+            border-color: rgba(52, 211, 153, 0.65);
+            color: #6ee7b7;
+        }
+
         .hud-controls {
             display: flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
             pointer-events: auto;
         }
 
@@ -115,7 +125,7 @@
             border: 2px solid rgba(56, 189, 248, 0.75);
             border-radius: 13px;
             height: 36px;
-            padding: 0 9px;
+            padding: 0 8px;
             color: #67e8f9;
             font-family: inherit;
             font-weight: 800;
@@ -140,10 +150,16 @@
             border-color: #cffafe;
         }
 
+        .btn-trophy {
+            border-color: rgba(250, 204, 21, 0.8);
+            color: #fde047;
+            font-size: 14px;
+        }
+
         .btn-audio {
             border-color: rgba(148, 163, 184, 0.65);
             color: #ffffff;
-            padding: 0 8px;
+            padding: 0 7px;
         }
 
         .btn-audio.muted {
@@ -249,7 +265,7 @@
             transition: width 0.1s linear;
         }
 
-        /* Bottom Mega Hydrant Bar */
+        /* Bottom Mega Hydrant Surge Bar */
         #super-bar-container {
             position: absolute;
             bottom: 12px;
@@ -366,23 +382,26 @@
         .modal-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(9, 13, 22, 0.62);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
+            background: rgba(9, 13, 22, 0.72);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 16px;
             z-index: 30;
+            overflow-y: auto;
         }
 
         .modal-card {
             background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
             border: 4px solid rgba(56, 189, 248, 0.85);
             border-radius: 28px;
-            padding: 24px 20px;
-            max-width: 380px;
+            padding: 20px 18px;
+            max-width: 390px;
             width: 100%;
+            max-height: 92dvh;
+            overflow-y: auto;
             text-align: center;
             box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65);
             color: #ffffff;
@@ -396,17 +415,21 @@
             border-color: rgba(244, 63, 94, 0.85);
         }
 
+        .modal-card.leaderboard-card {
+            border-color: rgba(250, 204, 21, 0.88);
+        }
+
         .hero-badge {
-            width: 76px;
-            height: 76px;
-            margin: 0 auto 12px auto;
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 10px auto;
             border-radius: 22px;
             background: linear-gradient(135deg, #38bdf8, #1d4ed8);
             border: 2px solid rgba(255, 255, 255, 0.45);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 38px;
+            font-size: 36px;
             box-shadow: 0 10px 20px rgba(2, 132, 199, 0.4);
         }
 
@@ -416,7 +439,7 @@
             font-weight: 800;
             letter-spacing: 0.1em;
             text-transform: uppercase;
-            margin: 4px 0 12px 0;
+            margin: 4px 0 10px 0;
         }
 
         .studio-credit-subtle {
@@ -425,18 +448,18 @@
             font-weight: 800;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            margin-top: 14px;
+            margin-top: 12px;
         }
 
         .btn-primary {
             width: 100%;
-            padding: 15px 20px;
+            padding: 14px 18px;
             border: none;
             border-radius: 18px;
             background: linear-gradient(180deg, #38bdf8 0%, #2563eb 100%);
             color: #ffffff;
             font-family: inherit;
-            font-size: 20px;
+            font-size: 19px;
             font-weight: 900;
             letter-spacing: 0.04em;
             text-transform: uppercase;
@@ -468,17 +491,38 @@
             box-shadow: 0 2px 0 #991b1b;
         }
 
+        .btn-secondary {
+            width: 100%;
+            margin-top: 8px;
+            padding: 11px 16px;
+            border: 2px solid rgba(250, 204, 21, 0.65);
+            border-radius: 15px;
+            background: rgba(15, 23, 42, 0.85);
+            color: #fde047;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: transform 0.08s ease, background-color 0.15s ease;
+        }
+
+        .btn-secondary:active {
+            transform: scale(0.98);
+        }
+
         /* Upgrade Shop Cards */
         .shop-box {
             background: rgba(2, 6, 23, 0.72);
             border: 1.5px solid rgba(51, 65, 85, 0.9);
             border-radius: 18px;
-            padding: 12px;
-            margin-bottom: 16px;
+            padding: 10px;
+            margin-bottom: 12px;
             text-align: left;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 7px;
         }
 
         .shop-header {
@@ -502,7 +546,7 @@
             background: #1e293b;
             border: 1.5px solid #475569;
             border-radius: 14px;
-            padding: 10px;
+            padding: 9px 10px;
             color: #ffffff;
             font-family: inherit;
             text-align: left;
@@ -526,7 +570,7 @@
         .upg-left {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 9px;
         }
 
         .upg-cost {
@@ -535,9 +579,116 @@
             color: #fde047;
             font-weight: 800;
             font-size: 12px;
-            padding: 6px 10px;
+            padding: 5px 9px;
             border-radius: 10px;
             white-space: nowrap;
+        }
+
+        /* Global Leaderboard Panel & Rows */
+        .lb-box {
+            background: rgba(2, 6, 23, 0.78);
+            border: 1.5px solid rgba(250, 204, 21, 0.42);
+            border-radius: 16px;
+            padding: 10px;
+            margin-bottom: 12px;
+            text-align: left;
+        }
+
+        .lb-submit-row {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .lb-input {
+            flex: 1;
+            min-width: 0;
+            background: #0f172a;
+            border: 2px solid #475569;
+            border-radius: 11px;
+            padding: 8px 10px;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 800;
+            text-transform: uppercase;
+            outline: none;
+        }
+
+        .lb-input:focus {
+            border-color: #38bdf8;
+        }
+
+        .lb-submit-btn {
+            background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+            color: #090d16;
+            border: none;
+            border-radius: 11px;
+            padding: 8px 13px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 900;
+            text-transform: uppercase;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .lb-submit-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .lb-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            max-height: 230px;
+            overflow-y: auto;
+            margin-top: 8px;
+        }
+
+        .lb-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(30, 41, 59, 0.72);
+            border: 1px solid rgba(71, 85, 105, 0.55);
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .lb-row.top-1 {
+            border-color: #fde047;
+            background: rgba(250, 204, 21, 0.14);
+        }
+
+        .lb-row.top-2 {
+            border-color: #cbd5e1;
+        }
+
+        .lb-row.top-3 {
+            border-color: #fb923c;
+        }
+
+        .lb-rank {
+            width: 28px;
+            color: #94a3b8;
+            font-weight: 900;
+        }
+
+        .lb-name {
+            flex: 1;
+            color: #f8fafc;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .lb-score {
+            color: #38bdf8;
+            font-variant-numeric: tabular-nums;
         }
     </style>
 </head>
@@ -549,17 +700,24 @@
         <!-- Top HUD Overlay -->
         <div id="hud-top">
             <div class="hud-row">
-                <div class="hud-pill">
-                    <span style="font-size: 16px;">🚒</span>
-                    <span id="hud-level" style="color: #7dd3fc;">SEC 1</span>
+                <div style="display: flex; align-items: center; gap: 5px;">
+                    <div class="hud-pill">
+                        <span style="font-size: 15px;">🚒</span>
+                        <span id="hud-level" style="color: #7dd3fc;">SEC 1</span>
+                    </div>
+                    <div class="hud-pill hud-score-pill" title="Campaign Score">
+                        <span style="font-size: 14px;">🔥</span>
+                        <span id="hud-score">0</span>
+                    </div>
                 </div>
 
                 <div class="hud-controls">
                     <button id="btn-auto" class="btn-hud" title="Toggle Auto-Deploy">AUTO: OFF</button>
                     <div class="hud-pill hud-coins-pill">
-                        <span style="font-size: 15px;">🪙</span>
+                        <span style="font-size: 14px;">🪙</span>
                         <span id="hud-coins">0</span>
                     </div>
+                    <button id="btn-leaderboard" class="btn-hud btn-trophy" title="Firebreak Rush Global Top 10">🏆</button>
                     <button id="btn-music" class="btn-hud btn-audio" title="Toggle 120 BPM Doom Metalcore Music">🎸 ON</button>
                     <button id="btn-sfx" class="btn-hud btn-audio" title="Toggle Sound FX">🔊 ON</button>
                 </div>
@@ -617,23 +775,37 @@
                     Firebreak <span style="color: #38bdf8;">Rush</span>
                 </h1>
                 <div class="studio-credit text-stroke-sm">A Game By Head Trauma, inc.</div>
-                <p style="margin: 0 0 20px 0; color: #cbd5e1; font-size: 14px; line-height: 1.5; font-weight: 500;">
+                <p style="margin: 0 0 18px 0; color: #cbd5e1; font-size: 14px; line-height: 1.5; font-weight: 500;">
                     Command your firebreak squad up the canyon! Thread <strong style="color: #7dd3fc;">Multiplier Gates</strong>, slay massive <strong style="color: #fb923c;">Wildfire Bosses</strong>, and unlock <strong style="color: #fde047;">Auto Fire Truck Power-Ups</strong> every 3 riff loops!
                 </p>
                 <button id="btn-start" class="btn-primary">DEPLOY SQUAD</button>
+                <button id="btn-start-lb" class="btn-secondary">🏆 GLOBAL TOP 10</button>
             </div>
         </div>
 
         <!-- Victory / Upgrade Shop Overlay -->
         <div id="overlay-victory" class="modal-overlay hidden">
             <div class="modal-card victory-card">
-                <div style="font-size: 46px; line-height: 1; margin-bottom: 6px;">🏆</div>
-                <h2 class="text-stroke" style="margin: 0 0 4px 0; font-size: 26px; font-weight: 900; color: #34d399; text-transform: uppercase;">
+                <div style="font-size: 42px; line-height: 1; margin-bottom: 4px;">🏆</div>
+                <h2 class="text-stroke" style="margin: 0 0 2px 0; font-size: 24px; font-weight: 900; color: #34d399; text-transform: uppercase;">
                     Wildfire Extinguished!
                 </h2>
-                <p id="victory-reward-text" style="margin: 0 0 14px 0; color: #fde047; font-weight: 800; font-size: 15px;">
+                <p id="victory-reward-text" style="margin: 0 0 10px 0; color: #fde047; font-weight: 800; font-size: 14px;">
                     +120 Bonus Coins Earned
                 </p>
+
+                <!-- Quick Global Score Post Box -->
+                <div class="lb-box" id="victory-lb-box">
+                    <div class="shop-header">
+                        <span>Campaign Score</span>
+                        <span style="color: #38bdf8; font-size: 13px;"><span id="victory-score-val">0</span> PTS</span>
+                    </div>
+                    <div class="lb-submit-row">
+                        <input id="victory-name-input" class="lb-input" type="text" maxlength="12" placeholder="CALLSIGN" autocomplete="off">
+                        <button id="victory-submit-btn" class="lb-submit-btn">POST SCORE</button>
+                    </div>
+                    <div id="victory-lb-status" style="font-size: 11px; color: #94a3b8; margin-top: 4px;"></div>
+                </div>
 
                 <div class="shop-box">
                     <div class="shop-header">
@@ -643,9 +815,9 @@
 
                     <button id="upg-rate" class="upg-btn">
                         <div class="upg-left">
-                            <span style="font-size: 24px;">🚒</span>
+                            <span style="font-size: 22px;">🚒</span>
                             <div>
-                                <div style="font-weight: 800; font-size: 14px;">Pump Pressure <span id="lvl-rate" style="color: #38bdf8; font-size: 12px;">Lv.1</span></div>
+                                <div style="font-weight: 800; font-size: 13px;">Pump Pressure <span id="lvl-rate" style="color: #38bdf8; font-size: 12px;">Lv.1</span></div>
                                 <div style="color: #94a3b8; font-size: 11px;">Faster firefighter deployment</div>
                             </div>
                         </div>
@@ -654,9 +826,9 @@
 
                     <button id="upg-gate" class="upg-btn">
                         <div class="upg-left">
-                            <span style="font-size: 24px;">💦</span>
+                            <span style="font-size: 22px;">💦</span>
                             <div>
-                                <div style="font-weight: 800; font-size: 14px;">Hydrant Boost <span id="lvl-gate" style="color: #38bdf8; font-size: 12px;">Lv.1</span></div>
+                                <div style="font-weight: 800; font-size: 13px;">Hydrant Boost <span id="lvl-gate" style="color: #38bdf8; font-size: 12px;">Lv.1</span></div>
                                 <div style="color: #94a3b8; font-size: 11px;">Extra units from multiplier gates</div>
                             </div>
                         </div>
@@ -665,9 +837,9 @@
 
                     <button id="upg-chief" class="upg-btn">
                         <div class="upg-left">
-                            <span style="font-size: 24px;">🧑‍🚒</span>
+                            <span style="font-size: 22px;">🧑‍🚒</span>
                             <div>
-                                <div style="font-weight: 800; font-size: 14px;">Heavy Chief <span id="lvl-chief" style="color: #38bdf8; font-size: 12px;">Lv.1</span></div>
+                                <div style="font-weight: 800; font-size: 13px;">Heavy Chief <span id="lvl-chief" style="color: #38bdf8; font-size: 12px;">Lv.1</span></div>
                                 <div style="color: #94a3b8; font-size: 11px;">Stronger Giant Fire Chief tanker</div>
                             </div>
                         </div>
@@ -683,22 +855,66 @@
         <!-- Defeat Overlay -->
         <div id="overlay-defeat" class="modal-overlay hidden">
             <div class="modal-card defeat-card">
-                <div style="font-size: 48px; line-height: 1; margin-bottom: 8px;">🔥</div>
-                <h2 class="text-stroke" style="margin: 0 0 8px 0; font-size: 28px; font-weight: 900; color: #fb7185; text-transform: uppercase;">
+                <div style="font-size: 44px; line-height: 1; margin-bottom: 6px;">🔥</div>
+                <h2 class="text-stroke" style="margin: 0 0 6px 0; font-size: 26px; font-weight: 900; color: #fb7185; text-transform: uppercase;">
                     Line Overrun!
                 </h2>
-                <p style="margin: 0 0 20px 0; color: #cbd5e1; font-size: 14px; line-height: 1.5;">
-                    The wildfire broke past your firebreak. Stack multiplier gates and use your <strong style="color: #fde047;">Auto Truck Power-Ups</strong> &amp; <strong style="color: #38bdf8;">MEGA HYDRANT</strong> to crush Wildfire Bosses!
+                <p style="margin: 0 0 12px 0; color: #cbd5e1; font-size: 13px; line-height: 1.45;">
+                    The wildfire broke past your firebreak! Save your campaign score to the global board or try again.
                 </p>
+
+                <!-- Defeat Score Submission + Top 5 Preview -->
+                <div class="lb-box" id="defeat-lb-box">
+                    <div class="shop-header">
+                        <span>Final Score</span>
+                        <span style="color: #fde047; font-size: 14px;"><span id="defeat-score-val">0</span> PTS</span>
+                    </div>
+                    <div id="defeat-submit-wrap" class="lb-submit-row">
+                        <input id="defeat-name-input" class="lb-input" type="text" maxlength="12" placeholder="CALLSIGN" autocomplete="off">
+                        <button id="defeat-submit-btn" class="lb-submit-btn">SAVE SCORE</button>
+                    </div>
+                    <div id="defeat-lb-status" style="font-size: 11px; color: #94a3b8; margin-top: 4px;"></div>
+                    <div id="defeat-lb-list" class="lb-list" style="max-height: 150px;"></div>
+                </div>
+
                 <button id="btn-retry" class="btn-primary btn-red">TRY AGAIN</button>
                 <div class="studio-credit-subtle">A Game By Head Trauma, inc.</div>
             </div>
         </div>
+
+        <!-- Dedicated Firebreak Rush Top 10 Leaderboard Modal -->
+        <div id="overlay-leaderboard" class="modal-overlay hidden">
+            <div class="modal-card leaderboard-card">
+                <div style="font-size: 40px; line-height: 1; margin-bottom: 4px;">🏆</div>
+                <h2 class="text-stroke" style="margin: 0 0 2px 0; font-size: 24px; font-weight: 900; color: #fde047; text-transform: uppercase;">
+                    Firebreak Top 10
+                </h2>
+                <div class="studio-credit text-stroke-sm" style="margin-bottom: 10px;">Global High Scores</div>
+
+                <div class="lb-box">
+                    <div class="shop-header">
+                        <span>Rank &amp; Firefighter</span>
+                        <span>Score</span>
+                    </div>
+                    <div id="modal-lb-list" class="lb-list">
+                        <div style="text-align: center; color: #94a3b8; padding: 18px 0; font-size: 13px;">Loading rankings...</div>
+                    </div>
+                </div>
+
+                <button id="btn-close-lb" class="btn-primary">CLOSE</button>
+            </div>
+        </div>
     </div>
+
+    <!-- Shared Firebase Leaderboard Module -->
+    <script type="module" src="./leaderboard.js"></script>
 
     <script>
     (function () {
         'use strict';
+
+        const GAME_ID = 'fire';
+        const NAME_STORAGE_KEY = 'hti_player_callsign';
 
         // ==========================================
         // 1. PROCEDURAL 120 BPM DARK DROP-C METALCORE ENGINE
@@ -718,48 +934,43 @@
                 this.lastSizzle = 0;
                 this.noiseBuffer = null;
 
-                // 120 BPM Heavy Dark Doom/Sludge Metalcore in Drop-C (C2 = 65.41 Hz)
                 this.tempo = 120;
-                // Frequencies: C2=65.41, Db2=69.30 (Phrygian b2), Eb2=77.78, F2=87.31, Gb2=92.50 (tritone), G2=98.00, Ab2=103.83, Bb2=116.54, C3=130.81
                 this.rhythmPattern = [
-                    // Bar 1: Heavy doom-laden Drop-C breakdown chugs + dissonant tritone/b2 stabs
-                    { freq: 65.41, dur: 0.24, palm: false }, // 0: C2 heavy slam
-                    { freq: 0, dur: 0 },                     // 1: ring
-                    { freq: 65.41, dur: 0.14, palm: true },  // 2: C2 palm chug
-                    { freq: 65.41, dur: 0.14, palm: true },  // 3: C2 palm chug
-                    { freq: 92.50, dur: 0.34, palm: false }, // 4: Gb2 tritone doom hang
-                    { freq: 0, dur: 0 },                     // 5: ring
-                    { freq: 0, dur: 0 },                     // 6: ring
-                    { freq: 69.30, dur: 0.22, palm: false }, // 7: Db2 Phrygian crush
-                    { freq: 65.41, dur: 0.26, palm: false }, // 8: C2 root
-                    { freq: 0, dur: 0 },                     // 9: ring
-                    { freq: 65.41, dur: 0.14, palm: true },  // 10: C2 chug
-                    { freq: 65.41, dur: 0.14, palm: true },  // 11: C2 chug
-                    { freq: 103.83, dur: 0.24, palm: false },// 12: Ab2 dark minor 6th
-                    { freq: 98.00, dur: 0.24, palm: false }, // 13: G2
-                    { freq: 92.50, dur: 0.24, palm: false }, // 14: Gb2 tritone
-                    { freq: 69.30, dur: 0.24, palm: false }, // 15: Db2
+                    { freq: 65.41, dur: 0.24, palm: false },
+                    { freq: 0, dur: 0 },
+                    { freq: 65.41, dur: 0.14, palm: true },
+                    { freq: 65.41, dur: 0.14, palm: true },
+                    { freq: 92.50, dur: 0.34, palm: false },
+                    { freq: 0, dur: 0 },
+                    { freq: 0, dur: 0 },
+                    { freq: 69.30, dur: 0.22, palm: false },
+                    { freq: 65.41, dur: 0.26, palm: false },
+                    { freq: 0, dur: 0 },
+                    { freq: 65.41, dur: 0.14, palm: true },
+                    { freq: 65.41, dur: 0.14, palm: true },
+                    { freq: 103.83, dur: 0.24, palm: false },
+                    { freq: 98.00, dur: 0.24, palm: false },
+                    { freq: 92.50, dur: 0.24, palm: false },
+                    { freq: 69.30, dur: 0.24, palm: false },
 
-                    // Bar 2: Slow crushing sludge descent
-                    { freq: 65.41, dur: 0.28, palm: false }, // 16: C2
-                    { freq: 0, dur: 0 },                     // 17: ring
-                    { freq: 65.41, dur: 0.14, palm: true },  // 18: C2 chug
-                    { freq: 130.81, dur: 0.26, palm: false },// 19: C3 dissonant octave
-                    { freq: 123.47, dur: 0.34, palm: false },// 20: B2 diminished tension
-                    { freq: 0, dur: 0 },                     // 21: ring
-                    { freq: 92.50, dur: 0.24, palm: false }, // 22: Gb2 tritone
-                    { freq: 87.31, dur: 0.24, palm: false }, // 23: F2
-                    { freq: 65.41, dur: 0.14, palm: true },  // 24: C2 chug
-                    { freq: 65.41, dur: 0.14, palm: true },  // 25: C2 chug
-                    { freq: 77.78, dur: 0.24, palm: false }, // 26: Eb2 minor 3rd
-                    { freq: 69.30, dur: 0.24, palm: false }, // 27: Db2 flat 2nd
-                    { freq: 65.41, dur: 0.36, palm: false }, // 28: C2 sub drop
-                    { freq: 0, dur: 0 },                     // 29: ring
-                    { freq: 61.74, dur: 0.24, palm: false }, // 30: B1 sub-drop bend
-                    { freq: 65.41, dur: 0.24, palm: false }  // 31: C2 resolve
+                    { freq: 65.41, dur: 0.28, palm: false },
+                    { freq: 0, dur: 0 },
+                    { freq: 65.41, dur: 0.14, palm: true },
+                    { freq: 130.81, dur: 0.26, palm: false },
+                    { freq: 123.47, dur: 0.34, palm: false },
+                    { freq: 0, dur: 0 },
+                    { freq: 92.50, dur: 0.24, palm: false },
+                    { freq: 87.31, dur: 0.24, palm: false },
+                    { freq: 65.41, dur: 0.14, palm: true },
+                    { freq: 65.41, dur: 0.14, palm: true },
+                    { freq: 77.78, dur: 0.24, palm: false },
+                    { freq: 69.30, dur: 0.24, palm: false },
+                    { freq: 65.41, dur: 0.36, palm: false },
+                    { freq: 0, dur: 0 },
+                    { freq: 61.74, dur: 0.24, palm: false },
+                    { freq: 65.41, dur: 0.24, palm: false }
                 ];
 
-                // Dark minor/Phrygian-dominant haunting lead (C4=261.63, Db4=277.18, Eb4=311.13, Gb4=369.99, G4=392.00, Ab4=415.30, B4=493.88, C5=523.25)
                 this.leadPattern = [
                     261.63, 0, 0, 0, 369.99, 0, 0, 277.18,
                     261.63, 0, 0, 0, 415.30, 0, 392.00, 369.99,
@@ -819,7 +1030,6 @@
                         this.nextNoteTime += sixteenth;
                         this.step = (this.step + 1) % 32;
 
-                        // Trigger loop completion callback at the end of every 2-bar riff loop
                         if (this.step === 0) {
                             this.loopCount += 1;
                             if (typeof this.onLoopComplete === 'function') {
@@ -834,7 +1044,6 @@
 
             scheduleDarkMetalcoreStep(step, time, sixteenth) {
                 try {
-                    // 1. Heavy Drop-C Sawtooth Guitar + Sub-Octave Bass
                     const note = this.rhythmPattern[step];
                     if (note && note.freq > 0) {
                         const gtr1 = this.ctx.createOscillator();
@@ -846,7 +1055,6 @@
                         gtr1.type = 'sawtooth';
                         gtr1.frequency.setValueAtTime(note.freq * 2, time);
 
-                        // Slight detuned second guitar for dark doom thickness
                         gtr2.type = 'sawtooth';
                         gtr2.frequency.setValueAtTime(note.freq * 2 * 1.006, time);
 
@@ -877,7 +1085,6 @@
                         sub.stop(time + dur + 0.01);
                     }
 
-                    // 2. Dark Phrygian/Tritone Lead Melody (Triangle + Square octave)
                     const leadFreq = this.leadPattern[step];
                     if (leadFreq > 0) {
                         const lead = this.ctx.createOscillator();
@@ -895,7 +1102,6 @@
                         lead.stop(time + lDur + 0.01);
                     }
 
-                    // 3. Heavy Half-Time Doom Kick Drum
                     const isKick =
                         step === 0 || step === 2 || step === 3 ||
                         step === 7 || step === 8 ||
@@ -919,7 +1125,6 @@
                         kick.stop(time + 0.13);
                     }
 
-                    // 4. Massive Half-Time Snare Slam (Steps 4, 12, 20, 28)
                     if (step % 8 === 4 && this.noiseBuffer) {
                         const snare = this.ctx.createBufferSource();
                         snare.buffer = this.noiseBuffer;
@@ -940,7 +1145,6 @@
                         snare.stop(time + 0.20);
                     }
 
-                    // 5. Slow Crushing China Cymbal on Quarter Beats
                     if (step % 4 === 0 && this.noiseBuffer) {
                         const hat = this.ctx.createBufferSource();
                         hat.buffer = this.noiseBuffer;
@@ -963,7 +1167,6 @@
                 } catch (e) {}
             }
 
-            // --- SOUND FX CHANNEL ---
             playWaterPop() {
                 if (this.sfxMuted || !this.ctx) return;
                 const now = this.ctx.currentTime;
@@ -1061,7 +1264,7 @@
             }
 
             playLogBreak() {
-                if (this.muted || !this.ctx) return;
+                if (this.sfxMuted || !this.ctx) return;
                 try {
                     const now = this.ctx.currentTime;
                     const osc = this.ctx.createOscillator();
@@ -1152,9 +1355,8 @@
         let viewW = window.innerWidth || 390;
         let viewH = window.innerHeight || 844;
 
-        // Every 3 musical loops (3 * 8s at 120 BPM = 24s), a Fire Truck Power-Up auto-deploys!
         const LOOPS_PER_POWERUP = 3;
-        const LOOP_DURATION_SEC = (60 / 120 / 4) * 32; // 8.0 seconds per 2-bar riff loop
+        const LOOP_DURATION_SEC = (60 / 120 / 4) * 32;
 
         const TRUCK_POWERUPS = [
             {
@@ -1184,6 +1386,8 @@
             screen: 'START',
             level: 1,
             coins: 0,
+            score: 0,
+            scoreSubmittedThisRound: false,
             upgrades: {
                 rate: 1,
                 gate: 1,
@@ -1200,11 +1404,10 @@
             time: 0,
             shake: 0,
 
-            // Loop-synced Fire Truck Power-Ups
             loopsCompleted: 0,
             loopProgressTimer: 0,
             powerupCycleIndex: 0,
-            activePowerup: null, // { id, name, shortName, color, remaining }
+            activePowerup: null,
 
             blueUnits: [],
             redUnits: [],
@@ -1343,7 +1546,6 @@
             state.shake = 7;
             addParticle(0.13, state.playerX, 'text', template.name, template.color);
 
-            // Bonus Heavy Chief escort on activation
             spawnFirefighter(state.playerX, true);
         }
 
@@ -1358,7 +1560,6 @@
             }
         }
 
-        // Hook audio scheduler loop events directly into game state (works even if music is muted!)
         sound.onLoopComplete = () => {
             if (state.screen === 'PLAYING' && sound.ctx && sound.ctx.state === 'running') {
                 state.loopProgressTimer = 0;
@@ -1421,6 +1622,7 @@
             state.redSpawnTimer = 0;
             state.redWaveBurstTimer = 6.5;
             state.shake = 0;
+            state.scoreSubmittedThisRound = false;
 
             state.infernoMaxHP = Math.round(460 + (levelNum - 1) * 280);
             state.infernoHP = state.infernoMaxHP;
@@ -1521,19 +1723,16 @@
             const pId = state.activePowerup ? state.activePowerup.id : null;
 
             if (pId === 'TRIPLE_NOZZLE') {
-                // Triple spread water cannon stream
                 spawnFirefighter(state.playerX - 0.18, false, 1.15);
                 spawnFirefighter(state.playerX, false, 1.15);
                 spawnFirefighter(state.playerX + 0.18, false, 1.15);
             } else if (pId === 'ESCORT_RIGS') {
-                // Main Fire Truck + Left & Right Wingman Rigs firing simultaneously!
                 const leftRigU = Math.max(-0.82, state.playerX - 0.44);
                 const rightRigU = Math.min(0.82, state.playerX + 0.44);
                 spawnFirefighter(leftRigU, false, 1.1);
                 spawnFirefighter(state.playerX, false, 1.15);
                 spawnFirefighter(rightRigU, false, 1.1);
             } else if (pId === 'OVERDRIVE_PUMP') {
-                // High-pressure supercharged stream
                 spawnFirefighter(state.playerX, false, 1.45);
             } else {
                 spawnFirefighter(state.playerX, false, 1.0);
@@ -1599,7 +1798,6 @@
             state.levelElapsed += dt;
             state.playerX += (state.targetPlayerX - state.playerX) * Math.min(1, dt * 19);
 
-            // Fallback loop timer if WebAudio wasn't started yet
             if (!sound.ctx || sound.ctx.state !== 'running') {
                 state.loopProgressTimer += dt;
                 if (state.loopProgressTimer >= LOOP_DURATION_SEC) {
@@ -1608,7 +1806,6 @@
                 }
             }
 
-            // Update active Loop Power-Up timer
             if (state.activePowerup) {
                 state.activePowerup.remaining -= dt;
                 if (state.activePowerup.remaining <= 0) {
@@ -1616,13 +1813,11 @@
                 }
             }
 
-            // Occasional Wildfire Boss Spawner
             if (state.bosses.length === 0 && state.bossSpawnedCount < 2 && state.levelElapsed >= state.nextBossTime) {
                 spawnWildfireBoss();
                 state.nextBossTime = state.levelElapsed + 18.0;
             }
 
-            // 1. Player Firing Stream (Auto-fires during OVERDRIVE_PUMP power-up or when AUTO/holding)
             const isOverdrive = state.activePowerup && state.activePowerup.id === 'OVERDRIVE_PUMP';
             const activeFiring = state.isFiring || state.autoDeploy || isOverdrive;
             const baseInterval = Math.max(0.048, 0.135 - (state.upgrades.rate - 1) * 0.015);
@@ -1640,7 +1835,6 @@
                 }
             }
 
-            // 1b. Update Mega Hydrant Water Surge Waves
             for (let i = state.hydrantWaves.length - 1; i >= 0; i--) {
                 const wave = state.hydrantWaves[i];
                 wave.t += wave.speed * dt;
@@ -1658,6 +1852,7 @@
                         if (r.power <= 0) {
                             state.redUnits.splice(rIdx, 1);
                             state.coins += 1;
+                            state.score += 10;
                         }
                     }
                 }
@@ -1672,6 +1867,7 @@
                         if (bar.hp <= 0) {
                             sound.playLogBreak();
                             state.coins += 20;
+                            state.score += 100;
                             addParticle(bar.t, bar.u, 'text', 'CLEARED! +20', '#38bdf8');
                             state.barricades.splice(bIdx, 1);
                         }
@@ -1697,6 +1893,7 @@
                 if (wave.t >= 0.96 || wave.power <= 0) {
                     if (wave.t >= 0.96) {
                         state.infernoHP = Math.max(0, state.infernoHP - 24);
+                        state.score += 50;
                         if (state.infernoHP <= 0) {
                             triggerVictory();
                             return;
@@ -1706,7 +1903,6 @@
                 }
             }
 
-            // 2. Update Moving Gates & Barricade Flash
             for (const gate of state.gates) {
                 if (gate.moveAmp > 0) {
                     gate.u = gate.baseU + Math.sin(state.time * 1.75 + gate.movePhase) * gate.moveAmp;
@@ -1719,7 +1915,6 @@
                 if (bar.hitFlash > 0) bar.hitFlash = Math.max(0, bar.hitFlash - dt * 6);
             }
 
-            // 2b. Update Wildfire Bosses
             for (let i = state.bosses.length - 1; i >= 0; i--) {
                 const boss = state.bosses[i];
                 boss.t -= boss.speed * dt;
@@ -1741,7 +1936,6 @@
                 }
             }
 
-            // 3. Advance Blue Firefighters & Check Gates / Barricades / Bosses / Top Inferno
             const newlyMultiplied = [];
             for (let i = state.blueUnits.length - 1; i >= 0; i--) {
                 const b = state.blueUnits[i];
@@ -1753,7 +1947,6 @@
                 if (b.u < -0.88) { b.u = -0.88; b.vu = Math.abs(b.vu) * 0.5; }
                 if (b.u > 0.88) { b.u = 0.88; b.vu = -Math.abs(b.vu) * 0.5; }
 
-                // Check Boss Collisions
                 let hitBoss = false;
                 for (let bossIdx = state.bosses.length - 1; bossIdx >= 0; bossIdx--) {
                     const boss = state.bosses[bossIdx];
@@ -1775,7 +1968,6 @@
                 }
                 if (hitBoss) continue;
 
-                // Check Barricade Collisions
                 let blockedByBarricade = false;
                 for (let j = state.barricades.length - 1; j >= 0; j--) {
                     const bar = state.barricades[j];
@@ -1803,6 +1995,7 @@
                             sound.playLogBreak();
                             state.shake = 8;
                             state.coins += 20;
+                            state.score += 100;
                             addParticle(bar.t, bar.u, 'text', 'CLEARED! +20', '#38bdf8');
                             for (let k = 0; k < 14; k++) {
                                 addParticle(bar.t, bar.u + (Math.random() - 0.5) * bar.widthU, 'steam');
@@ -1814,7 +2007,6 @@
                 }
                 if (blockedByBarricade) continue;
 
-                // Check Multiplier & Hazard Gate Crossings
                 for (const gate of state.gates) {
                     if (b.passedGates.has(gate.id)) continue;
                     if (prevT < gate.t && b.t >= gate.t && Math.abs(b.u - gate.u) <= gate.widthU * 0.54) {
@@ -1866,10 +2058,10 @@
                     }
                 }
 
-                // Check Reached Top Inferno Source
                 if (state.blueUnits[i] && b.t >= 0.96) {
                     state.infernoHP -= b.power * 1.15;
                     state.coins += 2;
+                    state.score += 15;
                     addParticle(0.96, b.u, 'steam');
                     sound.playSteamSizzle();
                     state.blueUnits.splice(i, 1);
@@ -1891,7 +2083,6 @@
                 }
             }
 
-            // 4. Spawn & Advance Red Wildfire Swarm
             const isGracePeriod = state.levelElapsed < 4.5;
             const baseRedInterval = Math.max(0.038, 0.095 - state.level * 0.008);
             const redSpawnRate = isGracePeriod ? baseRedInterval * 1.45 : baseRedInterval;
@@ -1929,7 +2120,6 @@
                 }
             }
 
-            // 5. Frontline Clash: Spatial Grid Bucketing
             const BUCKETS = 24;
             const redBuckets = Array.from({ length: BUCKETS }, () => []);
             for (const r of state.redUnits) {
@@ -1981,6 +2171,7 @@
             }
             if (extinguished > 0) {
                 state.coins += extinguished;
+                state.score += extinguished * 10;
             }
 
             updateParticles(dt);
@@ -1992,8 +2183,10 @@
             sound.playLogBreak();
             state.shake = 12;
             const reward = 60 + state.level * 20;
+            const scoreBonus = 400 + state.level * 150;
             state.coins += reward;
-            addParticle(boss.t, boss.u, 'text', `BOSS SLAIN! +${reward} 🪙`, '#fde047');
+            state.score += scoreBonus;
+            addParticle(boss.t, boss.u, 'text', `BOSS SLAIN! +${scoreBonus} PTS`, '#fde047');
             for (let k = 0; k < 24; k++) {
                 addParticle(boss.t + (Math.random() - 0.5) * 0.05, boss.u + (Math.random() - 0.5) * 0.6, 'steam');
             }
@@ -2106,7 +2299,6 @@
                 else if (item.kind === 'boss') drawBoss(item.data);
             }
 
-            // Draw Main Fire Truck + Auto-Deployed Escort Rigs when active
             drawFireTruck(state.playerX, 1.0, false);
             if (state.activePowerup && state.activePowerup.id === 'ESCORT_RIGS') {
                 const leftRigU = Math.max(-0.82, state.playerX - 0.44);
@@ -2404,7 +2596,6 @@
             ctx.save();
             ctx.translate(pos.x, pos.y + recoil);
 
-            // Power-Up Aura Ring around the Fire Truck when buffed
             if (state.activePowerup && !isEscort) {
                 ctx.strokeStyle = state.activePowerup.color;
                 ctx.lineWidth = 3 * s;
@@ -2434,7 +2625,6 @@
             roundRect(ctx, -11 * s, -16 * s, 22 * s, 20 * s, 6 * s);
             ctx.fill();
 
-            // Water Cannon Barrel(s)
             ctx.fillStyle = '#e2e8f0';
             if (isTriple && !isEscort) {
                 roundRect(ctx, -14 * s, -34 * s, 7 * s, 20 * s, 3 * s);
@@ -2515,10 +2705,147 @@
         }
 
         // ==========================================
-        // 7. HUD, UPGRADES & INPUT CONTROLS
+        // 7. FIREBREAK RUSH GLOBAL LEADERBOARD UI
+        // ==========================================
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, (ch) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[ch]));
+        }
+
+        function getSavedCallsign() {
+            try {
+                return localStorage.getItem(NAME_STORAGE_KEY) || '';
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function saveCallsign(name) {
+            try {
+                localStorage.setItem(NAME_STORAGE_KEY, name);
+            } catch (e) {}
+        }
+
+        function renderLeaderboardRows(containerEl, scores) {
+            if (!scores || scores.length === 0) {
+                containerEl.innerHTML = `<div style="text-align: center; color: #94a3b8; padding: 14px 0; font-size: 12px;">No scores yet — be the first firefighter on the board!</div>`;
+                return;
+            }
+            containerEl.innerHTML = scores.map((entry, idx) => {
+                const rankClass = idx === 0 ? 'top-1' : idx === 1 ? 'top-2' : idx === 2 ? 'top-3' : '';
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                return `
+                    <div class="lb-row ${rankClass}">
+                        <span class="lb-rank">${medal}</span>
+                        <span class="lb-name">${escapeHtml(entry.playerName || 'AAA')}</span>
+                        <span class="lb-score">${Number(entry.score || 0).toLocaleString()}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function loadLeaderboardInto(containerEl, count = 10) {
+            containerEl.innerHTML = `<div style="text-align: center; color: #94a3b8; padding: 12px 0; font-size: 12px;">Loading Firebreak Top ${count}...</div>`;
+            if (!window.HTI_LEADERBOARD) {
+                containerEl.innerHTML = `<div style="text-align: center; color: #fda4af; padding: 12px 0; font-size: 12px;">Leaderboard offline (host via HTTP/GitHub Pages).</div>`;
+                return;
+            }
+            try {
+                const scores = await window.HTI_LEADERBOARD.getTopScores(GAME_ID, count);
+                renderLeaderboardRows(containerEl, scores);
+            } catch (err) {
+                containerEl.innerHTML = `<div style="text-align: center; color: #fda4af; padding: 12px 0; font-size: 12px;">Could not load leaderboard. Check connection.</div>`;
+            }
+        }
+
+        async function handleScoreSubmit(inputEl, btnEl, statusEl, refreshListEl = null) {
+            if (state.scoreSubmittedThisRound || state.score <= 0) return;
+            if (!window.HTI_LEADERBOARD) {
+                statusEl.textContent = 'Leaderboard module unavailable.';
+                statusEl.style.color = '#fda4af';
+                return;
+            }
+
+            const rawName = inputEl.value.trim().toUpperCase() || 'FIRE';
+            saveCallsign(rawName);
+
+            btnEl.disabled = true;
+            btnEl.textContent = 'SAVING...';
+            statusEl.textContent = '';
+
+            try {
+                await window.HTI_LEADERBOARD.submitScore(GAME_ID, rawName, state.score);
+                state.scoreSubmittedThisRound = true;
+                btnEl.textContent = 'POSTED ✓';
+                statusEl.textContent = `Saved ${rawName} (${state.score.toLocaleString()} pts) to Firebreak Top 10!`;
+                statusEl.style.color = '#34d399';
+                sound.playGateChime(true);
+
+                // Sync both victory and defeat submit buttons so the same score isn't double-posted
+                document.getElementById('victory-submit-btn').disabled = true;
+                document.getElementById('victory-submit-btn').textContent = 'POSTED ✓';
+                document.getElementById('defeat-submit-btn').disabled = true;
+                document.getElementById('defeat-submit-btn').textContent = 'POSTED ✓';
+
+                if (refreshListEl) {
+                    await loadLeaderboardInto(refreshListEl, 5);
+                }
+            } catch (err) {
+                btnEl.disabled = false;
+                btnEl.textContent = 'RETRY';
+                statusEl.textContent = 'Failed to submit score. Try again.';
+                statusEl.style.color = '#fda4af';
+            }
+        }
+
+        function openLeaderboardModal() {
+            const modal = document.getElementById('overlay-leaderboard');
+            modal.classList.remove('hidden');
+            loadLeaderboardInto(document.getElementById('modal-lb-list'), 10);
+        }
+
+        document.getElementById('btn-leaderboard').addEventListener('click', () => {
+            sound.init();
+            openLeaderboardModal();
+        });
+
+        document.getElementById('btn-start-lb').addEventListener('click', () => {
+            sound.init();
+            openLeaderboardModal();
+        });
+
+        document.getElementById('btn-close-lb').addEventListener('click', () => {
+            document.getElementById('overlay-leaderboard').classList.add('hidden');
+        });
+
+        document.getElementById('victory-submit-btn').addEventListener('click', () => {
+            handleScoreSubmit(
+                document.getElementById('victory-name-input'),
+                document.getElementById('victory-submit-btn'),
+                document.getElementById('victory-lb-status')
+            );
+        });
+
+        document.getElementById('defeat-submit-btn').addEventListener('click', () => {
+            handleScoreSubmit(
+                document.getElementById('defeat-name-input'),
+                document.getElementById('defeat-submit-btn'),
+                document.getElementById('defeat-lb-status'),
+                document.getElementById('defeat-lb-list')
+            );
+        });
+
+        // ==========================================
+        // 8. HUD, UPGRADES & INPUT CONTROLS
         // ==========================================
         function updateHUD() {
             document.getElementById('hud-level').textContent = `SEC ${state.level}`;
+            document.getElementById('hud-score').textContent = state.score.toLocaleString();
             document.getElementById('hud-coins').textContent = state.coins;
 
             const totalBluePower = Math.round(state.blueUnits.reduce((acc, u) => acc + u.power, 0));
@@ -2528,7 +2855,6 @@
             document.getElementById('hud-blue-count').textContent = totalBluePower;
             document.getElementById('hud-red-count').textContent = totalRedPower + bossTotalHP + Math.ceil(state.infernoHP);
 
-            // Loop-Driven Power-Up HUD
             const pHud = document.getElementById('powerup-hud');
             pHud.classList.remove('hidden');
             if (state.activePowerup) {
@@ -2544,7 +2870,6 @@
                 document.getElementById('powerup-timer').textContent = nextUp.shortName;
             }
 
-            // Boss HUD visibility & bar
             const bossHud = document.getElementById('boss-hud');
             if (state.bosses.length > 0) {
                 const activeBoss = state.bosses[0];
@@ -2604,7 +2929,12 @@
             updateHUD();
         }
 
-        function startSector(levelNum) {
+        function startSector(levelNum, resetCampaign = false) {
+            if (resetCampaign) {
+                state.score = 0;
+                state.coins = 0;
+                state.upgrades = { rate: 1, gate: 1, chief: 1 };
+            }
             state.level = levelNum;
             buildLevel(levelNum);
             state.screen = 'PLAYING';
@@ -2612,6 +2942,7 @@
             document.getElementById('overlay-start').classList.add('hidden');
             document.getElementById('overlay-victory').classList.add('hidden');
             document.getElementById('overlay-defeat').classList.add('hidden');
+            document.getElementById('overlay-leaderboard').classList.add('hidden');
             document.getElementById('super-bar-container').classList.remove('hidden');
             document.getElementById('powerup-hud').classList.remove('hidden');
 
@@ -2626,10 +2957,22 @@
             state.screen = 'VICTORY';
             state.isFiring = false;
             const bonus = 100 + state.level * 35;
+            const sectorClearScore = 250 * state.level;
             state.coins += bonus;
+            state.score += sectorClearScore;
             sound.playVictory();
 
-            document.getElementById('victory-reward-text').textContent = `+${bonus} Bonus Coins Earned`;
+            document.getElementById('victory-reward-text').textContent = `+${bonus} Coins & +${sectorClearScore} Sector Bonus!`;
+            document.getElementById('victory-score-val').textContent = state.score.toLocaleString();
+
+            const vInput = document.getElementById('victory-name-input');
+            const vBtn = document.getElementById('victory-submit-btn');
+            const vStatus = document.getElementById('victory-lb-status');
+            vInput.value = getSavedCallsign();
+            vBtn.disabled = false;
+            vBtn.textContent = 'POST SCORE';
+            vStatus.textContent = '';
+
             document.getElementById('super-bar-container').classList.add('hidden');
             document.getElementById('tutorial-hint').classList.add('hidden');
             document.getElementById('boss-hud').classList.add('hidden');
@@ -2643,26 +2986,47 @@
             if (state.screen !== 'PLAYING') return;
             state.screen = 'DEFEAT';
             state.isFiring = false;
+
+            document.getElementById('defeat-score-val').textContent = state.score.toLocaleString();
+            const dInput = document.getElementById('defeat-name-input');
+            const dBtn = document.getElementById('defeat-submit-btn');
+            const dStatus = document.getElementById('defeat-lb-status');
+            const dSubmitWrap = document.getElementById('defeat-submit-wrap');
+
+            dInput.value = getSavedCallsign();
+            if (state.score > 0) {
+                dSubmitWrap.classList.remove('hidden');
+                dBtn.disabled = false;
+                dBtn.textContent = 'SAVE SCORE';
+                dStatus.textContent = '';
+            } else {
+                dSubmitWrap.classList.add('hidden');
+                dStatus.textContent = 'Score 0 — deploy firefighters to rank on the leaderboard!';
+                dStatus.style.color = '#94a3b8';
+            }
+
             document.getElementById('super-bar-container').classList.add('hidden');
             document.getElementById('tutorial-hint').classList.add('hidden');
             document.getElementById('boss-hud').classList.add('hidden');
             document.getElementById('powerup-hud').classList.add('hidden');
             document.getElementById('overlay-defeat').classList.remove('hidden');
+
+            loadLeaderboardInto(document.getElementById('defeat-lb-list'), 5);
         }
 
         document.getElementById('btn-start').addEventListener('click', () => {
             sound.init();
-            startSector(1);
+            startSector(1, true);
         });
 
         document.getElementById('btn-next-level').addEventListener('click', () => {
             sound.init();
-            startSector(state.level + 1);
+            startSector(state.level + 1, false);
         });
 
         document.getElementById('btn-retry').addEventListener('click', () => {
             sound.init();
-            startSector(state.level);
+            startSector(1, true);
         });
 
         document.getElementById('upg-rate').addEventListener('click', () => buyUpgrade('rate'));
@@ -2738,6 +3102,7 @@
 
         const keys = {};
         window.addEventListener('keydown', (e) => {
+            if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
             keys[e.code] = true;
             if (e.code === 'Space' && state.screen === 'PLAYING') {
                 sound.init();
@@ -2753,7 +3118,7 @@
         });
 
         // ==========================================
-        // 8. MAIN ANIMATION LOOP & SAFE INITIALIZATION
+        // 9. MAIN ANIMATION LOOP & SAFE INITIALIZATION
         // ==========================================
         let lastFrameTime = performance.now();
 
