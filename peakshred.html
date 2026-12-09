@@ -1,0 +1,2191 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Peak Shredder 8-Bit — game by Head Trauma, inc</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            min-height: 100vh;
+            overflow: hidden;
+            background-color: #0c4a6e;
+            font-family: 'Courier New', Courier, 'Lucida Console', monospace;
+            font-weight: 800;
+            color: #f8fafc;
+        }
+
+        #game-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #0c4a6e;
+            overflow: hidden;
+        }
+
+        canvas#gameCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* HUD Overlay */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 10px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-left {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .hud-panel {
+            background: rgba(15, 23, 42, 0.88);
+            border: 3px solid #38bdf8;
+            border-radius: 8px;
+            padding: 8px 12px;
+            box-shadow: 0 4px 0 #0284c7, 0 8px 16px rgba(0, 0, 0, 0.55);
+            pointer-events: auto;
+        }
+
+        .stat-row {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+        }
+
+        .stat-box {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+            font-size: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            color: #fde047;
+            font-size: 15px;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        /* Active Power-Up Badges in HUD */
+        #active-powerups {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            pointer-events: none;
+        }
+
+        .powerup-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            border: 2px solid #fff;
+            background: rgba(15, 23, 42, 0.92);
+            box-shadow: 0 3px 0 rgba(0, 0, 0, 0.7);
+        }
+
+        .badge-turbo {
+            border-color: #facc15;
+            color: #fef08a;
+        }
+
+        .badge-gyro {
+            border-color: #38bdf8;
+            color: #bae6fd;
+        }
+
+        .badge-shield {
+            border-color: #4ade80;
+            color: #bbf7d0;
+        }
+
+        /* Audio Controls */
+        .audio-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            align-items: flex-end;
+        }
+
+        .toggle-group {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .retro-btn {
+            font-family: inherit;
+            font-weight: 800;
+            font-size: 11px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 2px solid #fff;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: transform 0.08s ease;
+            box-shadow: 0 3px 0 rgba(0, 0, 0, 0.75);
+        }
+
+        .retro-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.75);
+        }
+
+        .btn-on {
+            background: #22c55e;
+            color: #052e16;
+            border-color: #86efac;
+        }
+
+        .btn-off {
+            background: #ef4444;
+            color: #fff;
+            border-color: #fca5a5;
+        }
+
+        .genre-bar {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .genre-btn {
+            font-family: inherit;
+            font-weight: 800;
+            font-size: 10px;
+            padding: 5px 8px;
+            background: #1e293b;
+            color: #cbd5e1;
+            border: 2px solid #475569;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .genre-btn:hover {
+            border-color: #38bdf8;
+            color: #fff;
+        }
+
+        .genre-btn.active {
+            background: #f59e0b;
+            color: #0f172a;
+            border-color: #fef08a;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+        }
+
+        /* Pitch Balance Gauge */
+        #tilt-gauge-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+
+        #tilt-bar {
+            width: 110px;
+            height: 12px;
+            background: #1e293b;
+            border: 2px solid #94a3b8;
+            border-radius: 6px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #tilt-zones {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, #ef4444 0%, #ef4444 20%, #22c55e 25%, #22c55e 75%, #ef4444 80%, #ef4444 100%);
+            opacity: 0.5;
+        }
+
+        #tilt-needle {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 6px;
+            background: #fff;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 0 4px #000;
+        }
+
+        /* Credit Watermark */
+        #credit-banner {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            color: #f8fafc;
+            background: rgba(15, 23, 42, 0.8);
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid rgba(56, 189, 248, 0.5);
+            pointer-events: none;
+            z-index: 12;
+            white-space: nowrap;
+        }
+
+        /* Touch / On-screen Controls */
+        #touch-controls {
+            position: absolute;
+            bottom: 34px;
+            left: 0;
+            width: 100%;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        .control-cluster {
+            display: flex;
+            gap: 12px;
+            pointer-events: auto;
+        }
+
+        .ctrl-pad {
+            width: 72px;
+            height: 72px;
+            border-radius: 16px;
+            background: rgba(15, 23, 42, 0.72);
+            border: 3px solid rgba(248, 250, 252, 0.7);
+            color: #fff;
+            font-family: inherit;
+            font-weight: 800;
+            font-size: 11px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.65);
+            touch-action: manipulation;
+        }
+
+        .ctrl-pad:active, .ctrl-pad.pressed {
+            background: rgba(56, 189, 248, 0.88);
+            border-color: #fde047;
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.65);
+        }
+
+        .ctrl-pad svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+        }
+
+        /* Modal Overlays (Start & Game Over) */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(9, 13, 26, 0.68);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 16px;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border: 4px solid #38bdf8;
+            border-radius: 14px;
+            padding: 20px 26px;
+            max-width: 620px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 8px 0 #0369a1, 0 20px 50px rgba(0, 0, 0, 0.85);
+            pointer-events: auto;
+            position: relative;
+            z-index: 51;
+        }
+
+        .game-title {
+            font-size: clamp(20px, 3.6vw, 32px);
+            color: #fde047;
+            text-shadow: 3px 3px 0 #b45309, -1px -1px 0 #000;
+            margin-bottom: 6px;
+            line-height: 1.2;
+            letter-spacing: 1px;
+        }
+
+        .studio-credit {
+            font-size: 13px;
+            color: #38bdf8;
+            margin-bottom: 14px;
+            letter-spacing: 1px;
+        }
+
+        .instructions-box {
+            background: rgba(15, 23, 42, 0.9);
+            border: 2px solid #334155;
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 16px;
+            font-size: 12px;
+            line-height: 1.55;
+            color: #e2e8f0;
+            text-align: left;
+        }
+
+        .key-badge {
+            display: inline-block;
+            background: #334155;
+            border: 1px solid #94a3b8;
+            border-radius: 4px;
+            padding: 1px 6px;
+            color: #fde047;
+            font-size: 11px;
+        }
+
+        .primary-action-btn {
+            font-family: inherit;
+            font-weight: 800;
+            font-size: 16px;
+            padding: 14px 28px;
+            background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+            color: #fff;
+            border: 3px solid #bbf7d0;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #14532d;
+            text-shadow: 2px 2px 0 #14532d;
+            transition: transform 0.1s;
+            pointer-events: auto;
+            position: relative;
+            z-index: 55;
+            touch-action: manipulation;
+        }
+
+        .primary-action-btn:hover {
+            filter: brightness(1.08);
+        }
+
+        .primary-action-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #14532d;
+        }
+
+        .hidden {
+            display: none !important;
+            pointer-events: none !important;
+        }
+
+        /* Rotate prompt for portrait mobile devices */
+        #portrait-warning {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #0f172a;
+            z-index: 100;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+            gap: 14px;
+        }
+
+        @media (orientation: portrait) and (max-width: 768px) {
+            #portrait-warning {
+                display: flex;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="portrait-warning">
+    <div style="font-size: 40px;">&#128241;&#128260;</div>
+    <h2 style="color: #fde047; font-size: 16px; line-height: 1.5;">ROTATE DEVICE TO LANDSCAPE</h2>
+    <p style="font-size: 12px; color: #94a3b8; line-height: 1.5;">Peak Shredder 8-Bit is built for landscape mountain climbing.</p>
+    <p style="font-size: 12px; color: #38bdf8;">game by Head Trauma, inc</p>
+</div>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+        <div class="hud-left">
+            <div class="hud-panel">
+                <div class="stat-row">
+                    <div class="stat-box">
+                        <span class="stat-label">ALTITUDE</span>
+                        <span class="stat-value" id="hud-altitude">0m</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">BEST</span>
+                        <span class="stat-value" id="hud-best" style="color: #38bdf8;">0m</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">AIR BONUS</span>
+                        <span class="stat-value" id="hud-air" style="color: #f472b6;">0</span>
+                    </div>
+                    <div id="tilt-gauge-container">
+                        <span class="stat-label">PITCH BALANCE</span>
+                        <div id="tilt-bar">
+                            <div id="tilt-zones"></div>
+                            <div id="tilt-needle"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="active-powerups"></div>
+        </div>
+
+        <div class="hud-panel audio-panel">
+            <div class="toggle-group">
+                <button type="button" id="btn-music-toggle" class="retro-btn btn-on">MUSIC: ON</button>
+                <button type="button" id="btn-sfx-toggle" class="retro-btn btn-on">SFX: ON</button>
+            </div>
+            <div class="genre-bar" id="genre-selector">
+                <button type="button" class="genre-btn active" data-genre="punk">PUNK</button>
+                <button type="button" class="genre-btn" data-genre="country">COUNTRY</button>
+                <button type="button" class="genre-btn" data-genre="metal">METAL</button>
+                <button type="button" class="genre-btn" data-genre="rap">2PAC RAP</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- On-Screen Touch / Mouse Controls -->
+    <div id="touch-controls">
+        <div class="control-cluster">
+            <button type="button" class="ctrl-pad" id="ctrl-lean-back" aria-label="Lean Back">
+                <svg viewBox="0 0 24 24"><path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z"/></svg>
+                <span>BACK</span>
+            </button>
+            <button type="button" class="ctrl-pad" id="ctrl-lean-fwd" aria-label="Lean Forward">
+                <svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>
+                <span>FWD</span>
+            </button>
+        </div>
+
+        <div class="control-cluster">
+            <button type="button" class="ctrl-pad" id="ctrl-brake" aria-label="Brake">
+                <svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+                <span>BRAKE</span>
+            </button>
+            <button type="button" class="ctrl-pad" id="ctrl-gas" aria-label="Pedal">
+                <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                <span>PEDAL</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Persistent Studio Credit -->
+    <div id="credit-banner">game by Head Trauma, inc</div>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="overlay-screen">
+        <div class="modal-card">
+            <h1 class="game-title">PEAK SHREDDER 8-BIT</h1>
+            <div class="studio-credit">game by Head Trauma, inc</div>
+            <div class="instructions-box">
+                <p style="margin-bottom: 6px; color: #38bdf8;">HOW TO CLIMB THE MOUNTAIN:</p>
+                <p>&bull; <span class="key-badge">&rarr;</span> / <span class="key-badge">D</span> : Pedal Forward &nbsp;|&nbsp; <span class="key-badge">&larr;</span> / <span class="key-badge">A</span> : Brake / Reverse</p>
+                <p>&bull; <span class="key-badge">&uarr;</span> / <span class="key-badge">W</span> / <span class="key-badge">Q</span> : Lean Back (Prevent Front-Flip)</p>
+                <p>&bull; <span class="key-badge">&darr;</span> / <span class="key-badge">S</span> / <span class="key-badge">E</span> : Lean Forward (Prevent Back-Flip)</p>
+                <p style="margin-top: 8px; color: #fde047;">TRAIL POWER-UPS:</p>
+                <p>&bull; <span style="color:#facc15;">[TURBO]</span> 8s Uphill Speed Boost &nbsp;&bull; <span style="color:#38bdf8;">[GYRO]</span> 10s Auto-Balance</p>
+                <p>&bull; <span style="color:#4ade80;">[SHIELD]</span> Absorbs 1 Flip or Helmet Crash!</p>
+            </div>
+            <button type="button" id="btn-start" class="primary-action-btn" onclick="window.startGame(event)">START CLIMB</button>
+        </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="overlay-screen hidden">
+        <div class="modal-card" style="border-color: #ef4444; box-shadow: 0 8px 0 #991b1b, 0 20px 50px rgba(0,0,0,0.9);">
+            <h1 class="game-title" style="color: #ef4444; text-shadow: 3px 3px 0 #450a0a;" id="crash-reason">WIPEOUT!</h1>
+            <div class="studio-credit">game by Head Trauma, inc</div>
+            <div class="instructions-box" style="text-align: center;">
+                <p style="font-size: 14px; margin-bottom: 8px;">ALTITUDE CLIMBED: <span id="final-altitude" style="color: #fde047;">0m</span></p>
+                <p style="font-size: 13px; margin-bottom: 8px;">AIR TIME BONUS: <span id="final-air" style="color: #f472b6;">0</span></p>
+                <p style="font-size: 13px;">ALL-TIME RECORD: <span id="final-best" style="color: #38bdf8;">0m</span></p>
+            </div>
+            <button type="button" id="btn-restart" class="primary-action-btn" onclick="window.startGame(event)">RIDE AGAIN</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. 8-BIT CHIPTUNE SYNTHESIZER & BICYCLE SFX ENGINE (Web Audio API)
+ *    - Isolated try/catch initialization so audio never blocks rendering/start
+ *    - Independent Music & SFX Toggles
+ *    - 4 Selectable 8-Bit Genres: Punk (120 BPM), Country (94 BPM),
+ *      Metal (120 BPM), 2Pac Rap (94 BPM)
+ * ============================================================================
+ */
+class ChiptuneEngine {
+    constructor() {
+        this.ctx = null;
+        this.musicEnabled = true;
+        this.sfxEnabled = true;
+        this.currentGenre = 'punk';
+        this.isPlaying = false;
+        this.step = 0;
+        this.timerId = null;
+
+        this.hubClickAcc = 0;
+        this.tireNoiseGain = null;
+
+        this.genres = {
+            punk: {
+                tempo: 120,
+                stepsPerBeat: 4,
+                bass: [
+                    40,40,40,40, 40,40,40,40, 36,36,36,36, 36,36,36,36,
+                    43,43,43,43, 43,43,43,43, 38,38,38,38, 38,38,38,38
+                ],
+                lead: [
+                    64,0,64,67, 64,0,62,64, 60,0,60,64, 60,0,59,60,
+                    67,0,67,71, 69,67,64,62, 66,0,66,69, 67,66,64,62
+                ],
+                leadType: 'square',
+                bassType: 'sawtooth',
+                drums: [
+                    'K','H','S','H', 'K','K','S','H', 'K','H','S','H', 'K','K','S','S',
+                    'K','H','S','H', 'K','K','S','H', 'K','H','S','H', 'S','S','K','S'
+                ]
+            },
+            country: {
+                tempo: 94,
+                stepsPerBeat: 4,
+                bass: [
+                    43,0,50,0, 43,0,50,0, 43,0,50,0, 43,0,50,0,
+                    48,0,55,0, 48,0,55,0, 50,0,57,0, 50,0,57,0
+                ],
+                lead: [
+                    67,69,71,74, 76,74,71,69, 67,0,71,0, 74,0,0,0,
+                    72,74,76,79, 76,74,72,69, 74,71,69,67, 67,0,0,0
+                ],
+                leadType: 'triangle',
+                bassType: 'triangle',
+                drums: [
+                    'K','H','S','H', 'K','H','S','H', 'K','H','S','H', 'K','H','S','H',
+                    'K','H','S','H', 'K','H','S','H', 'K','H','S','H', 'K','S','S','H'
+                ]
+            },
+            metal: {
+                tempo: 120,
+                stepsPerBeat: 4,
+                bass: [
+                    28,28,28,29, 28,28,28,31, 28,28,28,29, 34,33,31,29,
+                    28,28,28,29, 28,28,28,31, 36,36,35,35, 34,33,31,29
+                ],
+                lead: [
+                    52,0,53,52, 0,55,53,52, 52,0,53,52, 58,57,55,53,
+                    64,0,65,64, 0,67,65,64, 60,0,59,58, 57,55,53,52
+                ],
+                leadType: 'sawtooth',
+                bassType: 'sawtooth',
+                drums: [
+                    'K','K','S','K', 'K','K','S','K', 'K','K','S','K', 'K','S','K','S',
+                    'K','K','S','K', 'K','K','S','K', 'K','K','S','K', 'S','S','K','S'
+                ]
+            },
+            rap: {
+                tempo: 94,
+                stepsPerBeat: 4,
+                bass: [
+                    36,0,0,36, 0,0,39,0, 41,0,0,41, 0,39,0,36,
+                    36,0,0,36, 0,0,39,0, 43,0,41,0, 39,0,36,0
+                ],
+                lead: [
+                    72,0,0,75, 72,0,70,0, 68,0,0,67, 0,0,0,0,
+                    72,0,75,77, 79,0,77,75, 72,0,70,67, 72,0,0,0
+                ],
+                leadType: 'sine',
+                bassType: 'triangle',
+                drums: [
+                    'K','H','H','H', 'S','H','K','H', 'K','K','H','H', 'S','H','H','K',
+                    'K','H','H','H', 'S','H','K','H', 'K','H','K','H', 'S','H','S','H'
+                ]
+            }
+        };
+    }
+
+    init() {
+        try {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                this.ctx = new AudioCtx();
+                this.setupBikeSounds();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(() => {});
+            }
+        } catch (err) {
+            // Audio context unavailable or blocked; gameplay continues normally
+        }
+    }
+
+    setupBikeSounds() {
+        try {
+            if (!this.ctx) return;
+            const bufferSize = this.ctx.sampleRate * 2;
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            let lastOut = 0;
+            for (let i = 0; i < bufferSize; i++) {
+                const white = Math.random() * 2 - 1;
+                data[i] = (lastOut + 0.04 * white) / 1.04;
+                lastOut = data[i];
+                data[i] *= 2.8;
+            }
+
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+            noise.loop = true;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 520;
+            filter.Q.value = 1.2;
+
+            this.tireNoiseGain = this.ctx.createGain();
+            this.tireNoiseGain.gain.value = 0;
+
+            noise.connect(filter);
+            filter.connect(this.tireNoiseGain);
+            this.tireNoiseGain.connect(this.ctx.destination);
+            noise.start();
+        } catch (err) {}
+    }
+
+    playHubClick(isPedaling) {
+        try {
+            if (!this.ctx || !this.sfxEnabled) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(isPedaling ? 880 : 1460, now);
+            osc.frequency.exponentialRampToValueAtTime(isPedaling ? 320 : 460, now + 0.018);
+
+            gain.gain.setValueAtTime(isPedaling ? 0.032 : 0.052, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.022);
+        } catch (err) {}
+    }
+
+    updateBikeAudio(speed, isPlayingGame, isGrounded, isPedaling) {
+        try {
+            if (!this.ctx || !this.tireNoiseGain) return;
+            const absSpeed = Math.abs(speed);
+
+            if (!this.sfxEnabled || !isPlayingGame || absSpeed < 0.15) {
+                this.tireNoiseGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+                return;
+            }
+
+            const targetTireVol = isGrounded ? Math.min(absSpeed * 0.014, 0.085) : 0;
+            this.tireNoiseGain.gain.setTargetAtTime(targetTireVol, this.ctx.currentTime, 0.06);
+
+            this.hubClickAcc += absSpeed * (isPedaling ? 0.14 : 0.24);
+            if (this.hubClickAcc >= 1) {
+                this.hubClickAcc = 0;
+                this.playHubClick(isPedaling);
+            }
+        } catch (err) {}
+    }
+
+    midiToFreq(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    playTone(midi, duration, type, volume, slideTo = null) {
+        try {
+            if (!this.ctx || !midi) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc.type = type;
+            const freq = this.midiToFreq(midi);
+            osc.frequency.setValueAtTime(freq, now);
+            if (slideTo) {
+                osc.frequency.exponentialRampToValueAtTime(this.midiToFreq(slideTo), now + duration * 0.8);
+            }
+
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + duration);
+        } catch (err) {}
+    }
+
+    playDrum(type) {
+        try {
+            if (!this.ctx || !type) return;
+            const now = this.ctx.currentTime;
+
+            if (type === 'K') {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(140, now);
+                osc.frequency.exponentialRampToValueAtTime(36, now + 0.12);
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.14);
+            } else if (type === 'S' || type === 'H') {
+                const dur = type === 'S' ? 0.11 : 0.04;
+                const bufferSize = Math.floor(this.ctx.sampleRate * dur);
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = type === 'S' ? 'bandpass' : 'highpass';
+                filter.frequency.value = type === 'S' ? 1400 : 6500;
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(type === 'S' ? 0.14 : 0.06, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+        } catch (err) {}
+    }
+
+    startMusic() {
+        this.init();
+        if (this.isPlaying) return;
+        this.isPlaying = true;
+        this.scheduleNextStep();
+    }
+
+    stopMusic() {
+        this.isPlaying = false;
+        if (this.timerId) {
+            clearTimeout(this.timerId);
+            this.timerId = null;
+        }
+    }
+
+    setGenre(genre) {
+        if (this.genres[genre]) {
+            this.currentGenre = genre;
+            this.step = 0;
+        }
+    }
+
+    scheduleNextStep() {
+        if (!this.isPlaying) return;
+        const track = this.genres[this.currentGenre];
+        const stepDurationMs = (60 / track.tempo / track.stepsPerBeat) * 1000;
+
+        if (this.musicEnabled && this.ctx && this.ctx.state === 'running') {
+            const idx = this.step % 32;
+            const bassNote = track.bass[idx];
+            const leadNote = track.lead[idx];
+            const drumHit = track.drums[idx];
+            const noteLen = (stepDurationMs / 1000) * 1.4;
+
+            if (bassNote > 0) {
+                this.playTone(bassNote, noteLen, track.bassType, 0.11);
+            }
+            if (leadNote > 0) {
+                const prevLead = track.lead[(idx + 31) % 32];
+                const glideFrom = (this.currentGenre === 'rap' && prevLead > 0) ? prevLead : null;
+                this.playTone(leadNote, noteLen * 1.15, track.leadType, 0.085, glideFrom);
+            }
+            if (drumHit) {
+                this.playDrum(drumHit);
+            }
+        }
+
+        this.step++;
+        this.timerId = setTimeout(() => this.scheduleNextStep(), stepDurationMs);
+    }
+
+    sfxLand() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        this.playDrum('K');
+    }
+
+    sfxBonus() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        this.playTone(72, 0.08, 'square', 0.1);
+        setTimeout(() => this.playTone(79, 0.14, 'square', 0.1), 70);
+    }
+
+    sfxPowerup() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        this.playTone(64, 0.07, 'square', 0.12);
+        setTimeout(() => this.playTone(71, 0.07, 'square', 0.12), 60);
+        setTimeout(() => this.playTone(76, 0.14, 'square', 0.13), 120);
+    }
+
+    sfxShieldSave() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        this.playTone(55, 0.1, 'triangle', 0.18);
+        setTimeout(() => this.playTone(67, 0.18, 'square', 0.16), 80);
+    }
+
+    sfxCrash() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        this.playDrum('S');
+        this.playTone(42, 0.35, 'sawtooth', 0.18, 22);
+    }
+}
+
+const audio = new ChiptuneEngine();
+
+/**
+ * ============================================================================
+ * 2. CANVAS SIZING, GAME STATE, TERRAIN & POWER-UP DEFINITIONS
+ * ============================================================================
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let width = window.innerWidth || document.documentElement.clientWidth || 1024;
+let height = window.innerHeight || document.documentElement.clientHeight || 600;
+
+function resizeCanvas() {
+    width = window.innerWidth || document.documentElement.clientWidth || 1024;
+    height = window.innerHeight || document.documentElement.clientHeight || 600;
+    canvas.width = width;
+    canvas.height = height;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+const STATE = {
+    START: 'START',
+    PLAYING: 'PLAYING',
+    GAMEOVER: 'GAMEOVER'
+};
+
+let currentState = STATE.START;
+let bestAltitude = 0;
+try {
+    bestAltitude = parseInt(localStorage.getItem('headTraumaMountainBest') || '0', 10) || 0;
+} catch (e) {
+    bestAltitude = 0;
+}
+document.getElementById('hud-best').textContent = bestAltitude + 'm';
+
+// Input Controls State
+const keys = {
+    leanBack: false,
+    leanFwd: false,
+    gas: false,
+    brake: false
+};
+
+// Active Power-Up Timers & Shield State
+const powerupState = {
+    turboTimer: 0,     // Frames remaining (8s = 480 frames)
+    gyroTimer: 0,      // Frames remaining (10s = 600 frames)
+    hasShield: false   // 1-hit crash protection
+};
+
+// Mountain Bike Physics State (Grounded, well-damped suspension)
+const bike = {
+    x: 160,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    angle: -0.25,
+    angularVel: 0,
+    wheelBase: 56,
+    wheelRadius: 15,
+    wheelSpin: 0,
+    restSuspension: 12,
+    maxSuspension: 16,
+    rearComp: 3,
+    frontComp: 3,
+    rearCompVel: 0,
+    frontCompVel: 0,
+    groundedRear: false,
+    groundedFront: false,
+    airFrames: 0,
+    airScore: 0,
+    altitude: 0
+};
+
+// Camera, Particles, Scenery & Collectible Power-Ups
+const camera = { x: 0, y: 0 };
+const particles = [];
+const floatingTexts = [];
+const scenery = [];
+const powerups = [];
+let generatedSceneryX = 0;
+let generatedPowerupX = 480;
+let frameCount = 0;
+
+/**
+ * Continuous procedural mountain terrain generator.
+ */
+function getTerrainHeightAt(x) {
+    const base = 380;
+    if (x < 280) {
+        return base - (x - 160) * 0.14;
+    }
+
+    const d = x - 280;
+    const difficulty = Math.min(2.2, 1 + d / 11500);
+    const climb = d * (0.27 + Math.min(0.14, d / 46000));
+
+    const ridges =
+        Math.sin(d * 0.0042) * 54 * difficulty +
+        Math.sin(d * 0.0115 + 1.1) * 30 * difficulty +
+        Math.sin(d * 0.026 + 2.4) * 13 * Math.min(1.5, difficulty) +
+        Math.cos(d * 0.052) * 4;
+
+    return base - climb + ridges;
+}
+
+function getTerrainNormal(x) {
+    const eps = 4;
+    const y1 = getTerrainHeightAt(x - eps);
+    const y2 = getTerrainHeightAt(x + eps);
+    return Math.atan2(y2 - y1, eps * 2);
+}
+
+function populateWorldUpTo(maxX) {
+    while (generatedSceneryX < maxX) {
+        generatedSceneryX += 90 + Math.random() * 140;
+        const y = getTerrainHeightAt(generatedSceneryX);
+        const alt = Math.max(0, Math.floor((380 - y) / 10));
+        scenery.push({
+            x: generatedSceneryX,
+            y: y,
+            type: alt > 450 ? 'rock' : (Math.random() > 0.25 ? 'pine' : 'rock'),
+            scale: 0.75 + Math.random() * 0.65
+        });
+    }
+
+    const types = ['turbo', 'gyro', 'shield'];
+    while (generatedPowerupX < maxX) {
+        generatedPowerupX += 460 + Math.random() * 340;
+        const groundY = getTerrainHeightAt(generatedPowerupX);
+        const type = types[Math.floor(Math.random() * types.length)];
+        powerups.push({
+            x: generatedPowerupX,
+            baseY: groundY - 34 - Math.random() * 18,
+            type: type,
+            collected: false,
+            bobPhase: Math.random() * Math.PI * 2
+        });
+    }
+}
+
+function spawnFloatingText(x, y, text, color) {
+    floatingTexts.push({
+        x: x,
+        y: y,
+        text: text,
+        color: color,
+        life: 55,
+        maxLife: 55
+    });
+}
+
+function normalizeAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+}
+
+function resetGame() {
+    bike.x = 160;
+    bike.y = getTerrainHeightAt(160) - 27;
+    bike.vx = 0;
+    bike.vy = 0;
+    bike.angle = getTerrainNormal(160);
+    bike.angularVel = 0;
+    bike.wheelSpin = 0;
+    bike.rearComp = 3;
+    bike.frontComp = 3;
+    bike.rearCompVel = 0;
+    bike.frontCompVel = 0;
+    bike.groundedRear = true;
+    bike.groundedFront = true;
+    bike.airFrames = 0;
+    bike.airScore = 0;
+    bike.altitude = 0;
+
+    powerupState.turboTimer = 0;
+    powerupState.gyroTimer = 0;
+    powerupState.hasShield = false;
+
+    keys.leanBack = false;
+    keys.leanFwd = false;
+    keys.gas = false;
+    keys.brake = false;
+
+    particles.length = 0;
+    floatingTexts.length = 0;
+    scenery.length = 0;
+    powerups.length = 0;
+    generatedSceneryX = 120;
+    generatedPowerupX = 460;
+    populateWorldUpTo(width * 2);
+
+    camera.x = bike.x - width * 0.28;
+    camera.y = bike.y - height * 0.62;
+    updateHUD(0);
+}
+
+/**
+ * ============================================================================
+ * 3. GROUNDED SUSPENSION & DYNAMIC MOUNTAIN BIKE PHYSICS + POWER-UPS
+ * ============================================================================
+ */
+function updatePhysics() {
+    frameCount++;
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.22;
+        p.life--;
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 0.75;
+        ft.life--;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+
+    if (currentState !== STATE.PLAYING) return;
+
+    // Decrement active power-up timers
+    if (powerupState.turboTimer > 0) powerupState.turboTimer--;
+    if (powerupState.gyroTimer > 0) powerupState.gyroTimer--;
+
+    const cosA = Math.cos(bike.angle);
+    const sinA = Math.sin(bike.angle);
+    const downX = -sinA;
+    const downY = cosA;
+    const halfBase = bike.wheelBase * 0.5;
+
+    const rearMountX = bike.x - cosA * halfBase;
+    const rearMountY = bike.y - sinA * halfBase;
+    const frontMountX = bike.x + cosA * halfBase;
+    const frontMountY = bike.y + sinA * halfBase;
+
+    const wasAirborne = !bike.groundedRear && !bike.groundedFront;
+
+    const rearGroundY = getTerrainHeightAt(rearMountX + downX * bike.restSuspension);
+    const frontGroundY = getTerrainHeightAt(frontMountX + downX * bike.restSuspension);
+
+    const rearExtendedBottomY = rearMountY + downY * bike.restSuspension + bike.wheelRadius;
+    const frontExtendedBottomY = frontMountY + downY * bike.restSuspension + bike.wheelRadius;
+
+    const rearPen = rearExtendedBottomY - rearGroundY;
+    const frontPen = frontExtendedBottomY - frontGroundY;
+
+    bike.groundedRear = rearPen > 0;
+    bike.groundedFront = frontPen > 0;
+    const isGrounded = bike.groundedRear || bike.groundedFront;
+
+    if (wasAirborne && isGrounded) {
+        if (bike.airFrames > 26) {
+            const pts = Math.floor(bike.airFrames * 2.5);
+            bike.airScore += pts;
+            spawnFloatingText(bike.x, bike.y - 48, '+' + pts + ' AIR!', '#f472b6');
+            audio.sfxBonus();
+        }
+        audio.sfxLand();
+        bike.airFrames = 0;
+    }
+
+    // Gravity
+    const gravity = 0.36;
+    bike.vy += gravity;
+
+    // Grounded, well-damped suspension (prevents excessive bounciness)
+    const springK = 0.42;
+    const damperC = 0.62;
+
+    if (bike.groundedRear) {
+        const targetComp = Math.min(bike.maxSuspension, Math.max(0, rearPen));
+        const springForce = (targetComp - bike.rearComp) * springK;
+        bike.rearCompVel = (bike.rearCompVel + springForce) * (1 - damperC);
+        bike.rearComp += bike.rearCompVel;
+
+        const upwardImpulse = Math.max(0, targetComp * 0.042);
+        bike.vy -= upwardImpulse * cosA;
+        bike.vx -= upwardImpulse * sinA * 0.25;
+        bike.angularVel += upwardImpulse * 0.0012;
+
+        if (rearPen > bike.maxSuspension) {
+            const excess = rearPen - bike.maxSuspension;
+            bike.y -= excess * 0.78;
+            if (bike.vy > 0) bike.vy *= 0.38;
+        }
+    } else {
+        bike.rearCompVel = (bike.rearCompVel + (0 - bike.rearComp) * 0.24) * 0.72;
+        bike.rearComp += bike.rearCompVel;
+    }
+
+    if (bike.groundedFront) {
+        const targetComp = Math.min(bike.maxSuspension, Math.max(0, frontPen));
+        const springForce = (targetComp - bike.frontComp) * springK;
+        bike.frontCompVel = (bike.frontCompVel + springForce) * (1 - damperC);
+        bike.frontComp += bike.frontCompVel;
+
+        const upwardImpulse = Math.max(0, targetComp * 0.042);
+        bike.vy -= upwardImpulse * cosA;
+        bike.vx -= upwardImpulse * sinA * 0.25;
+        bike.angularVel -= upwardImpulse * 0.0012;
+
+        if (frontPen > bike.maxSuspension) {
+            const excess = frontPen - bike.maxSuspension;
+            bike.y -= excess * 0.78;
+            if (bike.vy > 0) bike.vy *= 0.38;
+        }
+    } else {
+        bike.frontCompVel = (bike.frontCompVel + (0 - bike.frontComp) * 0.24) * 0.72;
+        bike.frontComp += bike.frontCompVel;
+    }
+
+    // Player Pitch & Weight Transfer Control
+    const airTorque = 0.0066;
+    const groundTorque = 0.0054;
+    const pitchTorque = isGrounded ? groundTorque : airTorque;
+
+    if (keys.leanBack) {
+        bike.angularVel -= pitchTorque;
+    }
+    if (keys.leanFwd) {
+        bike.angularVel += pitchTorque;
+    }
+
+    // Gyro Stabilizer Power-Up gently self-levels pitch toward terrain slope
+    if (powerupState.gyroTimer > 0 && !keys.leanBack && !keys.leanFwd) {
+        const targetSlope = getTerrainNormal(bike.x);
+        const diff = normalizeAngle(targetSlope - bike.angle);
+        bike.angularVel += diff * 0.018;
+        bike.angularVel *= 0.85;
+    }
+
+    // Uphill Pedaling & Braking (Zero automatic movement; strictly requires player input)
+    const drivingForward = keys.gas;
+    const braking = keys.brake;
+    const hasTurbo = powerupState.turboTimer > 0;
+
+    if (bike.groundedRear) {
+        const rearWheelX = rearMountX + downX * (bike.restSuspension - bike.rearComp);
+        const slopeAngle = getTerrainNormal(rearWheelX);
+        const tangentX = Math.cos(slopeAngle);
+        const tangentY = Math.sin(slopeAngle);
+
+        const slopeGravity = Math.sin(slopeAngle) * 0.14;
+        bike.vx += tangentX * slopeGravity;
+        bike.vy += tangentY * slopeGravity;
+
+        if (drivingForward) {
+            const accel = hasTurbo ? 0.38 : 0.25;
+            bike.vx += tangentX * accel;
+            bike.vy += tangentY * accel;
+            bike.wheelSpin += hasTurbo ? 0.36 : 0.26;
+
+            bike.rearComp = Math.min(bike.maxSuspension, bike.rearComp + 0.22);
+            if (!keys.leanFwd) {
+                bike.angularVel -= 0.0012;
+            }
+
+            if (Math.random() < (hasTurbo ? 0.85 : 0.55)) {
+                particles.push({
+                    x: rearWheelX - 4,
+                    y: rearGroundY - 2,
+                    vx: -tangentX * (1.6 + Math.random() * 2.2) + (Math.random() - 0.5),
+                    vy: -1.2 - Math.random() * 2.0,
+                    life: 18 + Math.random() * 12,
+                    maxLife: 30,
+                    color: hasTurbo ? '#facc15' : (bike.altitude > 400 ? '#f8fafc' : '#92400e'),
+                    size: hasTurbo ? 4 + Math.random() * 3 : 3 + Math.random() * 3
+                });
+            }
+        } else if (braking) {
+            if (bike.vx > 0.35) {
+                bike.vx *= 0.88;
+                bike.wheelSpin *= 0.80;
+                bike.frontComp = Math.min(bike.maxSuspension, bike.frontComp + 0.28);
+                bike.angularVel += 0.0012;
+            } else {
+                bike.vx -= tangentX * 0.14;
+                bike.vy -= tangentY * 0.14;
+                bike.wheelSpin -= 0.16;
+            }
+        } else {
+            bike.vx *= 0.93;
+            if (Math.abs(bike.vx) < 0.06 && Math.abs(slopeAngle) < 0.12) {
+                bike.vx = 0;
+            }
+            bike.wheelSpin += bike.vx * 0.055;
+        }
+    } else {
+        if (keys.gas) {
+            bike.wheelSpin += hasTurbo ? 0.38 : 0.28;
+            bike.angularVel -= 0.0011;
+        } else if (keys.brake) {
+            bike.wheelSpin -= 0.22;
+            bike.angularVel += 0.0013;
+        }
+        bike.airFrames++;
+    }
+
+    // Max climb speed (boosted when Turbo Pedal is active)
+    const maxClimbVx = hasTurbo ? 9.2 : 6.2;
+    bike.vx = Math.max(-3.5, Math.min(bike.vx, maxClimbVx));
+
+    bike.x += bike.vx;
+    bike.y += bike.vy;
+
+    if (bike.x < 70) {
+        bike.x = 70;
+        bike.vx = Math.max(0, bike.vx);
+    }
+
+    if (bike.groundedRear && bike.groundedFront) {
+        const rearWheelX = rearMountX + downX * (bike.restSuspension - bike.rearComp);
+        const frontWheelX = frontMountX + downX * (bike.restSuspension - bike.frontComp);
+        const targetAngle = Math.atan2(
+            getTerrainHeightAt(frontWheelX) - getTerrainHeightAt(rearWheelX),
+            frontWheelX - rearWheelX
+        );
+        const angleDiff = normalizeAngle(targetAngle - bike.angle);
+        bike.angularVel += angleDiff * 0.036;
+        bike.angularVel *= 0.84;
+    } else if (isGrounded) {
+        bike.angularVel *= 0.90;
+    } else {
+        bike.angularVel *= 0.975;
+    }
+
+    bike.angularVel = Math.max(-0.125, Math.min(0.125, bike.angularVel));
+    bike.angle = normalizeAngle(bike.angle + bike.angularVel);
+
+    // Check Power-Up Collection
+    for (let i = 0; i < powerups.length; i++) {
+        const pu = powerups[i];
+        if (pu.collected) continue;
+        const py = pu.baseY + Math.sin(frameCount * 0.08 + pu.bobPhase) * 6;
+        const dx = bike.x - pu.x;
+        const dy = (bike.y - 12) - py;
+        if (dx * dx + dy * dy < 44 * 44) {
+            pu.collected = true;
+            audio.sfxPowerup();
+            if (pu.type === 'turbo') {
+                powerupState.turboTimer = 480; // 8 seconds at 60fps
+                spawnFloatingText(pu.x, py - 15, 'TURBO PEDAL!', '#facc15');
+            } else if (pu.type === 'gyro') {
+                powerupState.gyroTimer = 600; // 10 seconds at 60fps
+                spawnFloatingText(pu.x, py - 15, 'GYRO STABILIZER!', '#38bdf8');
+            } else if (pu.type === 'shield') {
+                powerupState.hasShield = true;
+                spawnFloatingText(pu.x, py - 15, 'HELMET SHIELD!', '#4ade80');
+            }
+            for (let k = 0; k < 14; k++) {
+                const ang = (k / 14) * Math.PI * 2;
+                particles.push({
+                    x: pu.x,
+                    y: py,
+                    vx: Math.cos(ang) * 3.5,
+                    vy: Math.sin(ang) * 3.5 - 1,
+                    life: 24,
+                    maxLife: 24,
+                    color: pu.type === 'turbo' ? '#facc15' : (pu.type === 'gyro' ? '#38bdf8' : '#4ade80'),
+                    size: 4
+                });
+            }
+        }
+    }
+
+    // Check Backflip / Frontflip / Helmet Impact Crash Conditions
+    const terrainSlope = getTerrainNormal(bike.x);
+    const relativePitch = normalizeAngle(bike.angle - terrainSlope);
+
+    const headX = bike.x + Math.sin(bike.angle) * 34;
+    const headY = bike.y - Math.cos(bike.angle) * 34;
+    const headGroundY = getTerrainHeightAt(headX);
+
+    const isHeadImpact = headY >= headGroundY - 6;
+    const isFlippedGrounded = Math.abs(relativePitch) > 2.18 && isGrounded;
+
+    if (isHeadImpact || isFlippedGrounded) {
+        if (powerupState.hasShield) {
+            // Helmet Shield absorbs the crash and bounces bike upright!
+            powerupState.hasShield = false;
+            bike.angle = terrainSlope;
+            bike.angularVel = 0;
+            bike.vy = -5.5;
+            bike.y = getTerrainHeightAt(bike.x) - 36;
+            audio.sfxShieldSave();
+            spawnFloatingText(bike.x, bike.y - 45, 'SHIELD SAVED YOU!', '#4ade80');
+            for (let s = 0; s < 22; s++) {
+                const ang = Math.random() * Math.PI * 2;
+                particles.push({
+                    x: bike.x,
+                    y: bike.y - 12,
+                    vx: Math.cos(ang) * 4.5,
+                    vy: Math.sin(ang) * 4.5 - 2,
+                    life: 30,
+                    maxLife: 30,
+                    color: '#4ade80',
+                    size: 4
+                });
+            }
+        } else {
+            if (isHeadImpact) {
+                if (relativePitch < -1.4) {
+                    triggerCrash('BACKFLIP WIPEOUT!');
+                } else if (relativePitch > 1.4) {
+                    triggerCrash('FRONTFLIP WIPEOUT!');
+                } else {
+                    triggerCrash('HELMET IMPACT!');
+                }
+            } else {
+                triggerCrash(relativePitch < 0 ? 'BACKFLIP WIPEOUT!' : 'FRONTFLIP WIPEOUT!');
+            }
+            return;
+        }
+    }
+
+    bike.altitude = Math.max(bike.altitude, Math.floor((380 - bike.y) / 10));
+    populateWorldUpTo(bike.x + width * 1.5);
+    audio.updateBikeAudio(bike.vx, true, isGrounded, drivingForward);
+
+    const targetCamX = bike.x - width * 0.28;
+    const targetCamY = bike.y - height * 0.62;
+    camera.x += (targetCamX - camera.x) * 0.12;
+    camera.y += (targetCamY - camera.y) * 0.12;
+
+    updateHUD(relativePitch);
+}
+
+function triggerCrash(reasonText) {
+    currentState = STATE.GAMEOVER;
+    audio.updateBikeAudio(0, false, false, false);
+    audio.sfxCrash();
+
+    for (let i = 0; i < 28; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 2 + Math.random() * 6;
+        particles.push({
+            x: bike.x,
+            y: bike.y - 10,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 3,
+            life: 35 + Math.random() * 20,
+            maxLife: 55,
+            color: i % 2 === 0 ? '#ef4444' : '#fde047',
+            size: 4 + Math.random() * 4
+        });
+    }
+
+    if (bike.altitude > bestAltitude) {
+        bestAltitude = bike.altitude;
+        try {
+            localStorage.setItem('headTraumaMountainBest', String(bestAltitude));
+        } catch (e) {}
+    }
+
+    document.getElementById('crash-reason').textContent = reasonText;
+    document.getElementById('final-altitude').textContent = bike.altitude + 'm';
+    document.getElementById('final-air').textContent = bike.airScore;
+    document.getElementById('final-best').textContent = bestAltitude + 'm';
+    document.getElementById('hud-best').textContent = bestAltitude + 'm';
+
+    const goScreen = document.getElementById('gameover-screen');
+    goScreen.classList.remove('hidden');
+    goScreen.style.display = 'flex';
+}
+
+function updateHUD(relativePitch) {
+    document.getElementById('hud-altitude').textContent = bike.altitude + 'm';
+    document.getElementById('hud-air').textContent = bike.airScore;
+
+    const clamped = Math.max(-2.1, Math.min(2.1, relativePitch));
+    const pct = 50 + (clamped / 2.1) * 48;
+    const needle = document.getElementById('tilt-needle');
+    needle.style.left = pct + '%';
+    needle.style.background = Math.abs(relativePitch) > 1.3 ? '#ef4444' : '#ffffff';
+
+    // Update active power-up badges
+    const container = document.getElementById('active-powerups');
+    let html = '';
+    if (powerupState.turboTimer > 0) {
+        const sec = (powerupState.turboTimer / 60).toFixed(1);
+        html += `<div class="powerup-badge badge-turbo">TURBO: ${sec}s</div>`;
+    }
+    if (powerupState.gyroTimer > 0) {
+        const sec = (powerupState.gyroTimer / 60).toFixed(1);
+        html += `<div class="powerup-badge badge-gyro">GYRO: ${sec}s</div>`;
+    }
+    if (powerupState.hasShield) {
+        html += `<div class="powerup-badge badge-shield">SHIELD: READY</div>`;
+    }
+    container.innerHTML = html;
+}
+
+/**
+ * ============================================================================
+ * 4. 8-BIT PIXEL ART / RETRO VECTOR MOUNTAIN BIKE, POWER-UPS & RENDERER
+ * ============================================================================
+ */
+function drawBackground() {
+    const altFactor = Math.min(1, bike.altitude / 900);
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+    if (altFactor < 0.5) {
+        skyGrad.addColorStop(0, '#0c4a6e');
+        skyGrad.addColorStop(0.55, '#0284c7');
+        skyGrad.addColorStop(1, '#bae6fd');
+    } else {
+        skyGrad.addColorStop(0, '#090d16');
+        skyGrad.addColorStop(0.5, '#1e1b4b');
+        skyGrad.addColorStop(1, '#38bdf8');
+    }
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    if (altFactor > 0.35) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${(altFactor - 0.35) * 1.2})`;
+        for (let i = 0; i < 40; i++) {
+            const sx = ((i * 197 + Math.floor(camera.x * 0.03)) % width + width) % width;
+            const sy = (i * 89) % (height * 0.55);
+            ctx.fillRect(sx, sy, 3, 3);
+        }
+    }
+
+    const sunX = width * 0.78 - camera.x * 0.015;
+    const sunY = height * 0.24 + altFactor * 40;
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 44, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 34, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawParallaxRange(0.12, '#1e293b', '#f8fafc', 260, 170);
+    drawParallaxRange(0.28, '#334155', '#cbd5e1', 340, 110);
+}
+
+function drawParallaxRange(parallax, bodyColor, snowColor, baseOffset, amp) {
+    ctx.fillStyle = bodyColor;
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+    const step = 40;
+    for (let sx = 0; sx <= width + step; sx += step) {
+        const wx = sx + camera.x * parallax;
+        const peakY = baseOffset + Math.sin(wx * 0.0025) * amp + Math.cos(wx * 0.006) * (amp * 0.45);
+        ctx.lineTo(sx, peakY);
+    }
+    ctx.lineTo(width, height);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = snowColor;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    for (let sx = 0; sx <= width + step; sx += step) {
+        const wx = sx + camera.x * parallax;
+        const peakY = baseOffset + Math.sin(wx * 0.0025) * amp + Math.cos(wx * 0.006) * (amp * 0.45);
+        if (sx === 0) ctx.moveTo(sx, peakY);
+        else ctx.lineTo(sx, peakY);
+    }
+    ctx.stroke();
+}
+
+function drawScenery() {
+    for (let i = 0; i < scenery.length; i++) {
+        const item = scenery[i];
+        if (item.x < camera.x - 100 || item.x > camera.x + width + 100) continue;
+
+        ctx.save();
+        ctx.translate(item.x, item.y);
+        ctx.scale(item.scale, item.scale);
+
+        if (item.type === 'pine') {
+            ctx.fillStyle = '#451a03';
+            ctx.fillRect(-5, -18, 10, 20);
+            ctx.fillStyle = '#14532d';
+            drawTriangle(0, -68, 26, 30);
+            ctx.fillStyle = '#166534';
+            drawTriangle(0, -84, 21, 26);
+            ctx.fillStyle = '#15803d';
+            drawTriangle(0, -98, 15, 22);
+        } else {
+            ctx.fillStyle = '#475569';
+            ctx.beginPath();
+            ctx.moveTo(-22, 4);
+            ctx.lineTo(-14, -22);
+            ctx.lineTo(4, -28);
+            ctx.lineTo(24, -10);
+            ctx.lineTo(20, 4);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath();
+            ctx.moveTo(-14, -22);
+            ctx.lineTo(4, -28);
+            ctx.lineTo(2, -12);
+            ctx.lineTo(-10, -10);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+}
+
+function drawTriangle(cx, topY, halfW, h) {
+    ctx.beginPath();
+    ctx.moveTo(cx, topY);
+    ctx.lineTo(cx - halfW, topY + h);
+    ctx.lineTo(cx + halfW, topY + h);
+    ctx.closePath();
+    ctx.fill();
+}
+
+function drawTerrain() {
+    const startX = Math.floor((camera.x - 40) / 10) * 10;
+    const endX = camera.x + width + 60;
+
+    ctx.fillStyle = '#3f2e21';
+    ctx.beginPath();
+    ctx.moveTo(startX, camera.y + height + 200);
+    for (let x = startX; x <= endX; x += 10) {
+        ctx.lineTo(x, getTerrainHeightAt(x));
+    }
+    ctx.lineTo(endX, camera.y + height + 200);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#291d14';
+    ctx.beginPath();
+    ctx.moveTo(startX, camera.y + height + 200);
+    for (let x = startX; x <= endX; x += 20) {
+        ctx.lineTo(x, getTerrainHeightAt(x) + 34 + Math.sin(x * 0.05) * 8);
+    }
+    ctx.lineTo(endX, camera.y + height + 200);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.lineWidth = 8;
+    for (let x = startX; x < endX; x += 10) {
+        const y1 = getTerrainHeightAt(x);
+        const y2 = getTerrainHeightAt(x + 10);
+        const alt = (380 - y1) / 10;
+        ctx.strokeStyle = alt > 420 ? '#f8fafc' : (alt > 260 ? '#84cc16' : '#22c55e');
+        ctx.beginPath();
+        ctx.moveTo(x, y1);
+        ctx.lineTo(x + 10, y2);
+        ctx.stroke();
+    }
+}
+
+function drawPowerups() {
+    for (let i = 0; i < powerups.length; i++) {
+        const pu = powerups[i];
+        if (pu.collected) continue;
+        if (pu.x < camera.x - 80 || pu.x > camera.x + width + 80) continue;
+
+        const py = pu.baseY + Math.sin(frameCount * 0.08 + pu.bobPhase) * 6;
+        ctx.save();
+        ctx.translate(pu.x, py);
+
+        // Outer glowing 8-bit crate/orb
+        const color = pu.type === 'turbo' ? '#facc15' : (pu.type === 'gyro' ? '#38bdf8' : '#4ade80');
+        const label = pu.type === 'turbo' ? 'T' : (pu.type === 'gyro' ? 'G' : 'S');
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.font = 'bold 15px Courier New, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, 0, 1);
+
+        ctx.restore();
+    }
+}
+
+function drawBikeAndRider() {
+    ctx.save();
+    ctx.translate(bike.x, bike.y);
+    ctx.rotate(bike.angle);
+
+    // Active Power-Up Auras around bike & rider
+    if (powerupState.hasShield) {
+        ctx.strokeStyle = 'rgba(74, 222, 128, 0.78)';
+        ctx.fillStyle = 'rgba(74, 222, 128, 0.14)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, -14, 46, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+    }
+    if (powerupState.gyroTimer > 0) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(0, -8, 44, 14, 0, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    const halfBase = bike.wheelBase * 0.5;
+    const rearWheelY = bike.restSuspension - bike.rearComp;
+    const frontWheelY = bike.restSuspension - bike.frontComp;
+
+    // Mountain Bike Frame Geometry Nodes
+    const bbX = -3;
+    const bbY = 6;
+    const seatClusterX = -11;
+    const seatClusterY = -14;
+    const headTopX = 12;
+    const headTopY = -18;
+    const headBotX = 15;
+    const headBotY = -10;
+    const barX = 14;
+    const barY = -24;
+    const saddleX = -13;
+    const saddleY = -19;
+
+    const crankAngle = bike.wheelSpin * 0.65;
+    const crankLen = 7.5;
+    const farPedalX = bbX - Math.cos(crankAngle) * crankLen;
+    const farPedalY = bbY - Math.sin(crankAngle) * crankLen;
+    const nearPedalX = bbX + Math.cos(crankAngle) * crankLen;
+    const nearPedalY = bbY + Math.sin(crankAngle) * crankLen;
+
+    // 1. Knobby Mountain Bike Wheels
+    drawWheel(-halfBase, rearWheelY, bike.wheelRadius, bike.wheelSpin);
+    drawWheel(halfBase, frontWheelY, bike.wheelRadius, bike.wheelSpin);
+
+    // 2. Far-side Leg
+    drawRiderLeg(-11, -19, farPedalX, farPedalY, '#1e293b', '#475569');
+
+    // 3. Far-side Crank Arm
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(bbX, bbY);
+    ctx.lineTo(farPedalX, farPedalY);
+    ctx.stroke();
+
+    // 4. Front Suspension Fork
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(headTopX, headTopY);
+    ctx.lineTo(headBotX, headBotY);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(headBotX, headBotY);
+    ctx.lineTo(halfBase, frontWheelY);
+    ctx.stroke();
+
+    // 5. Rear Triangle & Coil Rear Shock
+    ctx.strokeStyle = powerupState.turboTimer > 0 ? '#facc15' : '#dc2626';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(bbX, bbY);
+    ctx.lineTo(-halfBase, rearWheelY);
+    ctx.moveTo(seatClusterX, seatClusterY + 2);
+    ctx.lineTo(-halfBase, rearWheelY);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(seatClusterX + 2, seatClusterY + 4);
+    ctx.lineTo(-halfBase * 0.45, rearWheelY * 0.4);
+    ctx.stroke();
+
+    // 6. Main Diamond MTB Frame
+    ctx.strokeStyle = powerupState.turboTimer > 0 ? '#fde047' : '#ef4444';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(bbX, bbY);
+    ctx.lineTo(seatClusterX, seatClusterY);
+    ctx.lineTo(headTopX, headTopY);
+    ctx.lineTo(headBotX, headBotY);
+    ctx.lineTo(bbX, bbY);
+    ctx.stroke();
+
+    // 7. Seatpost & Slim MTB Saddle
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(seatClusterX, seatClusterY);
+    ctx.lineTo(saddleX, saddleY);
+    ctx.stroke();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.moveTo(saddleX - 6, saddleY);
+    ctx.lineTo(saddleX + 6, saddleY - 1);
+    ctx.lineTo(saddleX + 4, saddleY + 2);
+    ctx.lineTo(saddleX - 5, saddleY + 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // 8. Handlebar Stem & Riser Bars
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(headTopX, headTopY);
+    ctx.lineTo(barX, barY);
+    ctx.stroke();
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(barX - 2, barY - 2, 5, 4);
+
+    // 9. Chainring, Chain & Near-side Crank Arm + Pedal
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.arc(bbX, bbY, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(bbX, bbY - 5);
+    ctx.lineTo(-halfBase, rearWheelY - 4);
+    ctx.moveTo(bbX, bbY + 5);
+    ctx.lineTo(-halfBase, rearWheelY + 4);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(bbX, bbY);
+    ctx.lineTo(nearPedalX, nearPedalY);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(nearPedalX - 3.5, nearPedalY - 1.5, 7, 3);
+
+    // 10. Mountain Biker Body, Hydration Pack, Arms & Trail Helmet
+    const hipX = -10;
+    const hipY = -20;
+    const shoulderX = 1;
+    const shoulderY = -33;
+
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(hipX - 5, shoulderY + 1, 7, 13);
+
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 6.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hipX, hipY);
+    ctx.lineTo(shoulderX, shoulderY);
+    ctx.stroke();
+
+    drawRiderLeg(hipX, hipY, nearPedalX, nearPedalY, '#334155', '#38bdf8');
+
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX, shoulderY + 1);
+    ctx.lineTo(shoulderX + 6, barY + 3);
+    ctx.lineTo(barX, barY);
+    ctx.stroke();
+
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(barX, barY, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    const headX = shoulderX + 3;
+    const headY = shoulderY - 8;
+
+    ctx.fillStyle = '#fed7aa';
+    ctx.beginPath();
+    ctx.arc(headX, headY + 1, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(headX - 0.5, headY - 1, 7.5, Math.PI * 0.85, Math.PI * 2.1);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.moveTo(headX + 4, headY - 4);
+    ctx.lineTo(headX + 11, headY - 2);
+    ctx.lineTo(headX + 4, headY - 1);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(headX + 2, headY - 1, 5, 2.5);
+
+    ctx.restore();
+}
+
+function drawRiderLeg(hipX, hipY, pedalX, pedalY, pantsColor, shoeColor) {
+    const midX = (hipX + pedalX) * 0.5;
+    const midY = (hipY + pedalY) * 0.5;
+    const kneeX = midX + 6.5;
+    const kneeY = midY - 2.5;
+
+    ctx.strokeStyle = pantsColor;
+    ctx.lineWidth = 4.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hipX, hipY);
+    ctx.lineTo(kneeX, kneeY);
+    ctx.lineTo(pedalX, pedalY - 2);
+    ctx.stroke();
+
+    ctx.fillStyle = shoeColor;
+    ctx.fillRect(pedalX - 2.5, pedalY - 4, 6.5, 3);
+}
+
+function drawWheel(wx, wy, r, spin) {
+    ctx.save();
+    ctx.translate(wx, wy);
+    ctx.rotate(spin);
+
+    ctx.fillStyle = '#090d16';
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#1e293b';
+    const knobs = 12;
+    for (let i = 0; i < knobs; i++) {
+        const a = (i * Math.PI * 2) / knobs;
+        ctx.save();
+        ctx.rotate(a);
+        ctx.fillRect(-1.5, -r - 1.5, 3, 2.5);
+        ctx.restore();
+    }
+
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 3.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 6;
+        ctx.beginPath();
+        ctx.moveTo(-Math.cos(a) * (r - 4), -Math.sin(a) * (r - 4));
+        ctx.lineTo(Math.cos(a) * (r - 4), Math.sin(a) * (r - 4));
+        ctx.stroke();
+    }
+
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawParticles() {
+    for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+}
+
+function drawFloatingTexts() {
+    for (let i = 0; i < floatingTexts.length; i++) {
+        const ft = floatingTexts[i];
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+        ctx.font = 'bold 14px Courier New, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#000';
+        ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+    }
+}
+
+function render() {
+    if (!canvas.width || !canvas.height) {
+        resizeCanvas();
+    }
+    drawBackground();
+
+    ctx.save();
+    ctx.translate(-camera.x, -camera.y);
+    drawScenery();
+    drawTerrain();
+    drawPowerups();
+    drawParticles();
+    drawBikeAndRider();
+    drawFloatingTexts();
+    ctx.restore();
+}
+
+/**
+ * ============================================================================
+ * 5. BULLETPROOF START / RESTART HANDLERS, LOOP & INPUT BINDINGS
+ * ============================================================================
+ */
+let loopStarted = false;
+
+function gameLoop() {
+    updatePhysics();
+    render();
+    requestAnimationFrame(gameLoop);
+}
+
+window.startGame = function(e) {
+    if (e && typeof e.preventDefault === 'function') {
+        e.preventDefault();
+    }
+    if (e && typeof e.stopPropagation === 'function') {
+        e.stopPropagation();
+    }
+
+    resetGame();
+    currentState = STATE.PLAYING;
+
+    const startScreen = document.getElementById('start-screen');
+    const gameoverScreen = document.getElementById('gameover-screen');
+    if (startScreen) {
+        startScreen.classList.add('hidden');
+        startScreen.style.display = 'none';
+    }
+    if (gameoverScreen) {
+        gameoverScreen.classList.add('hidden');
+        gameoverScreen.style.display = 'none';
+    }
+
+    if (!loopStarted) {
+        loopStarted = true;
+        requestAnimationFrame(gameLoop);
+    }
+
+    try {
+        audio.init();
+        audio.startMusic();
+    } catch (err) {}
+};
+
+['btn-start', 'btn-restart'].forEach((btnId) => {
+    const btn = document.getElementById(btnId);
+    if (btn) {
+        btn.addEventListener('click', window.startGame);
+        btn.addEventListener('pointerdown', window.startGame);
+    }
+});
+
+document.addEventListener('click', (e) => {
+    if (e.target && (e.target.id === 'btn-start' || e.target.id === 'btn-restart' || e.target.closest('#btn-start') || e.target.closest('#btn-restart'))) {
+        window.startGame(e);
+    }
+});
+
+// Keyboard Listeners
+window.addEventListener('keydown', (e) => {
+    if (currentState !== STATE.PLAYING && (e.code === 'Space' || e.code === 'Enter')) {
+        window.startGame(e);
+        return;
+    }
+
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.gas = true;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.brake = true;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyQ') keys.leanBack = true;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'KeyE') keys.leanFwd = true;
+});
+
+window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.gas = false;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.brake = false;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyQ') keys.leanBack = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'KeyE') keys.leanFwd = false;
+});
+
+// Touch / Mouse On-Screen Button Bindings
+function bindPad(elementId, keyProp) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    const press = (e) => {
+        e.preventDefault();
+        keys[keyProp] = true;
+        el.classList.add('pressed');
+    };
+    const release = (e) => {
+        e.preventDefault();
+        keys[keyProp] = false;
+        el.classList.remove('pressed');
+    };
+    el.addEventListener('mousedown', press);
+    el.addEventListener('mouseup', release);
+    el.addEventListener('mouseleave', release);
+    el.addEventListener('touchstart', press, { passive: false });
+    el.addEventListener('touchend', release, { passive: false });
+    el.addEventListener('touchcancel', release, { passive: false });
+}
+
+bindPad('ctrl-lean-back', 'leanBack');
+bindPad('ctrl-lean-fwd', 'leanFwd');
+bindPad('ctrl-gas', 'gas');
+bindPad('ctrl-brake', 'brake');
+
+// Audio Toggle Buttons
+const btnMusic = document.getElementById('btn-music-toggle');
+btnMusic.addEventListener('click', () => {
+    try { audio.init(); } catch (e) {}
+    audio.musicEnabled = !audio.musicEnabled;
+    if (audio.musicEnabled) {
+        btnMusic.textContent = 'MUSIC: ON';
+        btnMusic.className = 'retro-btn btn-on';
+        if (!audio.isPlaying) audio.startMusic();
+    } else {
+        btnMusic.textContent = 'MUSIC: OFF';
+        btnMusic.className = 'retro-btn btn-off';
+    }
+});
+
+const btnSfx = document.getElementById('btn-sfx-toggle');
+btnSfx.addEventListener('click', () => {
+    try { audio.init(); } catch (e) {}
+    audio.sfxEnabled = !audio.sfxEnabled;
+    if (audio.sfxEnabled) {
+        btnSfx.textContent = 'SFX: ON';
+        btnSfx.className = 'retro-btn btn-on';
+    } else {
+        btnSfx.textContent = 'SFX: OFF';
+        btnSfx.className = 'retro-btn btn-off';
+        audio.updateBikeAudio(0, false, false, false);
+    }
+});
+
+// Genre Selector Buttons
+document.querySelectorAll('.genre-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+        try { audio.init(); } catch (e) {}
+        document.querySelectorAll('.genre-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        audio.setGenre(btn.dataset.genre);
+        if (audio.musicEnabled && !audio.isPlaying) {
+            audio.startMusic();
+        }
+    });
+});
+
+// Boot Scene & Render Immediately
+function bootGame() {
+    resizeCanvas();
+    resetGame();
+    render();
+    if (!loopStarted) {
+        loopStarted = true;
+        requestAnimationFrame(gameLoop);
+    }
+}
+
+bootGame();
+window.addEventListener('load', () => {
+    resizeCanvas();
+    render();
+});
+</script>
+</body>
+</html>
