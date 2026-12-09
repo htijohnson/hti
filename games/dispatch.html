@@ -15,6 +15,10 @@
             -webkit-user-select: none;
             -webkit-touch-callout: none;
         }
+        input {
+            user-select: text;
+            -webkit-user-select: text;
+        }
         html, body {
             margin: 0;
             padding: 0;
@@ -65,32 +69,43 @@
     <!-- TOP HUD (Visible during gameplay) -->
     <div id="topHud" class="hidden fixed top-0 left-0 right-0 z-20 pointer-events-none p-2 sm:p-3 flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2 pointer-events-auto bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl px-3 py-2 shadow-xl">
-            <!-- Left Stats: Reputation & Budget -->
-            <div class="flex items-center gap-3 sm:gap-5">
+            <!-- Left Stats: Reputation, Budget & Shift Score -->
+            <div class="flex items-center gap-2.5 sm:gap-4">
                 <!-- City Reputation -->
                 <div class="flex items-center gap-1.5" title="City Reputation">
                     <div class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/></svg>
                     </div>
                     <div>
-                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-none">City Rep</div>
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Rep</div>
                         <div id="hudRep" class="font-display font-bold text-sm sm:text-base text-emerald-400 leading-tight">100%</div>
                     </div>
                 </div>
 
-                <!-- Budget / Score -->
+                <!-- Budget -->
                 <div class="flex items-center gap-1.5" title="Department Budget">
                     <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     </div>
                     <div>
                         <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Budget</div>
-                        <div id="hudBudget" class="font-display font-bold text-sm sm:text-base text-amber-300 leading-tight">$1,500</div>
+                        <div id="hudBudget" class="font-display font-bold text-sm sm:text-base text-amber-300 leading-tight">$1,400</div>
+                    </div>
+                </div>
+
+                <!-- Shift Score -->
+                <div class="hidden sm:flex items-center gap-1.5" title="Shift Score">
+                    <div class="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400">
+                        <span class="text-sm">⭐</span>
+                    </div>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Score</div>
+                        <div id="hudScore" class="font-display font-bold text-sm sm:text-base text-sky-300 leading-tight">0</div>
                     </div>
                 </div>
 
                 <!-- Active Incidents -->
-                <div class="hidden xs:flex sm:flex items-center gap-1.5" title="Active Emergencies">
+                <div class="hidden md:flex items-center gap-1.5" title="Active Emergencies">
                     <div class="w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                     </div>
@@ -107,8 +122,11 @@
                 <div id="hudTimer" class="font-display font-bold text-base sm:text-lg text-white tracking-wider">05:00</div>
             </div>
 
-            <!-- Right Controls: HQ Jump, Mute, Pause -->
+            <!-- Right Controls: Top 10, HQ Jump, Mute, Pause -->
             <div class="flex items-center gap-1.5 sm:gap-2">
+                <button id="btnLeaderboardHud" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-amber-500/60 text-amber-300 text-xs font-bold flex items-center gap-1 transition" title="Metro Dispatch Top 10">
+                    <span>🏆</span>
+                </button>
                 <button id="btnCenterHQ" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-600 text-xs font-semibold text-slate-200 flex items-center gap-1 transition" title="Center Camera on HQ">
                     <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                     <span class="hidden md:inline">HQ</span>
@@ -217,10 +235,16 @@
                 </div>
             </div>
 
-            <!-- Start Button -->
-            <button id="btnStartGame" class="w-full py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-rose-600 via-red-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 active:scale-[0.98] font-display font-bold text-lg sm:text-xl tracking-wider uppercase text-white shadow-lg shadow-rose-600/30 border border-rose-400/40 transition">
-                START DISPATCH SHIFT
-            </button>
+            <!-- Start & Leaderboard Buttons -->
+            <div class="w-full flex flex-col sm:flex-row gap-2.5">
+                <button id="btnStartGame" class="flex-1 py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-rose-600 via-red-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 active:scale-[0.98] font-display font-bold text-lg sm:text-xl tracking-wider uppercase text-white shadow-lg shadow-rose-600/30 border border-rose-400/40 transition">
+                    START DISPATCH SHIFT
+                </button>
+                <button id="btnStartLeaderboard" class="py-3.5 sm:py-4 px-5 rounded-2xl bg-slate-900/95 hover:bg-slate-800 active:scale-[0.98] font-display font-bold text-sm sm:text-base tracking-wider uppercase text-amber-300 border-2 border-amber-500/60 shadow-lg transition flex items-center justify-center gap-2">
+                    <span>🏆</span>
+                    <span>TOP 10</span>
+                </button>
+            </div>
 
             <!-- Compact Field Manual / Legend -->
             <div class="w-full bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 text-left">
@@ -261,28 +285,49 @@
     </div>
 
     <!-- PAUSE / SHIFT END MODAL -->
-    <div id="modalOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-5 sm:p-6 shadow-2xl text-center flex flex-col gap-4">
+    <div id="modalOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-5 sm:p-6 shadow-2xl text-center flex flex-col gap-3.5 my-auto">
             <div id="modalBadge" class="self-center px-3 py-1 rounded-full text-xs font-display font-bold uppercase bg-sky-500/20 text-sky-400 border border-sky-500/40">
                 SHIFT PAUSED
             </div>
             <h2 id="modalTitle" class="font-display font-bold text-2xl sm:text-3xl text-white">Dispatch Command</h2>
-            <p id="modalDesc" class="text-sm text-slate-300">Operations suspended. Review shift performance or resume active duty.</p>
+            <p id="modalDesc" class="text-xs sm:text-sm text-slate-300">Operations suspended. Review shift performance or resume active duty.</p>
 
             <!-- Stats Grid -->
-            <div class="grid grid-cols-3 gap-2 bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3">
+            <div class="grid grid-cols-4 gap-2 bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3">
+                <div>
+                    <div class="text-[10px] uppercase text-slate-400 font-bold">Score</div>
+                    <div id="statScore" class="font-display font-bold text-base sm:text-lg text-sky-300">0</div>
+                </div>
                 <div>
                     <div class="text-[10px] uppercase text-slate-400 font-bold">Resolved</div>
-                    <div id="statResolved" class="font-display font-bold text-lg text-emerald-400">0</div>
+                    <div id="statResolved" class="font-display font-bold text-base sm:text-lg text-emerald-400">0</div>
                 </div>
                 <div>
                     <div class="text-[10px] uppercase text-slate-400 font-bold">Budget</div>
-                    <div id="statBudget" class="font-display font-bold text-lg text-amber-300">$0</div>
+                    <div id="statBudget" class="font-display font-bold text-base sm:text-lg text-amber-300">$0</div>
                 </div>
                 <div>
                     <div class="text-[10px] uppercase text-slate-400 font-bold">City Rep</div>
-                    <div id="statRep" class="font-display font-bold text-lg text-sky-400">100%</div>
+                    <div id="statRep" class="font-display font-bold text-base sm:text-lg text-rose-300">100%</div>
                 </div>
+            </div>
+
+            <!-- Global High Score Submit + Preview (Visible on Shift End / Endless Pause) -->
+            <div id="modalScoreboardSection" class="bg-slate-950/75 border border-amber-500/40 rounded-2xl p-3 text-left flex flex-col gap-2">
+                <div class="flex items-center justify-between text-[11px] font-display font-bold uppercase tracking-wider text-amber-300">
+                    <span>🏆 Metro Dispatch Top 5</span>
+                    <span id="modalScoreBadge" class="text-sky-400">0 PTS</span>
+                </div>
+                <div id="modalSubmitRow" class="flex gap-2">
+                    <input id="modalNameInput" type="text" maxlength="12" placeholder="CHIEF CALLSIGN" autocomplete="off"
+                           class="flex-1 min-w-0 bg-slate-900 border border-slate-600 focus:border-sky-400 rounded-xl px-3 py-2 text-xs font-display font-bold uppercase text-white outline-none">
+                    <button id="modalSubmitBtn" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-slate-950 font-display font-bold text-xs uppercase tracking-wider transition shrink-0">
+                        Post Score
+                    </button>
+                </div>
+                <div id="modalLbStatus" class="text-[11px] text-slate-400"></div>
+                <div id="modalLbList" class="flex flex-col gap-1.5 max-h-36 overflow-y-auto"></div>
             </div>
 
             <div class="flex flex-col sm:flex-row gap-2.5 mt-1">
@@ -297,12 +342,46 @@
         </div>
     </div>
 
+    <!-- DEDICATED TOP 10 LEADERBOARD MODAL -->
+    <div id="leaderboardModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-slate-900 border-2 border-amber-400/80 rounded-3xl p-5 sm:p-6 shadow-2xl text-center flex flex-col gap-4">
+            <div class="self-center px-3 py-1 rounded-full text-xs font-display font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                GLOBAL RANKINGS
+            </div>
+            <div>
+                <h2 class="font-display font-bold text-2xl sm:text-3xl text-white uppercase">Metro Dispatch Top 10</h2>
+                <p class="text-xs text-slate-400 mt-1">Highest Shift Command Scores Worldwide</p>
+            </div>
+
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 text-left">
+                <div class="flex justify-between text-[10px] font-display font-bold uppercase tracking-wider text-slate-400 px-2 pb-1.5 border-b border-slate-800">
+                    <span>Rank &amp; Chief</span>
+                    <span>Score</span>
+                </div>
+                <div id="fullLbList" class="flex flex-col gap-1.5 max-h-64 overflow-y-auto pt-2">
+                    <div class="text-center text-xs text-slate-400 py-4">Loading rankings...</div>
+                </div>
+            </div>
+
+            <button id="btnCloseLeaderboard" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 font-display font-bold text-sm uppercase tracking-wider text-white transition">
+                Close
+            </button>
+            <div class="text-[11px] text-slate-500 font-medium">a game by Head Trauma, inc.</div>
+        </div>
+    </div>
+
+<!-- Shared Firebase Leaderboard Module -->
+<script type="module" src="./leaderboard.js"></script>
+
 <script>
 /**
  * METRO DISPATCH: FIGHTERS FOR LIFE
  * A mobile-first top-down emergency services RTS inspired by Emergency: Fighters for Life.
  * Credited: a game by Head Trauma, inc.
  */
+
+const GAME_ID = 'dispatch';
+const NAME_STORAGE_KEY = 'hti_player_callsign';
 
 // ============================================================================
 // 1. PROCEDURAL WEB AUDIO ENGINE (Sirens, Radio Chirps, Hose, Chimes, Arrest)
@@ -359,7 +438,6 @@ class SoundSystem {
 
     playDispatchAlert(category) {
         if (this.muted) return;
-        // Classic 911 dual-tone dispatch alert
         if (category === 'FIRE') {
             this.playTone(880, 'triangle', 0.14, 0.18, 0);
             this.playTone(660, 'triangle', 0.14, 0.18, 0.15);
@@ -372,7 +450,6 @@ class SoundSystem {
             this.playTone(587, 'square', 0.12, 0.12, 0.13);
             this.playTone(880, 'square', 0.20, 0.14, 0.26);
         } else {
-            // Medical
             this.playTone(987, 'sine', 0.15, 0.18, 0);
             this.playTone(1318, 'sine', 0.22, 0.18, 0.16);
         }
@@ -411,7 +488,6 @@ class SoundSystem {
             this.sirenOsc.start();
         }
         this.sirenTimer += dt;
-        // Yelp / Hi-Lo emergency siren modulation
         const cycle = this.sirenTimer % 1.4;
         const freq = cycle < 0.7 ? 680 + (cycle / 0.7) * 260 : 940 - ((cycle - 0.7) / 0.7) * 260;
         this.sirenOsc.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.04);
@@ -424,14 +500,12 @@ const sound = new SoundSystem();
 // ============================================================================
 // 2. CITY MAP CONFIGURATION & GRID SYSTEM
 // ============================================================================
-// Grid of 22 columns x 16 rows, each tile = 96px in world space
 const TILE_SIZE = 96;
 const MAP_COLS = 22;
 const MAP_ROWS = 16;
 const WORLD_W = MAP_COLS * TILE_SIZE;
 const WORLD_H = MAP_ROWS * TILE_SIZE;
 
-// Tile types
 const T_ROAD = 0;
 const T_GRASS = 1;
 const T_BUILDING = 2;
@@ -440,9 +514,6 @@ const T_BRIDGE = 4;
 const T_HQ = 5;
 const T_PARK = 6;
 
-// Road columns: 2, 7, 13, 19
-// Road rows: 2, 6, 10, 14
-// River at col 10 (with bridges at road rows 2, 6, 10, 14)
 const ROAD_COLS = [2, 7, 13, 19];
 const ROAD_ROWS = [2, 6, 10, 14];
 
@@ -506,14 +577,14 @@ const state = {
     reputation: 100,
     resolvedCount: 0,
     failedCount: 0,
+    bonusScore: 0,
+    scoreSubmittedThisShift: false,
     nextSpawnTimer: 3.0,
 
-    // Map data
     grid: [],
     buildings: [],
     hqBayPos: { x: 7 * TILE_SIZE + TILE_SIZE / 2, y: 6 * TILE_SIZE + TILE_SIZE / 2 },
 
-    // Entities
     units: [],
     incidents: [],
     civilians: [],
@@ -522,7 +593,6 @@ const state = {
     waterStreams: [],
     floatingTexts: [],
 
-    // Selection & Camera
     selectedUnitId: null,
     activeBannerIncidentId: null,
     bannerTimer: 0,
@@ -535,6 +605,12 @@ const state = {
         isFollowing: false
     }
 };
+
+function computeShiftScore() {
+    const base = state.resolvedCount * 250 + state.bonusScore + Math.max(0, state.budget);
+    const repBonus = Math.round(state.reputation * 10);
+    return Math.max(0, base + repBonus);
+}
 
 // ============================================================================
 // 4. CITY GENERATION & PATHFINDING
@@ -558,18 +634,14 @@ function buildCityMap() {
             const isRoadR = ROAD_ROWS.includes(r);
 
             if (c === 10) {
-                // River column
                 row.push(isRoadR ? T_BRIDGE : T_WATER);
             } else if (isRoadC || isRoadR) {
                 row.push(T_ROAD);
             } else if (c >= 4 && c <= 6 && r >= 3 && r <= 5) {
-                // Central Emergency HQ Complex (Fire, Police, Hospital)
                 row.push(T_HQ);
             } else if (c >= 14 && c <= 17 && r >= 7 && r <= 9) {
-                // Metro Central Park
                 row.push(T_PARK);
             } else {
-                // City Blocks: mix of buildings and small courtyards
                 if ((r === 0 || r === MAP_ROWS - 1 || c === 0 || c === MAP_COLS - 1) && (r + c) % 3 === 0) {
                     row.push(T_GRASS);
                 } else {
@@ -593,7 +665,6 @@ function buildCityMap() {
         state.grid.push(row);
     }
 
-    // HQ Dispatch Road Exit Point (just south of HQ complex on row 6, col 5)
     state.hqBayPos = {
         x: 5 * TILE_SIZE + TILE_SIZE / 2,
         y: 6 * TILE_SIZE + TILE_SIZE / 2
@@ -631,7 +702,6 @@ function nearestRoadTile(c, r) {
     return best;
 }
 
-// Breadth-First Search on road network
 function findRoadPath(startX, startY, endX, endY) {
     const sGrid = nearestRoadTile(...Object.values(worldToGrid(startX, startY)));
     const eGrid = nearestRoadTile(...Object.values(worldToGrid(endX, endY)));
@@ -659,13 +729,11 @@ function findRoadPath(startX, startY, endX, endY) {
         }
     }
 
-    // Convert tile centers to world coordinates
     const waypoints = tilePath.map(t => ({
         x: t.c * TILE_SIZE + TILE_SIZE / 2,
         y: t.r * TILE_SIZE + TILE_SIZE / 2
     }));
 
-    // Add exact destination offset near road if valid
     waypoints.push({ x: endX, y: endY });
     return waypoints;
 }
@@ -698,7 +766,7 @@ function createUnit(type, slotIndex = 0) {
         homeY: home.y,
         angle: Math.PI / 2,
         waypoints: [],
-        state: 'IDLE', // 'IDLE', 'RESPONDING', 'ON_SCENE', 'RETURNING'
+        state: 'IDLE',
         targetIncidentId: null,
         hasPatient: false,
         sirenPhase: Math.random() * 10,
@@ -713,7 +781,6 @@ function createUnit(type, slotIndex = 0) {
 }
 
 function dispatchUnitTo(unit, worldX, worldY, incidentId = null) {
-    // Recall crew first
     unit.crew.forEach(c => {
         c.deployed = false;
         c.targetObj = null;
@@ -776,28 +843,24 @@ function spawnScenario(forcedCategory = null) {
     const categories = ['FIRE', 'MEDICAL', 'CRASH', 'POLICE'];
     const category = forcedCategory || categories[Math.floor(Math.random() * categories.length)];
 
-    // Pick valid location away from HQ
     let loc = { x: 15 * TILE_SIZE, y: 4 * TILE_SIZE };
     for (let attempt = 0; attempt < 30; attempt++) {
         if (category === 'CRASH') {
-            // Pick a road intersection or segment
             const rc = ROAD_COLS[Math.floor(Math.random() * ROAD_COLS.length)];
             const rr = ROAD_ROWS[Math.floor(Math.random() * ROAD_ROWS.length)];
-            if (rc === 7 && rr === 6) continue; // Not right on HQ entrance
+            if (rc === 7 && rr === 6) continue;
             loc = {
                 x: rc * TILE_SIZE + TILE_SIZE / 2,
                 y: rr * TILE_SIZE + TILE_SIZE / 2
             };
             break;
         } else if (category === 'FIRE') {
-            // Building or park tile
             const b = state.buildings[Math.floor(Math.random() * state.buildings.length)];
             if (b) {
                 loc = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
                 break;
             }
         } else {
-            // Medical or Police: near sidewalks/buildings/park
             const c = 1 + Math.floor(Math.random() * (MAP_COLS - 2));
             const r = 1 + Math.floor(Math.random() * (MAP_ROWS - 2));
             if (c >= 3 && c <= 7 && r >= 2 && r <= 6) continue;
@@ -810,7 +873,6 @@ function spawnScenario(forcedCategory = null) {
         }
     }
 
-    // Prevent overlapping existing incidents
     if (state.incidents.some(inc => Math.hypot(inc.x - loc.x, inc.y - loc.y) < TILE_SIZE * 1.5)) {
         return;
     }
@@ -825,10 +887,10 @@ function spawnScenario(forcedCategory = null) {
         reward: 350,
         maxTime: 95,
         timeLeft: 95,
-        fires: [],      // { x, y, hp, maxHp }
-        victims: [],    // { x, y, hp, maxHp, stabilized, trapped, beingLoaded }
-        suspects: [],   // { x, y, hp, maxHp, arrested, vx, vy }
-        wrecks: []      // { x, y, hp, maxHp, angle, color }
+        fires: [],
+        victims: [],
+        suspects: [],
+        wrecks: []
     };
 
     if (category === 'FIRE') {
@@ -899,7 +961,7 @@ function spawnScenario(forcedCategory = null) {
             hp: 100,
             maxHp: 100,
             stabilized: false,
-            trapped: true // Needs Fire Jaws of Life first!
+            trapped: true
         });
     } else if (category === 'POLICE') {
         const titles = ['Armed Store Robbery', 'Street Assault in Progress', 'Suspect Fleeing Scene'];
@@ -1009,7 +1071,6 @@ function updateSimulation(dt) {
 
     state.elapsed += dt;
 
-    // Shift countdown (unless endless)
     if (state.mode !== 'endless') {
         state.timeRemaining -= dt;
         if (state.timeRemaining <= 0) {
@@ -1019,7 +1080,6 @@ function updateSimulation(dt) {
         }
     }
 
-    // Banner auto-hide
     if (state.bannerTimer > 0) {
         state.bannerTimer -= dt;
         if (state.bannerTimer <= 0) {
@@ -1027,7 +1087,6 @@ function updateSimulation(dt) {
         }
     }
 
-    // Dynamic Emergency Spawner
     state.nextSpawnTimer -= dt;
     const maxConcurrent = state.mode === 'rush' ? 5 : 4;
     if (state.nextSpawnTimer <= 0 && state.incidents.length < maxConcurrent) {
@@ -1037,9 +1096,7 @@ function updateSimulation(dt) {
         state.nextSpawnTimer = Math.max(7, baseInterval - escalation + Math.random() * 5);
     }
 
-    // Update Ambient Traffic
     for (const car of state.traffic) {
-        // Yield if near an active crash or stopped emergency unit
         const blocked = state.incidents.some(inc => inc.category === 'CRASH' && Math.hypot(inc.x - car.x, inc.y - car.y) < 95) ||
                         state.units.some(u => u.state !== 'IDLE' && Math.hypot(u.x - car.x, u.y - car.y) < 60);
         if (!blocked) {
@@ -1052,7 +1109,6 @@ function updateSimulation(dt) {
         }
     }
 
-    // Update Pedestrians
     for (const civ of state.civilians) {
         civ.timer -= dt;
         if (civ.timer <= 0) {
@@ -1072,10 +1128,8 @@ function updateSimulation(dt) {
         }
     }
 
-    // Clear water streams each frame (rebuilt by active firefighters)
     state.waterStreams = [];
 
-    // Update Emergency Units
     let anyResponding = false;
     for (const u of state.units) {
         u.sirenPhase += dt * 10;
@@ -1101,6 +1155,7 @@ function updateSimulation(dt) {
                     if (u.hasPatient) {
                         u.hasPatient = false;
                         state.budget += 120;
+                        state.bonusScore += 75;
                         spawnFloatingText(u.x, u.y - 25, 'Patient Delivered +$120', '#34d399');
                         sound.playSuccess();
                     }
@@ -1114,9 +1169,7 @@ function updateSimulation(dt) {
             }
         }
 
-        // Autonomous On-Scene Crew Deployment & Task Execution
         if (u.state === 'ON_SCENE' || u.state === 'IDLE') {
-            // Find nearest active incident within 175px
             let nearestInc = null;
             let bestDist = 175;
             for (const inc of state.incidents) {
@@ -1131,10 +1184,8 @@ function updateSimulation(dt) {
                 u.state = 'ON_SCENE';
                 deployCrewLogic(u, nearestInc, dt);
             } else if (u.state === 'ON_SCENE') {
-                // Scene cleared! Recall crew
                 u.crew.forEach(c => { c.deployed = false; });
                 if (u.hasPatient) {
-                    // Ambulance automatically transports patient to Hospital HQ!
                     spawnFloatingText(u.x, u.y - 22, 'Transporting to Hospital!', '#34d399');
                     returnUnitToHQ(u);
                 } else {
@@ -1148,12 +1199,10 @@ function updateSimulation(dt) {
 
     sound.updateSiren(dt, anyResponding);
 
-    // Update Active Incidents (Timers, Fire Smoke, Suspect Movement, Resolution)
     for (let i = state.incidents.length - 1; i >= 0; i--) {
         const inc = state.incidents[i];
         inc.timeLeft -= dt;
 
-        // Emit smoke/fire particles
         for (const f of inc.fires) {
             if (Math.random() < 0.45) {
                 state.particles.push({
@@ -1169,7 +1218,6 @@ function updateSimulation(dt) {
             }
         }
 
-        // Suspect wandering
         for (const s of inc.suspects) {
             if (!s.arrested) {
                 s.x += s.vx * dt;
@@ -1181,7 +1229,6 @@ function updateSimulation(dt) {
             }
         }
 
-        // Check if all objectives in incident are resolved
         const firesDone = inc.fires.length === 0;
         const victimsDone = inc.victims.length === 0;
         const suspectsDone = inc.suspects.every(s => s.arrested);
@@ -1198,7 +1245,6 @@ function updateSimulation(dt) {
             continue;
         }
 
-        // Check failure timeout
         if (inc.timeLeft <= 0) {
             state.reputation = Math.max(0, state.reputation - 15);
             state.failedCount++;
@@ -1214,7 +1260,6 @@ function updateSimulation(dt) {
         }
     }
 
-    // Update Particles
     for (let i = state.particles.length - 1; i >= 0; i--) {
         const p = state.particles[i];
         p.x += p.vx * dt;
@@ -1224,7 +1269,6 @@ function updateSimulation(dt) {
         if (p.life <= 0) state.particles.splice(i, 1);
     }
 
-    // Update Floating Texts
     for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
         const ft = state.floatingTexts[i];
         ft.y -= 24 * dt;
@@ -1243,7 +1287,6 @@ function deployCrewLogic(unit, inc, dt) {
         let standY = unit.y + Math.sin(offsetAngle) * 28;
 
         if (unit.type === 'FIRE') {
-            // Priority 1: Extract trapped crash victims using Jaws of Life
             const trappedVictim = inc.victims.find(v => v.trapped);
             if (trappedVictim) {
                 standX = trappedVictim.x - 14;
@@ -1251,7 +1294,6 @@ function deployCrewLogic(unit, inc, dt) {
                 moveCrewMember(member, standX, standY, dt);
                 if (Math.hypot(member.x - standX, member.y - standY) < 16) {
                     member.actionTimer += dt;
-                    // Sparks effect
                     if (Math.random() < 0.4) {
                         state.particles.push({
                             x: trappedVictim.x, y: trappedVictim.y,
@@ -1268,7 +1310,6 @@ function deployCrewLogic(unit, inc, dt) {
                 return;
             }
 
-            // Priority 2: Spray water on fires
             const fire = inc.fires[idx % inc.fires.length];
             if (fire) {
                 const angleToFire = Math.atan2(fire.y - unit.y, fire.x - unit.x);
@@ -1287,14 +1328,13 @@ function deployCrewLogic(unit, inc, dt) {
                 }
             }
         } else if (unit.type === 'EMS') {
-            // Treat non-trapped injured victims
             const victim = inc.victims.find(v => !v.trapped);
             if (victim && !unit.hasPatient) {
                 standX = victim.x + 12;
                 standY = victim.y;
                 moveCrewMember(member, standX, standY, dt);
                 if (Math.hypot(member.x - standX, member.y - standY) < 16) {
-                    victim.hp -= 30 * dt; // Progress bar toward stabilization
+                    victim.hp -= 30 * dt;
                     if (victim.hp <= 0) {
                         const vIdx = inc.victims.indexOf(victim);
                         if (vIdx > -1) inc.victims.splice(vIdx, 1);
@@ -1307,7 +1347,6 @@ function deployCrewLogic(unit, inc, dt) {
                 moveCrewMember(member, standX, standY, dt);
             }
         } else if (unit.type === 'POLICE') {
-            // Apprehend suspects
             const suspect = inc.suspects.find(s => !s.arrested);
             if (suspect) {
                 moveCrewMember(member, suspect.x, suspect.y, dt, 130);
@@ -1322,7 +1361,6 @@ function deployCrewLogic(unit, inc, dt) {
                 moveCrewMember(member, standX, standY, dt);
             }
         } else if (unit.type === 'TOW') {
-            // Clear wrecks only after fires are out and no trapped victims remain
             const safeToTow = inc.fires.length === 0 && !inc.victims.some(v => v.trapped);
             const wreck = inc.wrecks[0];
             if (wreck && safeToTow) {
@@ -1381,7 +1419,6 @@ function render() {
     ctx.scale(state.camera.zoom, state.camera.zoom);
     ctx.translate(-state.camera.x, -state.camera.y);
 
-    // 1. Draw Map Tiles
     for (let r = 0; r < MAP_ROWS; r++) {
         for (let c = 0; c < MAP_COLS; c++) {
             const x = c * TILE_SIZE;
@@ -1391,7 +1428,6 @@ function render() {
             if (t === T_ROAD) {
                 ctx.fillStyle = '#1e293b';
                 ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-                // Dashed lane markings
                 ctx.strokeStyle = '#475569';
                 ctx.lineWidth = 2;
                 ctx.setLineDash([10, 10]);
@@ -1409,7 +1445,6 @@ function render() {
             } else if (t === T_WATER) {
                 ctx.fillStyle = '#0369a1';
                 ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-                // Subtle water shimmer
                 ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
                 const wave = Math.sin(state.elapsed * 2 + r) * 8;
                 ctx.fillRect(x + 14 + wave, y + 20, 40, 4);
@@ -1423,7 +1458,6 @@ function render() {
             } else if (t === T_PARK) {
                 ctx.fillStyle = '#14532d';
                 ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-                // Park trees
                 ctx.fillStyle = '#166534';
                 ctx.beginPath();
                 ctx.arc(x + 28, y + 30, 16, 0, Math.PI * 2);
@@ -1433,7 +1467,6 @@ function render() {
                 ctx.fillStyle = '#1e293b';
                 ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
             } else {
-                // Grass / sidewalk base
                 ctx.fillStyle = '#1e293b';
                 ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
                 ctx.fillStyle = '#162032';
@@ -1442,15 +1475,11 @@ function render() {
         }
     }
 
-    // 2. Draw Central Emergency HQ Complex
     drawEmergencyHQ();
 
-    // 3. Draw Buildings
     for (const b of state.buildings) {
-        // Shadow
         ctx.fillStyle = 'rgba(0,0,0,0.35)';
         ctx.fillRect(b.x + 6, b.y + 6, b.w, b.h);
-        // Roof
         ctx.fillStyle = b.roof;
         ctx.beginPath();
         ctx.roundRect(b.x, b.y, b.w, b.h, 8);
@@ -1477,7 +1506,6 @@ function render() {
         }
     }
 
-    // 4. Draw Ambient Traffic & Civilians
     for (const car of state.traffic) {
         ctx.save();
         ctx.translate(car.x, car.y);
@@ -1498,12 +1526,10 @@ function render() {
         ctx.fill();
     }
 
-    // 5. Draw Active Incidents (Wrecks, Victims, Suspects, Fires, Timer Rings)
     for (const inc of state.incidents) {
         drawIncident(inc);
     }
 
-    // 6. Draw Water Spray Streams
     for (const ws of state.waterStreams) {
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
         ctx.lineWidth = 4;
@@ -1513,12 +1539,10 @@ function render() {
         ctx.stroke();
     }
 
-    // 7. Draw Emergency Units & Deployed Crew
     for (const u of state.units) {
         drawUnit(u);
     }
 
-    // 8. Draw Smoke & Spark Particles
     for (const p of state.particles) {
         ctx.globalAlpha = p.alpha;
         ctx.fillStyle = p.color;
@@ -1528,7 +1552,6 @@ function render() {
     }
     ctx.globalAlpha = 1;
 
-    // 9. Draw Floating Status Texts
     for (const ft of state.floatingTexts) {
         ctx.globalAlpha = Math.min(1, ft.life / 0.5);
         ctx.font = 'bold 13px Chakra Petch, sans-serif';
@@ -1542,7 +1565,6 @@ function render() {
 
     ctx.restore();
 
-    // 10. Render Minimap
     renderMinimap();
 }
 
@@ -1552,7 +1574,6 @@ function drawEmergencyHQ() {
     const w = 3 * TILE_SIZE - 16;
     const h = 3 * TILE_SIZE - 16;
 
-    // Apron pad
     ctx.fillStyle = '#334155';
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, 14);
@@ -1561,7 +1582,6 @@ function drawEmergencyHQ() {
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    // Station Roof Banner
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
     ctx.roundRect(x + 12, y + 12, w - 24, 54, 10);
@@ -1575,7 +1595,6 @@ function drawEmergencyHQ() {
     ctx.font = '600 11px Inter, sans-serif';
     ctx.fillText('FIRE • HOSPITAL • PRECINCT', x + w / 2, y + 52);
 
-    // Parking bay markings
     for (let i = 0; i < 3; i++) {
         const bx = x + 22 + i * 86;
         const by = y + h - 75;
@@ -1594,13 +1613,11 @@ function drawIncident(inc) {
         POLICE: 'rgba(59, 130, 246, 0.35)'
     };
 
-    // Pulsing incident zone
     ctx.fillStyle = ringColors[inc.category] || 'rgba(239, 68, 68, 0.3)';
     ctx.beginPath();
     ctx.arc(inc.x, inc.y, 48 * pulse, 0, Math.PI * 2);
     ctx.fill();
 
-    // Wrecks
     for (const w of inc.wrecks) {
         ctx.save();
         ctx.translate(w.x, w.y);
@@ -1615,7 +1632,6 @@ function drawIncident(inc) {
         ctx.restore();
     }
 
-    // Victims
     for (const v of inc.victims) {
         ctx.fillStyle = v.trapped ? '#f59e0b' : '#10b981';
         ctx.beginPath();
@@ -1625,14 +1641,12 @@ function drawIncident(inc) {
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        // Cross icon / status
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 10px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(v.trapped ? 'TRAPPED' : '+EMS', v.x, v.y - 12);
     }
 
-    // Suspects
     for (const s of inc.suspects) {
         ctx.fillStyle = s.arrested ? '#64748b' : '#3b82f6';
         ctx.beginPath();
@@ -1649,7 +1663,6 @@ function drawIncident(inc) {
         }
     }
 
-    // Fires
     for (const f of inc.fires) {
         const r = 10 + (f.hp / f.maxHp) * 10 + Math.sin(state.elapsed * 18) * 2;
         ctx.fillStyle = '#ef4444';
@@ -1662,7 +1675,6 @@ function drawIncident(inc) {
         ctx.fill();
     }
 
-    // Incident Header Tag + Timer Bar
     const pct = Math.max(0, inc.timeLeft / inc.maxTime);
     const barW = 64;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
@@ -1684,7 +1696,6 @@ function drawIncident(inc) {
 function drawUnit(u) {
     const isSelected = u.id === state.selectedUnitId;
 
-    // Draw planned route if selected
     if (isSelected && u.waypoints.length > 0) {
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
         ctx.lineWidth = 3;
@@ -1698,7 +1709,6 @@ function drawUnit(u) {
         ctx.setLineDash([]);
     }
 
-    // Draw deployed crew members
     for (const c of u.crew) {
         if (c.deployed) {
             ctx.fillStyle = u.spec.color;
@@ -1711,7 +1721,6 @@ function drawUnit(u) {
         }
     }
 
-    // Selection ring
     if (isSelected) {
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 3;
@@ -1720,7 +1729,6 @@ function drawUnit(u) {
         ctx.stroke();
     }
 
-    // Vehicle Body
     ctx.save();
     ctx.translate(u.x, u.y);
     ctx.rotate(u.angle);
@@ -1728,11 +1736,9 @@ function drawUnit(u) {
     const len = u.type === 'FIRE' ? 38 : (u.type === 'POLICE' ? 30 : 34);
     const wid = u.type === 'FIRE' ? 18 : 16;
 
-    // Drop shadow
     ctx.fillStyle = 'rgba(0,0,0,0.4)';
     ctx.fillRect(-len / 2 + 3, -wid / 2 + 3, len, wid);
 
-    // Chassis
     ctx.fillStyle = u.type === 'EMS' ? '#f8fafc' : u.spec.color;
     ctx.beginPath();
     ctx.roundRect(-len / 2, -wid / 2, len, wid, 4);
@@ -1741,7 +1747,6 @@ function drawUnit(u) {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Roof stripe / details
     if (u.type === 'EMS') {
         ctx.fillStyle = '#10b981';
         ctx.fillRect(-len / 2 + 4, -3, len - 12, 6);
@@ -1750,11 +1755,9 @@ function drawUnit(u) {
         ctx.fillRect(-len / 2 + 4, -2, len - 14, 4);
     }
 
-    // Windshield
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(len / 2 - 10, -wid / 2 + 2, 6, wid - 4);
 
-    // Flashing Emergency Lightbar when active
     if (u.state === 'RESPONDING' || u.state === 'ON_SCENE') {
         const flash = Math.sin(u.sirenPhase) > 0;
         ctx.fillStyle = flash ? '#ef4444' : '#3b82f6';
@@ -1770,7 +1773,6 @@ function drawUnit(u) {
 
     ctx.restore();
 
-    // Unit Callsign Label
     ctx.font = 'bold 10px Chakra Petch, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#f8fafc';
@@ -1786,7 +1788,6 @@ function renderMinimap() {
     miniCtx.fillStyle = '#0f172a';
     miniCtx.fillRect(0, 0, mw, mh);
 
-    // Roads & water
     for (let r = 0; r < MAP_ROWS; r++) {
         for (let c = 0; c < MAP_COLS; c++) {
             const t = state.grid[r][c];
@@ -1799,7 +1800,6 @@ function renderMinimap() {
         }
     }
 
-    // Active Incidents (pulsing dots)
     for (const inc of state.incidents) {
         miniCtx.fillStyle = inc.category === 'FIRE' ? '#ef4444' : (inc.category === 'POLICE' ? '#3b82f6' : (inc.category === 'MEDICAL' ? '#10b981' : '#f59e0b'));
         miniCtx.beginPath();
@@ -1807,13 +1807,11 @@ function renderMinimap() {
         miniCtx.fill();
     }
 
-    // Units
     for (const u of state.units) {
         miniCtx.fillStyle = '#ffffff';
         miniCtx.fillRect(u.x * sx - 2, u.y * sy - 2, 4, 4);
     }
 
-    // Viewport rectangle
     const vw = (window.innerWidth / state.camera.zoom) * sx;
     const vh = (window.innerHeight / state.camera.zoom) * sy;
     const vx = state.camera.x * sx - vw / 2;
@@ -1850,7 +1848,6 @@ function handleMapTap(clientX, clientY) {
     if (!state.running || state.paused) return;
     const worldPos = screenToWorld(clientX, clientY);
 
-    // 1. Check if user tapped on one of their own units to select it
     for (const u of state.units) {
         if (Math.hypot(u.x - worldPos.x, u.y - worldPos.y) < 34) {
             state.selectedUnitId = u.id;
@@ -1861,10 +1858,8 @@ function handleMapTap(clientX, clientY) {
         }
     }
 
-    // 2. If a unit is currently selected, dispatch it to tapped incident or map location
     const selectedUnit = state.units.find(u => u.id === state.selectedUnitId);
     if (selectedUnit) {
-        // Check if tapped near an incident
         const tappedInc = state.incidents.find(inc => Math.hypot(inc.x - worldPos.x, inc.y - worldPos.y) < 60);
         if (tappedInc) {
             dispatchUnitTo(selectedUnit, tappedInc.x, tappedInc.y, tappedInc.id);
@@ -1872,7 +1867,6 @@ function handleMapTap(clientX, clientY) {
             dispatchUnitTo(selectedUnit, worldPos.x, worldPos.y, null);
         }
     } else {
-        // If no unit selected, check if user tapped an incident and auto-select best idle unit!
         const tappedInc = state.incidents.find(inc => Math.hypot(inc.x - worldPos.x, inc.y - worldPos.y) < 60);
         if (tappedInc) {
             const preferredType = tappedInc.category === 'FIRE' ? 'FIRE' :
@@ -1892,7 +1886,6 @@ function handleMapTap(clientX, clientY) {
     }
 }
 
-// Mouse Listeners
 canvas.addEventListener('mousedown', e => {
     pointerDown = true;
     pointerMoved = false;
@@ -1926,7 +1919,6 @@ canvas.addEventListener('wheel', e => {
     clampCamera();
 }, { passive: false });
 
-// Touch Listeners (Single finger pan/tap + Two-finger pinch zoom)
 canvas.addEventListener('touchstart', e => {
     if (e.touches.length === 1) {
         pointerDown = true;
@@ -1974,7 +1966,6 @@ canvas.addEventListener('touchend', e => {
     }
 });
 
-// Minimap Click/Tap to Jump Camera
 miniCanvas.addEventListener('click', e => {
     const rect = miniCanvas.getBoundingClientRect();
     const rx = (e.clientX - rect.left) / rect.width;
@@ -1985,7 +1976,134 @@ miniCanvas.addEventListener('click', e => {
 });
 
 // ============================================================================
-// 11. UI BINDINGS & HUD UPDATES
+// 11. GLOBAL FIREBASE LEADERBOARD UI & HELPERS
+// ============================================================================
+function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[ch]));
+}
+
+function getSavedCallsign() {
+    try {
+        return localStorage.getItem(NAME_STORAGE_KEY) || '';
+    } catch (e) {
+        return '';
+    }
+}
+
+function saveCallsign(name) {
+    try {
+        localStorage.setItem(NAME_STORAGE_KEY, name);
+    } catch (e) {}
+}
+
+function renderLbRows(containerEl, scores) {
+    if (!scores || scores.length === 0) {
+        containerEl.innerHTML = `<div class="text-center text-xs text-slate-400 py-3">No scores yet — be the first Chief on the board!</div>`;
+        return;
+    }
+    containerEl.innerHTML = scores.map((entry, idx) => {
+        const rankStyle = idx === 0
+            ? 'border-amber-400/70 bg-amber-500/15'
+            : idx === 1
+                ? 'border-slate-400/60 bg-slate-800/80'
+                : idx === 2
+                    ? 'border-amber-700/60 bg-slate-800/70'
+                    : 'border-slate-800 bg-slate-900/80';
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+        return `
+            <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl border ${rankStyle} text-xs font-display font-bold">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-6 text-slate-400 shrink-0">${medal}</span>
+                    <span class="text-white truncate">${escapeHtml(entry.playerName || 'CHIEF')}</span>
+                </div>
+                <span class="text-sky-300 shrink-0">${Number(entry.score || 0).toLocaleString()}</span>
+            </div>
+        `;
+    }).join('');
+}
+
+async function fetchLeaderboardInto(containerEl, count = 10) {
+    containerEl.innerHTML = `<div class="text-center text-xs text-slate-400 py-3">Loading Top ${count}...</div>`;
+    if (!window.HTI_LEADERBOARD) {
+        containerEl.innerHTML = `<div class="text-center text-xs text-rose-300 py-3">Leaderboard offline (host via GitHub Pages).</div>`;
+        return;
+    }
+    try {
+        const scores = await window.HTI_LEADERBOARD.getTopScores(GAME_ID, count);
+        renderLbRows(containerEl, scores);
+    } catch (err) {
+        containerEl.innerHTML = `<div class="text-center text-xs text-rose-300 py-3">Could not load rankings. Check connection.</div>`;
+    }
+}
+
+function openFullLeaderboard() {
+    const modal = document.getElementById('leaderboardModal');
+    modal.classList.remove('hidden');
+    fetchLeaderboardInto(document.getElementById('fullLbList'), 10);
+}
+
+document.getElementById('btnStartLeaderboard').addEventListener('click', openFullLeaderboard);
+document.getElementById('btnLeaderboardHud').addEventListener('click', () => {
+    if (state.running && !state.paused) {
+        state.paused = true;
+    }
+    openFullLeaderboard();
+});
+document.getElementById('btnCloseLeaderboard').addEventListener('click', () => {
+    document.getElementById('leaderboardModal').classList.add('hidden');
+    if (state.running && state.paused && document.getElementById('modalOverlay').classList.contains('hidden')) {
+        state.paused = false;
+    }
+});
+
+document.getElementById('modalSubmitBtn').addEventListener('click', async () => {
+    const finalScore = computeShiftScore();
+    if (state.scoreSubmittedThisShift || finalScore <= 0) return;
+
+    const inputEl = document.getElementById('modalNameInput');
+    const btnEl = document.getElementById('modalSubmitBtn');
+    const statusEl = document.getElementById('modalLbStatus');
+
+    if (!window.HTI_LEADERBOARD) {
+        statusEl.textContent = 'Leaderboard module unavailable.';
+        statusEl.className = 'text-[11px] text-rose-300';
+        return;
+    }
+
+    const rawName = inputEl.value.trim().toUpperCase() || 'CHIEF';
+    btnEl.disabled = true;
+    btnEl.textContent = 'Saving...';
+    statusEl.textContent = '';
+
+    try {
+        const res = await window.HTI_LEADERBOARD.submitScore(GAME_ID, rawName, finalScore);
+        const savedName = (res && res.playerName) ? res.playerName : rawName;
+        inputEl.value = savedName;
+        saveCallsign(savedName);
+
+        state.scoreSubmittedThisShift = true;
+        btnEl.textContent = 'Posted ✓';
+        statusEl.textContent = `Saved ${savedName} (${finalScore.toLocaleString()} pts) to Metro Dispatch Top 10!`;
+        statusEl.className = 'text-[11px] text-emerald-400 font-semibold';
+        sound.playSuccess();
+
+        await fetchLeaderboardInto(document.getElementById('modalLbList'), 5);
+    } catch (err) {
+        btnEl.disabled = false;
+        btnEl.textContent = 'Retry';
+        statusEl.textContent = 'Failed to submit score. Try again.';
+        statusEl.className = 'text-[11px] text-rose-300';
+    }
+});
+
+// ============================================================================
+// 12. UI BINDINGS & HUD UPDATES
 // ============================================================================
 function updateHUD() {
     document.getElementById('hudRep').textContent = `${Math.round(state.reputation)}%`;
@@ -1993,6 +2111,7 @@ function updateHUD() {
         state.reputation > 50 ? 'text-emerald-400' : (state.reputation > 25 ? 'text-amber-400' : 'text-rose-500')
     }`;
     document.getElementById('hudBudget').textContent = `$${state.budget.toLocaleString()}`;
+    document.getElementById('hudScore').textContent = computeShiftScore().toLocaleString();
     document.getElementById('hudIncidents').textContent = state.incidents.length;
 
     if (state.mode === 'endless') {
@@ -2029,7 +2148,6 @@ function updateFleetUI() {
     const container = document.getElementById('fleetContainer');
     container.innerHTML = '';
 
-    // Active Unit Cards
     for (const u of state.units) {
         const isSel = u.id === state.selectedUnitId;
         const statusDot = u.state === 'IDLE' ? 'bg-emerald-400' :
@@ -2054,7 +2172,6 @@ function updateFleetUI() {
         `;
         card.onclick = () => {
             if (state.selectedUnitId === u.id) {
-                // Double tap centers camera on unit
                 state.camera.x = u.x;
                 state.camera.y = u.y;
                 clampCamera();
@@ -2068,12 +2185,10 @@ function updateFleetUI() {
         container.appendChild(card);
     }
 
-    // Divider
     const div = document.createElement('div');
     div.className = 'w-px h-9 bg-slate-800 shrink-0 mx-1';
     container.appendChild(div);
 
-    // Purchase / Reinforcements Buttons
     ['FIRE', 'EMS', 'POLICE', 'TOW'].forEach(type => {
         const spec = UNIT_SPECS[type];
         const canAfford = state.budget >= spec.cost && state.units.length < 8;
@@ -2110,6 +2225,8 @@ function startGame() {
     state.elapsed = 0;
     state.resolvedCount = 0;
     state.failedCount = 0;
+    state.bonusScore = 0;
+    state.scoreSubmittedThisShift = false;
     state.reputation = 100;
     state.paused = false;
     state.running = true;
@@ -2128,21 +2245,19 @@ function startGame() {
         document.getElementById('hudShiftLabel').textContent = 'ENDLESS DUTY';
     }
 
-    // Starter Fleet: 1 Fire Engine, 1 Ambulance, 1 Police Cruiser
     const u1 = createUnit('FIRE', 0);
     createUnit('EMS', 1);
     createUnit('POLICE', 2);
     state.selectedUnitId = u1.id;
 
-    // Center camera on HQ
     state.camera.x = state.hqBayPos.x;
     state.camera.y = state.hqBayPos.y;
     state.camera.zoom = window.innerWidth < 640 ? 0.72 : 0.9;
     clampCamera();
 
-    // Hide title, show HUD
     document.getElementById('titleScreen').classList.add('hidden');
     document.getElementById('modalOverlay').classList.add('hidden');
+    document.getElementById('leaderboardModal').classList.add('hidden');
     document.getElementById('topHud').classList.remove('hidden');
     document.getElementById('minimapContainer').classList.remove('hidden');
     document.getElementById('bottomDock').classList.remove('hidden');
@@ -2151,10 +2266,39 @@ function startGame() {
     updateFleetUI();
     updateSelectedUnitBar();
 
-    // Spawn initial emergency right away so action begins immediately
     setTimeout(() => {
         if (state.running) spawnScenario('FIRE');
     }, 900);
+}
+
+function populateModalScoreboard(allowSubmit) {
+    const score = computeShiftScore();
+    document.getElementById('statScore').textContent = score.toLocaleString();
+    document.getElementById('modalScoreBadge').textContent = `${score.toLocaleString()} PTS`;
+
+    const submitRow = document.getElementById('modalSubmitRow');
+    const inputEl = document.getElementById('modalNameInput');
+    const btnEl = document.getElementById('modalSubmitBtn');
+    const statusEl = document.getElementById('modalLbStatus');
+
+    inputEl.value = getSavedCallsign();
+
+    if (allowSubmit && score > 0 && !state.scoreSubmittedThisShift) {
+        submitRow.classList.remove('hidden');
+        btnEl.disabled = false;
+        btnEl.textContent = 'Post Score';
+        statusEl.textContent = '';
+    } else if (state.scoreSubmittedThisShift) {
+        submitRow.classList.remove('hidden');
+        btnEl.disabled = true;
+        btnEl.textContent = 'Posted ✓';
+    } else {
+        submitRow.classList.add('hidden');
+        statusEl.textContent = allowSubmit ? 'Resolve emergencies to post a score!' : '';
+        statusEl.className = 'text-[11px] text-slate-400';
+    }
+
+    fetchLeaderboardInto(document.getElementById('modalLbList'), 5);
 }
 
 function endShift(victory) {
@@ -2180,11 +2324,11 @@ function endShift(victory) {
     document.getElementById('statBudget').textContent = `$${state.budget.toLocaleString()}`;
     document.getElementById('statRep').textContent = `${Math.round(state.reputation)}%`;
 
+    populateModalScoreboard(true);
     btnResume.classList.add('hidden');
     modal.classList.remove('hidden');
 }
 
-// Mode selection buttons
 document.querySelectorAll('.mode-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         document.querySelectorAll('.mode-btn').forEach(b => {
@@ -2216,10 +2360,14 @@ document.getElementById('btnPause').addEventListener('click', () => {
     state.paused = true;
     document.getElementById('modalBadge').textContent = 'SHIFT PAUSED';
     document.getElementById('modalTitle').textContent = 'Dispatch Command';
-    document.getElementById('modalDesc').textContent = 'Operations suspended. Resume duty or return to the main menu.';
+    document.getElementById('modalDesc').textContent = state.mode === 'endless'
+        ? 'Endless Duty paused. Post your current score or resume operations.'
+        : 'Operations suspended. Resume duty or return to the main menu.';
     document.getElementById('statResolved').textContent = state.resolvedCount;
     document.getElementById('statBudget').textContent = `$${state.budget.toLocaleString()}`;
     document.getElementById('statRep').textContent = `${Math.round(state.reputation)}%`;
+
+    populateModalScoreboard(state.mode === 'endless');
     document.getElementById('btnResume').classList.remove('hidden');
     document.getElementById('modalOverlay').classList.remove('hidden');
 });
@@ -2261,7 +2409,7 @@ document.getElementById('btnDeselect').addEventListener('click', () => {
 });
 
 // ============================================================================
-// 12. MAIN ANIMATION LOOP
+// 13. MAIN ANIMATION LOOP
 // ============================================================================
 let lastTimestamp = 0;
 
@@ -2270,7 +2418,6 @@ function gameLoop(timestamp) {
     const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
     lastTimestamp = timestamp;
 
-    // Gentle background camera drift while on Title Screen
     if (!state.running && !state.paused) {
         state.elapsed += dt;
         state.camera.x = WORLD_W / 2 + Math.cos(state.elapsed * 0.15) * 320;
