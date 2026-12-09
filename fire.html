@@ -184,6 +184,31 @@
             transition: width 0.12s ease-out;
         }
 
+        /* Loop Power-Up Status Pill */
+        #powerup-hud {
+            max-width: 390px;
+            width: 100%;
+            margin: 0 auto;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1.5px solid rgba(56, 189, 248, 0.65);
+            border-radius: 12px;
+            padding: 4px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 800;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        #powerup-hud.active-buff {
+            border-color: #fde047;
+            box-shadow: 0 0 14px rgba(250, 204, 21, 0.65);
+            background: linear-gradient(90deg, rgba(15, 23, 42, 0.94), rgba(30, 58, 138, 0.94), rgba(15, 23, 42, 0.94));
+        }
+
         /* Boss Alert Banner & Health Bar */
         #boss-hud {
             max-width: 390px;
@@ -535,7 +560,7 @@
                         <span style="font-size: 15px;">🪙</span>
                         <span id="hud-coins">0</span>
                     </div>
-                    <button id="btn-music" class="btn-hud btn-audio" title="Toggle 8-Bit Metalcore Music">🎸 ON</button>
+                    <button id="btn-music" class="btn-hud btn-audio" title="Toggle 120 BPM Doom Metalcore Music">🎸 ON</button>
                     <button id="btn-sfx" class="btn-hud btn-audio" title="Toggle Sound FX">🔊 ON</button>
                 </div>
             </div>
@@ -549,7 +574,13 @@
                 <span style="font-size: 12px; font-weight: 800; color: #f87171;"><span id="hud-red-count">0</span> 🔥</span>
             </div>
 
-            <!-- Occasional Boss Health Bar (Visible when a Wildfire Boss spawns) -->
+            <!-- Loop-Driven Fire Truck Power-Up Status -->
+            <div id="powerup-hud" class="hidden">
+                <span id="powerup-label" style="color: #7dd3fc;">🔁 LOOP POWER-UP: 0 / 3 LOOPS</span>
+                <span id="powerup-timer" style="color: #fde047;">NEXT: AUTO-RIG</span>
+            </div>
+
+            <!-- Occasional Boss Health Bar -->
             <div id="boss-hud" class="hidden">
                 <div class="boss-header">
                     <span id="boss-name">👹 INFERNO GOLEM</span>
@@ -563,7 +594,7 @@
 
         <!-- Tutorial Hint -->
         <div id="tutorial-hint" class="hidden">
-            Hold &amp; drag through blue Multiplier Gates — watch out for Wildfire Bosses!
+            Hold &amp; drag through blue Multiplier Gates — Fire Truck Power-Ups auto-deploy every 3 loops!
         </div>
 
         <!-- Bottom Mega Hydrant Surge Bar -->
@@ -587,7 +618,7 @@
                 </h1>
                 <div class="studio-credit text-stroke-sm">A Game By Head Trauma, inc.</div>
                 <p style="margin: 0 0 20px 0; color: #cbd5e1; font-size: 14px; line-height: 1.5; font-weight: 500;">
-                    Command your firebreak squad up the canyon! Thread <strong style="color: #7dd3fc;">Multiplier Gates</strong>, slay massive <strong style="color: #fb923c;">Wildfire Bosses</strong>, and crank the <strong style="color: #fde047;">8-bit metalcore</strong>!
+                    Command your firebreak squad up the canyon! Thread <strong style="color: #7dd3fc;">Multiplier Gates</strong>, slay massive <strong style="color: #fb923c;">Wildfire Bosses</strong>, and unlock <strong style="color: #fde047;">Auto Fire Truck Power-Ups</strong> every 3 riff loops!
                 </p>
                 <button id="btn-start" class="btn-primary">DEPLOY SQUAD</button>
             </div>
@@ -657,7 +688,7 @@
                     Line Overrun!
                 </h2>
                 <p style="margin: 0 0 20px 0; color: #cbd5e1; font-size: 14px; line-height: 1.5;">
-                    The wildfire broke past your firebreak. Stack multiplier gates and save your <strong style="color: #fde047;">MEGA HYDRANT</strong> to melt Wildfire Bosses!
+                    The wildfire broke past your firebreak. Stack multiplier gates and use your <strong style="color: #fde047;">Auto Truck Power-Ups</strong> &amp; <strong style="color: #38bdf8;">MEGA HYDRANT</strong> to crush Wildfire Bosses!
                 </p>
                 <button id="btn-retry" class="btn-primary btn-red">TRY AGAIN</button>
                 <div class="studio-credit-subtle">A Game By Head Trauma, inc.</div>
@@ -670,8 +701,7 @@
         'use strict';
 
         // ==========================================
-        // 1. PROCEDURAL 8-BIT METALCORE & SFX ENGINE
-        // Separate Music & Sound FX mute channels!
+        // 1. PROCEDURAL 120 BPM DARK DROP-C METALCORE ENGINE
         // ==========================================
         class SoundEngine {
             constructor() {
@@ -681,58 +711,60 @@
                 this.musicPlaying = false;
                 this.musicTimer = null;
                 this.step = 0;
+                this.loopCount = 0;
+                this.onLoopComplete = null;
                 this.nextNoteTime = 0;
                 this.lastPop = 0;
                 this.lastSizzle = 0;
                 this.noiseBuffer = null;
 
-                // Drop-D Metalcore Riff Sequencer (168 BPM, 16th-note grid = 32 steps / 2 bars)
-                // Frequencies in Hz (Drop D: D2=73.42, F2=87.31, G2=98.00, G#2=103.83, A2=110.00, Bb2=116.54, C3=130.81, D3=146.83)
-                this.tempo = 168;
+                // 120 BPM Heavy Dark Doom/Sludge Metalcore in Drop-C (C2 = 65.41 Hz)
+                this.tempo = 120;
+                // Frequencies: C2=65.41, Db2=69.30 (Phrygian b2), Eb2=77.78, F2=87.31, Gb2=92.50 (tritone), G2=98.00, Ab2=103.83, Bb2=116.54, C3=130.81
                 this.rhythmPattern = [
-                    // Bar 1: Syncopated Drop-D chugs + minor 2nd / tritone accents
-                    { freq: 73.42, dur: 0.10, palm: true },  // 0: D2 chug
-                    { freq: 73.42, dur: 0.10, palm: true },  // 1: D2 chug
-                    { freq: 73.42, dur: 0.10, palm: true },  // 2: D2 chug
-                    { freq: 116.54, dur: 0.22, palm: false },// 3: Bb2 power accent
-                    { freq: 0, dur: 0 },                     // 4: rest
-                    { freq: 73.42, dur: 0.10, palm: true },  // 5: D2 chug
-                    { freq: 73.42, dur: 0.10, palm: true },  // 6: D2 chug
-                    { freq: 110.00, dur: 0.22, palm: false },// 7: A2 accent
-                    { freq: 0, dur: 0 },                     // 8: rest
-                    { freq: 73.42, dur: 0.10, palm: true },  // 9: D2 chug
-                    { freq: 73.42, dur: 0.10, palm: true },  // 10: D2 chug
-                    { freq: 103.83, dur: 0.18, palm: false },// 11: G#2 tritone stab
-                    { freq: 98.00, dur: 0.18, palm: false }, // 12: G2
-                    { freq: 73.42, dur: 0.10, palm: true },  // 13: D2
-                    { freq: 87.31, dur: 0.16, palm: false }, // 14: F2
-                    { freq: 73.42, dur: 0.12, palm: true },  // 15: D2
+                    // Bar 1: Heavy doom-laden Drop-C breakdown chugs + dissonant tritone/b2 stabs
+                    { freq: 65.41, dur: 0.24, palm: false }, // 0: C2 heavy slam
+                    { freq: 0, dur: 0 },                     // 1: ring
+                    { freq: 65.41, dur: 0.14, palm: true },  // 2: C2 palm chug
+                    { freq: 65.41, dur: 0.14, palm: true },  // 3: C2 palm chug
+                    { freq: 92.50, dur: 0.34, palm: false }, // 4: Gb2 tritone doom hang
+                    { freq: 0, dur: 0 },                     // 5: ring
+                    { freq: 0, dur: 0 },                     // 6: ring
+                    { freq: 69.30, dur: 0.22, palm: false }, // 7: Db2 Phrygian crush
+                    { freq: 65.41, dur: 0.26, palm: false }, // 8: C2 root
+                    { freq: 0, dur: 0 },                     // 9: ring
+                    { freq: 65.41, dur: 0.14, palm: true },  // 10: C2 chug
+                    { freq: 65.41, dur: 0.14, palm: true },  // 11: C2 chug
+                    { freq: 103.83, dur: 0.24, palm: false },// 12: Ab2 dark minor 6th
+                    { freq: 98.00, dur: 0.24, palm: false }, // 13: G2
+                    { freq: 92.50, dur: 0.24, palm: false }, // 14: Gb2 tritone
+                    { freq: 69.30, dur: 0.24, palm: false }, // 15: Db2
 
-                    // Bar 2: Galloping breakdown chugs + ascending metalcore turnaround
-                    { freq: 73.42, dur: 0.10, palm: true },  // 16: D2
-                    { freq: 73.42, dur: 0.10, palm: true },  // 17: D2
-                    { freq: 130.81, dur: 0.22, palm: false },// 18: C3
-                    { freq: 0, dur: 0 },                     // 19: rest
-                    { freq: 73.42, dur: 0.10, palm: true },  // 20: D2
-                    { freq: 73.42, dur: 0.10, palm: true },  // 21: D2
-                    { freq: 146.83, dur: 0.22, palm: false },// 22: D3 octave
-                    { freq: 0, dur: 0 },                     // 23: rest
-                    { freq: 73.42, dur: 0.10, palm: true },  // 24: D2
-                    { freq: 73.42, dur: 0.10, palm: true },  // 25: D2
-                    { freq: 116.54, dur: 0.16, palm: false },// 26: Bb2
-                    { freq: 110.00, dur: 0.16, palm: false },// 27: A2
-                    { freq: 103.83, dur: 0.16, palm: false },// 28: G#2
-                    { freq: 98.00, dur: 0.16, palm: false }, // 29: G2
-                    { freq: 87.31, dur: 0.16, palm: false }, // 30: F2
-                    { freq: 77.78, dur: 0.16, palm: false }  // 31: Eb2 Phrygian tension
+                    // Bar 2: Slow crushing sludge descent
+                    { freq: 65.41, dur: 0.28, palm: false }, // 16: C2
+                    { freq: 0, dur: 0 },                     // 17: ring
+                    { freq: 65.41, dur: 0.14, palm: true },  // 18: C2 chug
+                    { freq: 130.81, dur: 0.26, palm: false },// 19: C3 dissonant octave
+                    { freq: 123.47, dur: 0.34, palm: false },// 20: B2 diminished tension
+                    { freq: 0, dur: 0 },                     // 21: ring
+                    { freq: 92.50, dur: 0.24, palm: false }, // 22: Gb2 tritone
+                    { freq: 87.31, dur: 0.24, palm: false }, // 23: F2
+                    { freq: 65.41, dur: 0.14, palm: true },  // 24: C2 chug
+                    { freq: 65.41, dur: 0.14, palm: true },  // 25: C2 chug
+                    { freq: 77.78, dur: 0.24, palm: false }, // 26: Eb2 minor 3rd
+                    { freq: 69.30, dur: 0.24, palm: false }, // 27: Db2 flat 2nd
+                    { freq: 65.41, dur: 0.36, palm: false }, // 28: C2 sub drop
+                    { freq: 0, dur: 0 },                     // 29: ring
+                    { freq: 61.74, dur: 0.24, palm: false }, // 30: B1 sub-drop bend
+                    { freq: 65.41, dur: 0.24, palm: false }  // 31: C2 resolve
                 ];
 
-                // Melodic 8-bit harmonized lead riff (D Harmonic/Natural Minor)
+                // Dark minor/Phrygian-dominant haunting lead (C4=261.63, Db4=277.18, Eb4=311.13, Gb4=369.99, G4=392.00, Ab4=415.30, B4=493.88, C5=523.25)
                 this.leadPattern = [
-                    587.33, 0, 698.46, 659.25, 587.33, 0, 523.25, 587.33,
-                    698.46, 0, 880.00, 830.61, 698.46, 659.25, 587.33, 523.25,
-                    587.33, 0, 698.46, 783.99, 880.00, 0, 932.33, 880.00,
-                    698.46, 659.25, 587.33, 659.25, 698.46, 880.00, 1046.50, 1108.73
+                    261.63, 0, 0, 0, 369.99, 0, 0, 277.18,
+                    261.63, 0, 0, 0, 415.30, 0, 392.00, 369.99,
+                    311.13, 0, 0, 493.88, 523.25, 0, 369.99, 0,
+                    311.13, 0, 277.18, 0, 261.63, 0, 246.94, 261.63
                 ];
             }
 
@@ -742,8 +774,7 @@
                         const AudioCtx = window.AudioContext || window.webkitAudioContext;
                         if (AudioCtx) {
                             this.ctx = new AudioCtx();
-                            // Pre-generate white noise buffer for snare, cymbals & steam
-                            const len = Math.floor(this.ctx.sampleRate * 0.4);
+                            const len = Math.floor(this.ctx.sampleRate * 0.45);
                             this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
                             const ch = this.noiseBuffer.getChannelData(0);
                             for (let i = 0; i < len; i++) {
@@ -778,68 +809,84 @@
 
                 const scheduler = () => {
                     if (!this.musicPlaying || !this.ctx) return;
-                    const lookahead = 0.12;
+                    const lookahead = 0.14;
                     const sixteenth = 60 / this.tempo / 4;
 
                     while (this.nextNoteTime < this.ctx.currentTime + lookahead) {
                         if (!this.musicMuted && this.ctx.state === 'running') {
-                            this.scheduleMetalcoreStep(this.step, this.nextNoteTime, sixteenth);
+                            this.scheduleDarkMetalcoreStep(this.step, this.nextNoteTime, sixteenth);
                         }
                         this.nextNoteTime += sixteenth;
                         this.step = (this.step + 1) % 32;
+
+                        // Trigger loop completion callback at the end of every 2-bar riff loop
+                        if (this.step === 0) {
+                            this.loopCount += 1;
+                            if (typeof this.onLoopComplete === 'function') {
+                                this.onLoopComplete(this.loopCount);
+                            }
+                        }
                     }
-                    this.musicTimer = setTimeout(scheduler, 25);
+                    this.musicTimer = setTimeout(scheduler, 30);
                 };
                 scheduler();
             }
 
-            scheduleMetalcoreStep(step, time, sixteenth) {
+            scheduleDarkMetalcoreStep(step, time, sixteenth) {
                 try {
-                    // 1. 8-Bit Distorted Rhythm Guitar + Sub Bass
+                    // 1. Heavy Drop-C Sawtooth Guitar + Sub-Octave Bass
                     const note = this.rhythmPattern[step];
                     if (note && note.freq > 0) {
-                        const gtr = this.ctx.createOscillator();
-                        const bass = this.ctx.createOscillator();
+                        const gtr1 = this.ctx.createOscillator();
+                        const gtr2 = this.ctx.createOscillator();
+                        const sub = this.ctx.createOscillator();
                         const filter = this.ctx.createBiquadFilter();
                         const gain = this.ctx.createGain();
 
-                        gtr.type = 'sawtooth';
-                        gtr.frequency.setValueAtTime(note.freq * 2, time);
+                        gtr1.type = 'sawtooth';
+                        gtr1.frequency.setValueAtTime(note.freq * 2, time);
 
-                        bass.type = 'square';
-                        bass.frequency.setValueAtTime(note.freq, time);
+                        // Slight detuned second guitar for dark doom thickness
+                        gtr2.type = 'sawtooth';
+                        gtr2.frequency.setValueAtTime(note.freq * 2 * 1.006, time);
+
+                        sub.type = 'triangle';
+                        sub.frequency.setValueAtTime(note.freq, time);
 
                         filter.type = 'lowpass';
-                        filter.frequency.setValueAtTime(note.palm ? 780 : 2500, time);
-                        filter.Q.value = note.palm ? 4.5 : 2.0;
+                        filter.frequency.setValueAtTime(note.palm ? 560 : 1650, time);
+                        filter.Q.value = note.palm ? 5.2 : 2.6;
 
-                        const dur = note.palm ? sixteenth * 0.68 : note.dur;
+                        const dur = note.palm ? sixteenth * 0.72 : note.dur;
                         const vol = note.palm ? 0.055 : 0.068;
 
                         gain.gain.setValueAtTime(vol, time);
                         gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
 
-                        gtr.connect(filter);
-                        bass.connect(filter);
+                        gtr1.connect(filter);
+                        gtr2.connect(filter);
+                        sub.connect(filter);
                         filter.connect(gain);
                         gain.connect(this.ctx.destination);
 
-                        gtr.start(time);
-                        bass.start(time);
-                        gtr.stop(time + dur + 0.01);
-                        bass.stop(time + dur + 0.01);
+                        gtr1.start(time);
+                        gtr2.start(time);
+                        sub.start(time);
+                        gtr1.stop(time + dur + 0.01);
+                        gtr2.stop(time + dur + 0.01);
+                        sub.stop(time + dur + 0.01);
                     }
 
-                    // 2. Melodic 8-Bit Lead Guitar (Plays on every 2nd 2-bar cycle for dynamic energy)
+                    // 2. Dark Phrygian/Tritone Lead Melody (Triangle + Square octave)
                     const leadFreq = this.leadPattern[step];
                     if (leadFreq > 0) {
                         const lead = this.ctx.createOscillator();
                         const leadGain = this.ctx.createGain();
-                        lead.type = 'square';
+                        lead.type = 'triangle';
                         lead.frequency.setValueAtTime(leadFreq, time);
 
-                        const lDur = sixteenth * 0.92;
-                        leadGain.gain.setValueAtTime(0.024, time);
+                        const lDur = sixteenth * 2.2;
+                        leadGain.gain.setValueAtTime(0.036, time);
                         leadGain.gain.exponentialRampToValueAtTime(0.001, time + lDur);
 
                         lead.connect(leadGain);
@@ -848,69 +895,70 @@
                         lead.stop(time + lDur + 0.01);
                     }
 
-                    // 3. Double-Kick Metalcore Drum Pattern
-                    const isDoubleKick =
-                        step === 0 || step === 1 || step === 2 ||
-                        step === 5 || step === 6 ||
-                        step === 9 || step === 10 ||
-                        step === 16 || step === 17 ||
-                        step === 20 || step === 21 ||
-                        step === 24 || step === 25 || step === 28 || step === 30;
+                    // 3. Heavy Half-Time Doom Kick Drum
+                    const isKick =
+                        step === 0 || step === 2 || step === 3 ||
+                        step === 7 || step === 8 ||
+                        step === 10 || step === 11 ||
+                        step === 16 || step === 18 ||
+                        step === 24 || step === 25 || step === 28;
 
-                    if (isDoubleKick) {
+                    if (isKick) {
                         const kick = this.ctx.createOscillator();
                         const kGain = this.ctx.createGain();
-                        kick.type = 'triangle';
-                        kick.frequency.setValueAtTime(145, time);
-                        kick.frequency.exponentialRampToValueAtTime(36, time + 0.075);
+                        kick.type = 'sine';
+                        kick.frequency.setValueAtTime(125, time);
+                        kick.frequency.exponentialRampToValueAtTime(30, time + 0.11);
 
-                        kGain.gain.setValueAtTime(0.11, time);
-                        kGain.gain.exponentialRampToValueAtTime(0.001, time + 0.08);
+                        kGain.gain.setValueAtTime(0.14, time);
+                        kGain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
 
                         kick.connect(kGain);
                         kGain.connect(this.ctx.destination);
                         kick.start(time);
-                        kick.stop(time + 0.085);
+                        kick.stop(time + 0.13);
                     }
 
-                    // 4. Snare Backbeat (Steps 4, 12, 20, 28)
+                    // 4. Massive Half-Time Snare Slam (Steps 4, 12, 20, 28)
                     if (step % 8 === 4 && this.noiseBuffer) {
                         const snare = this.ctx.createBufferSource();
                         snare.buffer = this.noiseBuffer;
 
                         const sFilter = this.ctx.createBiquadFilter();
                         sFilter.type = 'bandpass';
-                        sFilter.frequency.value = 1400;
+                        sFilter.frequency.value = 1050;
+                        sFilter.Q.value = 1.2;
 
                         const sGain = this.ctx.createGain();
-                        sGain.gain.setValueAtTime(0.065, time);
-                        sGain.gain.exponentialRampToValueAtTime(0.001, time + 0.13);
+                        sGain.gain.setValueAtTime(0.08, time);
+                        sGain.gain.exponentialRampToValueAtTime(0.001, time + 0.19);
 
                         snare.connect(sFilter);
                         sFilter.connect(sGain);
                         sGain.connect(this.ctx.destination);
                         snare.start(time);
-                        snare.stop(time + 0.14);
+                        snare.stop(time + 0.20);
                     }
 
-                    // 5. China Cymbal / Hi-Hat Pulse on Offbeats
-                    if (step % 2 === 0 && this.noiseBuffer) {
+                    // 5. Slow Crushing China Cymbal on Quarter Beats
+                    if (step % 4 === 0 && this.noiseBuffer) {
                         const hat = this.ctx.createBufferSource();
                         hat.buffer = this.noiseBuffer;
 
                         const hFilter = this.ctx.createBiquadFilter();
-                        hFilter.type = 'highpass';
-                        hFilter.frequency.value = step % 4 === 0 ? 5200 : 7500;
+                        hFilter.type = 'bandpass';
+                        hFilter.frequency.value = 3400;
+                        hFilter.Q.value = 1.8;
 
                         const hGain = this.ctx.createGain();
-                        hGain.gain.setValueAtTime(step % 4 === 0 ? 0.028 : 0.015, time);
-                        hGain.gain.exponentialRampToValueAtTime(0.001, time + 0.06);
+                        hGain.gain.setValueAtTime(0.032, time);
+                        hGain.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
 
                         hat.connect(hFilter);
                         hFilter.connect(hGain);
                         hGain.connect(this.ctx.destination);
                         hat.start(time);
-                        hat.stop(time + 0.065);
+                        hat.stop(time + 0.15);
                     }
                 } catch (e) {}
             }
@@ -960,6 +1008,26 @@
                 } catch (e) {}
             }
 
+            playPowerupActivate() {
+                if (this.sfxMuted || !this.ctx) return;
+                const chord = [261.63, 392.00, 523.25, 659.25];
+                chord.forEach((f, idx) => {
+                    try {
+                        const now = this.ctx.currentTime + idx * 0.04;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(f, now);
+                        gain.gain.setValueAtTime(0.09, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.26);
+                    } catch (e) {}
+                });
+            }
+
             playSteamSizzle() {
                 if (this.sfxMuted || !this.ctx) return;
                 const now = this.ctx.currentTime;
@@ -993,7 +1061,7 @@
             }
 
             playLogBreak() {
-                if (this.sfxMuted || !this.ctx) return;
+                if (this.muted || !this.ctx) return;
                 try {
                     const now = this.ctx.currentTime;
                     const osc = this.ctx.createOscillator();
@@ -1019,16 +1087,16 @@
                     const osc = this.ctx.createOscillator();
                     const gain = this.ctx.createGain();
                     osc.type = 'sawtooth';
-                    osc.frequency.setValueAtTime(115, now);
-                    osc.frequency.linearRampToValueAtTime(62, now + 0.45);
+                    osc.frequency.setValueAtTime(105, now);
+                    osc.frequency.linearRampToValueAtTime(52, now + 0.50);
 
                     gain.gain.setValueAtTime(0.16, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
 
                     osc.connect(gain);
                     gain.connect(this.ctx.destination);
                     osc.start(now);
-                    osc.stop(now + 0.50);
+                    osc.stop(now + 0.54);
                 } catch (e) {}
             }
 
@@ -1076,13 +1144,41 @@
         const sound = new SoundEngine();
 
         // ==========================================
-        // 2. GAME STATE & CONFIGURATION
+        // 2. GAME STATE & LOOP-BASED TRUCK POWER-UPS
         // ==========================================
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
 
         let viewW = window.innerWidth || 390;
         let viewH = window.innerHeight || 844;
+
+        // Every 3 musical loops (3 * 8s at 120 BPM = 24s), a Fire Truck Power-Up auto-deploys!
+        const LOOPS_PER_POWERUP = 3;
+        const LOOP_DURATION_SEC = (60 / 120 / 4) * 32; // 8.0 seconds per 2-bar riff loop
+
+        const TRUCK_POWERUPS = [
+            {
+                id: 'TRIPLE_NOZZLE',
+                name: '🚒 TRIPLE TURRET BARRAGE!',
+                shortName: 'TRIPLE TURRET',
+                color: '#38bdf8',
+                duration: 8.5
+            },
+            {
+                id: 'OVERDRIVE_PUMP',
+                name: '⚡ OVERDRIVE PUMP + FREE AUTO!',
+                shortName: 'OVERDRIVE PUMP',
+                color: '#fde047',
+                duration: 8.5
+            },
+            {
+                id: 'ESCORT_RIGS',
+                name: '🚛 TWIN ESCORT FIRE RIGS!',
+                shortName: 'TWIN ESCORT RIGS',
+                color: '#34d399',
+                duration: 9.0
+            }
+        ];
 
         const state = {
             screen: 'START',
@@ -1104,9 +1200,15 @@
             time: 0,
             shake: 0,
 
+            // Loop-synced Fire Truck Power-Ups
+            loopsCompleted: 0,
+            loopProgressTimer: 0,
+            powerupCycleIndex: 0,
+            activePowerup: null, // { id, name, shortName, color, remaining }
+
             blueUnits: [],
             redUnits: [],
-            bosses: [],       // Occasional Giant Wildfire Bosses
+            bosses: [],
             bossSpawnedCount: 0,
             nextBossTime: 9.5,
             gates: [],
@@ -1177,7 +1279,7 @@
         }
 
         // ==========================================
-        // 4. LEVEL GENERATION & BOSS SPAWNING
+        // 4. LEVEL GENERATION, BOSSES & LOOP POWER-UPS
         // ==========================================
         let nextEntityId = 1;
 
@@ -1223,6 +1325,46 @@
                 decay: type === 'text' ? 1.15 : 1.7
             });
         }
+
+        function triggerLoopTruckPowerup() {
+            if (state.screen !== 'PLAYING') return;
+            const template = TRUCK_POWERUPS[state.powerupCycleIndex % TRUCK_POWERUPS.length];
+            state.powerupCycleIndex += 1;
+
+            state.activePowerup = {
+                id: template.id,
+                name: template.name,
+                shortName: template.shortName,
+                color: template.color,
+                remaining: template.duration
+            };
+
+            sound.playPowerupActivate();
+            state.shake = 7;
+            addParticle(0.13, state.playerX, 'text', template.name, template.color);
+
+            // Bonus Heavy Chief escort on activation
+            spawnFirefighter(state.playerX, true);
+        }
+
+        function advanceMusicLoopCounter() {
+            if (state.screen !== 'PLAYING') return;
+            state.loopsCompleted += 1;
+            if (state.loopsCompleted >= LOOPS_PER_POWERUP) {
+                state.loopsCompleted = 0;
+                triggerLoopTruckPowerup();
+            } else {
+                addParticle(0.11, state.playerX, 'text', `LOOP ${state.loopsCompleted}/${LOOPS_PER_POWERUP}`, '#93c5fd');
+            }
+        }
+
+        // Hook audio scheduler loop events directly into game state (works even if music is muted!)
+        sound.onLoopComplete = () => {
+            if (state.screen === 'PLAYING' && sound.ctx && sound.ctx.state === 'running') {
+                state.loopProgressTimer = 0;
+                advanceMusicLoopCounter();
+            }
+        };
 
         const BOSS_ARCHETYPES = [
             { name: '👹 INFERNO GOLEM', color: '#991b1b', core: '#f97316', horns: '#fde047', speed: 0.017, hpMult: 1.0 },
@@ -1273,6 +1415,9 @@
             state.superCharge = 0;
             state.fireTimer = 0;
             state.levelElapsed = 0;
+            state.loopsCompleted = 0;
+            state.loopProgressTimer = 0;
+            state.activePowerup = null;
             state.redSpawnTimer = 0;
             state.redWaveBurstTimer = 6.5;
             state.shake = 0;
@@ -1348,11 +1493,11 @@
         }
 
         // ==========================================
-        // 5. GAMEPLAY SIMULATION & BOSS BATTLES
+        // 5. GAMEPLAY SIMULATION & POWER-UP FIRING
         // ==========================================
-        function spawnFirefighter(u, isChief = false) {
+        function spawnFirefighter(u, isChief = false, extraPowerMult = 1.0) {
             const startU = u + (Math.random() - 0.5) * 0.14;
-            const basePower = 1.05 + (state.upgrades.chief - 1) * 0.12;
+            const basePower = (1.05 + (state.upgrades.chief - 1) * 0.12) * extraPowerMult;
             const unit = {
                 t: 0.055,
                 u: Math.max(-0.88, Math.min(0.88, startU)),
@@ -1369,6 +1514,29 @@
             } else {
                 const idx = Math.floor(Math.random() * state.blueUnits.length);
                 state.blueUnits[idx].power += unit.power;
+            }
+        }
+
+        function fireTruckSalvo() {
+            const pId = state.activePowerup ? state.activePowerup.id : null;
+
+            if (pId === 'TRIPLE_NOZZLE') {
+                // Triple spread water cannon stream
+                spawnFirefighter(state.playerX - 0.18, false, 1.15);
+                spawnFirefighter(state.playerX, false, 1.15);
+                spawnFirefighter(state.playerX + 0.18, false, 1.15);
+            } else if (pId === 'ESCORT_RIGS') {
+                // Main Fire Truck + Left & Right Wingman Rigs firing simultaneously!
+                const leftRigU = Math.max(-0.82, state.playerX - 0.44);
+                const rightRigU = Math.min(0.82, state.playerX + 0.44);
+                spawnFirefighter(leftRigU, false, 1.1);
+                spawnFirefighter(state.playerX, false, 1.15);
+                spawnFirefighter(rightRigU, false, 1.1);
+            } else if (pId === 'OVERDRIVE_PUMP') {
+                // High-pressure supercharged stream
+                spawnFirefighter(state.playerX, false, 1.45);
+            } else {
+                spawnFirefighter(state.playerX, false, 1.0);
             }
         }
 
@@ -1431,20 +1599,40 @@
             state.levelElapsed += dt;
             state.playerX += (state.targetPlayerX - state.playerX) * Math.min(1, dt * 19);
 
-            // Occasional Wildfire Boss Spawner (up to 2 bosses per sector)
+            // Fallback loop timer if WebAudio wasn't started yet
+            if (!sound.ctx || sound.ctx.state !== 'running') {
+                state.loopProgressTimer += dt;
+                if (state.loopProgressTimer >= LOOP_DURATION_SEC) {
+                    state.loopProgressTimer -= LOOP_DURATION_SEC;
+                    advanceMusicLoopCounter();
+                }
+            }
+
+            // Update active Loop Power-Up timer
+            if (state.activePowerup) {
+                state.activePowerup.remaining -= dt;
+                if (state.activePowerup.remaining <= 0) {
+                    state.activePowerup = null;
+                }
+            }
+
+            // Occasional Wildfire Boss Spawner
             if (state.bosses.length === 0 && state.bossSpawnedCount < 2 && state.levelElapsed >= state.nextBossTime) {
                 spawnWildfireBoss();
                 state.nextBossTime = state.levelElapsed + 18.0;
             }
 
-            // 1. Player Firing Stream
-            const activeFiring = state.isFiring || state.autoDeploy;
-            const fireInterval = Math.max(0.048, 0.135 - (state.upgrades.rate - 1) * 0.015);
+            // 1. Player Firing Stream (Auto-fires during OVERDRIVE_PUMP power-up or when AUTO/holding)
+            const isOverdrive = state.activePowerup && state.activePowerup.id === 'OVERDRIVE_PUMP';
+            const activeFiring = state.isFiring || state.autoDeploy || isOverdrive;
+            const baseInterval = Math.max(0.048, 0.135 - (state.upgrades.rate - 1) * 0.015);
+            const fireInterval = isOverdrive ? baseInterval * 0.55 : baseInterval;
+
             if (activeFiring) {
                 state.fireTimer += dt;
                 while (state.fireTimer >= fireInterval) {
                     state.fireTimer -= fireInterval;
-                    spawnFirefighter(state.playerX, false);
+                    fireTruckSalvo();
                     sound.playWaterPop();
 
                     const chargeGain = 1.95 + (state.upgrades.chief - 1) * 0.35;
@@ -1490,7 +1678,6 @@
                     }
                 }
 
-                // Heavy wave hit against active Wildfire Bosses
                 for (let bossIdx = state.bosses.length - 1; bossIdx >= 0; bossIdx--) {
                     const boss = state.bosses[bossIdx];
                     if (!wave.damagedBosses.has(boss.id) && Math.abs(boss.t - wave.t) < 0.05) {
@@ -1539,7 +1726,6 @@
                 boss.u = Math.sin(state.time * 0.95 + boss.phase) * 0.44;
                 if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt * 6);
 
-                // Boss periodically stomps to spawn ember escorts
                 boss.stompTimer -= dt;
                 if (boss.stompTimer <= 0) {
                     boss.stompTimer = 4.2;
@@ -1920,7 +2106,15 @@
                 else if (item.kind === 'boss') drawBoss(item.data);
             }
 
-            drawFireTruck();
+            // Draw Main Fire Truck + Auto-Deployed Escort Rigs when active
+            drawFireTruck(state.playerX, 1.0, false);
+            if (state.activePowerup && state.activePowerup.id === 'ESCORT_RIGS') {
+                const leftRigU = Math.max(-0.82, state.playerX - 0.44);
+                const rightRigU = Math.min(0.82, state.playerX + 0.44);
+                drawFireTruck(leftRigU, 0.80, true);
+                drawFireTruck(rightRigU, 0.80, true);
+            }
+
             drawHydrantWaves();
             drawParticles();
 
@@ -1973,7 +2167,6 @@
             ctx.save();
             ctx.translate(pos.x, pos.y - stomp);
 
-            // Fiery Ground Aura
             const aura = ctx.createRadialGradient(0, 0, 4 * s, 0, 0, 24 * s);
             aura.addColorStop(0, 'rgba(249, 115, 22, 0.65)');
             aura.addColorStop(1, 'rgba(220, 38, 38, 0)');
@@ -1982,7 +2175,6 @@
             ctx.ellipse(0, stomp, 24 * s, 11 * s, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Massive Molten Titan Torso
             ctx.fillStyle = boss.hitFlash > 0.1 ? '#fed7aa' : boss.color;
             roundRect(ctx, -14 * s, -26 * s, 28 * s, 24 * s, 7 * s);
             ctx.fill();
@@ -1990,13 +2182,11 @@
             ctx.strokeStyle = boss.core;
             ctx.stroke();
 
-            // Glowing Lava Core Chest
             ctx.fillStyle = boss.core;
             ctx.beginPath();
             ctx.arc(0, -14 * s, 7 * s, 0, Math.PI * 2);
             ctx.fill();
 
-            // Horned Crown & Glowing Eyes
             ctx.fillStyle = boss.horns;
             ctx.beginPath();
             ctx.moveTo(-12 * s, -24 * s);
@@ -2011,7 +2201,6 @@
             ctx.fillRect(-7 * s, -21 * s, 4 * s, 3 * s);
             ctx.fillRect(3 * s, -21 * s, 4 * s, 3 * s);
 
-            // Floating Boss HP Pill above head
             const hpPct = Math.max(0, boss.hp / Math.max(1, boss.maxHp));
             const bw = 38 * s;
             const bh = 6 * s;
@@ -2204,14 +2393,25 @@
             ctx.restore();
         }
 
-        function drawFireTruck() {
-            const pos = roadToScreen(0.032, state.playerX);
-            const s = pos.scale * 1.15;
-            const isActiveFiring = state.isFiring || state.autoDeploy;
+        function drawFireTruck(laneU, scaleMult = 1.0, isEscort = false) {
+            const pos = roadToScreen(0.032, laneU);
+            const s = pos.scale * 1.15 * scaleMult;
+            const isOverdrive = state.activePowerup && state.activePowerup.id === 'OVERDRIVE_PUMP';
+            const isTriple = state.activePowerup && state.activePowerup.id === 'TRIPLE_NOZZLE';
+            const isActiveFiring = state.isFiring || state.autoDeploy || isOverdrive;
             const recoil = isActiveFiring ? Math.sin(state.time * 45) * 2.5 : 0;
 
             ctx.save();
             ctx.translate(pos.x, pos.y + recoil);
+
+            // Power-Up Aura Ring around the Fire Truck when buffed
+            if (state.activePowerup && !isEscort) {
+                ctx.strokeStyle = state.activePowerup.color;
+                ctx.lineWidth = 3 * s;
+                ctx.beginPath();
+                ctx.ellipse(0, -4 * s, 28 * s, 22 * s, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
 
             ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
             roundRect(ctx, -22 * s, -12 * s, 44 * s, 26 * s, 8 * s);
@@ -2223,20 +2423,30 @@
             ctx.fillRect(-23 * s, 2 * s, 6 * s, 11 * s);
             ctx.fillRect(17 * s, 2 * s, 6 * s, 11 * s);
 
-            ctx.fillStyle = '#1d4ed8';
+            ctx.fillStyle = isEscort ? '#0284c7' : '#1d4ed8';
             roundRect(ctx, -18 * s, -22 * s, 36 * s, 34 * s, 8 * s);
             ctx.fill();
             ctx.lineWidth = 2.5 * s;
-            ctx.strokeStyle = '#93c5fd';
+            ctx.strokeStyle = state.activePowerup ? state.activePowerup.color : '#93c5fd';
             ctx.stroke();
 
             ctx.fillStyle = '#38bdf8';
             roundRect(ctx, -11 * s, -16 * s, 22 * s, 20 * s, 6 * s);
             ctx.fill();
 
+            // Water Cannon Barrel(s)
             ctx.fillStyle = '#e2e8f0';
-            roundRect(ctx, -5 * s, -36 * s, 10 * s, 22 * s, 4 * s);
-            ctx.fill();
+            if (isTriple && !isEscort) {
+                roundRect(ctx, -14 * s, -34 * s, 7 * s, 20 * s, 3 * s);
+                ctx.fill();
+                roundRect(ctx, -3.5 * s, -38 * s, 7 * s, 24 * s, 3 * s);
+                ctx.fill();
+                roundRect(ctx, 7 * s, -34 * s, 7 * s, 20 * s, 3 * s);
+                ctx.fill();
+            } else {
+                roundRect(ctx, -5 * s, -36 * s, 10 * s, 22 * s, 4 * s);
+                ctx.fill();
+            }
 
             const sirenFlash = Math.sin(state.time * 18) > 0;
             ctx.fillStyle = sirenFlash ? '#38bdf8' : '#f43f5e';
@@ -2318,6 +2528,22 @@
             document.getElementById('hud-blue-count').textContent = totalBluePower;
             document.getElementById('hud-red-count').textContent = totalRedPower + bossTotalHP + Math.ceil(state.infernoHP);
 
+            // Loop-Driven Power-Up HUD
+            const pHud = document.getElementById('powerup-hud');
+            pHud.classList.remove('hidden');
+            if (state.activePowerup) {
+                pHud.classList.add('active-buff');
+                document.getElementById('powerup-label').textContent = `🔥 ${state.activePowerup.shortName} ACTIVE!`;
+                document.getElementById('powerup-label').style.color = state.activePowerup.color;
+                document.getElementById('powerup-timer').textContent = `${state.activePowerup.remaining.toFixed(1)}s`;
+            } else {
+                pHud.classList.remove('active-buff');
+                const nextUp = TRUCK_POWERUPS[state.powerupCycleIndex % TRUCK_POWERUPS.length];
+                document.getElementById('powerup-label').textContent = `🔁 AUTO POWER-UP: ${state.loopsCompleted}/${LOOPS_PER_POWERUP} LOOPS`;
+                document.getElementById('powerup-label').style.color = '#7dd3fc';
+                document.getElementById('powerup-timer').textContent = nextUp.shortName;
+            }
+
             // Boss HUD visibility & bar
             const bossHud = document.getElementById('boss-hud');
             if (state.bosses.length > 0) {
@@ -2387,6 +2613,7 @@
             document.getElementById('overlay-victory').classList.add('hidden');
             document.getElementById('overlay-defeat').classList.add('hidden');
             document.getElementById('super-bar-container').classList.remove('hidden');
+            document.getElementById('powerup-hud').classList.remove('hidden');
 
             if (!state.hasInteracted && !state.autoDeploy) {
                 document.getElementById('tutorial-hint').classList.remove('hidden');
@@ -2406,6 +2633,7 @@
             document.getElementById('super-bar-container').classList.add('hidden');
             document.getElementById('tutorial-hint').classList.add('hidden');
             document.getElementById('boss-hud').classList.add('hidden');
+            document.getElementById('powerup-hud').classList.add('hidden');
             refreshUpgradeShop();
             updateHUD();
             document.getElementById('overlay-victory').classList.remove('hidden');
@@ -2418,6 +2646,7 @@
             document.getElementById('super-bar-container').classList.add('hidden');
             document.getElementById('tutorial-hint').classList.add('hidden');
             document.getElementById('boss-hud').classList.add('hidden');
+            document.getElementById('powerup-hud').classList.add('hidden');
             document.getElementById('overlay-defeat').classList.remove('hidden');
         }
 
@@ -2440,7 +2669,6 @@
         document.getElementById('upg-gate').addEventListener('click', () => buyUpgrade('gate'));
         document.getElementById('upg-chief').addEventListener('click', () => buyUpgrade('chief'));
 
-        // Separate Music & Sound FX Mute Controls
         document.getElementById('btn-music').addEventListener('click', (e) => {
             sound.init();
             const muted = sound.toggleMusic();
@@ -2480,7 +2708,8 @@
 
         function handlePointerMove(clientX) {
             if (state.screen !== 'PLAYING') return;
-            if (!state.isFiring && !state.autoDeploy) return;
+            const isOverdrive = state.activePowerup && state.activePowerup.id === 'OVERDRIVE_PUMP';
+            if (!state.isFiring && !state.autoDeploy && !isOverdrive) return;
             const rect = canvas.getBoundingClientRect();
             state.targetPlayerX = screenXToPlayerU(clientX - rect.left);
         }
