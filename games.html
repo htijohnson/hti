@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Head Trauma, inc. | Arcade Hub</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Head Trauma, inc. | HTI Browser Arcade</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
@@ -16,7 +16,7 @@
         :root {
             --bg-dark: #090d16;
             --bg-card: #111827;
-            --border-subtle: rgba(148, 163, 184, 0.16);
+            --border-subtle: rgba(148, 163, 184, 0.18);
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
             --gold: #facc15;
@@ -26,26 +26,32 @@
             margin: 0;
             padding: 0;
             min-height: 100%;
+            min-height: 100dvh;
             background-color: var(--bg-dark);
             background-image:
-                radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.12) 0%, transparent 40%),
-                radial-gradient(circle at 85% 15%, rgba(236, 72, 153, 0.12) 0%, transparent 42%),
-                radial-gradient(circle at 50% 95%, rgba(245, 158, 11, 0.08) 0%, transparent 45%);
+                radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.13) 0%, transparent 42%),
+                radial-gradient(circle at 85% 15%, rgba(236, 72, 153, 0.12) 0%, transparent 44%),
+                radial-gradient(circle at 50% 95%, rgba(245, 158, 11, 0.09) 0%, transparent 45%);
             color: var(--text-main);
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             line-height: 1.5;
+            -webkit-text-size-adjust: 100%;
         }
 
         .container {
-            max-width: 1120px;
+            max-width: 1140px;
             margin: 0 auto;
-            padding: 36px 20px 64px;
+            padding:
+                calc(24px + env(safe-area-inset-top, 0px))
+                calc(16px + env(safe-area-inset-right, 0px))
+                calc(48px + env(safe-area-inset-bottom, 0px))
+                calc(16px + env(safe-area-inset-left, 0px));
         }
 
         /* Header */
         header {
             text-align: center;
-            margin-bottom: 40px;
+            margin-bottom: 24px;
         }
 
         .studio-badge {
@@ -55,20 +61,20 @@
             background: rgba(250, 204, 21, 0.12);
             border: 1.5px solid rgba(250, 204, 21, 0.45);
             color: #fde047;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 800;
-            letter-spacing: 0.12em;
+            letter-spacing: 0.1em;
             text-transform: uppercase;
             padding: 6px 14px;
             border-radius: 999px;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
             box-shadow: 0 4px 18px rgba(250, 204, 21, 0.12);
         }
 
         h1 {
-            margin: 0 0 10px;
+            margin: 0 0 8px;
             font-family: 'Fredoka', 'Inter', sans-serif;
-            font-size: clamp(2.1rem, 5vw, 3.25rem);
+            font-size: clamp(2rem, 6vw, 3.25rem);
             font-weight: 700;
             letter-spacing: -0.02em;
             line-height: 1.1;
@@ -81,15 +87,88 @@
             margin: 0 auto;
             max-width: 540px;
             color: var(--text-muted);
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 500;
+        }
+
+        /* Mobile-Friendly Sticky Filter Bar */
+        .filter-bar {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 10px 4px 14px;
+            margin: 0 -4px 18px;
+            background: linear-gradient(180deg, rgba(9, 13, 22, 0.94) 75%, rgba(9, 13, 22, 0) 100%);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .filter-bar::-webkit-scrollbar {
+            display: none;
+        }
+
+        @media (min-width: 640px) {
+            .filter-bar {
+                justify-content: center;
+                position: static;
+                background: none;
+                backdrop-filter: none;
+                padding: 0 0 24px;
+            }
+        }
+
+        .filter-pill {
+            flex-shrink: 0;
+            min-height: 38px;
+            padding: 8px 15px;
+            border-radius: 999px;
+            border: 1.5px solid rgba(148, 163, 184, 0.28);
+            background: rgba(15, 23, 42, 0.85);
+            color: #cbd5e1;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .filter-pill.active {
+            background: #38bdf8;
+            border-color: #bae6fd;
+            color: #090d16;
+            box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+        }
+
+        .filter-pill:active {
+            transform: scale(0.96);
         }
 
         /* Responsive Game Cards Grid */
         .games-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 22px;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        @media (min-width: 640px) {
+            .games-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 20px;
+            }
+        }
+
+        @media (min-width: 980px) {
+            .games-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 22px;
+            }
         }
 
         .game-card {
@@ -97,15 +176,27 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            background: linear-gradient(180deg, rgba(30, 41, 59, 0.72) 0%, rgba(15, 23, 42, 0.92) 100%);
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.78) 0%, rgba(15, 23, 42, 0.94) 100%);
             border: 2px solid var(--border-subtle);
-            border-radius: 24px;
-            padding: 22px;
+            border-radius: 22px;
+            padding: 18px;
             text-decoration: none;
             color: inherit;
-            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4);
-            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+            transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
             overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        .game-card.hidden {
+            display: none;
+        }
+
+        @media (min-width: 640px) {
+            .game-card {
+                padding: 22px;
+                border-radius: 24px;
+            }
         }
 
         .game-card::before {
@@ -118,63 +209,70 @@
             background: var(--accent, #38bdf8);
         }
 
-        .game-card:hover {
-            transform: translateY(-5px);
-            border-color: var(--accent, #38bdf8);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55), 0 0 24px var(--glow, rgba(56, 189, 248, 0.25));
+        @media (hover: hover) {
+            .game-card:hover {
+                transform: translateY(-5px);
+                border-color: var(--accent, #38bdf8);
+                box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55), 0 0 24px var(--glow, rgba(56, 189, 248, 0.25));
+            }
+            .game-card:hover .play-btn {
+                filter: brightness(1.1);
+            }
         }
 
         .game-card:active {
-            transform: translateY(-1px) scale(0.99);
+            transform: scale(0.985);
+            border-color: var(--accent, #38bdf8);
         }
 
         .card-top {
             display: flex;
             align-items: flex-start;
             justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 14px;
+            gap: 10px;
+            margin-bottom: 12px;
         }
 
         .icon-box {
-            width: 56px;
-            height: 56px;
-            border-radius: 18px;
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
             background: var(--icon-bg, rgba(56, 189, 248, 0.16));
             border: 1.5px solid var(--accent, #38bdf8);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 30px;
+            font-size: 28px;
             flex-shrink: 0;
             box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
         }
 
         .tag-pill {
-            font-size: 11px;
+            font-size: 10px;
             font-weight: 800;
             letter-spacing: 0.05em;
             text-transform: uppercase;
             padding: 4px 10px;
             border-radius: 999px;
-            background: rgba(15, 23, 42, 0.85);
+            background: rgba(15, 23, 42, 0.88);
             border: 1px solid rgba(148, 163, 184, 0.3);
             color: var(--accent-light, #bae6fd);
         }
 
         .game-title {
-            margin: 0 0 8px;
+            margin: 0 0 6px;
             font-family: 'Fredoka', 'Inter', sans-serif;
-            font-size: 22px;
+            font-size: 21px;
             font-weight: 700;
             color: #ffffff;
             letter-spacing: -0.01em;
+            line-height: 1.2;
         }
 
         .game-desc {
-            margin: 0 0 20px;
+            margin: 0 0 18px;
             color: #cbd5e1;
-            font-size: 14px;
+            font-size: 13.5px;
             line-height: 1.55;
         }
 
@@ -183,7 +281,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            padding-top: 14px;
+            padding-top: 12px;
             border-top: 1px solid rgba(148, 163, 184, 0.14);
         }
 
@@ -197,11 +295,13 @@
         .play-btn {
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 6px;
+            min-height: 40px;
             background: var(--accent, #38bdf8);
             color: #090d16;
             font-weight: 900;
-            font-size: 13px;
+            font-size: 12.5px;
             letter-spacing: 0.04em;
             text-transform: uppercase;
             padding: 9px 16px;
@@ -210,19 +310,16 @@
             transition: filter 0.15s ease;
         }
 
-        .game-card:hover .play-btn {
-            filter: brightness(1.1);
-        }
-
         /* Footer */
         footer {
-            margin-top: 52px;
+            margin-top: 44px;
             text-align: center;
             color: var(--text-muted);
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 700;
-            letter-spacing: 0.08em;
+            letter-spacing: 0.07em;
             text-transform: uppercase;
+            line-height: 1.7;
         }
 
         footer span {
@@ -233,17 +330,26 @@
 <body>
     <div class="container">
         <header>
-            <div class="studio-badge">🎮 A Game By Head Trauma, inc.</div>
+            <div class="studio-badge">🎮 A Game Portal By Head Trauma, inc.</div>
             <h1>HTI Browser Arcade</h1>
             <p class="subtitle">
-                Pick a title below to launch directly in your browser—built for desktop and mobile play.
+                Tap any title below to play instantly in your browser—built with touch &amp; desktop controls.
             </p>
         </header>
 
-        <main class="games-grid">
+        <!-- Category Filter Bar -->
+        <nav class="filter-bar" aria-label="Game categories">
+            <button type="button" class="filter-pill active" data-filter="all">All Games (10)</button>
+            <button type="button" class="filter-pill" data-filter="runner">Crowd Runners</button>
+            <button type="button" class="filter-pill" data-filter="retro">8-Bit Arcade</button>
+            <button type="button" class="filter-pill" data-filter="strategy">Strategy &amp; Sim</button>
+        </nav>
+
+        <main class="games-grid" id="games-grid">
             <!-- 1. Firebreak Rush -->
             <a class="game-card"
-               href="https://htijohnson.github.io/hti/fire.html"
+               data-category="runner"
+               href="https://htijohnson.github.io/hti/games/fire.html"
                style="--accent: #f97316; --accent-light: #fed7aa; --icon-bg: rgba(249, 115, 22, 0.16); --glow: rgba(249, 115, 22, 0.25);">
                 <div>
                     <div class="card-top">
@@ -252,7 +358,7 @@
                     </div>
                     <h2 class="game-title">Firebreak Rush</h2>
                     <p class="game-desc">
-                        Command a Fire Truck water cannon up a winding canyon! Multiply your firefighter squad through gates, blast burning log barricades, and extinguish advancing wildfire bosses.
+                        Command a Fire Truck water cannon up a winding canyon! Multiply your firefighter squad through gates, blast burning log barricades, and extinguish advancing Wildfire Bosses.
                     </p>
                 </div>
                 <div class="card-footer">
@@ -263,12 +369,13 @@
 
             <!-- 2. Precinct Rush -->
             <a class="game-card"
-               href="https://htijohnson.github.io/hti/cops.html"
+               data-category="runner"
+               href="https://htijohnson.github.io/hti/games/cops.html"
                style="--accent: #38bdf8; --accent-light: #bae6fd; --icon-bg: rgba(56, 189, 248, 0.16); --glow: rgba(56, 189, 248, 0.25);">
                 <div>
                     <div class="card-top">
                         <div class="icon-box">🚓</div>
-                        <span class="tag-pill">Tactical Action</span>
+                        <span class="tag-pill">Tactical Runner</span>
                     </div>
                     <h2 class="game-title">Precinct Rush</h2>
                     <p class="game-desc">
@@ -283,7 +390,8 @@
 
             <!-- 3. Borderline Rush -->
             <a class="game-card"
-               href="https://htijohnson.github.io/hti/ice.html"
+               data-category="runner"
+               href="https://htijohnson.github.io/hti/games/ice.html"
                style="--accent: #60a5fa; --accent-light: #dbeafe; --icon-bg: rgba(96, 165, 250, 0.16); --glow: rgba(96, 165, 250, 0.25);">
                 <div>
                     <div class="card-top">
@@ -303,7 +411,8 @@
 
             <!-- 4. Klezmer Rush -->
             <a class="game-card"
-               href="https://htijohnson.github.io/hti/jrush.html"
+               data-category="runner"
+               href="https://htijohnson.github.io/hti/games/jrush.html"
                style="--accent: #facc15; --accent-light: #fef08a; --icon-bg: rgba(250, 204, 21, 0.16); --glow: rgba(250, 204, 21, 0.25);">
                 <div>
                     <div class="card-top">
@@ -323,7 +432,8 @@
 
             <!-- 5. Unicorn Rush -->
             <a class="game-card"
-               href="https://htijohnson.github.io/hti/uni.html"
+               data-category="runner"
+               href="https://htijohnson.github.io/hti/games/uni.html"
                style="--accent: #f472b6; --accent-light: #fbcfe8; --icon-bg: rgba(244, 114, 182, 0.16); --glow: rgba(244, 114, 182, 0.28);">
                 <div>
                     <div class="card-top">
@@ -341,9 +451,94 @@
                 </div>
             </a>
 
-            <!-- 6. Ultimate Tic-Tac-Toe -->
+            <!-- 6. Metro Dispatch: Fighters for Life -->
             <a class="game-card"
-               href="https://htijohnson.github.io/hti/tictactoe.html"
+               data-category="strategy"
+               href="https://htijohnson.github.io/hti/games/dispatch.html"
+               style="--accent: #fb7185; --accent-light: #fecdd3; --icon-bg: rgba(251, 113, 133, 0.16); --glow: rgba(251, 113, 133, 0.25);">
+                <div>
+                    <div class="card-top">
+                        <div class="icon-box">🚨</div>
+                        <span class="tag-pill">911 Tactical RTS</span>
+                    </div>
+                    <h2 class="game-title">Metro Dispatch</h2>
+                    <p class="game-desc">
+                        Command Fire Engines, Ambulances, Police Cruisers, and Heavy Tow rigs across a live city map! Extinguish blazes, extract crash victims, and protect city reputation.
+                    </p>
+                </div>
+                <div class="card-footer">
+                    <span class="file-slug">dispatch.html</span>
+                    <span class="play-btn">Play Now ➔</span>
+                </div>
+            </a>
+
+            <!-- 7. Harvest Valley 8-Bit -->
+            <a class="game-card"
+               data-category="strategy"
+               href="https://htijohnson.github.io/hti/games/farm.html"
+               style="--accent: #a3e635; --accent-light: #ecfccb; --icon-bg: rgba(163, 230, 53, 0.16); --glow: rgba(163, 230, 53, 0.25);">
+                <div>
+                    <div class="card-top">
+                        <div class="icon-box">🌻</div>
+                        <span class="tag-pill">8-Bit Farm Sim</span>
+                    </div>
+                    <h2 class="game-title">Harvest Valley 8-Bit</h2>
+                    <p class="game-desc">
+                        Plow fields, sow heirloom crops, raise livestock, unlock Tractors &amp; Combine Harvesters, and ship town market orders to an 8-bit chiptune country soundtrack.
+                    </p>
+                </div>
+                <div class="card-footer">
+                    <span class="file-slug">farm.html</span>
+                    <span class="play-btn">Play Now ➔</span>
+                </div>
+            </a>
+
+            <!-- 8. Morning Route '85 -->
+            <a class="game-card"
+               data-category="retro"
+               href="https://htijohnson.github.io/hti/games/paper.html"
+               style="--accent: #f43f5e; --accent-light: #ffe4e6; --icon-bg: rgba(244, 63, 94, 0.16); --glow: rgba(244, 63, 94, 0.25);">
+                <div>
+                    <div class="card-top">
+                        <div class="icon-box">📰</div>
+                        <span class="tag-pill">8-Bit Delivery</span>
+                    </div>
+                    <h2 class="game-title">Morning Route '85</h2>
+                    <p class="game-desc">
+                        Pedal your BMX down an angled NES-style suburban street! Nail subscriber porches and mailboxes, dodge cars and lawnmowers, and conquer the BMX Training Course.
+                    </p>
+                </div>
+                <div class="card-footer">
+                    <span class="file-slug">paper.html</span>
+                    <span class="play-btn">Play Now ➔</span>
+                </div>
+            </a>
+
+            <!-- 9. Peak Shredder 8-Bit -->
+            <a class="game-card"
+               data-category="retro"
+               href="https://htijohnson.github.io/hti/games/peakshred.html"
+               style="--accent: #c084fc; --accent-light: #f3e8ff; --icon-bg: rgba(192, 132, 252, 0.16); --glow: rgba(192, 132, 252, 0.25);">
+                <div>
+                    <div class="card-top">
+                        <div class="icon-box">🚵</div>
+                        <span class="tag-pill">8-Bit Hill Climb</span>
+                    </div>
+                    <h2 class="game-title">Peak Shredder 8-Bit</h2>
+                    <p class="game-desc">
+                        Shred steep alpine ridges on a physics-driven mountain bike! Balance your pitch, land 360° backflips and frontflips, grab Turbo &amp; Gyro boosts, and pick your 8-bit soundtrack.
+                    </p>
+                </div>
+                <div class="card-footer">
+                    <span class="file-slug">peakshred.html</span>
+                    <span class="play-btn">Play Now ➔</span>
+                </div>
+            </a>
+
+            <!-- 10. Ultimate Tic-Tac-Toe -->
+            <a class="game-card"
+               data-category="strategy"
+               href="https://htijohnson.github.io/hti/games/tictactoe.html"
                style="--accent: #34d399; --accent-light: #a7f3d0; --icon-bg: rgba(52, 211, 153, 0.16); --glow: rgba(52, 211, 153, 0.25);">
                 <div>
                     <div class="card-top">
@@ -352,7 +547,7 @@
                     </div>
                     <h2 class="game-title">Ultimate Tic-Tac-Toe</h2>
                     <p class="game-desc">
-                        Nine mini-boards nested inside one giant grid—every square you claim dictates which board your opponent must play in next. Capture three local boards in a row to win.
+                        Nine mini-boards nested inside one 9×9 grid—every square you claim steers your opponent into the matching board next. Challenge Smart AI or play 2-Player locally.
                     </p>
                 </div>
                 <div class="card-footer">
@@ -363,8 +558,29 @@
         </main>
 
         <footer>
-            <span>A Game Portal By Head Trauma, inc.</span> &bull; htijohnson.github.io/hti
+            <span>A Game Portal By Head Trauma, inc.</span><br>
+            htijohnson.github.io/hti/games
         </footer>
     </div>
+
+    <script>
+        (function () {
+            const pills = document.querySelectorAll('.filter-pill');
+            const cards = document.querySelectorAll('.game-card');
+
+            pills.forEach(pill => {
+                pill.addEventListener('click', () => {
+                    pills.forEach(p => p.classList.remove('active'));
+                    pill.classList.add('active');
+
+                    const filter = pill.dataset.filter;
+                    cards.forEach(card => {
+                        const match = filter === 'all' || card.dataset.category === filter;
+                        card.classList.toggle('hidden', !match);
+                    });
+                });
+            });
+        })();
+    </script>
 </body>
 </html>
