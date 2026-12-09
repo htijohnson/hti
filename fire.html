@@ -64,10 +64,10 @@
             top: 0;
             left: 0;
             right: 0;
-            padding: 12px 14px;
+            padding: 10px 12px;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 7px;
             pointer-events: none;
             z-index: 15;
         }
@@ -76,8 +76,8 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
-            max-width: 540px;
+            gap: 6px;
+            max-width: 560px;
             width: 100%;
             margin: 0 auto;
         }
@@ -87,14 +87,15 @@
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
             border: 2px solid rgba(56, 189, 248, 0.6);
-            border-radius: 16px;
-            padding: 6px 12px;
+            border-radius: 14px;
+            padding: 5px 10px;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
             font-weight: 800;
-            font-size: 14px;
+            font-size: 13px;
+            white-space: nowrap;
         }
 
         .hud-coins-pill {
@@ -105,27 +106,28 @@
         .hud-controls {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 5px;
             pointer-events: auto;
         }
 
         .btn-hud {
             background: rgba(15, 23, 42, 0.88);
             border: 2px solid rgba(56, 189, 248, 0.75);
-            border-radius: 14px;
-            height: 38px;
-            padding: 0 11px;
+            border-radius: 13px;
+            height: 36px;
+            padding: 0 9px;
             color: #67e8f9;
             font-family: inherit;
             font-weight: 800;
-            font-size: 12px;
-            letter-spacing: 0.04em;
+            font-size: 11px;
+            letter-spacing: 0.03em;
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            gap: 3px;
             cursor: pointer;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-            transition: transform 0.1s ease, background-color 0.15s ease;
+            transition: transform 0.1s ease, background-color 0.15s ease, opacity 0.15s ease;
         }
 
         .btn-hud:active {
@@ -138,17 +140,21 @@
             border-color: #cffafe;
         }
 
-        .btn-mute {
-            width: 38px;
-            padding: 0;
-            border-color: rgba(148, 163, 184, 0.6);
+        .btn-audio {
+            border-color: rgba(148, 163, 184, 0.65);
             color: #ffffff;
-            font-size: 16px;
+            padding: 0 8px;
+        }
+
+        .btn-audio.muted {
+            opacity: 0.55;
+            border-color: rgba(244, 63, 94, 0.7);
+            color: #fda4af;
         }
 
         /* Tug of War Frontline Meter */
         .frontline-wrap {
-            max-width: 440px;
+            max-width: 460px;
             width: 100%;
             margin: 0 auto;
             background: rgba(15, 23, 42, 0.85);
@@ -176,6 +182,46 @@
             background: linear-gradient(90deg, #0284c7, #38bdf8);
             border-radius: 999px;
             transition: width 0.12s ease-out;
+        }
+
+        /* Boss Alert Banner & Health Bar */
+        #boss-hud {
+            max-width: 390px;
+            width: 100%;
+            margin: 0 auto;
+            background: linear-gradient(90deg, rgba(127, 29, 29, 0.92), rgba(15, 23, 42, 0.94), rgba(127, 29, 29, 0.92));
+            border: 2px solid #f97316;
+            border-radius: 14px;
+            padding: 5px 10px;
+            box-shadow: 0 0 18px rgba(249, 115, 22, 0.55);
+        }
+
+        .boss-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #fed7aa;
+            margin-bottom: 3px;
+        }
+
+        .boss-track {
+            width: 100%;
+            height: 9px;
+            background: #1e293b;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid rgba(251, 146, 60, 0.5);
+        }
+
+        #boss-hp-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #dc2626, #f97316, #facc15);
+            transition: width 0.1s linear;
         }
 
         /* Bottom Mega Hydrant Bar */
@@ -479,17 +525,18 @@
         <div id="hud-top">
             <div class="hud-row">
                 <div class="hud-pill">
-                    <span style="font-size: 18px;">🚒</span>
-                    <span id="hud-level" style="color: #7dd3fc;">SECTOR 1</span>
+                    <span style="font-size: 16px;">🚒</span>
+                    <span id="hud-level" style="color: #7dd3fc;">SEC 1</span>
                 </div>
 
                 <div class="hud-controls">
                     <button id="btn-auto" class="btn-hud" title="Toggle Auto-Deploy">AUTO: OFF</button>
                     <div class="hud-pill hud-coins-pill">
-                        <span style="font-size: 16px;">🪙</span>
+                        <span style="font-size: 15px;">🪙</span>
                         <span id="hud-coins">0</span>
                     </div>
-                    <button id="btn-mute" class="btn-hud btn-mute" title="Toggle Sound">🔊</button>
+                    <button id="btn-music" class="btn-hud btn-audio" title="Toggle 8-Bit Metalcore Music">🎸 ON</button>
+                    <button id="btn-sfx" class="btn-hud btn-audio" title="Toggle Sound FX">🔊 ON</button>
                 </div>
             </div>
 
@@ -501,11 +548,22 @@
                 </div>
                 <span style="font-size: 12px; font-weight: 800; color: #f87171;"><span id="hud-red-count">0</span> 🔥</span>
             </div>
+
+            <!-- Occasional Boss Health Bar (Visible when a Wildfire Boss spawns) -->
+            <div id="boss-hud" class="hidden">
+                <div class="boss-header">
+                    <span id="boss-name">👹 INFERNO GOLEM</span>
+                    <span id="boss-hp-text">450 / 450</span>
+                </div>
+                <div class="boss-track">
+                    <div id="boss-hp-fill"></div>
+                </div>
+            </div>
         </div>
 
         <!-- Tutorial Hint -->
         <div id="tutorial-hint" class="hidden">
-            Hold &amp; drag to aim through blue Multiplier Gates — dodge red hazards!
+            Hold &amp; drag through blue Multiplier Gates — watch out for Wildfire Bosses!
         </div>
 
         <!-- Bottom Mega Hydrant Surge Bar -->
@@ -529,7 +587,7 @@
                 </h1>
                 <div class="studio-credit text-stroke-sm">A Game By Head Trauma, inc.</div>
                 <p style="margin: 0 0 20px 0; color: #cbd5e1; font-size: 14px; line-height: 1.5; font-weight: 500;">
-                    Command your firebreak squad up the canyon! Thread <strong style="color: #7dd3fc;">Multiplier Gates</strong>, breach burning log walls, and time your <strong style="color: #fde047;">Mega Hydrant</strong> to crush the wildfire!
+                    Command your firebreak squad up the canyon! Thread <strong style="color: #7dd3fc;">Multiplier Gates</strong>, slay massive <strong style="color: #fb923c;">Wildfire Bosses</strong>, and crank the <strong style="color: #fde047;">8-bit metalcore</strong>!
                 </p>
                 <button id="btn-start" class="btn-primary">DEPLOY SQUAD</button>
             </div>
@@ -599,7 +657,7 @@
                     Line Overrun!
                 </h2>
                 <p style="margin: 0 0 20px 0; color: #cbd5e1; font-size: 14px; line-height: 1.5;">
-                    The wildfire broke past your firebreak. Break through the log wall for stacked multiplier gates and tap <strong style="color: #fde047;">MEGA HYDRANT</strong> when charged!
+                    The wildfire broke past your firebreak. Stack multiplier gates and save your <strong style="color: #fde047;">MEGA HYDRANT</strong> to melt Wildfire Bosses!
                 </p>
                 <button id="btn-retry" class="btn-primary btn-red">TRY AGAIN</button>
                 <div class="studio-credit-subtle">A Game By Head Trauma, inc.</div>
@@ -612,14 +670,70 @@
         'use strict';
 
         // ==========================================
-        // 1. PROCEDURAL WEB AUDIO ENGINE
+        // 1. PROCEDURAL 8-BIT METALCORE & SFX ENGINE
+        // Separate Music & Sound FX mute channels!
         // ==========================================
         class SoundEngine {
             constructor() {
                 this.ctx = null;
-                this.muted = false;
+                this.sfxMuted = false;
+                this.musicMuted = false;
+                this.musicPlaying = false;
+                this.musicTimer = null;
+                this.step = 0;
+                this.nextNoteTime = 0;
                 this.lastPop = 0;
                 this.lastSizzle = 0;
+                this.noiseBuffer = null;
+
+                // Drop-D Metalcore Riff Sequencer (168 BPM, 16th-note grid = 32 steps / 2 bars)
+                // Frequencies in Hz (Drop D: D2=73.42, F2=87.31, G2=98.00, G#2=103.83, A2=110.00, Bb2=116.54, C3=130.81, D3=146.83)
+                this.tempo = 168;
+                this.rhythmPattern = [
+                    // Bar 1: Syncopated Drop-D chugs + minor 2nd / tritone accents
+                    { freq: 73.42, dur: 0.10, palm: true },  // 0: D2 chug
+                    { freq: 73.42, dur: 0.10, palm: true },  // 1: D2 chug
+                    { freq: 73.42, dur: 0.10, palm: true },  // 2: D2 chug
+                    { freq: 116.54, dur: 0.22, palm: false },// 3: Bb2 power accent
+                    { freq: 0, dur: 0 },                     // 4: rest
+                    { freq: 73.42, dur: 0.10, palm: true },  // 5: D2 chug
+                    { freq: 73.42, dur: 0.10, palm: true },  // 6: D2 chug
+                    { freq: 110.00, dur: 0.22, palm: false },// 7: A2 accent
+                    { freq: 0, dur: 0 },                     // 8: rest
+                    { freq: 73.42, dur: 0.10, palm: true },  // 9: D2 chug
+                    { freq: 73.42, dur: 0.10, palm: true },  // 10: D2 chug
+                    { freq: 103.83, dur: 0.18, palm: false },// 11: G#2 tritone stab
+                    { freq: 98.00, dur: 0.18, palm: false }, // 12: G2
+                    { freq: 73.42, dur: 0.10, palm: true },  // 13: D2
+                    { freq: 87.31, dur: 0.16, palm: false }, // 14: F2
+                    { freq: 73.42, dur: 0.12, palm: true },  // 15: D2
+
+                    // Bar 2: Galloping breakdown chugs + ascending metalcore turnaround
+                    { freq: 73.42, dur: 0.10, palm: true },  // 16: D2
+                    { freq: 73.42, dur: 0.10, palm: true },  // 17: D2
+                    { freq: 130.81, dur: 0.22, palm: false },// 18: C3
+                    { freq: 0, dur: 0 },                     // 19: rest
+                    { freq: 73.42, dur: 0.10, palm: true },  // 20: D2
+                    { freq: 73.42, dur: 0.10, palm: true },  // 21: D2
+                    { freq: 146.83, dur: 0.22, palm: false },// 22: D3 octave
+                    { freq: 0, dur: 0 },                     // 23: rest
+                    { freq: 73.42, dur: 0.10, palm: true },  // 24: D2
+                    { freq: 73.42, dur: 0.10, palm: true },  // 25: D2
+                    { freq: 116.54, dur: 0.16, palm: false },// 26: Bb2
+                    { freq: 110.00, dur: 0.16, palm: false },// 27: A2
+                    { freq: 103.83, dur: 0.16, palm: false },// 28: G#2
+                    { freq: 98.00, dur: 0.16, palm: false }, // 29: G2
+                    { freq: 87.31, dur: 0.16, palm: false }, // 30: F2
+                    { freq: 77.78, dur: 0.16, palm: false }  // 31: Eb2 Phrygian tension
+                ];
+
+                // Melodic 8-bit harmonized lead riff (D Harmonic/Natural Minor)
+                this.leadPattern = [
+                    587.33, 0, 698.46, 659.25, 587.33, 0, 523.25, 587.33,
+                    698.46, 0, 880.00, 830.61, 698.46, 659.25, 587.33, 523.25,
+                    587.33, 0, 698.46, 783.99, 880.00, 0, 932.33, 880.00,
+                    698.46, 659.25, 587.33, 659.25, 698.46, 880.00, 1046.50, 1108.73
+                ];
             }
 
             init() {
@@ -628,21 +742,182 @@
                         const AudioCtx = window.AudioContext || window.webkitAudioContext;
                         if (AudioCtx) {
                             this.ctx = new AudioCtx();
+                            // Pre-generate white noise buffer for snare, cymbals & steam
+                            const len = Math.floor(this.ctx.sampleRate * 0.4);
+                            this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                            const ch = this.noiseBuffer.getChannelData(0);
+                            for (let i = 0; i < len; i++) {
+                                ch[i] = Math.random() * 2 - 1;
+                            }
                         }
                     }
                     if (this.ctx && this.ctx.state === 'suspended') {
                         this.ctx.resume();
                     }
+                    this.startMusicLoop();
                 } catch (err) {}
             }
 
-            toggleMute() {
-                this.muted = !this.muted;
-                return this.muted;
+            toggleMusic() {
+                this.musicMuted = !this.musicMuted;
+                if (!this.musicMuted) {
+                    this.init();
+                }
+                return this.musicMuted;
             }
 
+            toggleSfx() {
+                this.sfxMuted = !this.sfxMuted;
+                return this.sfxMuted;
+            }
+
+            startMusicLoop() {
+                if (!this.ctx || this.musicPlaying) return;
+                this.musicPlaying = true;
+                this.nextNoteTime = this.ctx.currentTime + 0.05;
+
+                const scheduler = () => {
+                    if (!this.musicPlaying || !this.ctx) return;
+                    const lookahead = 0.12;
+                    const sixteenth = 60 / this.tempo / 4;
+
+                    while (this.nextNoteTime < this.ctx.currentTime + lookahead) {
+                        if (!this.musicMuted && this.ctx.state === 'running') {
+                            this.scheduleMetalcoreStep(this.step, this.nextNoteTime, sixteenth);
+                        }
+                        this.nextNoteTime += sixteenth;
+                        this.step = (this.step + 1) % 32;
+                    }
+                    this.musicTimer = setTimeout(scheduler, 25);
+                };
+                scheduler();
+            }
+
+            scheduleMetalcoreStep(step, time, sixteenth) {
+                try {
+                    // 1. 8-Bit Distorted Rhythm Guitar + Sub Bass
+                    const note = this.rhythmPattern[step];
+                    if (note && note.freq > 0) {
+                        const gtr = this.ctx.createOscillator();
+                        const bass = this.ctx.createOscillator();
+                        const filter = this.ctx.createBiquadFilter();
+                        const gain = this.ctx.createGain();
+
+                        gtr.type = 'sawtooth';
+                        gtr.frequency.setValueAtTime(note.freq * 2, time);
+
+                        bass.type = 'square';
+                        bass.frequency.setValueAtTime(note.freq, time);
+
+                        filter.type = 'lowpass';
+                        filter.frequency.setValueAtTime(note.palm ? 780 : 2500, time);
+                        filter.Q.value = note.palm ? 4.5 : 2.0;
+
+                        const dur = note.palm ? sixteenth * 0.68 : note.dur;
+                        const vol = note.palm ? 0.055 : 0.068;
+
+                        gain.gain.setValueAtTime(vol, time);
+                        gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+                        gtr.connect(filter);
+                        bass.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(this.ctx.destination);
+
+                        gtr.start(time);
+                        bass.start(time);
+                        gtr.stop(time + dur + 0.01);
+                        bass.stop(time + dur + 0.01);
+                    }
+
+                    // 2. Melodic 8-Bit Lead Guitar (Plays on every 2nd 2-bar cycle for dynamic energy)
+                    const leadFreq = this.leadPattern[step];
+                    if (leadFreq > 0) {
+                        const lead = this.ctx.createOscillator();
+                        const leadGain = this.ctx.createGain();
+                        lead.type = 'square';
+                        lead.frequency.setValueAtTime(leadFreq, time);
+
+                        const lDur = sixteenth * 0.92;
+                        leadGain.gain.setValueAtTime(0.024, time);
+                        leadGain.gain.exponentialRampToValueAtTime(0.001, time + lDur);
+
+                        lead.connect(leadGain);
+                        leadGain.connect(this.ctx.destination);
+                        lead.start(time);
+                        lead.stop(time + lDur + 0.01);
+                    }
+
+                    // 3. Double-Kick Metalcore Drum Pattern
+                    const isDoubleKick =
+                        step === 0 || step === 1 || step === 2 ||
+                        step === 5 || step === 6 ||
+                        step === 9 || step === 10 ||
+                        step === 16 || step === 17 ||
+                        step === 20 || step === 21 ||
+                        step === 24 || step === 25 || step === 28 || step === 30;
+
+                    if (isDoubleKick) {
+                        const kick = this.ctx.createOscillator();
+                        const kGain = this.ctx.createGain();
+                        kick.type = 'triangle';
+                        kick.frequency.setValueAtTime(145, time);
+                        kick.frequency.exponentialRampToValueAtTime(36, time + 0.075);
+
+                        kGain.gain.setValueAtTime(0.11, time);
+                        kGain.gain.exponentialRampToValueAtTime(0.001, time + 0.08);
+
+                        kick.connect(kGain);
+                        kGain.connect(this.ctx.destination);
+                        kick.start(time);
+                        kick.stop(time + 0.085);
+                    }
+
+                    // 4. Snare Backbeat (Steps 4, 12, 20, 28)
+                    if (step % 8 === 4 && this.noiseBuffer) {
+                        const snare = this.ctx.createBufferSource();
+                        snare.buffer = this.noiseBuffer;
+
+                        const sFilter = this.ctx.createBiquadFilter();
+                        sFilter.type = 'bandpass';
+                        sFilter.frequency.value = 1400;
+
+                        const sGain = this.ctx.createGain();
+                        sGain.gain.setValueAtTime(0.065, time);
+                        sGain.gain.exponentialRampToValueAtTime(0.001, time + 0.13);
+
+                        snare.connect(sFilter);
+                        sFilter.connect(sGain);
+                        sGain.connect(this.ctx.destination);
+                        snare.start(time);
+                        snare.stop(time + 0.14);
+                    }
+
+                    // 5. China Cymbal / Hi-Hat Pulse on Offbeats
+                    if (step % 2 === 0 && this.noiseBuffer) {
+                        const hat = this.ctx.createBufferSource();
+                        hat.buffer = this.noiseBuffer;
+
+                        const hFilter = this.ctx.createBiquadFilter();
+                        hFilter.type = 'highpass';
+                        hFilter.frequency.value = step % 4 === 0 ? 5200 : 7500;
+
+                        const hGain = this.ctx.createGain();
+                        hGain.gain.setValueAtTime(step % 4 === 0 ? 0.028 : 0.015, time);
+                        hGain.gain.exponentialRampToValueAtTime(0.001, time + 0.06);
+
+                        hat.connect(hFilter);
+                        hFilter.connect(hGain);
+                        hGain.connect(this.ctx.destination);
+                        hat.start(time);
+                        hat.stop(time + 0.065);
+                    }
+                } catch (e) {}
+            }
+
+            // --- SOUND FX CHANNEL ---
             playWaterPop() {
-                if (this.muted || !this.ctx) return;
+                if (this.sfxMuted || !this.ctx) return;
                 const now = this.ctx.currentTime;
                 if (now - this.lastPop < 0.06) return;
                 this.lastPop = now;
@@ -665,7 +940,7 @@
             }
 
             playGateChime(positive = true) {
-                if (this.muted || !this.ctx) return;
+                if (this.sfxMuted || !this.ctx) return;
                 try {
                     const now = this.ctx.currentTime;
                     const osc = this.ctx.createOscillator();
@@ -686,7 +961,7 @@
             }
 
             playSteamSizzle() {
-                if (this.muted || !this.ctx) return;
+                if (this.sfxMuted || !this.ctx) return;
                 const now = this.ctx.currentTime;
                 if (now - this.lastSizzle < 0.09) return;
                 this.lastSizzle = now;
@@ -718,7 +993,7 @@
             }
 
             playLogBreak() {
-                if (this.muted || !this.ctx) return;
+                if (this.sfxMuted || !this.ctx) return;
                 try {
                     const now = this.ctx.currentTime;
                     const osc = this.ctx.createOscillator();
@@ -737,8 +1012,28 @@
                 } catch (e) {}
             }
 
+            playBossRoar() {
+                if (this.sfxMuted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(115, now);
+                    osc.frequency.linearRampToValueAtTime(62, now + 0.45);
+
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.50);
+                } catch (e) {}
+            }
+
             playSuperLaunch() {
-                if (this.muted || !this.ctx) return;
+                if (this.sfxMuted || !this.ctx) return;
                 try {
                     const now = this.ctx.currentTime;
                     const osc = this.ctx.createOscillator();
@@ -758,7 +1053,7 @@
             }
 
             playVictory() {
-                if (this.muted || !this.ctx) return;
+                if (this.sfxMuted || !this.ctx) return;
                 const notes = [523.25, 659.25, 783.99, 1046.5];
                 notes.forEach((freq, idx) => {
                     try {
@@ -811,6 +1106,9 @@
 
             blueUnits: [],
             redUnits: [],
+            bosses: [],       // Occasional Giant Wildfire Bosses
+            bossSpawnedCount: 0,
+            nextBossTime: 9.5,
             gates: [],
             barricades: [],
             particles: [],
@@ -879,7 +1177,7 @@
         }
 
         // ==========================================
-        // 4. LEVEL GENERATION (Balanced Strategy & Escalating Challenge)
+        // 4. LEVEL GENERATION & BOSS SPAWNING
         // ==========================================
         let nextEntityId = 1;
 
@@ -912,7 +1210,7 @@
         }
 
         function addParticle(t, u, type, text = '', color = '#ffffff') {
-            if (state.particles.length > 140) return;
+            if (state.particles.length > 150) return;
             state.particles.push({
                 t,
                 u,
@@ -926,9 +1224,47 @@
             });
         }
 
+        const BOSS_ARCHETYPES = [
+            { name: '👹 INFERNO GOLEM', color: '#991b1b', core: '#f97316', horns: '#fde047', speed: 0.017, hpMult: 1.0 },
+            { name: '🐉 EMBER WYRM', color: '#7c2d12', core: '#ef4444', horns: '#38bdf8', speed: 0.023, hpMult: 0.92 },
+            { name: '🌋 MAGMA TITAN', color: '#450a0a', core: '#facc15', horns: '#fb923c', speed: 0.015, hpMult: 1.25 }
+        ];
+
+        function spawnWildfireBoss() {
+            const arch = BOSS_ARCHETYPES[(state.level + state.bossSpawnedCount - 1) % BOSS_ARCHETYPES.length];
+            const baseHP = 240 + state.level * 125 + state.bossSpawnedCount * 95;
+            const maxHp = Math.round(baseHP * arch.hpMult);
+
+            const boss = {
+                id: nextEntityId++,
+                name: arch.name,
+                color: arch.color,
+                core: arch.core,
+                horns: arch.horns,
+                t: 0.92,
+                u: (Math.random() - 0.5) * 0.4,
+                vu: 0,
+                speed: arch.speed + Math.min(0.008, state.level * 0.001),
+                hp: maxHp,
+                maxHp,
+                hitFlash: 0,
+                stompTimer: 3.5,
+                phase: Math.random() * Math.PI * 2
+            };
+
+            state.bosses.push(boss);
+            state.bossSpawnedCount += 1;
+            state.shake = 9;
+            sound.playBossRoar();
+            addParticle(0.84, 0, 'text', `BOSS: ${boss.name}!`, '#fb923c');
+        }
+
         function buildLevel(levelNum) {
             state.blueUnits = [];
             state.redUnits = [];
+            state.bosses = [];
+            state.bossSpawnedCount = 0;
+            state.nextBossTime = levelNum === 1 ? 10.5 : 7.5;
             state.gates = [];
             state.barricades = [];
             state.particles = [];
@@ -941,11 +1277,9 @@
             state.redWaveBurstTimer = 6.5;
             state.shake = 0;
 
-            // Balanced Inferno Source HP: 460 in Sector 1, +280 per sector
             state.infernoMaxHP = Math.round(460 + (levelNum - 1) * 280);
             state.infernoHP = state.infernoMaxHP;
 
-            // Populate stronger initial red wildfire swarm further down the canyon (t = 0.56 to 0.96)
             const initialRedCount = Math.min(340, 175 + levelNum * 40);
             for (let i = 0; i < initialRedCount; i++) {
                 const t = 0.56 + Math.random() * 0.40;
@@ -961,29 +1295,24 @@
             }
 
             if (levelNum === 1) {
-                // Right lane: Moderate x2 gate + upper red hazard gate you must steer around!
                 addGate(0.22, 0.46, 0.78, 'mul', 2, 0);
                 addGate(0.55, 0.44, 0.74, 'sub', 8, 0.25);
 
-                // Left lane: 65 HP burning log wall guarding stacked x3 -> x3 -> x4 combo!
                 addBarricade(0.20, -0.46, 0.86, 65);
                 addGate(0.29, -0.46, 0.82, 'mul', 3, 0);
                 addGate(0.37, -0.46, 0.82, 'mul', 3, 0);
                 addGate(0.45, -0.46, 0.82, 'mul', 4, 0);
 
-                // Upper mid moving reinforcement gate
                 addGate(0.64, -0.15, 0.80, 'add', 12, 0.35);
             } else if (levelNum === 2) {
                 addGate(0.19, -0.44, 0.76, 'add', 10, 0);
                 addGate(0.19, 0.44, 0.76, 'mul', 2, 0);
 
-                // Right lane stacked gates behind a 110 HP burning log wall
                 addBarricade(0.31, 0.45, 0.86, 110);
                 addGate(0.40, 0.45, 0.82, 'mul', 3, 0);
                 addGate(0.48, 0.45, 0.82, 'mul', 4, 0);
                 addGate(0.56, 0.45, 0.82, 'mul', 4, 0);
 
-                // Left lane moving x3 gate + upper red hazard gate
                 addGate(0.44, -0.35, 0.76, 'mul', 3, 0.42);
                 addGate(0.63, -0.35, 0.76, 'sub', 14, 0.35);
             } else {
@@ -992,22 +1321,18 @@
 
                 addGate(0.20, openSide * 0.44, 0.76, 'mul', 2, 0);
 
-                // Escalating Burning Log Wall + stacked multiplier reward
                 const logHP = Math.round(95 + levelNum * 45);
                 addBarricade(0.20, bonusSide * 0.45, 0.86, logHP);
                 addGate(0.29, bonusSide * 0.45, 0.80, 'mul', 3, 0);
                 addGate(0.37, bonusSide * 0.45, 0.80, 'mul', 4, 0);
                 addGate(0.45, bonusSide * 0.45, 0.80, 'mul', 4 + (levelNum % 2), 0);
 
-                // Mid-canyon moving booster + red hazard gate on opposite side
                 addGate(0.56, openSide * 0.36, 0.74, 'add', 12 + levelNum * 4, 0.45);
                 addGate(0.56, bonusSide * 0.40, 0.72, 'sub', 12 + levelNum * 5, 0.45);
 
-                // High canyon oscillating x3 gate
                 addGate(0.71, 0, 0.82, 'mul', 3, 0.55);
             }
 
-            // Canyon Scenery
             for (let i = 0; i < 42; i++) {
                 const t = 0.04 + (i / 42) * 0.93;
                 const side = i % 2 === 0 ? -1 : 1;
@@ -1023,11 +1348,10 @@
         }
 
         // ==========================================
-        // 5. GAMEPLAY SIMULATION & CROWD PHYSICS
+        // 5. GAMEPLAY SIMULATION & BOSS BATTLES
         // ==========================================
         function spawnFirefighter(u, isChief = false) {
             const startU = u + (Math.random() - 0.5) * 0.14;
-            // Balanced 1.05 base extinguish power so multiplier gates & tactics matter
             const basePower = 1.05 + (state.upgrades.chief - 1) * 0.12;
             const unit = {
                 t: 0.055,
@@ -1056,8 +1380,9 @@
             state.hydrantWaves.push({
                 t: 0.06,
                 speed: 0.50,
-                power: 28 + state.upgrades.chief * 14,
-                damagedBarricades: new Set()
+                power: 32 + state.upgrades.chief * 16,
+                damagedBarricades: new Set(),
+                damagedBosses: new Set()
             });
 
             sound.playSuperLaunch();
@@ -1106,7 +1431,13 @@
             state.levelElapsed += dt;
             state.playerX += (state.targetPlayerX - state.playerX) * Math.min(1, dt * 19);
 
-            // 1. Player Firing Stream (~7.5 firefighters/sec at Lv.1, scaling with Pump Pressure)
+            // Occasional Wildfire Boss Spawner (up to 2 bosses per sector)
+            if (state.bosses.length === 0 && state.bossSpawnedCount < 2 && state.levelElapsed >= state.nextBossTime) {
+                spawnWildfireBoss();
+                state.nextBossTime = state.levelElapsed + 18.0;
+            }
+
+            // 1. Player Firing Stream
             const activeFiring = state.isFiring || state.autoDeploy;
             const fireInterval = Math.max(0.048, 0.135 - (state.upgrades.rate - 1) * 0.015);
             if (activeFiring) {
@@ -1116,7 +1447,6 @@
                     spawnFirefighter(state.playerX, false);
                     sound.playWaterPop();
 
-                    // Charge Mega Hydrant meter; stays ready at 100% until player taps it!
                     const chargeGain = 1.95 + (state.upgrades.chief - 1) * 0.35;
                     state.superCharge = Math.min(100, state.superCharge + chargeGain);
                 }
@@ -1160,6 +1490,23 @@
                     }
                 }
 
+                // Heavy wave hit against active Wildfire Bosses
+                for (let bossIdx = state.bosses.length - 1; bossIdx >= 0; bossIdx--) {
+                    const boss = state.bosses[bossIdx];
+                    if (!wave.damagedBosses.has(boss.id) && Math.abs(boss.t - wave.t) < 0.05) {
+                        wave.damagedBosses.add(boss.id);
+                        const bossDmg = 65 + state.upgrades.chief * 22;
+                        boss.hp -= bossDmg;
+                        boss.hitFlash = 1.0;
+                        boss.t = Math.min(0.92, boss.t + 0.045);
+                        sound.playSteamSizzle();
+                        addParticle(boss.t, boss.u, 'text', `-${bossDmg}`, '#38bdf8');
+                        if (boss.hp <= 0) {
+                            defeatBoss(bossIdx);
+                        }
+                    }
+                }
+
                 if (wave.t >= 0.96 || wave.power <= 0) {
                     if (wave.t >= 0.96) {
                         state.infernoHP = Math.max(0, state.infernoHP - 24);
@@ -1185,7 +1532,30 @@
                 if (bar.hitFlash > 0) bar.hitFlash = Math.max(0, bar.hitFlash - dt * 6);
             }
 
-            // 3. Advance Blue Firefighters & Check Gates / Barricades / Top Inferno
+            // 2b. Update Wildfire Bosses
+            for (let i = state.bosses.length - 1; i >= 0; i--) {
+                const boss = state.bosses[i];
+                boss.t -= boss.speed * dt;
+                boss.u = Math.sin(state.time * 0.95 + boss.phase) * 0.44;
+                if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt * 6);
+
+                // Boss periodically stomps to spawn ember escorts
+                boss.stompTimer -= dt;
+                if (boss.stompTimer <= 0) {
+                    boss.stompTimer = 4.2;
+                    state.shake = 5;
+                    for (let k = 0; k < 5; k++) {
+                        spawnWildfireUnit(Math.min(0.95, boss.t + 0.02), boss.u + (Math.random() - 0.5) * 0.6);
+                    }
+                }
+
+                if (boss.t <= 0.07) {
+                    triggerDefeat();
+                    return;
+                }
+            }
+
+            // 3. Advance Blue Firefighters & Check Gates / Barricades / Bosses / Top Inferno
             const newlyMultiplied = [];
             for (let i = state.blueUnits.length - 1; i >= 0; i--) {
                 const b = state.blueUnits[i];
@@ -1197,7 +1567,29 @@
                 if (b.u < -0.88) { b.u = -0.88; b.vu = Math.abs(b.vu) * 0.5; }
                 if (b.u > 0.88) { b.u = 0.88; b.vu = -Math.abs(b.vu) * 0.5; }
 
-                // Check Barricade Collisions (1.6x hose damage against burning logs)
+                // Check Boss Collisions
+                let hitBoss = false;
+                for (let bossIdx = state.bosses.length - 1; bossIdx >= 0; bossIdx--) {
+                    const boss = state.bosses[bossIdx];
+                    if (Math.abs(b.t - boss.t) < 0.045 && Math.abs(b.u - boss.u) < 0.44) {
+                        hitBoss = true;
+                        boss.hitFlash = 1.0;
+                        const dmg = b.isChief ? b.power * 2.2 : b.power * 1.15;
+                        boss.hp -= dmg;
+                        boss.t = Math.min(0.93, boss.t + (b.isChief ? 0.015 : 0.0005));
+                        addParticle(boss.t, b.u, 'steam');
+                        sound.playSteamSizzle();
+                        state.blueUnits.splice(i, 1);
+
+                        if (boss.hp <= 0) {
+                            defeatBoss(bossIdx);
+                        }
+                        break;
+                    }
+                }
+                if (hitBoss) continue;
+
+                // Check Barricade Collisions
                 let blockedByBarricade = false;
                 for (let j = state.barricades.length - 1; j >= 0; j--) {
                     const bar = state.barricades[j];
@@ -1313,7 +1705,7 @@
                 }
             }
 
-            // 4. Spawn & Advance Red Wildfire Swarm (Shorter 4.5s buildup window, stronger waves)
+            // 4. Spawn & Advance Red Wildfire Swarm
             const isGracePeriod = state.levelElapsed < 4.5;
             const baseRedInterval = Math.max(0.038, 0.095 - state.level * 0.008);
             const redSpawnRate = isGracePeriod ? baseRedInterval * 1.45 : baseRedInterval;
@@ -1406,6 +1798,20 @@
             }
 
             updateParticles(dt);
+        }
+
+        function defeatBoss(bossIdx) {
+            const boss = state.bosses[bossIdx];
+            if (!boss) return;
+            sound.playLogBreak();
+            state.shake = 12;
+            const reward = 60 + state.level * 20;
+            state.coins += reward;
+            addParticle(boss.t, boss.u, 'text', `BOSS SLAIN! +${reward} 🪙`, '#fde047');
+            for (let k = 0; k < 24; k++) {
+                addParticle(boss.t + (Math.random() - 0.5) * 0.05, boss.u + (Math.random() - 0.5) * 0.6, 'steam');
+            }
+            state.bosses.splice(bossIdx, 1);
         }
 
         // ==========================================
@@ -1501,6 +1907,7 @@
             for (const b of state.barricades) renderables.push({ t: b.t, kind: 'barricade', data: b });
             for (const u of state.blueUnits) renderables.push({ t: u.t, kind: 'blue', data: u });
             for (const r of state.redUnits) renderables.push({ t: r.t, kind: 'red', data: r });
+            for (const boss of state.bosses) renderables.push({ t: boss.t, kind: 'boss', data: boss });
 
             renderables.sort((a, b) => b.t - a.t);
 
@@ -1510,6 +1917,7 @@
                 else if (item.kind === 'barricade') drawBarricade(item.data);
                 else if (item.kind === 'blue') drawFirefighter(item.data);
                 else if (item.kind === 'red') drawWildfire(item.data);
+                else if (item.kind === 'boss') drawBoss(item.data);
             }
 
             drawFireTruck();
@@ -1554,6 +1962,66 @@
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(`🔥 ${Math.ceil(state.infernoHP)}`, topCenter.x, by + barH / 2);
+            ctx.restore();
+        }
+
+        function drawBoss(boss) {
+            const pos = roadToScreen(boss.t, boss.u);
+            const stomp = Math.abs(Math.sin(state.time * 7 + boss.phase)) * 6 * pos.scale;
+            const s = pos.scale * 2.85;
+
+            ctx.save();
+            ctx.translate(pos.x, pos.y - stomp);
+
+            // Fiery Ground Aura
+            const aura = ctx.createRadialGradient(0, 0, 4 * s, 0, 0, 24 * s);
+            aura.addColorStop(0, 'rgba(249, 115, 22, 0.65)');
+            aura.addColorStop(1, 'rgba(220, 38, 38, 0)');
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.ellipse(0, stomp, 24 * s, 11 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Massive Molten Titan Torso
+            ctx.fillStyle = boss.hitFlash > 0.1 ? '#fed7aa' : boss.color;
+            roundRect(ctx, -14 * s, -26 * s, 28 * s, 24 * s, 7 * s);
+            ctx.fill();
+            ctx.lineWidth = 2.2 * s;
+            ctx.strokeStyle = boss.core;
+            ctx.stroke();
+
+            // Glowing Lava Core Chest
+            ctx.fillStyle = boss.core;
+            ctx.beginPath();
+            ctx.arc(0, -14 * s, 7 * s, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Horned Crown & Glowing Eyes
+            ctx.fillStyle = boss.horns;
+            ctx.beginPath();
+            ctx.moveTo(-12 * s, -24 * s);
+            ctx.lineTo(-18 * s, -34 * s);
+            ctx.lineTo(-6 * s, -26 * s);
+            ctx.moveTo(12 * s, -24 * s);
+            ctx.lineTo(18 * s, -34 * s);
+            ctx.lineTo(6 * s, -26 * s);
+            ctx.fill();
+
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(-7 * s, -21 * s, 4 * s, 3 * s);
+            ctx.fillRect(3 * s, -21 * s, 4 * s, 3 * s);
+
+            // Floating Boss HP Pill above head
+            const hpPct = Math.max(0, boss.hp / Math.max(1, boss.maxHp));
+            const bw = 38 * s;
+            const bh = 6 * s;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+            roundRect(ctx, -bw / 2, -42 * s, bw, bh, 3 * s);
+            ctx.fill();
+            ctx.fillStyle = '#f97316';
+            roundRect(ctx, -bw / 2 + 1, -42 * s + 1, (bw - 2) * hpPct, bh - 2, 2 * s);
+            ctx.fill();
+
             ctx.restore();
         }
 
@@ -1840,13 +2308,28 @@
         // 7. HUD, UPGRADES & INPUT CONTROLS
         // ==========================================
         function updateHUD() {
-            document.getElementById('hud-level').textContent = `SECTOR ${state.level}`;
+            document.getElementById('hud-level').textContent = `SEC ${state.level}`;
             document.getElementById('hud-coins').textContent = state.coins;
 
             const totalBluePower = Math.round(state.blueUnits.reduce((acc, u) => acc + u.power, 0));
             const totalRedPower = Math.round(state.redUnits.reduce((acc, u) => acc + u.power, 0));
+            const bossTotalHP = Math.round(state.bosses.reduce((acc, b) => acc + Math.max(0, b.hp), 0));
+
             document.getElementById('hud-blue-count').textContent = totalBluePower;
-            document.getElementById('hud-red-count').textContent = totalRedPower + Math.ceil(state.infernoHP);
+            document.getElementById('hud-red-count').textContent = totalRedPower + bossTotalHP + Math.ceil(state.infernoHP);
+
+            // Boss HUD visibility & bar
+            const bossHud = document.getElementById('boss-hud');
+            if (state.bosses.length > 0) {
+                const activeBoss = state.bosses[0];
+                bossHud.classList.remove('hidden');
+                document.getElementById('boss-name').textContent = activeBoss.name;
+                document.getElementById('boss-hp-text').textContent = `${Math.max(0, Math.ceil(activeBoss.hp))} / ${activeBoss.maxHp}`;
+                const bPct = Math.max(0, Math.min(100, (activeBoss.hp / activeBoss.maxHp) * 100));
+                document.getElementById('boss-hp-fill').style.width = `${bPct}%`;
+            } else {
+                bossHud.classList.add('hidden');
+            }
 
             const maxBlueT = state.blueUnits.reduce((max, u) => Math.max(max, u.t), 0.08);
             const pct = Math.min(100, Math.max(8, Math.round(maxBlueT * 100)));
@@ -1922,6 +2405,7 @@
             document.getElementById('victory-reward-text').textContent = `+${bonus} Bonus Coins Earned`;
             document.getElementById('super-bar-container').classList.add('hidden');
             document.getElementById('tutorial-hint').classList.add('hidden');
+            document.getElementById('boss-hud').classList.add('hidden');
             refreshUpgradeShop();
             updateHUD();
             document.getElementById('overlay-victory').classList.remove('hidden');
@@ -1933,6 +2417,7 @@
             state.isFiring = false;
             document.getElementById('super-bar-container').classList.add('hidden');
             document.getElementById('tutorial-hint').classList.add('hidden');
+            document.getElementById('boss-hud').classList.add('hidden');
             document.getElementById('overlay-defeat').classList.remove('hidden');
         }
 
@@ -1955,10 +2440,19 @@
         document.getElementById('upg-gate').addEventListener('click', () => buyUpgrade('gate'));
         document.getElementById('upg-chief').addEventListener('click', () => buyUpgrade('chief'));
 
-        document.getElementById('btn-mute').addEventListener('click', (e) => {
+        // Separate Music & Sound FX Mute Controls
+        document.getElementById('btn-music').addEventListener('click', (e) => {
             sound.init();
-            const muted = sound.toggleMute();
-            e.currentTarget.textContent = muted ? '🔇' : '🔊';
+            const muted = sound.toggleMusic();
+            e.currentTarget.textContent = muted ? '🎸 OFF' : '🎸 ON';
+            e.currentTarget.classList.toggle('muted', muted);
+        });
+
+        document.getElementById('btn-sfx').addEventListener('click', (e) => {
+            sound.init();
+            const muted = sound.toggleSfx();
+            e.currentTarget.textContent = muted ? '🔇 OFF' : '🔊 ON';
+            e.currentTarget.classList.toggle('muted', muted);
         });
 
         document.getElementById('btn-auto').addEventListener('click', (e) => {
@@ -2079,4 +2573,3 @@
     </script>
 </body>
 </html>
-
