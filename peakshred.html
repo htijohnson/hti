@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,11 +17,13 @@
             width: 100%;
             height: 100%;
             min-height: 100vh;
+            min-height: 100dvh;
             overflow: hidden;
             background-color: #0c4a6e;
             font-family: 'Courier New', Courier, 'Lucida Console', monospace;
             font-weight: 800;
             color: #f8fafc;
+            overscroll-behavior: none;
         }
 
         #game-container {
@@ -30,6 +31,11 @@
             inset: 0;
             width: 100vw;
             height: 100vh;
+            height: 100dvh;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            padding-left: env(safe-area-inset-left, 0px);
+            padding-right: env(safe-area-inset-right, 0px);
             background-color: #0c4a6e;
             overflow: hidden;
         }
@@ -250,13 +256,13 @@
         /* Credit Watermark */
         #credit-banner {
             position: absolute;
-            bottom: 8px;
+            bottom: calc(8px + env(safe-area-inset-bottom, 0px));
             left: 50%;
             transform: translateX(-50%);
-            font-size: 11px;
+            font-size: 10px;
             color: #f8fafc;
-            background: rgba(15, 23, 42, 0.8);
-            padding: 4px 12px;
+            background: rgba(15, 23, 42, 0.85);
+            padding: 3px 12px;
             border-radius: 20px;
             border: 1px solid rgba(56, 189, 248, 0.5);
             pointer-events: none;
@@ -267,10 +273,11 @@
         /* Touch / On-screen Controls */
         #touch-controls {
             position: absolute;
-            bottom: 34px;
+            bottom: calc(34px + env(safe-area-inset-bottom, 0px));
             left: 0;
             width: 100%;
-            padding: 0 20px;
+            padding-left: calc(18px + env(safe-area-inset-left, 0px));
+            padding-right: calc(18px + env(safe-area-inset-right, 0px));
             display: flex;
             justify-content: space-between;
             align-items: flex-end;
@@ -285,22 +292,22 @@
         }
 
         .ctrl-pad {
-            width: 72px;
-            height: 72px;
-            border-radius: 16px;
-            background: rgba(15, 23, 42, 0.72);
-            border: 3px solid rgba(248, 250, 252, 0.7);
+            width: 64px;
+            height: 64px;
+            border-radius: 14px;
+            background: rgba(15, 23, 42, 0.78);
+            border: 3px solid rgba(248, 250, 252, 0.75);
             color: #fff;
             font-family: inherit;
             font-weight: 800;
-            font-size: 11px;
+            font-size: 10px;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 4px;
+            gap: 3px;
             cursor: pointer;
-            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.65);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.7);
             touch-action: manipulation;
         }
 
@@ -312,62 +319,72 @@
         }
 
         .ctrl-pad svg {
-            width: 24px;
-            height: 24px;
+            width: 22px;
+            height: 22px;
             fill: currentColor;
         }
 
         /* Modal Overlays (Start & Game Over) */
         .overlay-screen {
-            position: absolute;
+            position: fixed;
             inset: 0;
-            background: rgba(9, 13, 26, 0.68);
+            background: rgba(9, 13, 26, 0.84);
             display: flex;
             align-items: center;
             justify-content: center;
-            z-index: 50;
-            padding: 16px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            z-index: 9999;
+            padding: calc(10px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
             pointer-events: auto;
+        }
+
+        .overlay-screen.hidden {
+            display: none !important;
+            pointer-events: none !important;
         }
 
         .modal-card {
             background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
             border: 4px solid #38bdf8;
             border-radius: 14px;
-            padding: 20px 26px;
-            max-width: 620px;
+            padding: 14px 20px;
+            max-width: 600px;
             width: 100%;
+            max-height: 92dvh;
+            overflow-y: auto;
+            margin: auto;
             text-align: center;
-            box-shadow: 0 8px 0 #0369a1, 0 20px 50px rgba(0, 0, 0, 0.85);
+            box-shadow: 0 6px 0 #0369a1, 0 16px 40px rgba(0, 0, 0, 0.85);
             pointer-events: auto;
             position: relative;
-            z-index: 51;
+            z-index: 10000;
         }
 
         .game-title {
-            font-size: clamp(20px, 3.6vw, 32px);
+            font-size: clamp(18px, 3.2vw, 28px);
             color: #fde047;
             text-shadow: 3px 3px 0 #b45309, -1px -1px 0 #000;
-            margin-bottom: 6px;
-            line-height: 1.2;
+            margin-bottom: 4px;
+            line-height: 1.15;
             letter-spacing: 1px;
         }
 
         .studio-credit {
-            font-size: 13px;
+            font-size: 12px;
             color: #38bdf8;
-            margin-bottom: 14px;
+            margin-bottom: 10px;
             letter-spacing: 1px;
         }
 
         .instructions-box {
-            background: rgba(15, 23, 42, 0.9);
+            background: rgba(15, 23, 42, 0.92);
             border: 2px solid #334155;
             border-radius: 8px;
-            padding: 12px 14px;
-            margin-bottom: 16px;
-            font-size: 12px;
-            line-height: 1.55;
+            padding: 9px 12px;
+            margin-bottom: 12px;
+            font-size: 11px;
+            line-height: 1.42;
             color: #e2e8f0;
             text-align: left;
         }
@@ -385,8 +402,9 @@
         .primary-action-btn {
             font-family: inherit;
             font-weight: 800;
-            font-size: 16px;
+            font-size: 15px;
             padding: 14px 28px;
+            min-height: 48px;
             background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
             color: #fff;
             border: 3px solid #bbf7d0;
@@ -397,12 +415,11 @@
             transition: transform 0.1s;
             pointer-events: auto;
             position: relative;
-            z-index: 55;
+            z-index: 10001;
             touch-action: manipulation;
-        }
-
-        .primary-action-btn:hover {
-            filter: brightness(1.08);
+            user-select: auto;
+            -webkit-user-select: auto;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .primary-action-btn:active {
@@ -415,19 +432,19 @@
             pointer-events: none !important;
         }
 
-        /* Rotate prompt for portrait mobile devices */
+        /* Portrait Orientation Prompt */
         #portrait-warning {
             display: none;
             position: fixed;
             inset: 0;
             background: #0f172a;
-            z-index: 100;
+            z-index: 20000;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             text-align: center;
             padding: 24px;
-            gap: 14px;
+            gap: 16px;
         }
 
         @media (orientation: portrait) and (max-width: 768px) {
@@ -463,7 +480,7 @@
                         <span class="stat-value" id="hud-best" style="color: #38bdf8;">0m</span>
                     </div>
                     <div class="stat-box">
-                        <span class="stat-label">AIR BONUS</span>
+                        <span class="stat-label">TRICK BONUS</span>
                         <span class="stat-value" id="hud-air" style="color: #f472b6;">0</span>
                     </div>
                     <div id="tilt-gauge-container">
@@ -530,7 +547,8 @@
                 <p>&bull; <span class="key-badge">&rarr;</span> / <span class="key-badge">D</span> : Pedal Forward &nbsp;|&nbsp; <span class="key-badge">&larr;</span> / <span class="key-badge">A</span> : Brake / Reverse</p>
                 <p>&bull; <span class="key-badge">&uarr;</span> / <span class="key-badge">W</span> / <span class="key-badge">Q</span> : Lean Back (Prevent Front-Flip)</p>
                 <p>&bull; <span class="key-badge">&darr;</span> / <span class="key-badge">S</span> / <span class="key-badge">E</span> : Lean Forward (Prevent Back-Flip)</p>
-                <p style="margin-top: 8px; color: #fde047;">TRAIL POWER-UPS:</p>
+                <p style="margin-top: 6px; color: #f472b6;">STUNT BONUSES: Land full 360&deg; Backflips (+250) &amp; Frontflips (+300) on your wheels!</p>
+                <p style="margin-top: 6px; color: #fde047;">TRAIL POWER-UPS:</p>
                 <p>&bull; <span style="color:#facc15;">[TURBO]</span> 8s Uphill Speed Boost &nbsp;&bull; <span style="color:#38bdf8;">[GYRO]</span> 10s Auto-Balance</p>
                 <p>&bull; <span style="color:#4ade80;">[SHIELD]</span> Absorbs 1 Flip or Helmet Crash!</p>
             </div>
@@ -539,13 +557,14 @@
     </div>
 
     <!-- Game Over Screen -->
-    <div id="gameover-screen" class="overlay-screen hidden">
+    <div id="gameover-screen" class="overlay-screen hidden" style="display: none;">
         <div class="modal-card" style="border-color: #ef4444; box-shadow: 0 8px 0 #991b1b, 0 20px 50px rgba(0,0,0,0.9);">
             <h1 class="game-title" style="color: #ef4444; text-shadow: 3px 3px 0 #450a0a;" id="crash-reason">WIPEOUT!</h1>
             <div class="studio-credit">game by Head Trauma, inc</div>
             <div class="instructions-box" style="text-align: center;">
                 <p style="font-size: 14px; margin-bottom: 8px;">ALTITUDE CLIMBED: <span id="final-altitude" style="color: #fde047;">0m</span></p>
-                <p style="font-size: 13px; margin-bottom: 8px;">AIR TIME BONUS: <span id="final-air" style="color: #f472b6;">0</span></p>
+                <p style="font-size: 13px; margin-bottom: 8px;">TRICK &amp; AIR BONUS: <span id="final-air" style="color: #f472b6;">0</span></p>
+                <p style="font-size: 12px; margin-bottom: 8px; color: #38bdf8;">FLIPS LANDED: <span id="final-flips" style="color: #fde047;">0 BACK / 0 FRONT</span></p>
                 <p style="font-size: 13px;">ALL-TIME RECORD: <span id="final-best" style="color: #38bdf8;">0m</span></p>
             </div>
             <button type="button" id="btn-restart" class="primary-action-btn" onclick="window.startGame(event)">RIDE AGAIN</button>
@@ -663,9 +682,7 @@ class ChiptuneEngine {
             if (this.ctx && this.ctx.state === 'suspended') {
                 this.ctx.resume().catch(() => {});
             }
-        } catch (err) {
-            // Audio context unavailable or blocked; gameplay continues normally
-        }
+        } catch (err) {}
     }
 
     setupBikeSounds() {
@@ -880,6 +897,15 @@ class ChiptuneEngine {
         setTimeout(() => this.playTone(79, 0.14, 'square', 0.1), 70);
     }
 
+    sfxFlipBonus(flipCount) {
+        if (!this.sfxEnabled) return;
+        this.init();
+        const notes = flipCount > 1 ? [67, 72, 76, 79, 84] : [67, 72, 76, 79];
+        notes.forEach((n, idx) => {
+            setTimeout(() => this.playTone(n, 0.11, 'square', 0.13), idx * 65);
+        });
+    }
+
     sfxPowerup() {
         if (!this.sfxEnabled) return;
         this.init();
@@ -917,12 +943,18 @@ let width = window.innerWidth || document.documentElement.clientWidth || 1024;
 let height = window.innerHeight || document.documentElement.clientHeight || 600;
 
 function resizeCanvas() {
-    width = window.innerWidth || document.documentElement.clientWidth || 1024;
-    height = window.innerHeight || document.documentElement.clientHeight || 600;
+    const container = document.getElementById('game-container');
+    const rect = container ? container.getBoundingClientRect() : null;
+    const vv = window.visualViewport;
+    width = Math.round((rect && rect.width) || (vv && vv.width) || window.innerWidth || document.documentElement.clientWidth || 1024);
+    height = Math.round((rect && rect.height) || (vv && vv.height) || window.innerHeight || document.documentElement.clientHeight || 600);
     canvas.width = width;
     canvas.height = height;
 }
 window.addEventListener('resize', resizeCanvas);
+if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', resizeCanvas);
+}
 resizeCanvas();
 
 const STATE = {
@@ -975,6 +1007,9 @@ const bike = {
     groundedRear: false,
     groundedFront: false,
     airFrames: 0,
+    airRotation: 0,
+    backflipsLanded: 0,
+    frontflipsLanded: 0,
     airScore: 0,
     altitude: 0
 };
@@ -1078,6 +1113,9 @@ function resetGame() {
     bike.groundedRear = true;
     bike.groundedFront = true;
     bike.airFrames = 0;
+    bike.airRotation = 0;
+    bike.backflipsLanded = 0;
+    bike.frontflipsLanded = 0;
     bike.airScore = 0;
     bike.altitude = 0;
 
@@ -1160,21 +1198,66 @@ function updatePhysics() {
     const isGrounded = bike.groundedRear || bike.groundedFront;
 
     if (wasAirborne && isGrounded) {
+        const flipThreshold = 5.5;
+        const absRot = Math.abs(bike.airRotation);
+        let landedFlip = false;
+
+        if (absRot >= flipThreshold) {
+            const count = Math.max(1, Math.floor((absRot + 0.78) / (Math.PI * 2)));
+            const isBackflip = bike.airRotation < 0;
+            const ptsPerFlip = isBackflip ? 250 : 300;
+            const totalFlipPts = count * ptsPerFlip;
+
+            bike.airScore += totalFlipPts;
+            if (isBackflip) {
+                bike.backflipsLanded += count;
+            } else {
+                bike.frontflipsLanded += count;
+            }
+
+            const prefix = count === 2 ? 'DOUBLE ' : (count === 3 ? 'TRIPLE ' : (count > 3 ? count + 'X ' : ''));
+            const flipName = isBackflip ? 'BACKFLIP!' : 'FRONTFLIP!';
+            const popupColor = isBackflip ? '#38bdf8' : '#fde047';
+
+            spawnFloatingText(bike.x, bike.y - 54, `${prefix}${flipName} +${totalFlipPts}`, popupColor);
+            audio.sfxFlipBonus(count);
+            landedFlip = true;
+
+            for (let f = 0; f < 18; f++) {
+                const ang = (f / 18) * Math.PI * 2;
+                particles.push({
+                    x: bike.x,
+                    y: bike.y - 10,
+                    vx: Math.cos(ang) * 4.2,
+                    vy: Math.sin(ang) * 4.2 - 1.5,
+                    life: 28,
+                    maxLife: 28,
+                    color: f % 2 === 0 ? popupColor : '#f472b6',
+                    size: 4
+                });
+            }
+        }
+
         if (bike.airFrames > 26) {
             const pts = Math.floor(bike.airFrames * 2.5);
             bike.airScore += pts;
-            spawnFloatingText(bike.x, bike.y - 48, '+' + pts + ' AIR!', '#f472b6');
-            audio.sfxBonus();
+            if (!landedFlip) {
+                spawnFloatingText(bike.x, bike.y - 48, '+' + pts + ' AIR!', '#f472b6');
+                audio.sfxBonus();
+            }
         }
         audio.sfxLand();
         bike.airFrames = 0;
+        bike.airRotation = 0;
+    } else if (isGrounded) {
+        bike.airRotation = 0;
     }
 
     // Gravity
     const gravity = 0.36;
     bike.vy += gravity;
 
-    // Grounded, well-damped suspension (prevents excessive bounciness)
+    // Grounded, well-damped suspension
     const springK = 0.42;
     const damperC = 0.62;
 
@@ -1338,25 +1421,30 @@ function updatePhysics() {
     bike.angularVel = Math.max(-0.125, Math.min(0.125, bike.angularVel));
     bike.angle = normalizeAngle(bike.angle + bike.angularVel);
 
-    // Check Power-Up Collection
+    // Track continuous cumulative rotation while completely airborne
+    if (!isGrounded) {
+        bike.airRotation += bike.angularVel;
+    }
+
+    // Check Power-Up Pickups
     for (let i = 0; i < powerups.length; i++) {
         const pu = powerups[i];
         if (pu.collected) continue;
         const py = pu.baseY + Math.sin(frameCount * 0.08 + pu.bobPhase) * 6;
         const dx = bike.x - pu.x;
         const dy = (bike.y - 12) - py;
-        if (dx * dx + dy * dy < 44 * 44) {
+        if (dx * dx + dy * dy < 42 * 42) {
             pu.collected = true;
             audio.sfxPowerup();
             if (pu.type === 'turbo') {
-                powerupState.turboTimer = 480; // 8 seconds at 60fps
-                spawnFloatingText(pu.x, py - 15, 'TURBO PEDAL!', '#facc15');
+                powerupState.turboTimer = 480; // 8 seconds
+                spawnFloatingText(pu.x, py - 18, 'TURBO PEDAL! (8s)', '#facc15');
             } else if (pu.type === 'gyro') {
-                powerupState.gyroTimer = 600; // 10 seconds at 60fps
-                spawnFloatingText(pu.x, py - 15, 'GYRO STABILIZER!', '#38bdf8');
+                powerupState.gyroTimer = 600; // 10 seconds
+                spawnFloatingText(pu.x, py - 18, 'GYRO STABILIZER! (10s)', '#38bdf8');
             } else if (pu.type === 'shield') {
                 powerupState.hasShield = true;
-                spawnFloatingText(pu.x, py - 15, 'HELMET SHIELD!', '#4ade80');
+                spawnFloatingText(pu.x, py - 18, 'HELMET SHIELD!', '#4ade80');
             }
             for (let k = 0; k < 14; k++) {
                 const ang = (k / 14) * Math.PI * 2;
@@ -1387,10 +1475,10 @@ function updatePhysics() {
 
     if (isHeadImpact || isFlippedGrounded) {
         if (powerupState.hasShield) {
-            // Helmet Shield absorbs the crash and bounces bike upright!
             powerupState.hasShield = false;
             bike.angle = terrainSlope;
             bike.angularVel = 0;
+            bike.airRotation = 0;
             bike.vy = -5.5;
             bike.y = getTerrainHeightAt(bike.x) - 36;
             audio.sfxShieldSave();
@@ -1466,6 +1554,7 @@ function triggerCrash(reasonText) {
     document.getElementById('crash-reason').textContent = reasonText;
     document.getElementById('final-altitude').textContent = bike.altitude + 'm';
     document.getElementById('final-air').textContent = bike.airScore;
+    document.getElementById('final-flips').textContent = `${bike.backflipsLanded} BACK / ${bike.frontflipsLanded} FRONT`;
     document.getElementById('final-best').textContent = bestAltitude + 'm';
     document.getElementById('hud-best').textContent = bestAltitude + 'm';
 
@@ -1484,7 +1573,6 @@ function updateHUD(relativePitch) {
     needle.style.left = pct + '%';
     needle.style.background = Math.abs(relativePitch) > 1.3 ? '#ef4444' : '#ffffff';
 
-    // Update active power-up badges
     const container = document.getElementById('active-powerups');
     let html = '';
     if (powerupState.turboTimer > 0) {
@@ -1669,7 +1757,6 @@ function drawPowerups() {
         ctx.save();
         ctx.translate(pu.x, py);
 
-        // Outer glowing 8-bit crate/orb
         const color = pu.type === 'turbo' ? '#facc15' : (pu.type === 'gyro' ? '#38bdf8' : '#4ade80');
         const label = pu.type === 'turbo' ? 'T' : (pu.type === 'gyro' ? 'G' : 'S');
 
@@ -1696,7 +1783,6 @@ function drawBikeAndRider() {
     ctx.translate(bike.x, bike.y);
     ctx.rotate(bike.angle);
 
-    // Active Power-Up Auras around bike & rider
     if (powerupState.hasShield) {
         ctx.strokeStyle = 'rgba(74, 222, 128, 0.78)';
         ctx.fillStyle = 'rgba(74, 222, 128, 0.14)';
@@ -1718,7 +1804,6 @@ function drawBikeAndRider() {
     const rearWheelY = bike.restSuspension - bike.rearComp;
     const frontWheelY = bike.restSuspension - bike.frontComp;
 
-    // Mountain Bike Frame Geometry Nodes
     const bbX = -3;
     const bbY = 6;
     const seatClusterX = -11;
@@ -1739,14 +1824,11 @@ function drawBikeAndRider() {
     const nearPedalX = bbX + Math.cos(crankAngle) * crankLen;
     const nearPedalY = bbY + Math.sin(crankAngle) * crankLen;
 
-    // 1. Knobby Mountain Bike Wheels
     drawWheel(-halfBase, rearWheelY, bike.wheelRadius, bike.wheelSpin);
     drawWheel(halfBase, frontWheelY, bike.wheelRadius, bike.wheelSpin);
 
-    // 2. Far-side Leg
     drawRiderLeg(-11, -19, farPedalX, farPedalY, '#1e293b', '#475569');
 
-    // 3. Far-side Crank Arm
     ctx.strokeStyle = '#64748b';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -1754,7 +1836,6 @@ function drawBikeAndRider() {
     ctx.lineTo(farPedalX, farPedalY);
     ctx.stroke();
 
-    // 4. Front Suspension Fork
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 3.5;
     ctx.beginPath();
@@ -1769,7 +1850,6 @@ function drawBikeAndRider() {
     ctx.lineTo(halfBase, frontWheelY);
     ctx.stroke();
 
-    // 5. Rear Triangle & Coil Rear Shock
     ctx.strokeStyle = powerupState.turboTimer > 0 ? '#facc15' : '#dc2626';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -1786,7 +1866,6 @@ function drawBikeAndRider() {
     ctx.lineTo(-halfBase * 0.45, rearWheelY * 0.4);
     ctx.stroke();
 
-    // 6. Main Diamond MTB Frame
     ctx.strokeStyle = powerupState.turboTimer > 0 ? '#fde047' : '#ef4444';
     ctx.lineWidth = 4;
     ctx.lineCap = 'round';
@@ -1799,7 +1878,6 @@ function drawBikeAndRider() {
     ctx.lineTo(bbX, bbY);
     ctx.stroke();
 
-    // 7. Seatpost & Slim MTB Saddle
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -1816,7 +1894,6 @@ function drawBikeAndRider() {
     ctx.closePath();
     ctx.fill();
 
-    // 8. Handlebar Stem & Riser Bars
     ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -1827,7 +1904,6 @@ function drawBikeAndRider() {
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(barX - 2, barY - 2, 5, 4);
 
-    // 9. Chainring, Chain & Near-side Crank Arm + Pedal
     ctx.fillStyle = '#334155';
     ctx.beginPath();
     ctx.arc(bbX, bbY, 5.5, 0, Math.PI * 2);
@@ -1855,7 +1931,6 @@ function drawBikeAndRider() {
     ctx.fillStyle = '#f59e0b';
     ctx.fillRect(nearPedalX - 3.5, nearPedalY - 1.5, 7, 3);
 
-    // 10. Mountain Biker Body, Hydration Pack, Arms & Trail Helmet
     const hipX = -10;
     const hipY = -20;
     const shoulderX = 1;
@@ -2027,6 +2102,7 @@ function render() {
  * ============================================================================
  */
 let loopStarted = false;
+let isTransitioning = false;
 
 function gameLoop() {
     updatePhysics();
@@ -2035,9 +2111,12 @@ function gameLoop() {
 }
 
 window.startGame = function(e) {
-    if (e && typeof e.preventDefault === 'function') {
-        e.preventDefault();
-    }
+    if (isTransitioning) return;
+    isTransitioning = true;
+    setTimeout(() => {
+        isTransitioning = false;
+    }, 100);
+
     if (e && typeof e.stopPropagation === 'function') {
         e.stopPropagation();
     }
@@ -2056,6 +2135,9 @@ window.startGame = function(e) {
         gameoverScreen.style.display = 'none';
     }
 
+    resizeCanvas();
+    render();
+
     if (!loopStarted) {
         loopStarted = true;
         requestAnimationFrame(gameLoop);
@@ -2067,18 +2149,16 @@ window.startGame = function(e) {
     } catch (err) {}
 };
 
+// Event binding for Start Climb and Ride Again
 ['btn-start', 'btn-restart'].forEach((btnId) => {
     const btn = document.getElementById(btnId);
-    if (btn) {
-        btn.addEventListener('click', window.startGame);
-        btn.addEventListener('pointerdown', window.startGame);
-    }
-});
-
-document.addEventListener('click', (e) => {
-    if (e.target && (e.target.id === 'btn-start' || e.target.id === 'btn-restart' || e.target.closest('#btn-start') || e.target.closest('#btn-restart'))) {
-        window.startGame(e);
-    }
+    if (!btn) return;
+    btn.addEventListener('click', window.startGame);
+    btn.addEventListener('pointerup', (e) => {
+        if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+            window.startGame(e);
+        }
+    });
 });
 
 // Keyboard Listeners
@@ -2131,7 +2211,7 @@ bindPad('ctrl-brake', 'brake');
 // Audio Toggle Buttons
 const btnMusic = document.getElementById('btn-music-toggle');
 btnMusic.addEventListener('click', () => {
-    try { audio.init(); } catch (e) {}
+    audio.init();
     audio.musicEnabled = !audio.musicEnabled;
     if (audio.musicEnabled) {
         btnMusic.textContent = 'MUSIC: ON';
@@ -2145,7 +2225,7 @@ btnMusic.addEventListener('click', () => {
 
 const btnSfx = document.getElementById('btn-sfx-toggle');
 btnSfx.addEventListener('click', () => {
-    try { audio.init(); } catch (e) {}
+    audio.init();
     audio.sfxEnabled = !audio.sfxEnabled;
     if (audio.sfxEnabled) {
         btnSfx.textContent = 'SFX: ON';
@@ -2160,7 +2240,7 @@ btnSfx.addEventListener('click', () => {
 // Genre Selector Buttons
 document.querySelectorAll('.genre-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-        try { audio.init(); } catch (e) {}
+        audio.init();
         document.querySelectorAll('.genre-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         audio.setGenre(btn.dataset.genre);
