@@ -1,0 +1,2082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Firebreak Rush - Firefighters vs. Wildfire</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #1e140c;
+            color: #ffffff;
+            font-family: 'Fredoka', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            touch-action: none;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #game-shell {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #2b1d12;
+        }
+
+        #gameCanvas {
+            position: absolute;
+            inset: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .text-stroke {
+            text-shadow: 0 2px 0 rgba(0, 0, 0, 0.85), 0 0 8px rgba(0, 0, 0, 0.5);
+        }
+
+        .text-stroke-sm {
+            text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.9);
+        }
+
+        /* Top HUD Bar */
+        #hud-top {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        .hud-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            max-width: 540px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .hud-pill {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 2px solid rgba(56, 189, 248, 0.6);
+            border-radius: 16px;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+            font-weight: 800;
+            font-size: 14px;
+        }
+
+        .hud-coins-pill {
+            border-color: rgba(250, 204, 21, 0.65);
+            color: #fde047;
+        }
+
+        .hud-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .btn-hud {
+            background: rgba(15, 23, 42, 0.88);
+            border: 2px solid rgba(56, 189, 248, 0.75);
+            border-radius: 14px;
+            height: 38px;
+            padding: 0 11px;
+            color: #67e8f9;
+            font-family: inherit;
+            font-weight: 800;
+            font-size: 12px;
+            letter-spacing: 0.04em;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            transition: transform 0.1s ease, background-color 0.15s ease;
+        }
+
+        .btn-hud:active {
+            transform: scale(0.94);
+        }
+
+        .btn-hud.auto-active {
+            background: #22d3ee;
+            color: #090d16;
+            border-color: #cffafe;
+        }
+
+        .btn-mute {
+            width: 38px;
+            padding: 0;
+            border-color: rgba(148, 163, 184, 0.6);
+            color: #ffffff;
+            font-size: 16px;
+        }
+
+        /* Tug of War Frontline Meter */
+        .frontline-wrap {
+            max-width: 440px;
+            width: 100%;
+            margin: 0 auto;
+            background: rgba(15, 23, 42, 0.85);
+            border: 2px solid rgba(71, 85, 105, 0.8);
+            border-radius: 999px;
+            padding: 4px 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        }
+
+        .frontline-track {
+            flex: 1;
+            height: 10px;
+            background: #dc2626;
+            border-radius: 999px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #hud-progress {
+            height: 100%;
+            width: 20%;
+            background: linear-gradient(90deg, #0284c7, #38bdf8);
+            border-radius: 999px;
+            transition: width 0.12s ease-out;
+        }
+
+        /* Bottom Mega Hydrant Bar */
+        #super-bar-container {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 370px;
+            padding: 0 16px;
+            z-index: 15;
+            pointer-events: auto;
+        }
+
+        #btn-mega-hydrant {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.92);
+            border: 2px solid rgba(56, 189, 248, 0.85);
+            border-radius: 999px;
+            padding: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+            transition: transform 0.1s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        #btn-mega-hydrant.ready-pulse {
+            border-color: #fde047;
+            box-shadow: 0 0 18px rgba(250, 204, 21, 0.85), 0 8px 20px rgba(0, 0, 0, 0.45);
+            animation: readyBounce 0.9s infinite alternate ease-in-out;
+        }
+
+        @keyframes readyBounce {
+            from { transform: scale(1); }
+            to { transform: scale(1.03); }
+        }
+
+        #btn-mega-hydrant:active {
+            transform: scale(0.97);
+        }
+
+        #super-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #38bdf8, #2563eb);
+            border: 1.5px solid #bae6fd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .super-track {
+            flex: 1;
+            height: 18px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 999px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #super-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #0ea5e9, #22d3ee, #fde047);
+            transition: width 0.08s linear;
+        }
+
+        #super-text {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            color: #ffffff;
+        }
+
+        .hud-credit {
+            text-align: center;
+            margin-top: 4px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.72);
+            pointer-events: none;
+        }
+
+        /* Tutorial Hint Banner */
+        #tutorial-hint {
+            position: absolute;
+            bottom: 84px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.88);
+            border: 1.5px solid rgba(56, 189, 248, 0.65);
+            color: #e0f2fe;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 14px;
+            border-radius: 999px;
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 14;
+        }
+
+        /* Modal Overlays */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 13, 22, 0.62);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 30;
+        }
+
+        .modal-card {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border: 4px solid rgba(56, 189, 248, 0.85);
+            border-radius: 28px;
+            padding: 24px 20px;
+            max-width: 380px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65);
+            color: #ffffff;
+        }
+
+        .modal-card.victory-card {
+            border-color: rgba(52, 211, 153, 0.85);
+        }
+
+        .modal-card.defeat-card {
+            border-color: rgba(244, 63, 94, 0.85);
+        }
+
+        .hero-badge {
+            width: 76px;
+            height: 76px;
+            margin: 0 auto 12px auto;
+            border-radius: 22px;
+            background: linear-gradient(135deg, #38bdf8, #1d4ed8);
+            border: 2px solid rgba(255, 255, 255, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 38px;
+            box-shadow: 0 10px 20px rgba(2, 132, 199, 0.4);
+        }
+
+        .studio-credit {
+            color: #fcd34d;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin: 4px 0 12px 0;
+        }
+
+        .studio-credit-subtle {
+            color: rgba(203, 213, 225, 0.78);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-top: 14px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 15px 20px;
+            border: none;
+            border-radius: 18px;
+            background: linear-gradient(180deg, #38bdf8 0%, #2563eb 100%);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 20px;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #1d4ed8, 0 10px 20px rgba(0, 0, 0, 0.4);
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+
+        .btn-primary:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #1d4ed8;
+        }
+
+        .btn-primary.btn-green {
+            background: linear-gradient(180deg, #34d399 0%, #16a34a 100%);
+            box-shadow: 0 5px 0 #15803d, 0 10px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn-primary.btn-green:active {
+            box-shadow: 0 2px 0 #15803d;
+        }
+
+        .btn-primary.btn-red {
+            background: linear-gradient(180deg, #f43f5e 0%, #b91c1c 100%);
+            box-shadow: 0 6px 0 #991b1b, 0 10px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn-primary.btn-red:active {
+            box-shadow: 0 2px 0 #991b1b;
+        }
+
+        /* Upgrade Shop Cards */
+        .shop-box {
+            background: rgba(2, 6, 23, 0.72);
+            border: 1.5px solid rgba(51, 65, 85, 0.9);
+            border-radius: 18px;
+            padding: 12px;
+            margin-bottom: 16px;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .shop-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 800;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding: 0 2px;
+        }
+
+        .upg-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #1e293b;
+            border: 1.5px solid #475569;
+            border-radius: 14px;
+            padding: 10px;
+            color: #ffffff;
+            font-family: inherit;
+            text-align: left;
+            cursor: pointer;
+            transition: transform 0.08s ease, border-color 0.15s ease;
+        }
+
+        .upg-btn:hover:not(:disabled) {
+            border-color: #38bdf8;
+        }
+
+        .upg-btn:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .upg-btn:disabled {
+            opacity: 0.48;
+            cursor: not-allowed;
+        }
+
+        .upg-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .upg-cost {
+            background: rgba(234, 179, 8, 0.18);
+            border: 1.5px solid rgba(250, 204, 21, 0.55);
+            color: #fde047;
+            font-weight: 800;
+            font-size: 12px;
+            padding: 6px 10px;
+            border-radius: 10px;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-shell">
+        <!-- Main 2.5D Canyon Canvas -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Top HUD Overlay -->
+        <div id="hud-top">
+            <div class="hud-row">
+                <div class="hud-pill">
+                    <span style="font-size: 18px;">🚒</span>
+                    <span id="hud-level" style="color: #7dd3fc;">SECTOR 1</span>
+                </div>
+
+                <div class="hud-controls">
+                    <button id="btn-auto" class="btn-hud" title="Toggle Auto-Deploy">AUTO: OFF</button>
+                    <div class="hud-pill hud-coins-pill">
+                        <span style="font-size: 16px;">🪙</span>
+                        <span id="hud-coins">0</span>
+                    </div>
+                    <button id="btn-mute" class="btn-hud btn-mute" title="Toggle Sound">🔊</button>
+                </div>
+            </div>
+
+            <!-- Frontline Tug-of-War Bar -->
+            <div class="frontline-wrap">
+                <span style="font-size: 12px; font-weight: 800; color: #38bdf8;">🧑‍🚒 <span id="hud-blue-count">0</span></span>
+                <div class="frontline-track">
+                    <div id="hud-progress"></div>
+                </div>
+                <span style="font-size: 12px; font-weight: 800; color: #f87171;"><span id="hud-red-count">0</span> 🔥</span>
+            </div>
+        </div>
+
+        <!-- Tutorial Hint -->
+        <div id="tutorial-hint" class="hidden">
+            Hold &amp; drag to aim through blue Multiplier Gates — dodge red hazards!
+        </div>
+
+        <!-- Bottom Mega Hydrant Surge Bar -->
+        <div id="super-bar-container" class="hidden">
+            <button id="btn-mega-hydrant" title="Unleash Mega Hydrant Surge">
+                <div id="super-icon">🌊</div>
+                <div class="super-track">
+                    <div id="super-fill"></div>
+                    <span id="super-text" class="text-stroke-sm">MEGA HYDRANT: 0%</span>
+                </div>
+            </button>
+            <div class="hud-credit text-stroke-sm">A Game By Head Trauma, inc.</div>
+        </div>
+
+        <!-- Start Overlay -->
+        <div id="overlay-start" class="modal-overlay">
+            <div class="modal-card">
+                <div class="hero-badge">🚒</div>
+                <h1 class="text-stroke" style="margin: 0; font-size: 32px; font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em;">
+                    Firebreak <span style="color: #38bdf8;">Rush</span>
+                </h1>
+                <div class="studio-credit text-stroke-sm">A Game By Head Trauma, inc.</div>
+                <p style="margin: 0 0 20px 0; color: #cbd5e1; font-size: 14px; line-height: 1.5; font-weight: 500;">
+                    Command your firebreak squad up the canyon! Thread <strong style="color: #7dd3fc;">Multiplier Gates</strong>, breach burning log walls, and time your <strong style="color: #fde047;">Mega Hydrant</strong> to crush the wildfire!
+                </p>
+                <button id="btn-start" class="btn-primary">DEPLOY SQUAD</button>
+            </div>
+        </div>
+
+        <!-- Victory / Upgrade Shop Overlay -->
+        <div id="overlay-victory" class="modal-overlay hidden">
+            <div class="modal-card victory-card">
+                <div style="font-size: 46px; line-height: 1; margin-bottom: 6px;">🏆</div>
+                <h2 class="text-stroke" style="margin: 0 0 4px 0; font-size: 26px; font-weight: 900; color: #34d399; text-transform: uppercase;">
+                    Wildfire Extinguished!
+                </h2>
+                <p id="victory-reward-text" style="margin: 0 0 14px 0; color: #fde047; font-weight: 800; font-size: 15px;">
+                    +120 Bonus Coins Earned
+                </p>
+
+                <div class="shop-box">
+                    <div class="shop-header">
+                        <span>Fire Station Upgrades</span>
+                        <span style="color: #fde047;">🪙 <span id="shop-coins">0</span></span>
+                    </div>
+
+                    <button id="upg-rate" class="upg-btn">
+                        <div class="upg-left">
+                            <span style="font-size: 24px;">🚒</span>
+                            <div>
+                                <div style="font-weight: 800; font-size: 14px;">Pump Pressure <span id="lvl-rate" style="color: #38bdf8; font-size: 12px;">Lv.1</span></div>
+                                <div style="color: #94a3b8; font-size: 11px;">Faster firefighter deployment</div>
+                            </div>
+                        </div>
+                        <div class="upg-cost">🪙 <span id="cost-rate">90</span></div>
+                    </button>
+
+                    <button id="upg-gate" class="upg-btn">
+                        <div class="upg-left">
+                            <span style="font-size: 24px;">💦</span>
+                            <div>
+                                <div style="font-weight: 800; font-size: 14px;">Hydrant Boost <span id="lvl-gate" style="color: #38bdf8; font-size: 12px;">Lv.1</span></div>
+                                <div style="color: #94a3b8; font-size: 11px;">Extra units from multiplier gates</div>
+                            </div>
+                        </div>
+                        <div class="upg-cost">🪙 <span id="cost-gate">110</span></div>
+                    </button>
+
+                    <button id="upg-chief" class="upg-btn">
+                        <div class="upg-left">
+                            <span style="font-size: 24px;">🧑‍🚒</span>
+                            <div>
+                                <div style="font-weight: 800; font-size: 14px;">Heavy Chief <span id="lvl-chief" style="color: #38bdf8; font-size: 12px;">Lv.1</span></div>
+                                <div style="color: #94a3b8; font-size: 11px;">Stronger Giant Fire Chief tanker</div>
+                            </div>
+                        </div>
+                        <div class="upg-cost">🪙 <span id="cost-chief">130</span></div>
+                    </button>
+                </div>
+
+                <button id="btn-next-level" class="btn-primary btn-green">NEXT SECTOR ➔</button>
+                <div class="studio-credit-subtle">A Game By Head Trauma, inc.</div>
+            </div>
+        </div>
+
+        <!-- Defeat Overlay -->
+        <div id="overlay-defeat" class="modal-overlay hidden">
+            <div class="modal-card defeat-card">
+                <div style="font-size: 48px; line-height: 1; margin-bottom: 8px;">🔥</div>
+                <h2 class="text-stroke" style="margin: 0 0 8px 0; font-size: 28px; font-weight: 900; color: #fb7185; text-transform: uppercase;">
+                    Line Overrun!
+                </h2>
+                <p style="margin: 0 0 20px 0; color: #cbd5e1; font-size: 14px; line-height: 1.5;">
+                    The wildfire broke past your firebreak. Break through the log wall for stacked multiplier gates and tap <strong style="color: #fde047;">MEGA HYDRANT</strong> when charged!
+                </p>
+                <button id="btn-retry" class="btn-primary btn-red">TRY AGAIN</button>
+                <div class="studio-credit-subtle">A Game By Head Trauma, inc.</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // ==========================================
+        // 1. PROCEDURAL WEB AUDIO ENGINE
+        // ==========================================
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.lastPop = 0;
+                this.lastSizzle = 0;
+            }
+
+            init() {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) {
+                            this.ctx = new AudioCtx();
+                        }
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                } catch (err) {}
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            playWaterPop() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                if (now - this.lastPop < 0.06) return;
+                this.lastPop = now;
+
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(340 + Math.random() * 90, now);
+                    osc.frequency.exponentialRampToValueAtTime(640, now + 0.06);
+
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.07);
+                } catch (e) {}
+            }
+
+            playGateChime(positive = true) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = positive ? 'triangle' : 'sawtooth';
+                    const baseFreq = positive ? 523.25 : 190;
+                    osc.frequency.setValueAtTime(baseFreq, now);
+                    osc.frequency.exponentialRampToValueAtTime(positive ? baseFreq * 1.5 : 110, now + 0.14);
+
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.16);
+                } catch (e) {}
+            }
+
+            playSteamSizzle() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                if (now - this.lastSizzle < 0.09) return;
+                this.lastSizzle = now;
+
+                try {
+                    const bufferSize = Math.floor(this.ctx.sampleRate * 0.08);
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+                    }
+
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.value = 2600;
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.045, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    noise.start(now);
+                } catch (e) {}
+            }
+
+            playLogBreak() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.exponentialRampToValueAtTime(48, now + 0.22);
+
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.24);
+                } catch (e) {}
+            }
+
+            playSuperLaunch() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(760, now + 0.35);
+
+                    gain.gain.setValueAtTime(0.13, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.38);
+                } catch (e) {}
+            }
+
+            playVictory() {
+                if (this.muted || !this.ctx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((freq, idx) => {
+                    try {
+                        const now = this.ctx.currentTime + idx * 0.11;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now);
+                        gain.gain.setValueAtTime(0.14, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.34);
+                    } catch (e) {}
+                });
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        // ==========================================
+        // 2. GAME STATE & CONFIGURATION
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let viewW = window.innerWidth || 390;
+        let viewH = window.innerHeight || 844;
+
+        const state = {
+            screen: 'START',
+            level: 1,
+            coins: 0,
+            upgrades: {
+                rate: 1,
+                gate: 1,
+                chief: 1
+            },
+            playerX: 0,
+            targetPlayerX: 0,
+            isFiring: false,
+            autoDeploy: false,
+            hasInteracted: false,
+            fireTimer: 0,
+            superCharge: 0,
+            levelElapsed: 0,
+            time: 0,
+            shake: 0,
+
+            blueUnits: [],
+            redUnits: [],
+            gates: [],
+            barricades: [],
+            particles: [],
+            hydrantWaves: [],
+            scenery: [],
+
+            infernoHP: 460,
+            infernoMaxHP: 460,
+            redSpawnTimer: 0,
+            redWaveBurstTimer: 6.5
+        };
+
+        const MAX_VISUAL_BLUE = 520;
+        const MAX_VISUAL_RED = 420;
+
+        // ==========================================
+        // 3. WINDING CANYON 2.5D PERSPECTIVE ENGINE
+        // ==========================================
+        function resizeCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            viewW = window.innerWidth || document.documentElement.clientWidth || 390;
+            viewH = window.innerHeight || document.documentElement.clientHeight || 844;
+            canvas.width = Math.floor(viewW * dpr);
+            canvas.height = Math.floor(viewH * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function roadToScreen(t, u = 0) {
+            const clampedT = Math.max(0, Math.min(1.05, t));
+            const persp = Math.pow(clampedT, 0.86);
+            const bottomY = viewH * 0.96;
+            const topY = viewH * 0.11;
+            const y = bottomY - (bottomY - topY) * persp;
+
+            const curveAmp = Math.min(viewW * 0.24, 155);
+            const centerX = viewW * 0.5 + Math.sin(clampedT * Math.PI * 1.45 - 0.35) * curveAmp * Math.sin(clampedT * Math.PI * 0.92 + 0.15);
+
+            const baseHalfW = Math.min(viewW * 0.41, 235);
+            const scale = 1 - clampedT * 0.52;
+            const halfW = baseHalfW * scale;
+
+            return {
+                x: centerX + u * halfW,
+                y,
+                scale,
+                halfW,
+                centerX
+            };
+        }
+
+        function screenXToPlayerU(clientX) {
+            const base = roadToScreen(0.032, 0);
+            const u = (clientX - base.centerX) / Math.max(1, base.halfW);
+            return Math.max(-0.85, Math.min(0.85, u));
+        }
+
+        function roundRect(context, x, y, width, height, radius) {
+            const r = Math.min(radius, width / 2, height / 2);
+            context.beginPath();
+            context.moveTo(x + r, y);
+            context.arcTo(x + width, y, x + width, y + height, r);
+            context.arcTo(x + width, y + height, x, y + height, r);
+            context.arcTo(x, y + height, x, y, r);
+            context.arcTo(x, y, x + width, y, r);
+            context.closePath();
+        }
+
+        // ==========================================
+        // 4. LEVEL GENERATION (Balanced Strategy & Escalating Challenge)
+        // ==========================================
+        let nextEntityId = 1;
+
+        function addGate(t, u, widthU, op, val, moveAmp = 0) {
+            state.gates.push({
+                id: nextEntityId++,
+                t,
+                baseU: u,
+                u,
+                widthU,
+                op,
+                val,
+                moveAmp,
+                movePhase: Math.random() * Math.PI * 2,
+                pulse: 0,
+                lastAddTime: 0
+            });
+        }
+
+        function addBarricade(t, u, widthU, hp) {
+            state.barricades.push({
+                id: nextEntityId++,
+                t,
+                u,
+                widthU,
+                hp,
+                maxHp: hp,
+                hitFlash: 0
+            });
+        }
+
+        function addParticle(t, u, type, text = '', color = '#ffffff') {
+            if (state.particles.length > 140) return;
+            state.particles.push({
+                t,
+                u,
+                vt: type === 'text' ? 0.08 : (0.02 + Math.random() * 0.04),
+                vu: (Math.random() - 0.5) * 0.16,
+                type,
+                text,
+                color,
+                life: 1.0,
+                decay: type === 'text' ? 1.15 : 1.7
+            });
+        }
+
+        function buildLevel(levelNum) {
+            state.blueUnits = [];
+            state.redUnits = [];
+            state.gates = [];
+            state.barricades = [];
+            state.particles = [];
+            state.hydrantWaves = [];
+            state.scenery = [];
+            state.superCharge = 0;
+            state.fireTimer = 0;
+            state.levelElapsed = 0;
+            state.redSpawnTimer = 0;
+            state.redWaveBurstTimer = 6.5;
+            state.shake = 0;
+
+            // Balanced Inferno Source HP: 460 in Sector 1, +280 per sector
+            state.infernoMaxHP = Math.round(460 + (levelNum - 1) * 280);
+            state.infernoHP = state.infernoMaxHP;
+
+            // Populate stronger initial red wildfire swarm further down the canyon (t = 0.56 to 0.96)
+            const initialRedCount = Math.min(340, 175 + levelNum * 40);
+            for (let i = 0; i < initialRedCount; i++) {
+                const t = 0.56 + Math.random() * 0.40;
+                const u = Math.random() * 1.75 - 0.875;
+                state.redUnits.push({
+                    t,
+                    u,
+                    vu: (Math.random() - 0.5) * 0.16,
+                    speed: 0.032 + Math.random() * 0.011 + Math.min(0.024, levelNum * 0.003),
+                    power: 1 + Math.floor(levelNum / 3),
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+
+            if (levelNum === 1) {
+                // Right lane: Moderate x2 gate + upper red hazard gate you must steer around!
+                addGate(0.22, 0.46, 0.78, 'mul', 2, 0);
+                addGate(0.55, 0.44, 0.74, 'sub', 8, 0.25);
+
+                // Left lane: 65 HP burning log wall guarding stacked x3 -> x3 -> x4 combo!
+                addBarricade(0.20, -0.46, 0.86, 65);
+                addGate(0.29, -0.46, 0.82, 'mul', 3, 0);
+                addGate(0.37, -0.46, 0.82, 'mul', 3, 0);
+                addGate(0.45, -0.46, 0.82, 'mul', 4, 0);
+
+                // Upper mid moving reinforcement gate
+                addGate(0.64, -0.15, 0.80, 'add', 12, 0.35);
+            } else if (levelNum === 2) {
+                addGate(0.19, -0.44, 0.76, 'add', 10, 0);
+                addGate(0.19, 0.44, 0.76, 'mul', 2, 0);
+
+                // Right lane stacked gates behind a 110 HP burning log wall
+                addBarricade(0.31, 0.45, 0.86, 110);
+                addGate(0.40, 0.45, 0.82, 'mul', 3, 0);
+                addGate(0.48, 0.45, 0.82, 'mul', 4, 0);
+                addGate(0.56, 0.45, 0.82, 'mul', 4, 0);
+
+                // Left lane moving x3 gate + upper red hazard gate
+                addGate(0.44, -0.35, 0.76, 'mul', 3, 0.42);
+                addGate(0.63, -0.35, 0.76, 'sub', 14, 0.35);
+            } else {
+                const bonusSide = levelNum % 2 === 1 ? -1 : 1;
+                const openSide = -bonusSide;
+
+                addGate(0.20, openSide * 0.44, 0.76, 'mul', 2, 0);
+
+                // Escalating Burning Log Wall + stacked multiplier reward
+                const logHP = Math.round(95 + levelNum * 45);
+                addBarricade(0.20, bonusSide * 0.45, 0.86, logHP);
+                addGate(0.29, bonusSide * 0.45, 0.80, 'mul', 3, 0);
+                addGate(0.37, bonusSide * 0.45, 0.80, 'mul', 4, 0);
+                addGate(0.45, bonusSide * 0.45, 0.80, 'mul', 4 + (levelNum % 2), 0);
+
+                // Mid-canyon moving booster + red hazard gate on opposite side
+                addGate(0.56, openSide * 0.36, 0.74, 'add', 12 + levelNum * 4, 0.45);
+                addGate(0.56, bonusSide * 0.40, 0.72, 'sub', 12 + levelNum * 5, 0.45);
+
+                // High canyon oscillating x3 gate
+                addGate(0.71, 0, 0.82, 'mul', 3, 0.55);
+            }
+
+            // Canyon Scenery
+            for (let i = 0; i < 42; i++) {
+                const t = 0.04 + (i / 42) * 0.93;
+                const side = i % 2 === 0 ? -1 : 1;
+                const u = side * (1.28 + Math.random() * 0.85);
+                state.scenery.push({
+                    t,
+                    u,
+                    type: Math.random() < 0.72 ? 'pine' : 'rock',
+                    size: 0.75 + Math.random() * 0.55,
+                    scorched: t > 0.56
+                });
+            }
+        }
+
+        // ==========================================
+        // 5. GAMEPLAY SIMULATION & CROWD PHYSICS
+        // ==========================================
+        function spawnFirefighter(u, isChief = false) {
+            const startU = u + (Math.random() - 0.5) * 0.14;
+            // Balanced 1.05 base extinguish power so multiplier gates & tactics matter
+            const basePower = 1.05 + (state.upgrades.chief - 1) * 0.12;
+            const unit = {
+                t: 0.055,
+                u: Math.max(-0.88, Math.min(0.88, startU)),
+                vu: (Math.random() - 0.5) * 0.16,
+                speed: isChief ? 0.21 : (0.245 + Math.random() * 0.025),
+                power: isChief ? (24 + state.upgrades.chief * 12) : basePower,
+                isChief,
+                passedGates: new Set(),
+                phase: Math.random() * Math.PI * 2
+            };
+
+            if (state.blueUnits.length < MAX_VISUAL_BLUE) {
+                state.blueUnits.push(unit);
+            } else {
+                const idx = Math.floor(Math.random() * state.blueUnits.length);
+                state.blueUnits[idx].power += unit.power;
+            }
+        }
+
+        function triggerMegaHydrantSurge() {
+            if (state.screen !== 'PLAYING' || state.superCharge < 100) return;
+            state.superCharge = 0;
+
+            spawnFirefighter(state.playerX, true);
+            state.hydrantWaves.push({
+                t: 0.06,
+                speed: 0.50,
+                power: 28 + state.upgrades.chief * 14,
+                damagedBarricades: new Set()
+            });
+
+            sound.playSuperLaunch();
+            state.shake = 7;
+            addParticle(0.11, state.playerX, 'text', 'MEGA HYDRANT SURGE!', '#38bdf8');
+        }
+
+        function spawnWildfireUnit(t = 0.96, u = null) {
+            if (state.redUnits.length >= MAX_VISUAL_RED) return;
+            const laneU = u !== null ? u : (Math.random() * 1.75 - 0.875);
+            const power = 1 + Math.floor(state.level / 3);
+
+            state.redUnits.push({
+                t,
+                u: laneU,
+                vu: (Math.random() - 0.5) * 0.15,
+                speed: 0.034 + Math.random() * 0.011 + Math.min(0.024, state.level * 0.003),
+                power,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+
+        function updateParticles(dt) {
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.t += p.vt * dt;
+                p.u += p.vu * dt;
+                p.life -= p.decay * dt;
+                if (p.life <= 0) {
+                    state.particles.splice(i, 1);
+                }
+            }
+        }
+
+        function update(dt) {
+            state.time += dt;
+            if (state.shake > 0) {
+                state.shake = Math.max(0, state.shake - dt * 28);
+            }
+
+            if (state.screen !== 'PLAYING') {
+                updateParticles(dt);
+                return;
+            }
+
+            state.levelElapsed += dt;
+            state.playerX += (state.targetPlayerX - state.playerX) * Math.min(1, dt * 19);
+
+            // 1. Player Firing Stream (~7.5 firefighters/sec at Lv.1, scaling with Pump Pressure)
+            const activeFiring = state.isFiring || state.autoDeploy;
+            const fireInterval = Math.max(0.048, 0.135 - (state.upgrades.rate - 1) * 0.015);
+            if (activeFiring) {
+                state.fireTimer += dt;
+                while (state.fireTimer >= fireInterval) {
+                    state.fireTimer -= fireInterval;
+                    spawnFirefighter(state.playerX, false);
+                    sound.playWaterPop();
+
+                    // Charge Mega Hydrant meter; stays ready at 100% until player taps it!
+                    const chargeGain = 1.95 + (state.upgrades.chief - 1) * 0.35;
+                    state.superCharge = Math.min(100, state.superCharge + chargeGain);
+                }
+            }
+
+            // 1b. Update Mega Hydrant Water Surge Waves
+            for (let i = state.hydrantWaves.length - 1; i >= 0; i--) {
+                const wave = state.hydrantWaves[i];
+                wave.t += wave.speed * dt;
+
+                if (Math.random() < 0.75) {
+                    addParticle(wave.t, Math.random() * 1.7 - 0.85, 'steam');
+                }
+
+                for (let rIdx = state.redUnits.length - 1; rIdx >= 0; rIdx--) {
+                    const r = state.redUnits[rIdx];
+                    if (Math.abs(r.t - wave.t) < 0.045) {
+                        const dmg = Math.min(r.power, wave.power);
+                        r.power -= dmg;
+                        wave.power -= dmg * 0.45;
+                        if (r.power <= 0) {
+                            state.redUnits.splice(rIdx, 1);
+                            state.coins += 1;
+                        }
+                    }
+                }
+
+                for (let bIdx = state.barricades.length - 1; bIdx >= 0; bIdx--) {
+                    const bar = state.barricades[bIdx];
+                    if (!wave.damagedBarricades.has(bar.id) && Math.abs(bar.t - wave.t) < 0.04) {
+                        wave.damagedBarricades.add(bar.id);
+                        bar.hp -= 22 + state.upgrades.chief * 8;
+                        bar.hitFlash = 1.0;
+                        sound.playSteamSizzle();
+                        if (bar.hp <= 0) {
+                            sound.playLogBreak();
+                            state.coins += 20;
+                            addParticle(bar.t, bar.u, 'text', 'CLEARED! +20', '#38bdf8');
+                            state.barricades.splice(bIdx, 1);
+                        }
+                    }
+                }
+
+                if (wave.t >= 0.96 || wave.power <= 0) {
+                    if (wave.t >= 0.96) {
+                        state.infernoHP = Math.max(0, state.infernoHP - 24);
+                        if (state.infernoHP <= 0) {
+                            triggerVictory();
+                            return;
+                        }
+                    }
+                    state.hydrantWaves.splice(i, 1);
+                }
+            }
+
+            // 2. Update Moving Gates & Barricade Flash
+            for (const gate of state.gates) {
+                if (gate.moveAmp > 0) {
+                    gate.u = gate.baseU + Math.sin(state.time * 1.75 + gate.movePhase) * gate.moveAmp;
+                    gate.u = Math.max(-0.58, Math.min(0.58, gate.u));
+                }
+                if (gate.pulse > 0) gate.pulse = Math.max(0, gate.pulse - dt * 4);
+            }
+
+            for (const bar of state.barricades) {
+                if (bar.hitFlash > 0) bar.hitFlash = Math.max(0, bar.hitFlash - dt * 6);
+            }
+
+            // 3. Advance Blue Firefighters & Check Gates / Barricades / Top Inferno
+            const newlyMultiplied = [];
+            for (let i = state.blueUnits.length - 1; i >= 0; i--) {
+                const b = state.blueUnits[i];
+                const prevT = b.t;
+                b.t += b.speed * dt;
+                b.u += b.vu * dt;
+                b.vu *= 0.94;
+
+                if (b.u < -0.88) { b.u = -0.88; b.vu = Math.abs(b.vu) * 0.5; }
+                if (b.u > 0.88) { b.u = 0.88; b.vu = -Math.abs(b.vu) * 0.5; }
+
+                // Check Barricade Collisions (1.6x hose damage against burning logs)
+                let blockedByBarricade = false;
+                for (let j = state.barricades.length - 1; j >= 0; j--) {
+                    const bar = state.barricades[j];
+                    if (Math.abs(b.t - bar.t) < 0.028 && Math.abs(b.u - bar.u) <= bar.widthU * 0.54) {
+                        blockedByBarricade = true;
+                        bar.hitFlash = 1.0;
+
+                        if (b.isChief) {
+                            const dmg = Math.min(bar.hp, b.power * 2.6);
+                            bar.hp -= dmg;
+                            b.power -= dmg * 0.30;
+                            addParticle(bar.t, b.u, 'steam');
+                            sound.playSteamSizzle();
+                            if (b.power <= 0) {
+                                state.blueUnits.splice(i, 1);
+                            }
+                        } else {
+                            bar.hp -= b.power * 1.6;
+                            addParticle(bar.t, b.u, 'steam');
+                            sound.playSteamSizzle();
+                            state.blueUnits.splice(i, 1);
+                        }
+
+                        if (bar.hp <= 0) {
+                            sound.playLogBreak();
+                            state.shake = 8;
+                            state.coins += 20;
+                            addParticle(bar.t, bar.u, 'text', 'CLEARED! +20', '#38bdf8');
+                            for (let k = 0; k < 14; k++) {
+                                addParticle(bar.t, bar.u + (Math.random() - 0.5) * bar.widthU, 'steam');
+                            }
+                            state.barricades.splice(j, 1);
+                        }
+                        break;
+                    }
+                }
+                if (blockedByBarricade) continue;
+
+                // Check Multiplier & Hazard Gate Crossings
+                for (const gate of state.gates) {
+                    if (b.passedGates.has(gate.id)) continue;
+                    if (prevT < gate.t && b.t >= gate.t && Math.abs(b.u - gate.u) <= gate.widthU * 0.54) {
+                        b.passedGates.add(gate.id);
+                        gate.pulse = 1.0;
+
+                        if (gate.op === 'mul') {
+                            sound.playGateChime(true);
+                            const gateBonus = Math.floor((state.upgrades.gate - 1) * 0.6);
+                            const totalCopies = (gate.val - 1) + gateBonus;
+                            for (let c = 0; c < totalCopies; c++) {
+                                newlyMultiplied.push({
+                                    t: b.t + (Math.random() - 0.5) * 0.015,
+                                    u: Math.max(-0.88, Math.min(0.88, b.u + (Math.random() - 0.5) * 0.22)),
+                                    vu: (Math.random() - 0.5) * 0.30,
+                                    speed: b.speed * (0.97 + Math.random() * 0.07),
+                                    power: b.power,
+                                    isChief: b.isChief,
+                                    passedGates: new Set(b.passedGates),
+                                    phase: Math.random() * Math.PI * 2
+                                });
+                            }
+                        } else if (gate.op === 'add') {
+                            sound.playGateChime(true);
+                            if (!gate.lastAddTime || state.time - gate.lastAddTime > 0.36) {
+                                gate.lastAddTime = state.time;
+                                const count = gate.val + (state.upgrades.gate - 1) * 5;
+                                const basePower = 1.05 + (state.upgrades.chief - 1) * 0.12;
+                                addParticle(gate.t, gate.u, 'text', `+${count}`, '#67e8f9');
+                                for (let c = 0; c < count; c++) {
+                                    newlyMultiplied.push({
+                                        t: gate.t + Math.random() * 0.015,
+                                        u: Math.max(-0.88, Math.min(0.88, gate.u + (Math.random() - 0.5) * gate.widthU * 0.8)),
+                                        vu: (Math.random() - 0.5) * 0.26,
+                                        speed: b.speed,
+                                        power: basePower,
+                                        isChief: false,
+                                        passedGates: new Set(b.passedGates),
+                                        phase: Math.random() * Math.PI * 2
+                                    });
+                                }
+                            }
+                        } else if (gate.op === 'sub') {
+                            sound.playGateChime(false);
+                            addParticle(gate.t, b.u, 'ember');
+                            state.blueUnits.splice(i, 1);
+                            break;
+                        }
+                    }
+                }
+
+                // Check Reached Top Inferno Source
+                if (state.blueUnits[i] && b.t >= 0.96) {
+                    state.infernoHP -= b.power * 1.15;
+                    state.coins += 2;
+                    addParticle(0.96, b.u, 'steam');
+                    sound.playSteamSizzle();
+                    state.blueUnits.splice(i, 1);
+
+                    if (state.infernoHP <= 0) {
+                        state.infernoHP = 0;
+                        triggerVictory();
+                        return;
+                    }
+                }
+            }
+
+            for (const unit of newlyMultiplied) {
+                if (state.blueUnits.length < MAX_VISUAL_BLUE) {
+                    state.blueUnits.push(unit);
+                } else {
+                    const idx = Math.floor(Math.random() * state.blueUnits.length);
+                    state.blueUnits[idx].power += unit.power;
+                }
+            }
+
+            // 4. Spawn & Advance Red Wildfire Swarm (Shorter 4.5s buildup window, stronger waves)
+            const isGracePeriod = state.levelElapsed < 4.5;
+            const baseRedInterval = Math.max(0.038, 0.095 - state.level * 0.008);
+            const redSpawnRate = isGracePeriod ? baseRedInterval * 1.45 : baseRedInterval;
+
+            state.redSpawnTimer += dt;
+            while (state.redSpawnTimer >= redSpawnRate) {
+                state.redSpawnTimer -= redSpawnRate;
+                spawnWildfireUnit(0.97);
+            }
+
+            if (!isGracePeriod) {
+                state.redWaveBurstTimer -= dt;
+                if (state.redWaveBurstTimer <= 0) {
+                    state.redWaveBurstTimer = Math.max(5.0, 7.5 - state.level * 0.35);
+                    const burstCount = Math.min(40, 16 + state.level * 4);
+                    for (let k = 0; k < burstCount; k++) {
+                        spawnWildfireUnit(0.95 + Math.random() * 0.04);
+                    }
+                }
+            }
+
+            const speedFactor = isGracePeriod ? 0.80 : 1.0;
+            for (let i = state.redUnits.length - 1; i >= 0; i--) {
+                const r = state.redUnits[i];
+                r.t -= r.speed * speedFactor * dt;
+                r.u += r.vu * dt;
+                r.vu *= 0.96;
+
+                if (r.u < -0.88) { r.u = -0.88; r.vu = Math.abs(r.vu) * 0.5; }
+                if (r.u > 0.88) { r.u = 0.88; r.vu = -Math.abs(r.vu) * 0.5; }
+
+                if (r.t <= 0.055) {
+                    triggerDefeat();
+                    return;
+                }
+            }
+
+            // 5. Frontline Clash: Spatial Grid Bucketing
+            const BUCKETS = 24;
+            const redBuckets = Array.from({ length: BUCKETS }, () => []);
+            for (const r of state.redUnits) {
+                const bi = Math.max(0, Math.min(BUCKETS - 1, Math.floor(r.t * BUCKETS)));
+                redBuckets[bi].push(r);
+            }
+
+            let clashCount = 0;
+            for (const b of state.blueUnits) {
+                if (b.power <= 0) continue;
+                const bi = Math.max(0, Math.min(BUCKETS - 1, Math.floor(b.t * BUCKETS)));
+                for (let offset = -1; offset <= 1; offset++) {
+                    const idx = bi + offset;
+                    if (idx < 0 || idx >= BUCKETS) continue;
+                    const bucket = redBuckets[idx];
+                    for (const r of bucket) {
+                        if (r.power <= 0) continue;
+                        if (Math.abs(b.t - r.t) < 0.032 && Math.abs(b.u - r.u) < 0.19) {
+                            const dmg = Math.min(b.power, r.power);
+                            b.power -= dmg;
+                            r.power -= dmg;
+                            clashCount++;
+
+                            if (clashCount % 2 === 1) {
+                                addParticle((b.t + r.t) * 0.5, (b.u + r.u) * 0.5, 'steam');
+                                sound.playSteamSizzle();
+                            }
+
+                            if (r.power > 0) {
+                                r.t = Math.min(0.96, r.t + 0.003);
+                            }
+
+                            if (b.power <= 0) break;
+                        }
+                    }
+                    if (b.power <= 0) break;
+                }
+            }
+
+            let extinguished = 0;
+            for (let i = state.blueUnits.length - 1; i >= 0; i--) {
+                if (state.blueUnits[i].power <= 0) state.blueUnits.splice(i, 1);
+            }
+            for (let i = state.redUnits.length - 1; i >= 0; i--) {
+                if (state.redUnits[i].power <= 0) {
+                    state.redUnits.splice(i, 1);
+                    extinguished++;
+                }
+            }
+            if (extinguished > 0) {
+                state.coins += extinguished;
+            }
+
+            updateParticles(dt);
+        }
+
+        // ==========================================
+        // 6. 2.5D CANYON & CHARACTER RENDERING
+        // ==========================================
+        function render() {
+            ctx.save();
+            if (state.shake > 0.1) {
+                ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+            }
+
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+            bgGrad.addColorStop(0, '#3a1d11');
+            bgGrad.addColorStop(0.45, '#59341d');
+            bgGrad.addColorStop(1, '#3b2414');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, viewW, viewH);
+
+            ctx.strokeStyle = 'rgba(24, 12, 6, 0.28)';
+            ctx.lineWidth = 3;
+            for (let i = 1; i <= 7; i++) {
+                const sy = (viewH / 8) * i;
+                ctx.beginPath();
+                ctx.moveTo(0, sy);
+                ctx.quadraticCurveTo(viewW * 0.5, sy + Math.sin(i * 1.4) * 28, viewW, sy - 10);
+                ctx.stroke();
+            }
+
+            const STEPS = 54;
+            const leftPts = [];
+            const rightPts = [];
+            for (let i = 0; i <= STEPS; i++) {
+                const t = i / STEPS;
+                leftPts.push(roadToScreen(t, -1));
+                rightPts.push(roadToScreen(t, 1));
+            }
+
+            ctx.fillStyle = '#2d190e';
+            ctx.beginPath();
+            for (let i = 0; i <= STEPS; i++) {
+                const p = leftPts[i];
+                const depth = 24 * p.scale;
+                if (i === 0) ctx.moveTo(p.x, p.y + depth);
+                else ctx.lineTo(p.x, p.y + depth);
+            }
+            for (let i = STEPS; i >= 0; i--) {
+                const p = rightPts[i];
+                const depth = 24 * p.scale;
+                ctx.lineTo(p.x, p.y + depth);
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            const roadGrad = ctx.createLinearGradient(0, viewH * 0.1, 0, viewH);
+            roadGrad.addColorStop(0, '#c89b6e');
+            roadGrad.addColorStop(0.45, '#e2b98a');
+            roadGrad.addColorStop(1, '#ecc89c');
+            ctx.fillStyle = roadGrad;
+            ctx.beginPath();
+            for (let i = 0; i <= STEPS; i++) {
+                const p = leftPts[i];
+                if (i === 0) ctx.moveTo(p.x, p.y);
+                else ctx.lineTo(p.x, p.y);
+            }
+            for (let i = STEPS; i >= 0; i--) {
+                const p = rightPts[i];
+                ctx.lineTo(p.x, p.y);
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#f8dec0';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(161, 112, 66, 0.35)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([10, 14]);
+            ctx.beginPath();
+            for (let i = 1; i < STEPS; i++) {
+                const c = roadToScreen(i / STEPS, 0);
+                if (i === 1) ctx.moveTo(c.x, c.y);
+                else ctx.lineTo(c.x, c.y);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            drawInfernoSource();
+
+            const renderables = [];
+            for (const sc of state.scenery) renderables.push({ t: sc.t, kind: 'scenery', data: sc });
+            for (const g of state.gates) renderables.push({ t: g.t, kind: 'gate', data: g });
+            for (const b of state.barricades) renderables.push({ t: b.t, kind: 'barricade', data: b });
+            for (const u of state.blueUnits) renderables.push({ t: u.t, kind: 'blue', data: u });
+            for (const r of state.redUnits) renderables.push({ t: r.t, kind: 'red', data: r });
+
+            renderables.sort((a, b) => b.t - a.t);
+
+            for (const item of renderables) {
+                if (item.kind === 'scenery') drawScenery(item.data);
+                else if (item.kind === 'gate') drawGate(item.data);
+                else if (item.kind === 'barricade') drawBarricade(item.data);
+                else if (item.kind === 'blue') drawFirefighter(item.data);
+                else if (item.kind === 'red') drawWildfire(item.data);
+            }
+
+            drawFireTruck();
+            drawHydrantWaves();
+            drawParticles();
+
+            ctx.restore();
+        }
+
+        function drawInfernoSource() {
+            const topCenter = roadToScreen(0.97, 0);
+            const w = topCenter.halfW * 2.15;
+            const h = 34 * topCenter.scale;
+
+            ctx.save();
+            const glow = ctx.createRadialGradient(topCenter.x, topCenter.y, 4, topCenter.x, topCenter.y, w * 0.7);
+            glow.addColorStop(0, '#fef08a');
+            glow.addColorStop(0.35, '#f97316');
+            glow.addColorStop(0.75, '#dc2626');
+            glow.addColorStop(1, 'rgba(220, 38, 38, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.ellipse(topCenter.x, topCenter.y, w * 0.7, h * 1.4, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            const hpPct = Math.max(0, state.infernoHP / Math.max(1, state.infernoMaxHP));
+            const barW = Math.max(88, w * 0.75);
+            const barH = 14;
+            const bx = topCenter.x - barW / 2;
+            const by = topCenter.y - 26;
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+            roundRect(ctx, bx, by, barW, barH, 7);
+            ctx.fill();
+
+            ctx.fillStyle = '#ef4444';
+            roundRect(ctx, bx + 2, by + 2, (barW - 4) * hpPct, barH - 4, 5);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 10px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`🔥 ${Math.ceil(state.infernoHP)}`, topCenter.x, by + barH / 2);
+            ctx.restore();
+        }
+
+        function drawScenery(sc) {
+            const pos = roadToScreen(sc.t, sc.u);
+            const s = pos.scale * sc.size;
+            ctx.save();
+            ctx.translate(pos.x, pos.y);
+
+            if (sc.type === 'pine') {
+                ctx.fillStyle = '#451a03';
+                ctx.fillRect(-3 * s, -8 * s, 6 * s, 10 * s);
+                ctx.fillStyle = sc.scorched ? '#7c2d12' : '#15803d';
+                for (let layer = 0; layer < 3; layer++) {
+                    const ly = (-10 - layer * 10) * s;
+                    const lw = (18 - layer * 4) * s;
+                    ctx.beginPath();
+                    ctx.moveTo(0, ly - 14 * s);
+                    ctx.lineTo(-lw, ly);
+                    ctx.lineTo(lw, ly);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            } else {
+                ctx.fillStyle = '#57534e';
+                ctx.beginPath();
+                ctx.ellipse(0, -5 * s, 14 * s, 9 * s, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawGate(gate) {
+            const center = roadToScreen(gate.t, gate.u);
+            const left = roadToScreen(gate.t, gate.u - gate.widthU * 0.5);
+            const right = roadToScreen(gate.t, gate.u + gate.widthU * 0.5);
+            const w = Math.max(38, right.x - left.x);
+            const s = center.scale * (1 + gate.pulse * 0.12);
+            const h = 34 * s;
+
+            ctx.save();
+            const isGood = gate.op !== 'sub';
+            const fillCol = isGood ? 'rgba(14, 165, 233, 0.86)' : 'rgba(225, 29, 72, 0.88)';
+            const borderCol = isGood ? '#bae6fd' : '#fecdd3';
+
+            ctx.fillStyle = fillCol;
+            roundRect(ctx, center.x - w / 2, center.y - h, w, h, 8 * s);
+            ctx.fill();
+            ctx.lineWidth = Math.max(2, 2.5 * s);
+            ctx.strokeStyle = borderCol;
+            ctx.stroke();
+
+            ctx.fillStyle = isGood ? '#0369a1' : '#881337';
+            ctx.fillRect(center.x - w / 2 - 2 * s, center.y - h - 3 * s, 5 * s, h + 6 * s);
+            ctx.fillRect(center.x + w / 2 - 3 * s, center.y - h - 3 * s, 5 * s, h + 6 * s);
+
+            let label = '';
+            if (gate.op === 'mul') {
+                const bonus = Math.floor((state.upgrades.gate - 1) * 0.6);
+                label = `x${gate.val + bonus}`;
+            } else if (gate.op === 'add') {
+                const bonus = (state.upgrades.gate - 1) * 5;
+                label = `+${gate.val + bonus}`;
+            } else {
+                label = `-${gate.val}`;
+            }
+
+            ctx.font = `900 ${Math.max(13, Math.round(20 * s))}px Fredoka, Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineWidth = 3.5 * s;
+            ctx.strokeStyle = '#0f172a';
+            ctx.strokeText(label, center.x, center.y - h * 0.48);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(label, center.x, center.y - h * 0.48);
+
+            ctx.restore();
+        }
+
+        function drawBarricade(bar) {
+            const center = roadToScreen(bar.t, bar.u);
+            const left = roadToScreen(bar.t, bar.u - bar.widthU * 0.5);
+            const right = roadToScreen(bar.t, bar.u + bar.widthU * 0.5);
+            const w = Math.max(42, right.x - left.x);
+            const s = center.scale;
+            const h = 28 * s;
+
+            ctx.save();
+            const logCount = 7;
+            const logW = w / logCount;
+            for (let i = 0; i < logCount; i++) {
+                const lx = center.x - w / 2 + i * logW;
+                ctx.fillStyle = bar.hitFlash > 0.1 ? '#fed7aa' : (i % 2 === 0 ? '#78350f' : '#92400e');
+                roundRect(ctx, lx + 1, center.y - h, logW - 2, h, 4 * s);
+                ctx.fill();
+                ctx.strokeStyle = '#451a03';
+                ctx.lineWidth = 1.5 * s;
+                ctx.stroke();
+
+                ctx.fillStyle = '#d97706';
+                ctx.beginPath();
+                ctx.ellipse(lx + logW / 2, center.y - h + 3 * s, (logW - 3) * 0.45, 3 * s, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const flameY = center.y - h - 4 * s + Math.sin(state.time * 16 + bar.id) * 2 * s;
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.arc(center.x - w * 0.25, flameY, 6 * s, 0, Math.PI * 2);
+            ctx.arc(center.x + w * 0.25, flameY, 6 * s, 0, Math.PI * 2);
+            ctx.fill();
+
+            const hpText = Math.max(1, Math.ceil(bar.hp)).toString();
+            ctx.font = `900 ${Math.max(13, Math.round(18 * s))}px Fredoka, Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineWidth = 3.5 * s;
+            ctx.strokeStyle = '#0f172a';
+            ctx.strokeText(hpText, center.x, center.y - h * 0.42);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(hpText, center.x, center.y - h * 0.42);
+
+            ctx.restore();
+        }
+
+        function drawFirefighter(u) {
+            const pos = roadToScreen(u.t, u.u);
+            const bounce = Math.abs(Math.sin(state.time * 16 + u.phase)) * 3.5 * pos.scale;
+            const s = pos.scale * (u.isChief ? 1.85 : 1.0);
+
+            ctx.save();
+            ctx.translate(pos.x, pos.y - bounce);
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+            ctx.beginPath();
+            ctx.ellipse(0, bounce, 6 * s, 3 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = u.isChief ? '#0284c7' : '#2563eb';
+            ctx.beginPath();
+            ctx.arc(0, -7 * s, 6 * s, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = u.isChief ? '#facc15' : '#fde047';
+            ctx.beginPath();
+            ctx.arc(0, -12 * s, 4.5 * s, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#bae6fd';
+            ctx.lineWidth = 2 * s;
+            ctx.beginPath();
+            ctx.moveTo(3 * s, -8 * s);
+            ctx.lineTo(7 * s, -14 * s);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawWildfire(r) {
+            const pos = roadToScreen(r.t, r.u);
+            const flicker = Math.sin(state.time * 18 + r.phase) * 2.5 * pos.scale;
+            const s = pos.scale * (1 + (r.power - 1) * 0.14);
+
+            ctx.save();
+            ctx.translate(pos.x, pos.y);
+
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.moveTo(0, (-16 + flicker) * s);
+            ctx.quadraticCurveTo(8 * s, -6 * s, 5 * s, 0);
+            ctx.lineTo(-5 * s, 0);
+            ctx.quadraticCurveTo(-8 * s, -6 * s, 0, (-16 + flicker) * s);
+            ctx.fill();
+
+            ctx.fillStyle = '#fb923c';
+            ctx.beginPath();
+            ctx.arc(0, -5 * s, 3.2 * s, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawFireTruck() {
+            const pos = roadToScreen(0.032, state.playerX);
+            const s = pos.scale * 1.15;
+            const isActiveFiring = state.isFiring || state.autoDeploy;
+            const recoil = isActiveFiring ? Math.sin(state.time * 45) * 2.5 : 0;
+
+            ctx.save();
+            ctx.translate(pos.x, pos.y + recoil);
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+            roundRect(ctx, -22 * s, -12 * s, 44 * s, 26 * s, 8 * s);
+            ctx.fill();
+
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-23 * s, -16 * s, 6 * s, 11 * s);
+            ctx.fillRect(17 * s, -16 * s, 6 * s, 11 * s);
+            ctx.fillRect(-23 * s, 2 * s, 6 * s, 11 * s);
+            ctx.fillRect(17 * s, 2 * s, 6 * s, 11 * s);
+
+            ctx.fillStyle = '#1d4ed8';
+            roundRect(ctx, -18 * s, -22 * s, 36 * s, 34 * s, 8 * s);
+            ctx.fill();
+            ctx.lineWidth = 2.5 * s;
+            ctx.strokeStyle = '#93c5fd';
+            ctx.stroke();
+
+            ctx.fillStyle = '#38bdf8';
+            roundRect(ctx, -11 * s, -16 * s, 22 * s, 20 * s, 6 * s);
+            ctx.fill();
+
+            ctx.fillStyle = '#e2e8f0';
+            roundRect(ctx, -5 * s, -36 * s, 10 * s, 22 * s, 4 * s);
+            ctx.fill();
+
+            const sirenFlash = Math.sin(state.time * 18) > 0;
+            ctx.fillStyle = sirenFlash ? '#38bdf8' : '#f43f5e';
+            ctx.beginPath();
+            ctx.arc(0, -4 * s, 4.5 * s, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (isActiveFiring) {
+                ctx.fillStyle = 'rgba(186, 230, 253, 0.85)';
+                ctx.beginPath();
+                ctx.arc(0, -38 * s, (7 + Math.sin(state.time * 50) * 3) * s, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function drawHydrantWaves() {
+            for (const wave of state.hydrantWaves) {
+                const left = roadToScreen(wave.t, -0.95);
+                const right = roadToScreen(wave.t, 0.95);
+                const center = roadToScreen(wave.t, 0);
+                const w = right.x - left.x;
+                const h = 22 * center.scale;
+
+                ctx.save();
+                const grad = ctx.createLinearGradient(0, center.y - h, 0, center.y + h * 0.4);
+                grad.addColorStop(0, 'rgba(56, 189, 248, 0.92)');
+                grad.addColorStop(0.5, 'rgba(186, 230, 253, 0.95)');
+                grad.addColorStop(1, 'rgba(2, 132, 199, 0.0)');
+                ctx.fillStyle = grad;
+                roundRect(ctx, center.x - w / 2, center.y - h, w, h * 1.4, 10 * center.scale);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function drawParticles() {
+            for (const p of state.particles) {
+                const pos = roadToScreen(p.t, p.u);
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+
+                if (p.type === 'steam') {
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.beginPath();
+                    ctx.arc(pos.x, pos.y - 6 * pos.scale, (6 + (1 - p.life) * 8) * pos.scale, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (p.type === 'ember') {
+                    ctx.fillStyle = '#f97316';
+                    ctx.beginPath();
+                    ctx.arc(pos.x, pos.y - 6 * pos.scale, 4 * pos.scale, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (p.type === 'text') {
+                    ctx.font = '900 15px Fredoka, Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.lineWidth = 3.5;
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.strokeText(p.text, pos.x, pos.y - 16);
+                    ctx.fillStyle = p.color;
+                    ctx.fillText(p.text, pos.x, pos.y - 16);
+                }
+
+                ctx.restore();
+            }
+        }
+
+        // ==========================================
+        // 7. HUD, UPGRADES & INPUT CONTROLS
+        // ==========================================
+        function updateHUD() {
+            document.getElementById('hud-level').textContent = `SECTOR ${state.level}`;
+            document.getElementById('hud-coins').textContent = state.coins;
+
+            const totalBluePower = Math.round(state.blueUnits.reduce((acc, u) => acc + u.power, 0));
+            const totalRedPower = Math.round(state.redUnits.reduce((acc, u) => acc + u.power, 0));
+            document.getElementById('hud-blue-count').textContent = totalBluePower;
+            document.getElementById('hud-red-count').textContent = totalRedPower + Math.ceil(state.infernoHP);
+
+            const maxBlueT = state.blueUnits.reduce((max, u) => Math.max(max, u.t), 0.08);
+            const pct = Math.min(100, Math.max(8, Math.round(maxBlueT * 100)));
+            document.getElementById('hud-progress').style.width = `${pct}%`;
+
+            const chargePct = Math.floor(state.superCharge);
+            const btnMega = document.getElementById('btn-mega-hydrant');
+            document.getElementById('super-fill').style.width = `${chargePct}%`;
+            if (chargePct >= 100) {
+                document.getElementById('super-text').textContent = 'READY! TAP TO UNLEASH';
+                btnMega.classList.add('ready-pulse');
+            } else {
+                document.getElementById('super-text').textContent = `MEGA HYDRANT: ${chargePct}%`;
+                btnMega.classList.remove('ready-pulse');
+            }
+
+            if (state.hasInteracted || state.autoDeploy) {
+                document.getElementById('tutorial-hint').classList.add('hidden');
+            }
+        }
+
+        function getUpgradeCost(type) {
+            const lvl = state.upgrades[type];
+            if (type === 'rate') return 90 + (lvl - 1) * 75;
+            if (type === 'gate') return 110 + (lvl - 1) * 90;
+            return 130 + (lvl - 1) * 105;
+        }
+
+        function refreshUpgradeShop() {
+            document.getElementById('shop-coins').textContent = state.coins;
+            ['rate', 'gate', 'chief'].forEach((type) => {
+                const cost = getUpgradeCost(type);
+                document.getElementById(`lvl-${type}`).textContent = `Lv.${state.upgrades[type]}`;
+                document.getElementById(`cost-${type}`).textContent = cost;
+                document.getElementById(`upg-${type}`).disabled = state.coins < cost;
+            });
+        }
+
+        function buyUpgrade(type) {
+            const cost = getUpgradeCost(type);
+            if (state.coins < cost) return;
+            state.coins -= cost;
+            state.upgrades[type] += 1;
+            sound.playGateChime(true);
+            refreshUpgradeShop();
+            updateHUD();
+        }
+
+        function startSector(levelNum) {
+            state.level = levelNum;
+            buildLevel(levelNum);
+            state.screen = 'PLAYING';
+
+            document.getElementById('overlay-start').classList.add('hidden');
+            document.getElementById('overlay-victory').classList.add('hidden');
+            document.getElementById('overlay-defeat').classList.add('hidden');
+            document.getElementById('super-bar-container').classList.remove('hidden');
+
+            if (!state.hasInteracted && !state.autoDeploy) {
+                document.getElementById('tutorial-hint').classList.remove('hidden');
+            }
+            updateHUD();
+        }
+
+        function triggerVictory() {
+            if (state.screen !== 'PLAYING') return;
+            state.screen = 'VICTORY';
+            state.isFiring = false;
+            const bonus = 100 + state.level * 35;
+            state.coins += bonus;
+            sound.playVictory();
+
+            document.getElementById('victory-reward-text').textContent = `+${bonus} Bonus Coins Earned`;
+            document.getElementById('super-bar-container').classList.add('hidden');
+            document.getElementById('tutorial-hint').classList.add('hidden');
+            refreshUpgradeShop();
+            updateHUD();
+            document.getElementById('overlay-victory').classList.remove('hidden');
+        }
+
+        function triggerDefeat() {
+            if (state.screen !== 'PLAYING') return;
+            state.screen = 'DEFEAT';
+            state.isFiring = false;
+            document.getElementById('super-bar-container').classList.add('hidden');
+            document.getElementById('tutorial-hint').classList.add('hidden');
+            document.getElementById('overlay-defeat').classList.remove('hidden');
+        }
+
+        document.getElementById('btn-start').addEventListener('click', () => {
+            sound.init();
+            startSector(1);
+        });
+
+        document.getElementById('btn-next-level').addEventListener('click', () => {
+            sound.init();
+            startSector(state.level + 1);
+        });
+
+        document.getElementById('btn-retry').addEventListener('click', () => {
+            sound.init();
+            startSector(state.level);
+        });
+
+        document.getElementById('upg-rate').addEventListener('click', () => buyUpgrade('rate'));
+        document.getElementById('upg-gate').addEventListener('click', () => buyUpgrade('gate'));
+        document.getElementById('upg-chief').addEventListener('click', () => buyUpgrade('chief'));
+
+        document.getElementById('btn-mute').addEventListener('click', (e) => {
+            sound.init();
+            const muted = sound.toggleMute();
+            e.currentTarget.textContent = muted ? '🔇' : '🔊';
+        });
+
+        document.getElementById('btn-auto').addEventListener('click', (e) => {
+            sound.init();
+            state.autoDeploy = !state.autoDeploy;
+            state.hasInteracted = true;
+            e.currentTarget.textContent = state.autoDeploy ? 'AUTO: ON' : 'AUTO: OFF';
+            e.currentTarget.classList.toggle('auto-active', state.autoDeploy);
+            updateHUD();
+        });
+
+        document.getElementById('btn-mega-hydrant').addEventListener('click', () => {
+            sound.init();
+            triggerMegaHydrantSurge();
+        });
+
+        function handlePointerDown(clientX) {
+            if (state.screen !== 'PLAYING') return;
+            sound.init();
+            state.isFiring = true;
+            state.hasInteracted = true;
+            const rect = canvas.getBoundingClientRect();
+            state.targetPlayerX = screenXToPlayerU(clientX - rect.left);
+        }
+
+        function handlePointerMove(clientX) {
+            if (state.screen !== 'PLAYING') return;
+            if (!state.isFiring && !state.autoDeploy) return;
+            const rect = canvas.getBoundingClientRect();
+            state.targetPlayerX = screenXToPlayerU(clientX - rect.left);
+        }
+
+        function handlePointerUp() {
+            state.isFiring = false;
+        }
+
+        canvas.addEventListener('mousedown', (e) => handlePointerDown(e.clientX));
+        window.addEventListener('mousemove', (e) => handlePointerMove(e.clientX));
+        window.addEventListener('mouseup', handlePointerUp);
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+                handlePointerDown(e.touches[0].clientX);
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                handlePointerMove(e.touches[0].clientX);
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchend', handlePointerUp);
+
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'Space' && state.screen === 'PLAYING') {
+                sound.init();
+                state.isFiring = true;
+                state.hasInteracted = true;
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+            if (e.code === 'Space') {
+                state.isFiring = false;
+            }
+        });
+
+        // ==========================================
+        // 8. MAIN ANIMATION LOOP & SAFE INITIALIZATION
+        // ==========================================
+        let lastFrameTime = performance.now();
+
+        function gameLoop(now) {
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+            lastFrameTime = now;
+
+            if (state.screen === 'PLAYING') {
+                const steerSpeed = 1.65;
+                if (keys['ArrowLeft'] || keys['KeyA']) {
+                    state.targetPlayerX = Math.max(-0.85, state.targetPlayerX - steerSpeed * dt);
+                }
+                if (keys['ArrowRight'] || keys['KeyD']) {
+                    state.targetPlayerX = Math.min(0.85, state.targetPlayerX + steerSpeed * dt);
+                }
+            }
+
+            update(dt);
+            render();
+            if (state.screen === 'PLAYING') {
+                updateHUD();
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function initApp() {
+            resizeCanvas();
+            buildLevel(1);
+            updateHUD();
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            render();
+        });
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    })();
+    </script>
+</body>
+</html>
+
