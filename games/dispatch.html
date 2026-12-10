@@ -59,10 +59,6 @@
         .siren-bg {
             animation: sirenStrobe 1.2s infinite;
         }
-        /* Cards update a few times a second; keep clicks landing on the card itself */
-        .hud-card * {
-            pointer-events: none;
-        }
     </style>
 </head>
 <body class="text-slate-100 relative">
@@ -170,18 +166,6 @@
             <span id="windLabel" class="text-sky-300">WIND —</span>
             <span id="zoomLabel">1.0x</span>
         </div>
-    </div>
-
-    <!-- FIELD UNIT CARDS (left) — units that are out of quarters -->
-    <div id="unitCardsWrap" class="hidden fixed left-2 sm:left-3 top-32 z-20 w-40 sm:w-48 pointer-events-none">
-        <div id="unitCardsHeader" class="hidden text-[9px] font-display font-bold uppercase tracking-widest text-slate-300 px-1 pb-1 drop-shadow">In the Field</div>
-        <div id="unitCards" class="flex flex-col gap-1.5"></div>
-    </div>
-
-    <!-- ACTIVE INCIDENT CARDS (right, under the minimap) -->
-    <div id="incidentCardsWrap" class="hidden fixed right-2 sm:right-3 top-56 z-20 w-40 sm:w-52 pointer-events-none">
-        <div id="incidentCardsHeader" class="hidden text-[9px] font-display font-bold uppercase tracking-widest text-slate-300 px-1 pb-1 text-right drop-shadow">Active Calls</div>
-        <div id="incidentCards" class="flex flex-col gap-1.5"></div>
     </div>
 
     <!-- RADIO CHATTER LOG (bottom-left) -->
@@ -674,9 +658,6 @@ const state = {
     nextSpawnTimer: 3.0,
     firstCallTimeout: null,
     shake: 0,
-    followUnitId: null,
-    pings: [],
-    cardsTimer: 0,
     shiftLabel: 'DAY SHIFT',
     wind: { x: 10, y: -4, tx: 10, ty: -4, timer: 0 },
     stats: freshStats(),
@@ -962,7 +943,6 @@ function createUnit(type, slotIndex = 0) {
         waypoints: [],
         state: 'IDLE',
         targetIncidentId: null,
-        engagedIncidentId: null,
         hasPatient: false,
         sirenPhase: Math.random() * 10,
         crew: [
@@ -976,7 +956,6 @@ function createUnit(type, slotIndex = 0) {
 }
 
 function reboardCrew(unit) {
-    unit.engagedIncidentId = null;
     unit.crew.forEach(c => {
         c.deployed = false;
         c.targetObj = null;
@@ -1449,7 +1428,6 @@ function updateSimulation(dt) {
 
             if (nearestInc) {
                 u.state = 'ON_SCENE';
-                u.engagedIncidentId = nearestInc.id;
                 if (nearestInc.respondedAt === null) {
                     nearestInc.respondedAt = state.elapsed;
                     state.stats.responseTimes.push(state.elapsed - nearestInc.spawnedAt);
@@ -1860,18 +1838,6 @@ function render() {
     for (const u of state.units) {
         drawUnit(u);
     }
-
-    // "You are here" ping when jumping to a unit or incident from a card
-    for (const p of state.pings) {
-        const k = 1 - p.t / 1.1;
-        ctx.globalAlpha = Math.max(0, p.t / 1.1);
-        ctx.strokeStyle = p.color;
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 20 + k * 80, 0, Math.PI * 2);
-        ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
 
     for (const p of state.particles) {
         ctx.globalAlpha = p.alpha;
@@ -2356,7 +2322,6 @@ window.addEventListener('mousemove', e => {
     const dy = e.clientY - lastPointer.y;
     if (Math.hypot(dx, dy) > 5) pointerMoved = true;
     if (pointerMoved) {
-        stopFollow();
         state.camera.x -= dx / state.camera.zoom;
         state.camera.y -= dy / state.camera.zoom;
         clampCamera();
@@ -2405,8 +2370,7 @@ canvas.addEventListener('touchmove', e => {
         const dy = e.touches[0].clientY - lastPointer.y;
         if (Math.hypot(dx, dy) > 6) pointerMoved = true;
         if (pointerMoved) {
-            stopFollow();
-        state.camera.x -= dx / state.camera.zoom;
+            state.camera.x -= dx / state.camera.zoom;
             state.camera.y -= dy / state.camera.zoom;
             clampCamera();
             lastPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -2436,7 +2400,6 @@ miniCanvas.addEventListener('click', e => {
     const rect = miniCanvas.getBoundingClientRect();
     const rx = (e.clientX - rect.left) / rect.width;
     const ry = (e.clientY - rect.top) / rect.height;
-    stopFollow();
     state.camera.x = rx * WORLD_W;
     state.camera.y = ry * WORLD_H;
     clampCamera();
@@ -2644,8 +2607,9 @@ function updateFleetUI() {
         `;
         card.onclick = () => {
             if (state.selectedUnitId === u.id) {
-                focusUnit(u.id);
-                return;
+                state.camera.x = u.x;
+                state.camera.y = u.y;
+                clampCamera();
             } else {
                 state.selectedUnitId = u.id;
                 sound.playUnitChirp(u.type);
@@ -2701,10 +2665,6 @@ function startGame() {
     state.nextSpawnTimer = 3.0;
     state.stats = freshStats();
     state.shake = 0;
-    state.followUnitId = null;
-    state.pings = [];
-    state.cardsTimer = 0;
-    resetCards();
     state.wind = { x: 10, y: -4, tx: 10, ty: -4, timer: 6 };
     document.getElementById('radioLog').innerHTML = '';
     state.selectedUnitId = null;
@@ -2746,8 +2706,6 @@ function startGame() {
     document.getElementById('minimapContainer').classList.remove('hidden');
     document.getElementById('bottomDock').classList.remove('hidden');
     document.getElementById('radioLog').classList.remove('hidden');
-    document.getElementById('unitCardsWrap').classList.remove('hidden');
-    document.getElementById('incidentCardsWrap').classList.remove('hidden');
     radioLog('📻', 'DISPATCH', `${state.shiftLabel} on duty. All units, stand by.`, '#38bdf8');
 
     updateHUD();
@@ -2883,7 +2841,6 @@ document.querySelectorAll('.mode-btn').forEach(btn => {
 document.getElementById('btnStartGame').addEventListener('click', startGame);
 
 document.getElementById('btnCenterHQ').addEventListener('click', () => {
-    stopFollow();
     state.camera.x = state.hqBayPos.x;
     state.camera.y = state.hqBayPos.y;
     clampCamera();
@@ -2937,10 +2894,6 @@ document.getElementById('btnRestart').addEventListener('click', () => {
     document.getElementById('minimapContainer').classList.add('hidden');
     document.getElementById('bottomDock').classList.add('hidden');
     document.getElementById('radioLog').classList.add('hidden');
-    document.getElementById('unitCardsWrap').classList.add('hidden');
-    document.getElementById('incidentCardsWrap').classList.add('hidden');
-    state.followUnitId = null;
-    resetCards();
     document.getElementById('radioLog').innerHTML = '';
     document.getElementById('selectedUnitBar').classList.add('hidden');
     document.getElementById('titleScreen').classList.remove('hidden');
@@ -2949,8 +2902,6 @@ document.getElementById('btnRestart').addEventListener('click', () => {
 document.getElementById('radioBanner').addEventListener('click', () => {
     const inc = state.incidents.find(i => i.id === state.activeBannerIncidentId) || state.incidents[state.incidents.length - 1];
     if (inc) {
-        stopFollow();
-        addPing(inc.x, inc.y, CATEGORY_HEX[inc.category]);
         state.camera.x = inc.x;
         state.camera.y = inc.y;
         clampCamera();
@@ -2974,258 +2925,6 @@ document.getElementById('btnDeselect').addEventListener('click', () => {
 // ============================================================================
 // 13. MAIN ANIMATION LOOP
 // ============================================================================
-// ============================================================================
-// 12b. FIELD UNIT & ACTIVE INCIDENT CARDS
-// ============================================================================
-const unitCardEls = new Map();
-const incidentCardEls = new Map();
-const cardMoreEls = {};
-
-const UNIT_STATUS_STYLES = {
-    TRANSIT: 'bg-sky-500/20 text-sky-300',
-    ENGAGED: 'bg-amber-500/20 text-amber-300',
-    IDLE: 'bg-emerald-500/20 text-emerald-300'
-};
-
-function stopFollow() {
-    state.followUnitId = null;
-}
-
-function addPing(x, y, color) {
-    state.pings.push({ x, y, color, t: 1.1 });
-}
-
-function isAtQuarters(u) {
-    return u.state === 'IDLE' && Math.hypot(u.x - u.homeX, u.y - u.homeY) < 14;
-}
-
-function unitEta(u) {
-    if (!u.waypoints.length) return 0;
-    let d = Math.hypot(u.waypoints[0].x - u.x, u.waypoints[0].y - u.y);
-    for (let i = 1; i < u.waypoints.length; i++) {
-        d += Math.hypot(u.waypoints[i].x - u.waypoints[i - 1].x, u.waypoints[i].y - u.waypoints[i - 1].y);
-    }
-    return d / u.spec.speed;
-}
-
-function formatSecs(t) {
-    const secs = Math.max(0, Math.ceil(t));
-    return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-}
-
-// Click a unit card: select it and have the camera follow it until you pan away
-function focusUnit(id) {
-    const u = state.units.find(unit => unit.id === id);
-    if (!u) return;
-    state.selectedUnitId = u.id;
-    state.followUnitId = u.id;
-    state.camera.x = u.x;
-    state.camera.y = u.y;
-    clampCamera();
-    addPing(u.x, u.y, '#38bdf8');
-    sound.playUnitChirp(u.type);
-    buzz(10);
-    updateFleetUI();
-    updateSelectedUnitBar();
-    updateCards();
-}
-
-// Click an incident card: jump the camera to the scene
-function focusIncident(id) {
-    const inc = state.incidents.find(i => i.id === id);
-    if (!inc) return;
-    stopFollow();
-    state.camera.x = inc.x;
-    state.camera.y = inc.y;
-    clampCamera();
-    addPing(inc.x, inc.y, CATEGORY_HEX[inc.category]);
-    sound.playRadioAck();
-    buzz(10);
-}
-
-function describeUnit(u) {
-    if (u.state === 'RESPONDING') {
-        const inc = state.incidents.find(i => i.id === u.targetIncidentId);
-        const last = u.waypoints[u.waypoints.length - 1];
-        const dest = inc ? inc.title : (last ? locationLabel(last.x, last.y) : 'Scene');
-        return { status: 'TRANSIT', detail: `→ ${dest} • ETA ${Math.ceil(unitEta(u))}s` };
-    }
-    if (u.state === 'RETURNING') {
-        const what = u.hasPatient ? '🏥 Patient aboard' : 'Returning to quarters';
-        return { status: 'TRANSIT', detail: `${what} • ETA ${Math.ceil(unitEta(u))}s` };
-    }
-    if (u.state === 'ON_SCENE') {
-        const inc = state.incidents.find(i => i.id === u.engagedIncidentId);
-        return { status: 'ENGAGED', detail: inc ? `${inc.title} • ${inc.location}` : 'Working scene' };
-    }
-    return { status: 'IDLE', detail: `Available • ${locationLabel(u.x, u.y)}` };
-}
-
-function incidentNeeds(inc) {
-    const needs = [];
-    if (inc.fires.length > 0 || inc.victims.some(v => v.trapped)) needs.push({ type: 'FIRE' });
-    if (inc.victims.length > 0) needs.push({ type: 'EMS' });
-    if (inc.suspects.some(sp => !sp.arrested)) {
-        needs.push({ type: 'POLICE' });
-    } else if (inc.category === 'CRASH' && !inc.trafficSecured) {
-        needs.push({ type: 'POLICE', optional: true });
-    }
-    if (inc.wrecks.length > 0) needs.push({ type: 'TOW' });
-    return needs;
-}
-
-function unitsOnIncident(inc) {
-    return state.units.filter(u =>
-        u.engagedIncidentId === inc.id || (u.state === 'RESPONDING' && u.targetIncidentId === inc.id)
-    );
-}
-
-function setText(el, text) {
-    if (el.textContent !== text) el.textContent = text;
-}
-
-function buildUnitCard(u) {
-    const el = document.createElement('button');
-    el.type = 'button';
-    el.className = 'hud-card pointer-events-auto w-full text-left flex items-center gap-2 px-2 py-1.5 rounded-xl border-2 bg-slate-900/90 backdrop-blur-md shadow-lg active:scale-95 transition';
-    el.innerHTML = `
-        <span class="w-7 h-7 rounded-lg flex items-center justify-center text-base shrink-0" data-role="icon"></span>
-        <div class="min-w-0 flex-1">
-            <div class="flex items-center justify-between gap-1">
-                <span class="font-display font-bold text-[11px] text-white truncate" data-role="name"></span>
-                <span data-role="status"></span>
-            </div>
-            <div class="text-[10px] text-slate-400 truncate" data-role="detail"></div>
-        </div>`;
-    const icon = el.querySelector('[data-role="icon"]');
-    icon.textContent = u.spec.icon;
-    icon.style.background = `${u.spec.color}40`;
-    el.querySelector('[data-role="name"]').textContent = u.name;
-    el.addEventListener('click', () => focusUnit(u.id));
-    return el;
-}
-
-function updateUnitCard(el, u) {
-    const d = describeUnit(u);
-    const statusEl = el.querySelector('[data-role="status"]');
-    setText(statusEl, d.status);
-    const statusClass = `text-[9px] font-display font-bold uppercase px-1.5 py-px rounded-md shrink-0 ${UNIT_STATUS_STYLES[d.status]}`;
-    if (statusEl.className !== statusClass) statusEl.className = statusClass;
-    setText(el.querySelector('[data-role="detail"]'), d.detail);
-    const highlighted = u.id === state.followUnitId || u.id === state.selectedUnitId;
-    el.style.borderColor = highlighted ? '#38bdf8' : 'rgba(51, 65, 85, 0.85)';
-}
-
-function buildIncidentCard(inc) {
-    const el = document.createElement('button');
-    el.type = 'button';
-    el.className = 'hud-card pointer-events-auto w-full text-left px-2 py-1.5 rounded-xl border-2 bg-slate-900/90 backdrop-blur-md shadow-lg active:scale-95 transition';
-    el.style.borderColor = CATEGORY_HEX[inc.category];
-    el.innerHTML = `
-        <div class="flex items-center gap-1.5">
-            <span class="text-[9px] font-display font-bold uppercase px-1 py-px rounded text-slate-950 shrink-0" data-role="badge"></span>
-            <span class="font-display font-bold text-[11px] text-white truncate flex-1" data-role="title"></span>
-            <span class="text-[10px] font-display font-bold tabular-nums shrink-0" data-role="time"></span>
-        </div>
-        <div class="text-[10px] text-slate-400 truncate" data-role="loc"></div>
-        <div class="flex items-center justify-between gap-2 mt-1">
-            <div class="flex items-center gap-0.5" data-role="needs"></div>
-            <div class="w-12 h-1 rounded-full bg-slate-700 overflow-hidden shrink-0"><div class="h-full rounded-full" data-role="bar"></div></div>
-        </div>`;
-    const badge = el.querySelector('[data-role="badge"]');
-    badge.textContent = inc.category;
-    badge.style.background = CATEGORY_HEX[inc.category];
-    el.querySelector('[data-role="title"]').textContent = inc.title;
-    el.querySelector('[data-role="loc"]').textContent = inc.location;
-    el.addEventListener('click', () => focusIncident(inc.id));
-    return el;
-}
-
-function updateIncidentCard(el, inc) {
-    const pct = Math.max(0, inc.timeLeft / inc.maxTime);
-    const urgent = pct <= 0.4;
-    const timeEl = el.querySelector('[data-role="time"]');
-    setText(timeEl, formatSecs(inc.timeLeft));
-    timeEl.style.color = urgent ? '#f87171' : '#e2e8f0';
-    const bar = el.querySelector('[data-role="bar"]');
-    bar.style.width = `${pct * 100}%`;
-    bar.style.background = urgent ? '#ef4444' : '#38bdf8';
-    el.classList.toggle('animate-pulse', pct <= 0.2);
-
-    // Which unit types the scene still needs; lit up once one is on the way or working it
-    const assigned = unitsOnIncident(inc);
-    const html = incidentNeeds(inc).map(n => {
-        const covered = assigned.some(u => u.type === n.type);
-        const cls = covered ? 'bg-emerald-500/25 ring-1 ring-emerald-400/70' : 'opacity-40 grayscale';
-        const dashed = n.optional ? ' border border-dashed border-slate-500' : '';
-        return `<span class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] ${cls}${dashed}">${UNIT_SPECS[n.type].icon}</span>`;
-    }).join('');
-    const needsEl = el.querySelector('[data-role="needs"]');
-    if (needsEl.dataset.html !== html) {
-        needsEl.innerHTML = html;
-        needsEl.dataset.html = html;
-    }
-}
-
-function syncCardList(container, map, items, build, update, maxVisible, moreKey, moreLabel) {
-    const visible = items.slice(0, maxVisible);
-    const keep = new Set(visible.map(i => i.id));
-    for (const [id, el] of map) {
-        if (!keep.has(id)) {
-            el.remove();
-            map.delete(id);
-        }
-    }
-    visible.forEach((item, idx) => {
-        let el = map.get(item.id);
-        if (!el) {
-            el = build(item);
-            map.set(item.id, el);
-        }
-        update(el, item);
-        if (container.children[idx] !== el) container.insertBefore(el, container.children[idx] || null);
-    });
-    const hidden = items.length - visible.length;
-    let more = cardMoreEls[moreKey];
-    if (hidden > 0) {
-        if (!more) {
-            more = document.createElement('div');
-            more.className = 'pointer-events-none self-start px-2 py-0.5 rounded-lg bg-slate-900/85 border border-slate-700 text-[10px] font-display font-bold text-slate-300';
-            cardMoreEls[moreKey] = more;
-        }
-        more.textContent = `+${hidden} ${moreLabel}`;
-        container.appendChild(more);
-    } else if (more) {
-        more.remove();
-    }
-}
-
-function updateCards() {
-    if (!state.running) return;
-
-    const fieldUnits = state.units.filter(u => !isAtQuarters(u));
-    const unitMax = Math.max(2, Math.floor((window.innerHeight - 128 - 176 - 150) / 48));
-    syncCardList(document.getElementById('unitCards'), unitCardEls, fieldUnits,
-        buildUnitCard, updateUnitCard, unitMax, 'units', 'more units');
-    document.getElementById('unitCardsHeader').classList.toggle('hidden', fieldUnits.length === 0);
-
-    const incs = [...state.incidents].sort((a, b) => a.timeLeft - b.timeLeft); // most urgent first
-    const incMax = Math.max(2, Math.floor((window.innerHeight - 224 - 170) / 62));
-    syncCardList(document.getElementById('incidentCards'), incidentCardEls, incs,
-        buildIncidentCard, updateIncidentCard, incMax, 'incidents', 'more calls');
-    document.getElementById('incidentCardsHeader').classList.toggle('hidden', incs.length === 0);
-}
-
-function resetCards() {
-    for (const map of [unitCardEls, incidentCardEls]) {
-        for (const el of map.values()) el.remove();
-        map.clear();
-    }
-    for (const key of Object.keys(cardMoreEls)) cardMoreEls[key].remove();
-    document.getElementById('unitCardsHeader').classList.add('hidden');
-    document.getElementById('incidentCardsHeader').classList.add('hidden');
-}
-
 let lastTimestamp = 0;
 
 function gameLoop(timestamp) {
@@ -3233,28 +2932,6 @@ function gameLoop(timestamp) {
     const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
     lastTimestamp = timestamp;
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 28);
-
-    if (state.pings.length) state.pings = state.pings.filter(p => (p.t -= dt) > 0);
-
-    if (state.running && !state.paused) {
-        // Follow camera (set by clicking a unit card)
-        if (state.followUnitId !== null) {
-            const fu = state.units.find(u => u.id === state.followUnitId);
-            if (!fu || isAtQuarters(fu)) {
-                stopFollow();
-            } else {
-                const k = Math.min(1, dt * 6);
-                state.camera.x += (fu.x - state.camera.x) * k;
-                state.camera.y += (fu.y - state.camera.y) * k;
-                clampCamera();
-            }
-        }
-        state.cardsTimer -= dt;
-        if (state.cardsTimer <= 0) {
-            state.cardsTimer = 0.2;
-            updateCards();
-        }
-    }
 
     if (!state.running && !state.paused) {
         state.elapsed += dt;
