@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Metro Dispatch: Fighters for Life — a game by Head Trauma, inc.</title>
+    <title>Metro Dispatch: First Responders — a game by Head Trauma, inc.</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -209,7 +209,7 @@
                     METRO <span class="text-rose-500">DISPATCH</span>
                 </h1>
                 <p class="font-display font-semibold text-sm sm:text-lg tracking-widest uppercase text-sky-400 mt-1">
-                    Fighters for Life • City Emergency RTS
+                    First Responders • City Emergency RTS
                 </p>
                 <p class="text-xs sm:text-sm font-semibold text-amber-400/90 mt-1.5 tracking-wide">
                     a game by Head Trauma, inc.
@@ -265,7 +265,7 @@
                     <div class="flex items-start gap-2 bg-slate-800/60 p-2 rounded-xl">
                         <span class="text-base">🚓</span>
                         <div>
-                            <span class="font-bold text-sky-400">Police Cruiser:</span> Arrests suspects, secures crime scenes &amp; directs traffic at crash sites.
+                            <span class="font-bold text-sky-400">Police Cruiser:</span> Arrests suspects &amp; directs traffic at crash sites for a bonus payout.
                         </div>
                     </div>
                     <div class="flex items-start gap-2 bg-slate-800/60 p-2 rounded-xl">
@@ -375,8 +375,8 @@
 
 <script>
 /**
- * METRO DISPATCH: FIGHTERS FOR LIFE
- * A mobile-first top-down emergency services RTS inspired by Emergency: Fighters for Life.
+ * METRO DISPATCH: FIRST RESPONDERS
+ * A mobile-first top-down emergency services RTS inspired by classic 90s emergency-sim games.
  * Credited: a game by Head Trauma, inc.
  */
 
@@ -578,8 +578,9 @@ const state = {
     resolvedCount: 0,
     failedCount: 0,
     bonusScore: 0,
-    scoreSubmittedThisShift: false,
+    lastPostedScore: 0,
     nextSpawnTimer: 3.0,
+    firstCallTimeout: null,
 
     grid: [],
     buildings: [],
@@ -751,7 +752,9 @@ function createUnit(type, slotIndex = 0) {
         { x: 6.5 * TILE_SIZE, y: 5.5 * TILE_SIZE },
         { x: 4.5 * TILE_SIZE, y: 4.5 * TILE_SIZE },
         { x: 5.5 * TILE_SIZE, y: 4.5 * TILE_SIZE },
-        { x: 6.5 * TILE_SIZE, y: 4.5 * TILE_SIZE }
+        { x: 6.5 * TILE_SIZE, y: 4.5 * TILE_SIZE },
+        { x: 5.0 * TILE_SIZE, y: 5.0 * TILE_SIZE },
+        { x: 6.0 * TILE_SIZE, y: 5.0 * TILE_SIZE }
     ];
     const home = parkOffsets[slotIndex % parkOffsets.length];
 
@@ -947,7 +950,11 @@ function spawnScenario(forcedCategory = null) {
     } else if (category === 'CRASH') {
         const titles = ['Intersection Pileup', 'High-Speed T-Bone Crash', 'Fuel Leak Collision'];
         inc.title = titles[Math.floor(Math.random() * titles.length)];
-        inc.subtitle = 'Fire (Extract/Extinguish) + EMS + Police/Tow';
+        const hasTow = state.units.some(u => u.type === 'TOW');
+        inc.subtitle = hasTow
+            ? 'Fire + EMS + Tow required • Police = bonus'
+            : 'Needs a Tow truck — buy one in the dock ($300)!';
+        inc.trafficSecured = false;
         inc.reward = 550;
         inc.maxTime = 115;
         inc.timeLeft = 115;
@@ -1174,6 +1181,7 @@ function updateSimulation(dt) {
                         spawnFloatingText(u.x, u.y - 25, 'Patient Delivered +$120', '#34d399');
                         sound.playSuccess();
                     }
+                    u.targetIncidentId = null;
                     updateFleetUI();
                     updateSelectedUnitBar();
                 } else {
@@ -1193,13 +1201,19 @@ function updateSimulation(dt) {
         }
 
         if (u.state === 'ON_SCENE' || u.state === 'IDLE') {
-            let nearestInc = null;
-            let bestDist = 175;
-            for (const inc of state.incidents) {
-                const d = Math.hypot(inc.x - u.x, inc.y - u.y);
-                if (d < bestDist) {
-                    bestDist = d;
-                    nearestInc = inc;
+            // A unit sent to a specific call always works that call, even when the
+            // nearest road is up to 2 tiles (192px) from the incident.
+            let nearestInc = state.incidents.find(inc =>
+                inc.id === u.targetIncidentId && Math.hypot(inc.x - u.x, inc.y - u.y) < 260
+            ) || null;
+            if (!nearestInc) {
+                let bestDist = 175;
+                for (const inc of state.incidents) {
+                    const d = Math.hypot(inc.x - u.x, inc.y - u.y);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        nearestInc = inc;
+                    }
                 }
             }
 
@@ -1266,6 +1280,7 @@ function updateSimulation(dt) {
             sound.playSuccess();
             state.incidents.splice(i, 1);
             updateHUD();
+            updateFleetUI();
             continue;
         }
 
@@ -1323,7 +1338,7 @@ function deployCrewLogic(unit, inc, dt) {
                 standY = trappedVictim.y;
                 moveCrewMember(member, standX, standY, dt);
                 if (Math.hypot(member.x - standX, member.y - standY) < 16) {
-                    member.actionTimer += dt;
+                    trappedVictim.extract = (trappedVictim.extract || 0) + dt;
                     if (Math.random() < 0.4) {
                         state.particles.push({
                             x: trappedVictim.x, y: trappedVictim.y,
@@ -1331,9 +1346,8 @@ function deployCrewLogic(unit, inc, dt) {
                             size: 3, alpha: 1, color: '#fde047', life: 0.35
                         });
                     }
-                    if (member.actionTimer >= 2.2) {
+                    if (trappedVictim.trapped && trappedVictim.extract >= 4.4) {
                         trappedVictim.trapped = false;
-                        member.actionTimer = 0;
                         spawnFloatingText(trappedVictim.x, trappedVictim.y - 18, 'Victim Extracted!', '#38bdf8');
                     }
                 }
@@ -1356,6 +1370,8 @@ function deployCrewLogic(unit, inc, dt) {
                         spawnFloatingText(fire.x, fire.y - 12, 'Fire Extinguished!', '#38bdf8');
                     }
                 }
+            } else {
+                moveCrewMember(member, standX, standY, dt);
             }
         } else if (unit.type === 'EMS') {
             const victim = inc.victims.find(v => !v.trapped);
@@ -1385,6 +1401,19 @@ function deployCrewLogic(unit, inc, dt) {
                     if (suspect.hp <= 0) {
                         suspect.arrested = true;
                         spawnFloatingText(suspect.x, suspect.y - 16, 'Suspect Arrested!', '#60a5fa');
+                    }
+                }
+            } else if (inc.category === 'CRASH' && !inc.trafficSecured) {
+                // Officers post up on either side of the wreck and direct traffic
+                standX = inc.x + (idx === 0 ? -56 : 56);
+                standY = inc.y + (idx === 0 ? -30 : 30);
+                moveCrewMember(member, standX, standY, dt);
+                if (Math.hypot(member.x - standX, member.y - standY) < 16) {
+                    inc.secureProgress = (inc.secureProgress || 0) + dt;
+                    if (inc.secureProgress >= 5 && !inc.trafficSecured) {
+                        inc.trafficSecured = true;
+                        inc.reward += 100;
+                        spawnFloatingText(inc.x, inc.y - 34, 'Traffic Secured +$100 Bonus', '#60a5fa');
                     }
                 }
             } else {
@@ -1634,6 +1663,19 @@ function drawEmergencyHQ() {
     }
 }
 
+function drawProgressRing(x, y, radius, pct, color) {
+    if (pct <= 0.01) return;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, -Math.PI / 2, -Math.PI / 2 + Math.min(1, pct) * Math.PI * 2);
+    ctx.stroke();
+}
+
 function drawIncident(inc) {
     const pulse = 1 + Math.sin(state.elapsed * 6) * 0.08;
     const ringColors = {
@@ -1660,6 +1702,7 @@ function drawIncident(inc) {
         ctx.lineWidth = 2;
         ctx.stroke();
         ctx.restore();
+        drawProgressRing(w.x, w.y, 22, 1 - w.hp / w.maxHp, '#fbbf24');
     }
 
     for (const v of inc.victims) {
@@ -1675,6 +1718,11 @@ function drawIncident(inc) {
         ctx.font = 'bold 10px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(v.trapped ? 'TRAPPED' : '+EMS', v.x, v.y - 12);
+        if (v.trapped) {
+            drawProgressRing(v.x, v.y, 11, (v.extract || 0) / 4.4, '#38bdf8');
+        } else {
+            drawProgressRing(v.x, v.y, 11, 1 - v.hp / v.maxHp, '#34d399');
+        }
     }
 
     for (const s of inc.suspects) {
@@ -1690,6 +1738,18 @@ function drawIncident(inc) {
             ctx.font = 'bold 10px Inter, sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText('SUSPECT', s.x, s.y - 12);
+            drawProgressRing(s.x, s.y, 11, 1 - s.hp / s.maxHp, '#60a5fa');
+        }
+    }
+
+    if (inc.category === 'CRASH') {
+        if (inc.trafficSecured) {
+            ctx.fillStyle = '#60a5fa';
+            ctx.font = 'bold 10px Chakra Petch, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('TRAFFIC SECURED', inc.x, inc.y + 40);
+        } else {
+            drawProgressRing(inc.x, inc.y, 34, (inc.secureProgress || 0) / 5, '#60a5fa');
         }
     }
 
@@ -1859,6 +1919,9 @@ let pointerMoved = false;
 let lastPointer = { x: 0, y: 0 };
 let pinchStartDist = 0;
 let pinchStartZoom = 1;
+// Phones send a fake mousedown/mouseup after every tap; ignore those so a tap counts once.
+let lastTouchTime = 0;
+const isEmulatedMouse = () => Date.now() - lastTouchTime < 700;
 
 function screenToWorld(clientX, clientY) {
     return {
@@ -1917,6 +1980,7 @@ function handleMapTap(clientX, clientY) {
 }
 
 canvas.addEventListener('mousedown', e => {
+    if (isEmulatedMouse()) return;
     pointerDown = true;
     pointerMoved = false;
     lastPointer = { x: e.clientX, y: e.clientY };
@@ -1936,6 +2000,10 @@ window.addEventListener('mousemove', e => {
 });
 
 window.addEventListener('mouseup', e => {
+    if (isEmulatedMouse()) {
+        pointerDown = false;
+        return;
+    }
     if (pointerDown && !pointerMoved && e.target === canvas) {
         handleMapTap(e.clientX, e.clientY);
     }
@@ -1950,6 +2018,7 @@ canvas.addEventListener('wheel', e => {
 }, { passive: false });
 
 canvas.addEventListener('touchstart', e => {
+    lastTouchTime = Date.now();
     if (e.touches.length === 1) {
         pointerDown = true;
         pointerMoved = false;
@@ -1987,6 +2056,7 @@ canvas.addEventListener('touchmove', e => {
 }, { passive: false });
 
 canvas.addEventListener('touchend', e => {
+    lastTouchTime = Date.now();
     if (pointerDown && !pointerMoved && e.changedTouches.length > 0) {
         handleMapTap(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
     }
@@ -2094,7 +2164,7 @@ document.getElementById('btnCloseLeaderboard').addEventListener('click', () => {
 
 document.getElementById('modalSubmitBtn').addEventListener('click', async () => {
     const finalScore = computeShiftScore();
-    if (state.scoreSubmittedThisShift || finalScore <= 0) return;
+    if (finalScore <= 0 || finalScore <= state.lastPostedScore) return;
 
     const inputEl = document.getElementById('modalNameInput');
     const btnEl = document.getElementById('modalSubmitBtn');
@@ -2117,7 +2187,7 @@ document.getElementById('modalSubmitBtn').addEventListener('click', async () => 
         inputEl.value = savedName;
         saveCallsign(savedName);
 
-        state.scoreSubmittedThisShift = true;
+        state.lastPostedScore = finalScore;
         btnEl.textContent = 'Posted ✓';
         statusEl.textContent = `Saved ${savedName} (${finalScore.toLocaleString()} pts) to Metro Dispatch Top 10!`;
         statusEl.className = 'text-[11px] text-emerald-400 font-semibold';
@@ -2256,7 +2326,12 @@ function startGame() {
     state.resolvedCount = 0;
     state.failedCount = 0;
     state.bonusScore = 0;
-    state.scoreSubmittedThisShift = false;
+    state.lastPostedScore = 0;
+    state.nextSpawnTimer = 3.0;
+    state.selectedUnitId = null;
+    state.activeBannerIncidentId = null;
+    state.bannerTimer = 0;
+    document.getElementById('radioBanner').classList.add('hidden');
     state.reputation = 100;
     state.paused = false;
     state.running = true;
@@ -2296,7 +2371,9 @@ function startGame() {
     updateFleetUI();
     updateSelectedUnitBar();
 
-    setTimeout(() => {
+    clearTimeout(state.firstCallTimeout);
+    state.firstCallTimeout = setTimeout(() => {
+        state.firstCallTimeout = null;
         if (state.running) spawnScenario('FIRE');
     }, 900);
 }
@@ -2313,12 +2390,16 @@ function populateModalScoreboard(allowSubmit) {
 
     inputEl.value = getSavedCallsign();
 
-    if (allowSubmit && score > 0 && !state.scoreSubmittedThisShift) {
+    if (allowSubmit && score > 0 && score > state.lastPostedScore) {
+        // Endless runs can post mid-run from pause, then post again if the final score is higher
         submitRow.classList.remove('hidden');
         btnEl.disabled = false;
-        btnEl.textContent = 'Post Score';
-        statusEl.textContent = '';
-    } else if (state.scoreSubmittedThisShift) {
+        btnEl.textContent = state.lastPostedScore > 0 ? 'Post New Best' : 'Post Score';
+        statusEl.textContent = state.lastPostedScore > 0
+            ? `Last posted: ${state.lastPostedScore.toLocaleString()} pts`
+            : '';
+        statusEl.className = 'text-[11px] text-slate-400';
+    } else if (state.lastPostedScore > 0) {
         submitRow.classList.remove('hidden');
         btnEl.disabled = true;
         btnEl.textContent = 'Posted ✓';
@@ -2410,6 +2491,17 @@ document.getElementById('btnResume').addEventListener('click', () => {
 document.getElementById('btnRestart').addEventListener('click', () => {
     state.running = false;
     state.paused = false;
+    // Clear the old shift so nothing is left frozen behind the title screen
+    clearTimeout(state.firstCallTimeout);
+    state.firstCallTimeout = null;
+    state.units = [];
+    state.incidents = [];
+    state.particles = [];
+    state.waterStreams = [];
+    state.floatingTexts = [];
+    state.selectedUnitId = null;
+    state.bannerTimer = 0;
+    document.getElementById('radioBanner').classList.add('hidden');
     document.getElementById('modalOverlay').classList.add('hidden');
     document.getElementById('topHud').classList.add('hidden');
     document.getElementById('minimapContainer').classList.add('hidden');
