@@ -2722,4 +2722,474 @@
                     ctx.strokeStyle = '#ffffff';
                     ctx.strokeText(p.text, pos.x, pos.y - 16);
                     ctx.fillStyle = p.color;
-                    ctx.fillText(p.text, pos.x
+                    ctx.fillText(p.text, pos.x, pos.y - 16);
+                }
+
+                ctx.restore();
+            }
+        }
+
+        // ==========================================
+        // 7. UNICORN RUSH GLOBAL LEADERBOARD UI
+        // ==========================================
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, (ch) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[ch]));
+        }
+
+        function getSavedCallsign() {
+            try {
+                return localStorage.getItem(NAME_STORAGE_KEY) || '';
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function saveCallsign(name) {
+            try {
+                localStorage.setItem(NAME_STORAGE_KEY, name);
+            } catch (e) {}
+        }
+
+        function renderLeaderboardRows(containerEl, scores) {
+            if (!scores || scores.length === 0) {
+                containerEl.innerHTML = `<div style="text-align: center; color: #64748b; padding: 14px 0; font-size: 12px;">No scores yet — be the first rider on the rainbow board!</div>`;
+                return;
+            }
+            containerEl.innerHTML = scores.map((entry, idx) => {
+                const rankClass = idx === 0 ? 'top-1' : idx === 1 ? 'top-2' : idx === 2 ? 'top-3' : '';
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                return `
+                    <div class="lb-row ${rankClass}">
+                        <span class="lb-rank">${medal}</span>
+                        <span class="lb-name">${escapeHtml(entry.playerName || 'AAA')}</span>
+                        <span class="lb-score">${Number(entry.score || 0).toLocaleString()}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function loadLeaderboardInto(containerEl, count = 10) {
+            containerEl.innerHTML = `<div style="text-align: center; color: #64748b; padding: 12px 0; font-size: 12px;">Loading Unicorn Top ${count}...</div>`;
+            if (!window.HTI_LEADERBOARD) {
+                containerEl.innerHTML = `<div style="text-align: center; color: #e11d48; padding: 12px 0; font-size: 12px;">Leaderboard offline (host via HTTP/GitHub Pages).</div>`;
+                return;
+            }
+            try {
+                const scores = await window.HTI_LEADERBOARD.getTopScores(GAME_ID, count);
+                renderLeaderboardRows(containerEl, scores);
+            } catch (err) {
+                containerEl.innerHTML = `<div style="text-align: center; color: #e11d48; padding: 12px 0; font-size: 12px;">Could not load leaderboard. Check connection.</div>`;
+            }
+        }
+
+        async function handleScoreSubmit(inputEl, btnEl, statusEl, refreshListEl = null) {
+            if (state.scoreSubmittedThisRound || state.score <= 0) return;
+            if (!window.HTI_LEADERBOARD) {
+                statusEl.textContent = 'Leaderboard module unavailable.';
+                statusEl.style.color = '#e11d48';
+                return;
+            }
+
+            const rawName = inputEl.value.trim().toUpperCase() || 'UNICORN';
+            btnEl.disabled = true;
+            btnEl.textContent = 'SAVING...';
+            statusEl.textContent = '';
+
+            try {
+                const result = await window.HTI_LEADERBOARD.submitScore(GAME_ID, rawName, state.score);
+                const savedName = (result && result.playerName) ? result.playerName : rawName;
+                inputEl.value = savedName;
+                saveCallsign(savedName);
+
+                state.scoreSubmittedThisRound = true;
+                btnEl.textContent = 'POSTED ✓';
+                statusEl.textContent = `Saved ${savedName} (${state.score.toLocaleString()} pts) to Unicorn Top 10!`;
+                statusEl.style.color = '#059669';
+                sound.playGateChime(true);
+
+                document.getElementById('victory-submit-btn').disabled = true;
+                document.getElementById('victory-submit-btn').textContent = 'POSTED ✓';
+                document.getElementById('defeat-submit-btn').disabled = true;
+                document.getElementById('defeat-submit-btn').textContent = 'POSTED ✓';
+
+                if (refreshListEl) {
+                    await loadLeaderboardInto(refreshListEl, 5);
+                }
+            } catch (err) {
+                btnEl.disabled = false;
+                btnEl.textContent = 'RETRY';
+                statusEl.textContent = 'Failed to submit score. Try again.';
+                statusEl.style.color = '#e11d48';
+            }
+        }
+
+        function openLeaderboardModal() {
+            const modal = document.getElementById('overlay-leaderboard');
+            modal.classList.remove('hidden');
+            loadLeaderboardInto(document.getElementById('modal-lb-list'), 10);
+        }
+
+        document.getElementById('btn-leaderboard').addEventListener('click', () => {
+            sound.init();
+            openLeaderboardModal();
+        });
+
+        document.getElementById('btn-start-lb').addEventListener('click', () => {
+            sound.init();
+            openLeaderboardModal();
+        });
+
+        document.getElementById('btn-close-lb').addEventListener('click', () => {
+            document.getElementById('overlay-leaderboard').classList.add('hidden');
+        });
+
+        document.getElementById('victory-submit-btn').addEventListener('click', () => {
+            handleScoreSubmit(
+                document.getElementById('victory-name-input'),
+                document.getElementById('victory-submit-btn'),
+                document.getElementById('victory-lb-status')
+            );
+        });
+
+        document.getElementById('defeat-submit-btn').addEventListener('click', () => {
+            handleScoreSubmit(
+                document.getElementById('defeat-name-input'),
+                document.getElementById('defeat-submit-btn'),
+                document.getElementById('defeat-lb-status'),
+                document.getElementById('defeat-lb-list')
+            );
+        });
+
+        // ==========================================
+        // 8. HUD, SANCTUARY UPGRADES & INPUT CONTROLS
+        // ==========================================
+        function updateHUD() {
+            document.getElementById('hud-level').textContent = `CLOUD ${state.level}`;
+            document.getElementById('hud-score').textContent = state.score.toLocaleString();
+            document.getElementById('hud-coins').textContent = state.coins;
+
+            const totalBluePower = Math.round(state.blueUnits.reduce((acc, u) => acc + u.power, 0));
+            const totalRedPower = Math.round(state.redUnits.reduce((acc, u) => acc + u.power, 0));
+            const bossTotalHP = Math.round(state.bosses.reduce((acc, b) => acc + Math.max(0, b.hp), 0));
+
+            document.getElementById('hud-blue-count').textContent = totalBluePower;
+            document.getElementById('hud-red-count').textContent = totalRedPower + bossTotalHP + Math.ceil(state.fortressHP);
+
+            const pHud = document.getElementById('powerup-hud');
+            pHud.classList.remove('hidden');
+            if (state.activePowerup) {
+                pHud.classList.add('active-buff');
+                document.getElementById('powerup-label').textContent = `🌈 ${state.activePowerup.shortName} ACTIVE!`;
+                document.getElementById('powerup-label').style.color = state.activePowerup.color;
+                document.getElementById('powerup-timer').textContent = `${state.activePowerup.remaining.toFixed(1)}s`;
+            } else {
+                pHud.classList.remove('active-buff');
+                const nextUp = RAINBOW_POWERUPS[state.powerupCycleIndex % RAINBOW_POWERUPS.length];
+                document.getElementById('powerup-label').textContent = `🌈 RAINBOW BUFF: ${state.loopsCompleted}/${LOOPS_PER_POWERUP} LOOPS`;
+                document.getElementById('powerup-label').style.color = '#0284c7';
+                document.getElementById('powerup-timer').textContent = `NEXT: ${nextUp.shortName}`;
+            }
+
+            const bossHud = document.getElementById('boss-hud');
+            if (state.bosses.length > 0) {
+                const activeBoss = state.bosses[0];
+                bossHud.classList.remove('hidden');
+                document.getElementById('boss-name').textContent = activeBoss.name;
+                document.getElementById('boss-hp-text').textContent = `${Math.max(0, Math.ceil(activeBoss.hp))} / ${activeBoss.maxHp}`;
+                const bPct = Math.max(0, Math.min(100, (activeBoss.hp / activeBoss.maxHp) * 100));
+                document.getElementById('boss-hp-fill').style.width = `${bPct}%`;
+            } else {
+                bossHud.classList.add('hidden');
+            }
+
+            const maxBlueT = state.blueUnits.reduce((max, u) => Math.max(max, u.t), 0.08);
+            const pct = Math.min(100, Math.max(8, Math.round(maxBlueT * 100)));
+            document.getElementById('hud-progress').style.width = `${pct}%`;
+
+            const chargePct = Math.floor(state.superCharge);
+            const btnMega = document.getElementById('btn-mega-hydrant');
+            document.getElementById('super-fill').style.width = `${chargePct}%`;
+            if (chargePct >= 100) {
+                document.getElementById('super-text').textContent = 'READY! TAP FOR MEGA RAINBOW';
+                btnMega.classList.add('ready-pulse');
+            } else {
+                document.getElementById('super-text').textContent = `MEGA RAINBOW: ${chargePct}%`;
+                btnMega.classList.remove('ready-pulse');
+            }
+
+            if (state.hasInteracted || state.autoDeploy) {
+                document.getElementById('tutorial-hint').classList.add('hidden');
+            }
+        }
+
+        function getUpgradeCost(type) {
+            const lvl = state.upgrades[type];
+            if (type === 'rate') return 90 + (lvl - 1) * 75;
+            if (type === 'gate') return 110 + (lvl - 1) * 90;
+            return 130 + (lvl - 1) * 105;
+        }
+
+        function refreshUpgradeShop() {
+            document.getElementById('shop-coins').textContent = state.coins;
+            ['rate', 'gate', 'chief'].forEach((type) => {
+                const cost = getUpgradeCost(type);
+                document.getElementById(`lvl-${type}`).textContent = `Lv.${state.upgrades[type]}`;
+                document.getElementById(`cost-${type}`).textContent = cost;
+                document.getElementById(`upg-${type}`).disabled = state.coins < cost;
+            });
+        }
+
+        function buyUpgrade(type) {
+            const cost = getUpgradeCost(type);
+            if (state.coins < cost) return;
+            state.coins -= cost;
+            state.upgrades[type] += 1;
+            sound.playGateChime(true);
+            refreshUpgradeShop();
+            updateHUD();
+        }
+
+        function startCloud(levelNum, resetCampaign = false) {
+            if (resetCampaign) {
+                state.score = 0;
+                state.coins = 0;
+                state.upgrades = { rate: 1, gate: 1, chief: 1 };
+            }
+            state.level = levelNum;
+            buildLevel(levelNum);
+            state.screen = 'PLAYING';
+
+            document.getElementById('overlay-start').classList.add('hidden');
+            document.getElementById('overlay-victory').classList.add('hidden');
+            document.getElementById('overlay-defeat').classList.add('hidden');
+            document.getElementById('overlay-leaderboard').classList.add('hidden');
+            document.getElementById('super-bar-container').classList.remove('hidden');
+            document.getElementById('powerup-hud').classList.remove('hidden');
+
+            if (!state.hasInteracted && !state.autoDeploy) {
+                document.getElementById('tutorial-hint').classList.remove('hidden');
+            }
+            updateHUD();
+        }
+
+        function triggerVictory() {
+            if (state.screen !== 'PLAYING') return;
+            state.screen = 'VICTORY';
+            state.isFiring = false;
+            const bonus = 100 + state.level * 35;
+            const cloudClearScore = 250 * state.level;
+            state.coins += bonus;
+            state.score += cloudClearScore;
+            sound.playVictory();
+
+            document.getElementById('victory-reward-text').textContent = `+${bonus} Starlight Gems & +${cloudClearScore} Cloud Bonus!`;
+            document.getElementById('victory-score-val').textContent = state.score.toLocaleString();
+
+            const vInput = document.getElementById('victory-name-input');
+            const vBtn = document.getElementById('victory-submit-btn');
+            const vStatus = document.getElementById('victory-lb-status');
+            vInput.value = getSavedCallsign();
+            vBtn.disabled = false;
+            vBtn.textContent = 'POST SCORE';
+            vStatus.textContent = '';
+
+            document.getElementById('super-bar-container').classList.add('hidden');
+            document.getElementById('tutorial-hint').classList.add('hidden');
+            document.getElementById('boss-hud').classList.add('hidden');
+            document.getElementById('powerup-hud').classList.add('hidden');
+            refreshUpgradeShop();
+            updateHUD();
+            document.getElementById('overlay-victory').classList.remove('hidden');
+        }
+
+        function triggerDefeat() {
+            if (state.screen !== 'PLAYING') return;
+            state.screen = 'DEFEAT';
+            state.isFiring = false;
+
+            document.getElementById('defeat-score-val').textContent = state.score.toLocaleString();
+            const dInput = document.getElementById('defeat-name-input');
+            const dBtn = document.getElementById('defeat-submit-btn');
+            const dStatus = document.getElementById('defeat-lb-status');
+            const dSubmitWrap = document.getElementById('defeat-submit-wrap');
+
+            dInput.value = getSavedCallsign();
+            if (state.score > 0) {
+                dSubmitWrap.classList.remove('hidden');
+                dBtn.disabled = false;
+                dBtn.textContent = 'SAVE SCORE';
+                dStatus.textContent = '';
+            } else {
+                dSubmitWrap.classList.add('hidden');
+                dStatus.textContent = 'Score 0 — banish goblins to rank on the leaderboard!';
+                dStatus.style.color = '#64748b';
+            }
+
+            document.getElementById('super-bar-container').classList.add('hidden');
+            document.getElementById('tutorial-hint').classList.add('hidden');
+            document.getElementById('boss-hud').classList.add('hidden');
+            document.getElementById('powerup-hud').classList.add('hidden');
+            document.getElementById('overlay-defeat').classList.remove('hidden');
+
+            loadLeaderboardInto(document.getElementById('defeat-lb-list'), 5);
+        }
+
+        document.getElementById('btn-start').addEventListener('click', () => {
+            sound.init();
+            startCloud(1, true);
+        });
+
+        document.getElementById('btn-next-level').addEventListener('click', () => {
+            sound.init();
+            startCloud(state.level + 1, false);
+        });
+
+        document.getElementById('btn-retry').addEventListener('click', () => {
+            sound.init();
+            startCloud(1, true);
+        });
+
+        document.getElementById('upg-rate').addEventListener('click', () => buyUpgrade('rate'));
+        document.getElementById('upg-gate').addEventListener('click', () => buyUpgrade('gate'));
+        document.getElementById('upg-chief').addEventListener('click', () => buyUpgrade('chief'));
+
+        document.getElementById('btn-music').addEventListener('click', (e) => {
+            sound.init();
+            const muted = sound.toggleMusic();
+            e.currentTarget.textContent = muted ? '🦄 OFF' : '🦄 ON';
+            e.currentTarget.classList.toggle('muted', muted);
+        });
+
+        document.getElementById('btn-sfx').addEventListener('click', (e) => {
+            sound.init();
+            const muted = sound.toggleSfx();
+            e.currentTarget.textContent = muted ? '🔇 OFF' : '✨ ON';
+            e.currentTarget.classList.toggle('muted', muted);
+        });
+
+        document.getElementById('btn-auto').addEventListener('click', (e) => {
+            sound.init();
+            state.autoDeploy = !state.autoDeploy;
+            state.hasInteracted = true;
+            e.currentTarget.textContent = state.autoDeploy ? 'AUTO: ON' : 'AUTO: OFF';
+            e.currentTarget.classList.toggle('auto-active', state.autoDeploy);
+            updateHUD();
+        });
+
+        document.getElementById('btn-mega-hydrant').addEventListener('click', () => {
+            sound.init();
+            triggerMegaRainbow();
+        });
+
+        function handlePointerDown(clientX) {
+            if (state.screen !== 'PLAYING') return;
+            sound.init();
+            state.isFiring = true;
+            state.hasInteracted = true;
+            const rect = canvas.getBoundingClientRect();
+            state.targetPlayerX = screenXToPlayerU(clientX - rect.left);
+        }
+
+        function handlePointerMove(clientX) {
+            if (state.screen !== 'PLAYING') return;
+            const isStarlightRush = state.activePowerup && state.activePowerup.id === 'STARLIGHT_RUSH';
+            if (!state.isFiring && !state.autoDeploy && !isStarlightRush) return;
+            const rect = canvas.getBoundingClientRect();
+            state.targetPlayerX = screenXToPlayerU(clientX - rect.left);
+        }
+
+        function handlePointerUp() {
+            state.isFiring = false;
+        }
+
+        canvas.addEventListener('mousedown', (e) => handlePointerDown(e.clientX));
+        window.addEventListener('mousemove', (e) => handlePointerMove(e.clientX));
+        window.addEventListener('mouseup', handlePointerUp);
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+                handlePointerDown(e.touches[0].clientX);
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                handlePointerMove(e.touches[0].clientX);
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchend', handlePointerUp);
+
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+            keys[e.code] = true;
+            if (e.code === 'Space' && state.screen === 'PLAYING') {
+                sound.init();
+                state.isFiring = true;
+                state.hasInteracted = true;
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+            if (e.code === 'Space') {
+                state.isFiring = false;
+            }
+        });
+
+        // ==========================================
+        // 9. MAIN ANIMATION LOOP & SAFE INITIALIZATION
+        // ==========================================
+        let lastFrameTime = performance.now();
+
+        function gameLoop(now) {
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+            lastFrameTime = now;
+
+            if (state.screen === 'PLAYING') {
+                const steerSpeed = 1.65;
+                if (keys['ArrowLeft'] || keys['KeyA']) {
+                    state.targetPlayerX = Math.max(-0.85, state.targetPlayerX - steerSpeed * dt);
+                }
+                if (keys['ArrowRight'] || keys['KeyD']) {
+                    state.targetPlayerX = Math.min(0.85, state.targetPlayerX + steerSpeed * dt);
+                }
+            }
+
+            update(dt);
+            render();
+            if (state.screen === 'PLAYING') {
+                updateHUD();
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function initApp() {
+            resizeCanvas();
+            buildLevel(1);
+            updateHUD();
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            render();
+        });
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    })();
+    </script>
+</body>
+</html>
