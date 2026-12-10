@@ -169,8 +169,19 @@
         <div id="weatherLabel" class="px-1 text-[9px] font-bold text-amber-200 text-center">☀️ CLEAR</div>
     </div>
 
-    <!-- RADIO CHATTER LOG (bottom-left) -->
-    <div id="radioLog" class="hidden fixed left-2 bottom-44 sm:bottom-48 z-20 w-60 max-w-[70vw] pointer-events-none flex flex-col gap-1"></div>
+    <!-- CALL LOG (bottom-left): clickable active calls + radio chatter -->
+    <div id="leftPanel" class="hidden fixed left-2 z-20 w-64 max-w-[74vw] flex flex-col gap-1.5" style="bottom: 11rem">
+        <div id="activeCalls" class="shrink-0 pointer-events-auto bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl shadow-xl overflow-hidden">
+            <button id="activeCallsHeader" class="w-full flex items-center justify-between px-3 py-1.5 text-[10px] font-display font-bold uppercase tracking-wider text-slate-300 hover:bg-slate-800/60">
+                <span class="flex items-center gap-1.5">📟 Active Calls <span id="activeCallsCount" class="px-1.5 rounded-md bg-slate-700 text-white">0</span></span>
+                <span id="activeCallsChevron" class="text-slate-400">▾</span>
+            </button>
+            <div id="activeCallsList" style="touch-action: pan-y" class="flex flex-col gap-1 px-1.5 pb-1.5 max-h-[32vh] overflow-y-auto no-scrollbar">
+                <div id="activeCallsEmpty" class="text-[11px] text-slate-500 px-2 pb-1">No active calls. Stand by.</div>
+            </div>
+        </div>
+        <div id="radioLog" class="min-h-0 overflow-hidden pointer-events-none flex flex-col justify-end gap-1"></div>
+    </div>
 
     <!-- SELECTED UNIT ACTION BAR (Contextual) -->
     <div id="selectedUnitBar" class="hidden fixed bottom-28 sm:bottom-32 left-1/2 -translate-x-1/2 z-20 bg-slate-900/95 backdrop-blur-md border border-sky-500/60 rounded-2xl px-3.5 py-2 shadow-2xl flex items-center gap-3 max-w-[95vw]">
@@ -193,13 +204,15 @@
     <!-- BOTTOM DISPATCH & FLEET DOCK -->
     <div id="bottomDock" class="hidden fixed bottom-0 left-0 right-0 z-20 bg-slate-950/92 backdrop-blur-md border-t border-slate-800 px-2 py-2 sm:px-4 sm:py-2.5 shadow-2xl">
         <div class="max-w-5xl mx-auto flex flex-col gap-1.5">
-            <!-- Active Fleet Strip + Purchase/Deploy Buttons -->
+            <!-- Expanded unit group (available units first) -->
+            <div id="fleetTray" class="hidden"></div>
+            <!-- Unit group cards + workshop/station buttons -->
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="fleetContainer">
                 <!-- Dynamically populated unit cards & buy buttons -->
             </div>
             <!-- Credit Footer -->
             <div class="flex items-center justify-between text-[10px] text-slate-500 px-1">
-                <span>Tap unit &rarr; Tap map/incident to dispatch • Pinch/Scroll to zoom</span>
+                <span>Open a unit group &rarr; pick a unit &rarr; tap a call • Hold a unit for quick orders • 📖 Manual in pause menu</span>
                 <span class="font-semibold text-slate-400">a game by Head Trauma, inc.</span>
             </div>
         </div>
@@ -260,6 +273,10 @@
                     <span>🏆</span>
                     <span>TOP 10</span>
                 </button>
+                <button id="btnStartManual" class="py-3.5 sm:py-4 px-5 rounded-2xl bg-slate-900/95 hover:bg-slate-800 active:scale-[0.98] font-display font-bold text-sm sm:text-base tracking-wider uppercase text-sky-300 border-2 border-sky-500/60 shadow-lg transition flex items-center justify-center gap-2">
+                    <span>📖</span>
+                    <span>MANUAL</span>
+                </button>
             </div>
 
             <!-- Compact Field Manual / Legend -->
@@ -293,7 +310,7 @@
                     <div class="flex items-start gap-2 bg-slate-800/60 p-2 rounded-xl sm:col-span-2">
                         <span class="text-base">📋</span>
                         <div>
-                            <span class="font-bold text-violet-300">Field Notes:</span> P1 calls expire fastest and victims get worse while they wait. Unfought fires jump downwind. Watch fuel and refuel by parking at base. Patrol cars clear traffic. Long-press a unit card for quick orders. 🔧 buys upgrades; 🏢 builds Station 2 across the river. Major incidents need every unit type.
+                            <span class="font-bold text-violet-300">New Chief?</span> P1 calls expire fastest, victims get worse while they wait, and unfought fires jump downwind. Open the <button id="btnLegendManual" class="font-bold text-sky-300 underline">📖 Manual</button> for the full field guide.
                         </div>
                     </div>
                 </div>
@@ -365,6 +382,9 @@
                 <button id="btnResume" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-display font-bold text-sm uppercase tracking-wider text-white transition">
                     Resume Shift
                 </button>
+                <button id="btnPauseManual" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-600/70 font-display font-bold text-sm uppercase tracking-wider text-sky-300 transition">
+                    📖 Manual
+                </button>
                 <button id="btnRestart" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-display font-bold text-sm uppercase tracking-wider text-white transition">
                     Main Menu
                 </button>
@@ -430,6 +450,199 @@
         <button data-act="newest" class="pop-btn text-left px-2.5 py-2 rounded-xl hover:bg-slate-800 active:bg-slate-700 text-xs font-semibold text-white">🚨 Send to newest call</button>
         <button data-act="base" class="pop-btn text-left px-2.5 py-2 rounded-xl hover:bg-slate-800 active:bg-slate-700 text-xs font-semibold text-white">🏠 Return to base</button>
         <button data-act="center" class="pop-btn text-left px-2.5 py-2 rounded-xl hover:bg-slate-800 active:bg-slate-700 text-xs font-semibold text-white">🎯 Center camera</button>
+    </div>
+
+    <!-- INSTRUCTION MANUAL -->
+    <div id="manualModal" class="hidden fixed inset-0 z-[60] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
+        <div class="w-full max-w-2xl h-full max-h-[94vh] bg-slate-900 border-2 border-sky-500/60 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-4 sm:px-5 pt-4 pb-3 border-b border-slate-800 flex items-start justify-between gap-3">
+                <div>
+                    <div class="text-[10px] font-display font-bold uppercase tracking-wider text-sky-400">Metro Dispatch • Field Guide</div>
+                    <h2 class="font-display font-bold text-xl sm:text-2xl text-white uppercase">Dispatcher's Manual</h2>
+                </div>
+                <button id="btnCloseManual" class="shrink-0 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 font-display font-bold text-xs uppercase tracking-wider text-white">Close</button>
+            </div>
+            <div id="manualNav" class="px-3 py-2 border-b border-slate-800 flex gap-1.5 overflow-x-auto no-scrollbar text-[11px] font-display font-bold uppercase">
+                <button data-sec="m-start" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Quick Start</button>
+                <button data-sec="m-controls" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Controls</button>
+                <button data-sec="m-fleet" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Fleet</button>
+                <button data-sec="m-calls" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Calls</button>
+                <button data-sec="m-victims" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Victims</button>
+                <button data-sec="m-fire" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Fire &amp; Wind</button>
+                <button data-sec="m-major" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Major Incidents</button>
+                <button data-sec="m-logistics" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Fuel &amp; Traffic</button>
+                <button data-sec="m-growth" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Crews &amp; Upgrades</button>
+                <button data-sec="m-weather" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Weather</button>
+                <button data-sec="m-score" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Scoring</button>
+                <button data-sec="m-modes" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Modes</button>
+                <button data-sec="m-tips" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Tips</button>
+            </div>
+            <div id="manualBody" style="touch-action: pan-y" class="flex-1 overflow-y-auto px-4 sm:px-5 py-4 text-[13px] leading-relaxed text-slate-300 space-y-6">
+
+                <section id="m-start">
+                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">1. Quick Start</h3>
+                    <p>You're the dispatcher for Metro City. 911 calls pop up around the map, and each one has a countdown. Send the right units before time runs out.</p>
+                    <ol class="list-decimal pl-5 mt-2 space-y-1">
+                        <li>A call comes in. The banner at the top and the <b class="text-white">Active Calls</b> list tell you what and where.</li>
+                        <li>Open a unit group in the dock (🚒 🚑 🚓 🏗️), tap a unit that's <span class="text-emerald-400 font-semibold">available</span>, then tap the call on the map.</li>
+                        <li>The crew steps out and works the scene on its own. When everything is handled, the call clears and pays out.</li>
+                        <li>Let a call time out and you lose <b class="text-rose-400">15% City Reputation</b>. Hit 0% and the shift is over.</li>
+                    </ol>
+                    <p class="mt-2">Shortcut: tap a call with <i>no</i> unit selected and dispatch sends the closest available unit that call needs.</p>
+                </section>
+
+                <section id="m-controls">
+                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">2. Controls</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
+                        <div><b class="text-white">Drag</b> — pan the city</div>
+                        <div><b class="text-white">Pinch / scroll wheel</b> — zoom</div>
+                        <div><b class="text-white">Tap a unit</b> (map or dock) — select it</div>
+                        <div><b class="text-white">Tap a call</b> — send the selected unit; the selection clears so you can pick the next one</div>
+                        <div><b class="text-white">Tap empty road</b> — reposition the selected unit there</div>
+                        <div><b class="text-white">Tap the selected unit again</b> in the dock — center the camera on it</div>
+                        <div><b class="text-white">Hold a unit</b> in the dock — quick orders: newest call, return to base, center</div>
+                        <div><b class="text-white">Tap an Active Call</b> — jump the camera to it</div>
+                        <div><b class="text-white">Minimap</b> — tap to jump there</div>
+                        <div><b class="text-white">Banner → LOCATE</b> — jump to the newest call</div>
+                        <div><b class="text-white">RTB</b> — send the selected unit back to base</div>
+                        <div><b class="text-white">Home</b> — switch a unit between HQ and Station 2</div>
+                    </div>
+                    <p class="mt-2"><b class="text-white">Reading a call on the map:</b> the colored tag is its priority (P1/P2/P3) and the blue bar is time left (red when it's getting short). An orange fuse under it means a fire is about to spread. The icons are the unit types still needed; faded icons are needed later, after another unit finishes its part.</p>
+                    <p class="mt-1"><b class="text-white">The dock:</b> each card is one unit type and shows how many are ready. A red number means that many calls need that type and nobody is assigned. Tap a card to expand it. Available units are listed first, busy ones after, and you can buy more of that type there.</p>
+                </section>
+
+                <section id="m-fleet">
+                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">3. Your Fleet</h3>
+                    <p>You start with one Engine, one Ambulance and one Patrol car at Metro Emergency HQ. Your fleet can hold up to 8 units.</p>
+                    <div class="mt-2 rounded-xl border border-slate-700 overflow-hidden text-[12px]">
+                        <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 bg-slate-800 font-display font-bold uppercase text-[10px] text-slate-400"><span>Unit</span><span>Job</span><span>Cost</span></div>
+                        <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>🚒 Engine</span><span>Puts out fires. Uses the Jaws of Life to free trapped victims.</span><span class="text-amber-300">$450</span></div>
+                        <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>🚑 Ambulance</span><span>Treats patients and drives them to Metro General at HQ. Carries 1 patient (2 with an upgrade).</span><span class="text-amber-300">$400</span></div>
+                        <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>🚓 Patrol</span><span>Arrests suspects, directs traffic at crashes, sets up perimeters. The fastest unit, and it clears traffic for everyone.</span><span class="text-amber-300">$350</span></div>
+                        <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>🏗️ Tow</span><span>Hauls away wrecks and debris once fires are out and nobody is trapped. You start without one!</span><span class="text-amber-300">$300</span></div>
+                    </div>
+                    <p class="mt-2">A unit only works calls it can help with. A patrol car sent to a fire will arrive, see there's nothing for it to do, and go back to being available.</p>
+                </section>
+
+                <section id="m-calls">
+                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">4. Calls &amp; Priority</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="rounded-xl bg-slate-800/60 p-2"><b class="text-rose-400">🔥 Fire</b> — Engine. Many have a victim who needs an Ambulance too. Spreads if ignored.</div>
+                        <div class="rounded-xl bg-slate-800/60 p-2"><b class="text-emerald-400">➕ Medical</b> — Ambulance treats each patient on scene, then transports.</div>
+                        <div class="rounded-xl bg-slate-800/60 p-2"><b class="text-amber-400">💥 Crash</b> — Engine frees the trapped driver and kills the fire, Ambulance transports, Tow clears the wrecks. A Patrol car directing traffic earns +$100. Fender benders have no fire or trapped driver.</div>
+                        <div class="rounded-xl bg-slate-800/60 p-2"><b class="text-sky-400">🚨 Police</b> — Patrol arrests the suspect(s). Sometimes a victim needs an Ambulance.</div>
+                    </div>
+                    <div class="mt-2 rounded-xl border border-slate-700 overflow-hidden text-[12px]">
+                        <div class="grid grid-cols-4 px-3 py-1.5 bg-slate-800 font-display font-bold uppercase text-[10px] text-slate-400"><span>Priority</span><span>Time limit</span><span>Payout</span><span>Victims worsen</span></div>
+                        <div class="grid grid-cols-4 px-3 py-1.5 border-t border-slate-800"><span class="font-bold text-rose-400">P1</span><span>Shortest (-20%)</span><span>+35%</span><span>Fast</span></div>
+                        <div class="grid grid-cols-4 px-3 py-1.5 border-t border-slate-800"><span class="font-bold text-amber-400">P2</span><span>Normal</span><span>Normal</span><span>Steady</span></div>
+                        <div class="grid grid-cols-4 px-3 py-1.5 border-t border-slate-800"><span class="font-bold text-slate-400">P3</span><span>Longest (+30%)</span><span>-25%</span><span>Slow</span></div>
+                    </div>
+                    <p class="mt-2">Clearing a call: payout + <b class="text-emerald-400">4% reputation</b>. Failing: <b class="text-rose-400">-15% reputation</b>, and any victims still on scene are lost.</p>
+                </section>
+
+                <section id="m-victims">
+                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">5. Victims</h3>
+                    <p>Every victim has a health bar that drains while they wait: <span class="text-emerald-400">green</span> → <span class="text-amber-400">amber</span> → <span class="text-rose-400">red</span> (blinking means critical). A P1 patient lasts about a minute. Trapped victims (orange ring) fade a little slower, and a heat wave makes everyone fade faster.</p>
+                    <ul class="list-disc pl-5 mt-1 space-y-0.5">
+                        <li>While a paramedic is working on a patient, their health holds steady.</li>
+                        <li>Trapped victims need an Engine to cut them out first. Then an Ambulance can take them.</li>
+                        <li>Losing a victim: <b class="text-rose-400">-5% reputation</b> and that call's payout drops by 40%.</li>
+                        <li>Delivering a patient to Metro General pays <b class="text-amber-300">$48–$120</b>, depending on how healthy they were when picked up.</li>
+                        <li>A full ambulance always goes to the hospital first. It won't accept a new call until it has unloaded.</li>
+                    </ul>
+                </section>
+
+                <section id="m-fire">
+                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">6. Fire &amp; Wind</h3>
+                    <p>A building fire with no engine spraying it jumps to a neighbouring building after about <b class="text-white">30 seconds</b>, and it keeps jumping until someone fights it. Each jump is a brand-new fire call.</p>
+                    <ul class="list-disc pl-5 mt-1 space-y-0.5">
+                        <li>Fire spreads <b class="text-white">downwind</b>. Check the wind arrow under the minimap.</li>
+                        <li>Strong wind shortens the fuse by up to 30%. Rain makes it 60% longer; a heat wave makes it 30% shorter.</li>
+                        <li>Once an engine is spraying, the fuse (orange bar) winds back down.</li>
+                        <li>A fire call that times out leaves the building burnt for the rest of the shift.</li>
+                    </ul>
+                </section>
+
+                <section id="m-major">
+                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">7. Major Incidents</h3>
+                    <p>Big purple calls that need <b class="text-white">every unit type</b>, worked in stages. They have longer timers, pay much more (+500 bonus score, +10% reputation), but cost <b class="text-rose-400">30% reputation</b> if they fail.</p>
+                    <ul class="list-disc pl-5 mt-1 space-y-0.5">
+                        <li><b class="text-white">Building Collapse</b> — fires, several trapped victims, rubble to haul off. Can spread like any building fire.</li>
+                        <li><b class="text-white">Chemical Tanker Spill</b> — green hazmat fires (engines spray foam), injured people, a tanker to tow.</li>
+                        <li><b class="text-white">Bridge Pileup</b> — a multi-car wreck on a bridge: fires, trapped drivers and a lot of towing, and traffic backs up across the river crossing.</li>
+                    </ul>
+                    <p class="mt-1">All three need a Patrol car to secure the <b class="text-sky-400">perimeter</b> (blue ring) before they can clear. The usual order: Engines and Patrol first, then Ambulances, then Tow.</p>
+                </section>
+
+                <section id="m-logistics">
+                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">8. Fuel, Stations &amp; Traffic</h3>
+                    <p><b class="text-white">Fuel.</b> Driving across the whole map uses about a quarter of a tank, and working a scene burns a little more. Below 25% you get a warning and the unit's fuel bar turns red. At 0% the unit crawls at 40% speed and works at half speed. Units refuel automatically while parked at their home station. A low-fuel unit heads home by itself once its scene is clear.</p>
+                    <p class="mt-1"><b class="text-white">Station 2</b> ($1,200, from the dock) opens on the east side, across the river. It cuts response times there. Use the 🏢 button to choose where new units are based, or <b class="text-white">Home</b> on a selected unit to move it. Patients always go to Metro General at HQ.</p>
+                    <p class="mt-1"><b class="text-white">Traffic.</b> Civilian cars right ahead of a unit slow it to under half speed. Cars pull over for a responding <b class="text-sky-400">Patrol car</b>, which opens the road for everyone behind it. Crashes back traffic up, and Rush Hour has about twice the cars.</p>
+                </section>
+
+                <section id="m-growth">
+                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">9. Crews &amp; Upgrades</h3>
+                    <p><b class="text-white">Crews</b> earn experience: 1 XP for each job done (a fire out, a victim freed, a patient loaded, an arrest, a wreck cleared, traffic secured) plus 2 XP for every call they help clear. Levels ★2–★5 come at 6, 15, 28 and 45 XP. Each level makes the unit 3% faster and 8% quicker at its job. The crew that clears the most calls is named <b class="text-amber-300">Chief of the Shift</b>.</p>
+                    <p class="mt-1"><b class="text-white">Upgrades</b> (🔧 in the dock) apply to every unit of that type, including ones you buy later. The shift pauses while you shop, and each level costs 60% more than the last.</p>
+                    <div class="mt-1 grid grid-cols-1 sm:grid-cols-2 gap-x-4 text-[12px]">
+                        <div>🚒 Engine Turbo — +15% speed (×2)</div>
+                        <div>🚒 High-Flow Pump — +40% hose power (×2)</div>
+                        <div>🚑 Rapid Response — +15% speed (×2)</div>
+                        <div>🚑 Advanced Life Support — +35% treatment (×2)</div>
+                        <div>🚑 Dual-Stretcher Rig — carry 2 patients</div>
+                        <div>🚓 Interceptor Package — +15% speed (×2)</div>
+                        <div>🚓 K-9 Unit — +50% arrests &amp; perimeters</div>
+                        <div>🏗️ Rotator Winch — +50% clearing (×2)</div>
+                        <div>⛽ Extended Fuel Tanks — all units burn 40% less</div>
+                    </div>
+                </section>
+
+                <section id="m-weather">
+                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">10. Weather &amp; Night</h3>
+                    <ul class="list-disc pl-5 space-y-0.5">
+                        <li><b class="text-white">☀️ Clear</b> — normal conditions.</li>
+                        <li><b class="text-white">🌧️ Rain</b> — units 15% slower, more crashes, fires spread slower.</li>
+                        <li><b class="text-white">🌫️ Fog</b> — you can only see around your units and stations. Calls still show as beacons, and the Active Calls list keeps working.</li>
+                        <li><b class="text-white">🌡️ Heat Wave</b> — far more medical calls, victims fade faster, fires spread faster.</li>
+                    </ul>
+                    <p class="mt-1">The weather changes every minute or so and is announced on the radio. The clock runs through the evening, and after dark there are more police calls.</p>
+                </section>
+
+                <section id="m-score">
+                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">11. Scoring &amp; Report Card</h3>
+                    <p class="font-mono text-[12px] bg-slate-800/70 rounded-lg px-3 py-2 text-sky-200">Score = 250 per call cleared + bonuses + budget left + ½ of what you invested + reputation × 10</p>
+                    <p class="mt-1">Bonuses come from patient deliveries and major incidents. "Invested" means units, upgrades and Station 2, so building up your department doesn't count against you.</p>
+                    <p class="mt-1"><b class="text-white">Report card grade:</b> mostly your clear rate (55%), then your average response time (30%, full marks at 15 seconds or faster), plus up to 15 points for a clean shift (−5 for each life or building lost). A = 85+, B = 70+, C = 55+, D = 40+.</p>
+                </section>
+
+                <section id="m-modes">
+                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">12. Shift Modes</h3>
+                    <ul class="list-disc pl-5 space-y-0.5">
+                        <li><b class="text-white">Day Shift</b> — 5 minutes, $1,400. One major incident around the 2:30 mark.</li>
+                        <li><b class="text-rose-400">Rush Hour</b> — 6 minutes, $1,600. Bigger fires, more suspects, up to 5 calls at once, heavy traffic, two major incidents.</li>
+                        <li><b class="text-amber-400">Endless</b> — $1,500, play until reputation hits 0%. Calls keep speeding up (up to 7 at once), and a major incident comes every couple of minutes, each bigger than the last.</li>
+                        <li><b class="text-violet-300">Daily Challenge</b> — a 5-minute shift where every player gets the same calls, wind and weather that day, with its own leaderboard.</li>
+                    </ul>
+                </section>
+
+                <section id="m-tips">
+                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">13. Dispatcher Tips</h3>
+                    <ul class="list-disc pl-5 space-y-0.5">
+                        <li>Buy a <b class="text-white">Tow</b> early. Crashes can't clear without one.</li>
+                        <li>Work P1 calls first. The Active Calls list puts the most urgent at the top.</li>
+                        <li>A red number on a dock card means calls need that type and nobody is assigned. Answer those first.</li>
+                        <li>Get an engine on every fire fast, even a P3, before it spreads.</li>
+                        <li>Send a Patrol car ahead of the others through busy streets.</li>
+                        <li>Keep an eye on fuel bars. RTB a unit during a quiet moment instead of letting it run dry mid-call.</li>
+                        <li>When a major incident hits, send Engines and Patrol first. Tow and extra Ambulances can follow.</li>
+                        <li>Station 2 pays off fast if lots of calls come in east of the river.</li>
+                    </ul>
+                    <p class="mt-3 text-[11px] text-slate-500">Metro Dispatch: First Responders — a game by Head Trauma, inc.</p>
+                </section>
+            </div>
+        </div>
     </div>
 
 <!-- Shared Firebase Leaderboard Module -->
@@ -925,7 +1138,7 @@ function radioLog(icon, who, text, color = '#e2e8f0') {
             <div class="text-slate-200">${escapeHtml(text)}</div>
         </div>`;
     log.appendChild(row);
-    while (log.children.length > 4) log.removeChild(log.firstChild);
+    while (log.children.length > (window.innerWidth < 640 ? 2 : 4)) log.removeChild(log.firstChild);
     setTimeout(() => { row.style.opacity = '0'; }, 7000);
     setTimeout(() => { row.remove(); }, 7800);
 }
@@ -1561,6 +1774,8 @@ function announceIncident(inc) {
     screenFlash(CATEGORY_RGBA[inc.category], major ? 0.5 : 0.28);
     buzz(major ? [60, 40, 60, 40, 140] : [30, 50, 30]);
     updateHUD();
+    renderActiveCalls();
+    updateNeedBadges();
 }
 
 // How long an unfought fire burns before jumping to a neighbour (wind and weather matter)
@@ -2541,6 +2756,7 @@ function render() {
     for (const inc of state.incidents) {
         drawIncident(inc);
     }
+    drawFocusPing();
 
     for (const ws of state.waterStreams) {
         ctx.strokeStyle = ws.foam ? 'rgba(236, 252, 203, 0.85)' : 'rgba(56, 189, 248, 0.85)';
@@ -3497,7 +3713,8 @@ document.getElementById('btnLeaderboardHud').addEventListener('click', () => {
 document.getElementById('btnCloseLeaderboard').addEventListener('click', () => {
     document.getElementById('leaderboardModal').classList.add('hidden');
     if (state.running && state.paused && document.getElementById('modalOverlay').classList.contains('hidden') &&
-        document.getElementById('upgradeModal').classList.contains('hidden')) {
+        document.getElementById('upgradeModal').classList.contains('hidden') &&
+        document.getElementById('manualModal').classList.contains('hidden')) {
         state.paused = false;
     }
 });
@@ -3587,13 +3804,18 @@ function refreshFleetMeters() {
         }
     }
     updateSelectedUnitBar();
+    updateNeedBadges();
+    renderActiveCalls();
 }
 
 function updateSelectedUnitBar() {
     const bar = document.getElementById('selectedUnitBar');
     const u = state.units.find(unit => unit.id === state.selectedUnitId);
     if (!u) {
-        bar.classList.add('hidden');
+        if (!bar.classList.contains('hidden')) {
+            bar.classList.add('hidden');
+            layoutOverlays();
+        }
         return;
     }
     bar.classList.remove('hidden');
@@ -3611,6 +3833,7 @@ function updateSelectedUnitBar() {
     const rehome = document.getElementById('btnRehome');
     rehome.classList.toggle('hidden', !state.station2);
     rehome.textContent = `Home: ${u.homeBase === 'S2' ? 'Stn 2' : 'HQ'}`;
+    layoutOverlays();
 }
 
 function attachLongPress(card, u) {
@@ -3658,41 +3881,83 @@ function attachLongPress(card, u) {
     });
 }
 
+// ---- Fleet dock: one expandable card per unit type, available units listed first ----
+const GROUP_ORDER = ['FIRE', 'EMS', 'POLICE', 'TOW'];
+const GROUP_LABELS = { FIRE: 'Engines', EMS: 'Ambulances', POLICE: 'Patrol', TOW: 'Tow' };
+const STATE_RANK = { IDLE: 0, RETURNING: 1, ON_SCENE: 2, RESPONDING: 3, TRANSPORTING: 4 };
+const STATE_LABEL = { IDLE: 'Available', RETURNING: 'Returning', ON_SCENE: 'On scene', RESPONDING: 'En route', TRANSPORTING: 'Transporting' };
+const STATE_DOT = { IDLE: 'bg-emerald-400', RETURNING: 'bg-sky-400', ON_SCENE: 'bg-amber-400', RESPONDING: 'bg-rose-500', TRANSPORTING: 'bg-violet-400' };
+
+function isAvailable(u) {
+    return u.state === 'IDLE' || u.state === 'RETURNING';
+}
+
+// Available first (idle, then returning), busiest last; fuller tanks first within each
+function sortedUnits(type) {
+    return state.units.filter(u => u.type === type).sort((a, b) =>
+        (STATE_RANK[a.state] - STATE_RANK[b.state]) || (b.fuel - a.fuel) || (a.id - b.id));
+}
+
+function isAssignedTo(u, inc) {
+    return u.targetIncidentId === inc.id && (u.state === 'RESPONDING' || u.state === 'ON_SCENE');
+}
+
+// How many calls need this unit type with no unit of that type on the way
+function unansweredNeeds(type) {
+    let n = 0;
+    for (const inc of state.incidents) {
+        if (!incidentNeeds(inc).some(x => x.type === type && !x.optional)) continue;
+        if (!state.units.some(u => u.type === type && isAssignedTo(u, inc))) n++;
+    }
+    return n;
+}
+
+function unitStatusText(u) {
+    let t = STATE_LABEL[u.state] || u.state;
+    const inc = state.incidents.find(i => i.id === u.targetIncidentId);
+    if (inc && (u.state === 'RESPONDING' || u.state === 'ON_SCENE')) t += ` • ${inc.title}`;
+    if (u.patients.length) t += ` • ${u.patients.length} PT`;
+    if (u.fuel <= 0) t += ' • NO FUEL';
+    else if (u.fuel < 25) t += ' • LOW FUEL';
+    return t;
+}
+
 function updateFleetUI() {
     const container = document.getElementById('fleetContainer');
     const scroll = container.scrollLeft;
     container.innerHTML = '';
 
-    for (const u of state.units) {
-        const isSel = u.id === state.selectedUnitId;
-        const statusDot = u.state === 'IDLE' ? 'bg-emerald-400' :
-                          u.state === 'RESPONDING' ? 'bg-rose-500 animate-ping' :
-                          u.state === 'ON_SCENE' ? 'bg-amber-400' :
-                          u.state === 'TRANSPORTING' ? 'bg-violet-400 animate-pulse' : 'bg-sky-400';
-        const lvl = crewLevel(u);
+    for (const type of GROUP_ORDER) {
+        const spec = UNIT_SPECS[type];
+        const units = sortedUnits(type);
+        const ready = units.filter(isAvailable).length;
+        const open = state.expandedGroup === type;
+        const hasSel = units.some(u => u.id === state.selectedUnitId);
+        const need = unansweredNeeds(type);
+        const readyCls = units.length === 0 ? 'text-slate-500' : ready > 0 ? 'text-emerald-400' : 'text-amber-400';
+        const dots = units.map(u => `<span class="w-1.5 h-1.5 rounded-full ${STATE_DOT[u.state] || 'bg-slate-500'}"></span>`).join('');
 
         const card = document.createElement('button');
-        card.className = `shrink-0 flex items-center gap-2 px-3 py-2 rounded-2xl border-2 transition active:scale-95 ${
-            isSel
-                ? 'bg-sky-500/20 border-sky-400 shadow-lg shadow-sky-500/20'
-                : u.fuel < 25 ? 'bg-slate-900/90 border-rose-700/70' : 'bg-slate-900/90 border-slate-700 hover:border-slate-500'
+        card.dataset.group = type;
+        card.className = `relative shrink-0 flex items-center gap-2 pl-2.5 pr-2 py-2 rounded-2xl border-2 transition active:scale-95 ${
+            open ? 'bg-sky-500/15 border-sky-400'
+                 : hasSel ? 'bg-slate-900/90 border-sky-700'
+                 : 'bg-slate-900/90 border-slate-700 hover:border-slate-500'
         }`;
         card.innerHTML = `
-            <span class="text-xl">${u.spec.icon}</span>
+            <span class="text-xl">${spec.icon}</span>
             <div class="text-left">
-                <div class="flex items-center gap-1.5">
-                    <span class="font-display font-bold text-xs text-white">${u.name}</span>
-                    ${lvl > 1 ? `<span class="text-[9px] font-bold text-amber-300">★${lvl}</span>` : ''}
-                    ${u.homeBase === 'S2' ? '<span class="text-[9px] font-bold text-violet-300">S2</span>' : ''}
-                    <span class="w-2 h-2 rounded-full ${statusDot}"></span>
-                </div>
-                <div class="text-[10px] font-semibold text-slate-400 uppercase">${u.state.replace('_', ' ')}${u.patients.length ? ` • ${u.patients.length} PT` : ''}</div>
-                <div class="mt-0.5 h-1 w-16 rounded-full bg-slate-800 overflow-hidden">
-                    <div data-fuel="${u.id}" class="h-full rounded-full" style="width:${Math.round(u.fuel)}%;background:${fuelColor(u.fuel)}"></div>
-                </div>
+                <div class="font-display font-bold text-xs text-white leading-tight">${GROUP_LABELS[type]}</div>
+                <div class="text-[10px] font-bold ${readyCls} leading-tight">${units.length === 0 ? `None • $${spec.cost}` : `${ready}/${units.length} ready`}</div>
+                <div class="flex gap-0.5 mt-0.5 h-1.5">${dots}</div>
             </div>
-        `;
-        attachLongPress(card, u);
+            <span class="text-slate-400 text-[10px] ml-0.5">${open ? '▾' : '▴'}</span>
+            <span data-need="${type}" class="${need > 0 ? '' : 'hidden'} absolute -top-1.5 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow" title="Calls needing this unit type with none assigned">${need}</span>`;
+        card.onclick = () => {
+            state.expandedGroup = open ? null : type;
+            hidePopover();
+            updateFleetUI();
+        };
         container.appendChild(card);
     }
 
@@ -3711,17 +3976,6 @@ function updateFleetUI() {
         btn.onclick = onClick;
         container.appendChild(btn);
     };
-
-    ['FIRE', 'EMS', 'POLICE', 'TOW'].forEach(type => {
-        const spec = UNIT_SPECS[type];
-        const canAfford = state.budget >= spec.cost && state.units.length < 8;
-        dockBtn(canAfford, `
-            <span class="text-base">${spec.icon}</span>
-            <div class="text-left">
-                <div class="text-[10px] font-display font-bold uppercase leading-none">+${spec.short}</div>
-                <div class="text-[10px] font-bold text-amber-400 leading-tight">$${spec.cost}</div>
-            </div>`, () => buyUnit(type));
-    });
 
     dockBtn(true, `
         <span class="text-base">🔧</span>
@@ -3750,6 +4004,236 @@ function updateFleetUI() {
     }
 
     container.scrollLeft = scroll;
+    renderFleetTray();
+    layoutOverlays();
+}
+
+// The expanded group: available units first, then busy ones, plus a buy button for that type
+function renderFleetTray() {
+    const tray = document.getElementById('fleetTray');
+    const type = state.expandedGroup;
+    if (!type) {
+        tray.className = 'hidden';
+        tray.innerHTML = '';
+        return;
+    }
+    const spec = UNIT_SPECS[type];
+    const units = sortedUnits(type);
+    const avail = units.filter(isAvailable);
+    const busy = units.filter(u => !isAvailable(u));
+    const canBuy = state.budget >= spec.cost && state.units.length < 8;
+    const buyLabel = state.units.length >= 8 ? 'Fleet full (8)' : `+ ${spec.short} $${spec.cost}`;
+
+    tray.className = 'bg-slate-900/85 border border-slate-700/80 rounded-2xl p-2 flex flex-col gap-1.5';
+    tray.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+            <div class="font-display font-bold text-[11px] uppercase tracking-wider text-slate-300 truncate">
+                ${spec.icon} ${GROUP_LABELS[type]}
+                <span class="text-emerald-400 ml-1">${avail.length} available</span>
+                ${busy.length ? `<span class="text-slate-500 ml-1">• ${busy.length} busy</span>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="trayBuy" ${canBuy ? '' : 'disabled'} class="px-2.5 py-1 rounded-lg text-[10px] font-display font-bold uppercase ${
+                    canBuy ? 'bg-amber-400 hover:bg-amber-300 text-slate-950' : 'bg-slate-800 text-slate-500'
+                }">${buyLabel}</button>
+                <button id="trayClose" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 text-[10px] font-bold" title="Collapse">✕</button>
+            </div>
+        </div>
+        <div id="trayGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 max-h-[30vh] overflow-y-auto no-scrollbar"></div>`;
+    tray.querySelector('#trayBuy').onclick = () => buyUnit(type);
+    tray.querySelector('#trayClose').onclick = () => {
+        state.expandedGroup = null;
+        updateFleetUI();
+    };
+
+    const grid = tray.querySelector('#trayGrid');
+    const label = (text, cls) => {
+        const el = document.createElement('div');
+        el.className = `col-span-full text-[9px] font-display font-bold uppercase tracking-widest ${cls} px-1`;
+        el.textContent = text;
+        grid.appendChild(el);
+    };
+    if (units.length === 0) {
+        label(type === 'TOW' ? 'No tow trucks yet — crashes and majors can\'t clear without one' : `No ${GROUP_LABELS[type].toLowerCase()} in service`, 'text-amber-400');
+        return;
+    }
+    const addUnit = (u, available) => {
+        const isSel = u.id === state.selectedUnitId;
+        const lvl = crewLevel(u);
+        const card = document.createElement('button');
+        card.className = `w-full min-w-0 text-left flex items-center gap-2 px-2.5 py-1.5 rounded-xl border-2 transition active:scale-[0.98] ${
+            isSel ? 'bg-sky-500/20 border-sky-400'
+                  : available ? (u.fuel < 25 ? 'bg-slate-800/90 border-rose-700/70' : 'bg-slate-800/90 border-emerald-600/60 hover:border-emerald-400')
+                  : 'bg-slate-900/80 border-slate-700 opacity-75 hover:opacity-100'
+        }`;
+        card.innerHTML = `
+            <span class="text-lg">${u.spec.icon}</span>
+            <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                    <span class="font-display font-bold text-xs text-white">${u.name}</span>
+                    ${lvl > 1 ? `<span class="text-[9px] font-bold text-amber-300">★${lvl}</span>` : ''}
+                    ${u.homeBase === 'S2' ? '<span class="text-[9px] font-bold text-violet-300">S2</span>' : ''}
+                    <span class="w-2 h-2 rounded-full ${STATE_DOT[u.state] || 'bg-slate-500'} ml-auto shrink-0"></span>
+                </div>
+                <div class="text-[10px] font-semibold ${available ? 'text-emerald-300' : 'text-slate-400'} truncate">${escapeHtml(unitStatusText(u))}</div>
+                <div class="mt-0.5 h-1 w-full rounded-full bg-slate-700 overflow-hidden">
+                    <div data-fuel="${u.id}" class="h-full rounded-full" style="width:${Math.round(u.fuel)}%;background:${fuelColor(u.fuel)}"></div>
+                </div>
+            </div>`;
+        attachLongPress(card, u);
+        grid.appendChild(card);
+    };
+    if (avail.length) label('Available', 'text-emerald-400');
+    avail.forEach(u => addUnit(u, true));
+    if (busy.length) label('Busy', 'text-slate-500');
+    busy.forEach(u => addUnit(u, false));
+}
+
+function updateNeedBadges() {
+    for (const type of GROUP_ORDER) {
+        const el = document.querySelector(`[data-need="${type}"]`);
+        if (!el) continue;
+        const n = unansweredNeeds(type);
+        el.textContent = n;
+        el.classList.toggle('hidden', n === 0);
+    }
+}
+
+// Keep the selected-unit bar and the call log clear of the (variable-height) dock
+function layoutOverlays() {
+    const dock = document.getElementById('bottomDock');
+    if (dock.classList.contains('hidden')) return;
+    const dockH = dock.offsetHeight;
+    const bar = document.getElementById('selectedUnitBar');
+    bar.style.bottom = `${dockH + 8}px`;
+    const panel = document.getElementById('leftPanel');
+    // On narrower screens the centered unit bar would overlap the call log, so stack them
+    const barH = !bar.classList.contains('hidden') && window.innerWidth < 1100 ? bar.offsetHeight + 8 : 0;
+    const bottom = dockH + 8 + barH;
+    panel.style.bottom = `${bottom}px`;
+    // Stay below the HUD, and below the minimap too when the screen is narrow enough to overlap it
+    let topLimit = document.getElementById('topHud').getBoundingClientRect().bottom;
+    const mini = document.getElementById('minimapContainer').getBoundingClientRect();
+    if (8 + panel.offsetWidth > mini.left) topLimit = Math.max(topLimit, mini.bottom);
+    panel.style.maxHeight = `${Math.max(80, window.innerHeight - bottom - topLimit - 8)}px`;
+    panel.style.overflow = 'hidden';
+}
+
+// ---- Active calls in the call log (most urgent first; tap to jump there) ----
+let callsCollapsed = false;
+
+function callNeedsHtml(inc) {
+    return incidentNeeds(inc).map(n => {
+        const covered = state.units.some(u => u.type === n.type && isAssignedTo(u, inc));
+        const op = covered ? 'opacity-30' : (n.optional || !n.ready ? 'opacity-60' : '');
+        return `<span class="${op}" title="${covered ? 'assigned' : 'needed'}">${UNIT_SPECS[n.type].icon}</span>`;
+    }).join('');
+}
+
+function renderActiveCalls() {
+    const list = document.getElementById('activeCallsList');
+    const count = document.getElementById('activeCallsCount');
+    const incs = [...state.incidents].sort((a, b) =>
+        ((b.category === 'MAJOR') - (a.category === 'MAJOR')) || (a.timeLeft - b.timeLeft));
+    count.textContent = incs.length;
+    count.className = `px-1.5 rounded-md ${incs.length ? 'bg-rose-600' : 'bg-slate-700'} text-white`;
+    document.getElementById('activeCallsEmpty').classList.toggle('hidden', incs.length > 0);
+    list.classList.toggle('hidden', callsCollapsed);
+    document.getElementById('activeCallsChevron').textContent = callsCollapsed ? '▸' : '▾';
+
+    const existing = new Map([...list.querySelectorAll('[data-inc]')].map(el => [Number(el.dataset.inc), el]));
+    const ordered = [];
+    for (const inc of incs) {
+        let row = existing.get(inc.id);
+        if (!row) {
+            const pr = PRIORITY[inc.priority];
+            row = document.createElement('button');
+            row.dataset.inc = inc.id;
+            row.className = `w-full text-left flex items-center gap-2 px-2 py-1.5 rounded-xl border-l-4 transition active:scale-[0.98] ${
+                inc.category === 'MAJOR' ? 'bg-violet-900/50 hover:bg-violet-800/60' : 'bg-slate-800/70 hover:bg-slate-700/80'
+            }`;
+            row.style.borderLeftColor = CATEGORY_HEX[inc.category];
+            row.title = 'Jump to this call';
+            row.innerHTML = `
+                <span class="pointer-events-none shrink-0 text-[9px] font-display font-bold px-1 rounded" style="background:${pr.color};color:#0f172a">${pr.label}</span>
+                <div class="pointer-events-none min-w-0 flex-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="truncate text-[11px] font-display font-bold text-white">${escapeHtml(inc.title)}</span>
+                        <span class="ac-timer shrink-0 text-[10px] font-bold font-display"></span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="truncate text-[10px] text-slate-400">${escapeHtml(inc.location)}</span>
+                        <span class="ac-needs shrink-0 text-[11px] leading-none flex gap-0.5"></span>
+                    </div>
+                </div>`;
+        }
+        existing.delete(inc.id);
+        const t = Math.max(0, Math.ceil(inc.timeLeft));
+        const timer = row.querySelector('.ac-timer');
+        timer.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+        timer.style.color = inc.timeLeft / inc.maxTime > 0.4 ? '#7dd3fc' : '#f87171';
+        const needs = callNeedsHtml(inc);
+        const needsEl = row.querySelector('.ac-needs');
+        if (needsEl.dataset.html !== needs) {
+            needsEl.innerHTML = needs;
+            needsEl.dataset.html = needs;
+        }
+        ordered.push(row);
+    }
+    for (const el of existing.values()) el.remove();
+    // Only touch DOM order when it actually changed (so taps aren't interrupted)
+    const current = [...list.querySelectorAll('[data-inc]')];
+    if (current.length !== ordered.length || current.some((el, i) => el !== ordered[i])) {
+        ordered.forEach(el => list.appendChild(el));
+    }
+}
+
+function focusIncident(id) {
+    const inc = state.incidents.find(i => i.id === id);
+    if (!inc) return;
+    hidePopover();
+    state.camera.x = inc.x;
+    state.camera.y = inc.y;
+    clampCamera();
+    state.focusPing = { x: inc.x, y: inc.y, start: performance.now() };
+    buzz(10);
+}
+
+function drawFocusPing() {
+    const p = state.focusPing;
+    if (!p) return;
+    const age = performance.now() - p.start;
+    if (age > 1200) {
+        state.focusPing = null;
+        return;
+    }
+    const k = age / 1200;
+    ctx.strokeStyle = `rgba(56, 189, 248, ${1 - k})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 40 + k * 70, 0, Math.PI * 2);
+    ctx.stroke();
+}
+
+// ---- Instruction manual ----
+function openManual(sectionId = null) {
+    hidePopover();
+    if (state.running && !state.paused) {
+        state.paused = true;
+        state.pausedByManual = true;
+    }
+    document.getElementById('manualModal').classList.remove('hidden');
+    const body = document.getElementById('manualBody');
+    if (sectionId) document.getElementById(sectionId).scrollIntoView({ block: 'start' });
+    else body.scrollTop = 0;
+}
+
+function closeManual() {
+    document.getElementById('manualModal').classList.add('hidden');
+    if (state.pausedByManual) {
+        state.paused = false;
+        state.pausedByManual = false;
+    }
 }
 
 // ---- Unit quick-order popover (long-press a fleet card) ----
@@ -3870,6 +4354,9 @@ function startGame() {
     state.reputation = 100;
     state.paused = false;
     state.pausedByUpgrades = false;
+    state.pausedByManual = false;
+    state.expandedGroup = 'FIRE';
+    document.querySelectorAll('#activeCallsList [data-inc]').forEach(el => el.remove());
     state.running = true;
 
     if (state.mode === 'day') {
@@ -3909,7 +4396,7 @@ function startGame() {
     document.getElementById('topHud').classList.remove('hidden');
     document.getElementById('minimapContainer').classList.remove('hidden');
     document.getElementById('bottomDock').classList.remove('hidden');
-    document.getElementById('radioLog').classList.remove('hidden');
+    document.getElementById('leftPanel').classList.remove('hidden');
     radioLog('📻', 'DISPATCH', `${state.shiftLabel} on duty. All units, stand by.`, '#38bdf8');
     if (state.mode === 'daily') {
         radioLog('📅', 'DISPATCH', `Challenge ${state.dailyKey.slice(4, 6)}/${state.dailyKey.slice(6)}: every chief gets the same calls today.`, '#c084fc');
@@ -3918,6 +4405,7 @@ function startGame() {
     updateHUD();
     updateFleetUI();
     updateSelectedUnitBar();
+    renderActiveCalls();
 
     clearTimeout(state.firstCallTimeout);
     state.firstCallTimeout = setTimeout(() => {
@@ -4028,6 +4516,8 @@ function endShift(victory) {
     sound.updateSiren(0, false);
     hidePopover();
     document.getElementById('upgradeModal').classList.add('hidden');
+    document.getElementById('manualModal').classList.add('hidden');
+    state.pausedByManual = false;
 
     // End-of-shift radio sign-off
     const star = unitOfTheShift();
@@ -4138,7 +4628,10 @@ document.getElementById('btnRestart').addEventListener('click', () => {
     document.getElementById('topHud').classList.add('hidden');
     document.getElementById('minimapContainer').classList.add('hidden');
     document.getElementById('bottomDock').classList.add('hidden');
-    document.getElementById('radioLog').classList.add('hidden');
+    document.getElementById('leftPanel').classList.add('hidden');
+    document.querySelectorAll('#activeCallsList [data-inc]').forEach(el => el.remove());
+    state.expandedGroup = null;
+    state.pausedByManual = false;
     document.getElementById('radioLog').innerHTML = '';
     document.getElementById('selectedUnitBar').classList.add('hidden');
     document.getElementById('titleScreen').classList.remove('hidden');
@@ -4193,6 +4686,28 @@ document.querySelectorAll('.pop-btn').forEach(btn => {
         }
     });
 });
+
+document.getElementById('activeCallsHeader').addEventListener('click', () => {
+    callsCollapsed = !callsCollapsed;
+    renderActiveCalls();
+    layoutOverlays();
+});
+document.getElementById('activeCallsList').addEventListener('click', e => {
+    const row = e.target.closest('[data-inc]');
+    if (row) focusIncident(Number(row.dataset.inc));
+});
+
+document.getElementById('btnStartManual').addEventListener('click', () => openManual());
+document.getElementById('btnLegendManual').addEventListener('click', () => openManual());
+document.getElementById('btnPauseManual').addEventListener('click', () => openManual());
+document.getElementById('btnCloseManual').addEventListener('click', closeManual);
+document.querySelectorAll('.man-nav').forEach(btn => btn.addEventListener('click', () => {
+    document.getElementById(btn.dataset.sec).scrollIntoView({ behavior: 'smooth', block: 'start' });
+}));
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !document.getElementById('manualModal').classList.contains('hidden')) closeManual();
+});
+window.addEventListener('resize', () => layoutOverlays());
 
 // Tap anywhere else to close the quick-order menu
 document.addEventListener('pointerdown', e => {
