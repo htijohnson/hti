@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <link rel="manifest" href="./dispatch.webmanifest">
-    <link rel="apple-touch-icon" href="./dispatch-apple-touch-icon.png">
+    <link rel="manifest" href="/hti/games/dispatch/dispatch.webmanifest">
+    <link rel="apple-touch-icon" href="/hti/games/dispatch/dispatch-apple-touch-icon.png">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -222,6 +222,9 @@
             </div>
         </div>
 
+        <!-- Campaign objective -->
+        <div id="objectivePill" class="hidden self-start pointer-events-none max-w-full bg-violet-950/90 border border-violet-500/60 rounded-xl px-3 py-1 text-[11px] font-display font-bold text-violet-100 shadow-lg truncate"></div>
+
         <!-- Dispatch Radio Alert Banner -->
         <div id="radioBanner" class="hidden pointer-events-auto self-center max-w-md w-full bg-slate-900/95 border-2 border-rose-500 rounded-2xl px-3.5 py-2 shadow-2xl flex items-center justify-between gap-3 cursor-pointer alert-banner-anim">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -335,9 +338,21 @@
                 </p>
             </div>
 
+            <!-- Campaign -->
+            <button id="btnCampaign" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-violet-700 to-indigo-700 hover:from-violet-600 hover:to-indigo-600 active:scale-[0.98] border border-violet-400/50 shadow-lg shadow-violet-700/30 flex items-center justify-between gap-3 transition">
+                <div class="text-left">
+                    <div class="font-display font-bold text-lg sm:text-xl uppercase tracking-wider text-white">🎖️ Campaign</div>
+                    <div class="text-[11px] sm:text-xs text-violet-200">Probie to Fire Chief • 8 levels</div>
+                </div>
+                <div class="text-right">
+                    <div id="campaignTitleRank" class="font-display font-bold text-sm text-white">Probie</div>
+                    <div id="campaignTitleStars" class="text-xs font-bold text-amber-300">0 / 24 ★</div>
+                </div>
+            </button>
+
             <!-- Shift / Mode Selector -->
             <div class="w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-xl">
-                <div class="text-xs font-display font-bold uppercase tracking-wider text-slate-400 mb-2.5">Select Shift Assignment</div>
+                <div class="text-xs font-display font-bold uppercase tracking-wider text-slate-400 mb-2.5">Free Play • Select Shift Assignment</div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <button data-mode="day" class="mode-btn active-mode p-2.5 sm:p-3 rounded-xl border-2 border-sky-500 bg-sky-500/15 text-left transition">
                         <div class="font-display font-bold text-xs sm:text-sm text-white">DAY SHIFT</div>
@@ -446,6 +461,15 @@
                 </div>
             </div>
 
+            <!-- Campaign objectives (pause & level results) -->
+            <div id="campaignResult" class="hidden bg-slate-800/60 border border-violet-500/40 rounded-2xl p-3 text-left">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span id="campaignResultTitle" class="text-xs font-display font-bold uppercase tracking-wider text-violet-300">Objectives</span>
+                    <span id="campaignStars" class="text-2xl leading-none tracking-wider text-amber-300"></span>
+                </div>
+                <div id="campaignGoals" class="flex flex-col gap-1 text-xs"></div>
+            </div>
+
             <!-- End-of-shift Report Card -->
             <div id="reportCard" class="hidden bg-slate-800/60 border border-slate-700 rounded-2xl p-3 text-left">
                 <div class="flex items-center justify-between mb-2">
@@ -472,7 +496,7 @@
                 <div id="modalLbList" class="flex flex-col gap-1.5 max-h-36 overflow-y-auto"></div>
             </div>
 
-            <div class="flex flex-col sm:flex-row gap-2.5 mt-1">
+            <div id="defaultButtons" class="flex flex-col sm:flex-row gap-2.5 mt-1">
                 <button id="btnResume" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-display font-bold text-sm uppercase tracking-wider text-white transition">
                     Resume Shift
                 </button>
@@ -485,6 +509,14 @@
                 <button id="btnRestart" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-display font-bold text-sm uppercase tracking-wider text-white transition">
                     Main Menu
                 </button>
+            </div>
+            <div id="campaignButtons" class="hidden flex flex-col gap-2 mt-1">
+                <button id="btnCampNext" class="w-full py-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 font-display font-bold text-sm uppercase tracking-wider text-white transition">Next Level →</button>
+                <div id="campaignNextLock" class="text-[11px] text-amber-300"></div>
+                <div class="flex gap-2">
+                    <button id="btnCampRetry" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-display font-bold text-sm uppercase tracking-wider text-white transition">↻ Retry</button>
+                    <button id="btnCampMap" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-violet-500/60 font-display font-bold text-sm uppercase tracking-wider text-violet-200 transition">🎖️ Career</button>
+                </div>
             </div>
             <div class="text-[11px] text-slate-500 font-medium">a game by Head Trauma, inc.</div>
         </div>
@@ -549,6 +581,29 @@
         <button data-act="center" class="pop-btn text-left px-2.5 py-2 rounded-xl hover:bg-slate-800 active:bg-slate-700 text-xs font-semibold text-white">🎯 Center camera</button>
     </div>
 
+    <!-- CAMPAIGN: CAREER SCREEN -->
+    <div id="campaignModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
+        <div class="w-full max-w-3xl max-h-[94vh] bg-slate-900 border-2 border-violet-500/60 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-4 sm:px-5 pt-4 pb-3 border-b border-slate-800 flex items-start justify-between gap-3">
+                <div>
+                    <div class="text-[10px] font-display font-bold uppercase tracking-wider text-violet-300">Campaign • Probie to Fire Chief</div>
+                    <h2 class="font-display font-bold text-xl sm:text-2xl text-white uppercase">Your Career</h2>
+                </div>
+                <button id="btnCloseCampaign" class="shrink-0 px-3 py-2 min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-display font-bold text-xs uppercase tracking-wider text-white">Close</button>
+            </div>
+            <div id="campaignBody" style="touch-action: pan-y" class="flex-1 overflow-y-auto px-4 sm:px-5 py-4 flex flex-col gap-4"></div>
+        </div>
+    </div>
+
+    <!-- CAMPAIGN: LEVEL BRIEFING -->
+    <div id="briefingModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="w-full max-w-lg bg-slate-900 border-2 border-violet-500/60 rounded-3xl p-5 shadow-2xl flex flex-col gap-3.5 my-auto">
+            <div id="briefingBody" class="flex flex-col gap-3.5"></div>
+            <button id="btnBriefingStart" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 via-red-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 active:scale-[0.98] font-display font-bold text-lg tracking-wider uppercase text-white shadow-lg border border-rose-400/40 transition">Start Shift</button>
+            <button id="btnBriefingBack" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-display font-bold text-xs uppercase tracking-wider text-slate-200">← Back to Career</button>
+        </div>
+    </div>
+
     <!-- INSTRUCTION MANUAL -->
     <div id="manualModal" class="hidden fixed inset-0 z-[60] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
         <div class="w-full max-w-2xl h-full max-h-[94vh] bg-slate-900 border-2 border-sky-500/60 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
@@ -572,6 +627,7 @@
                 <button data-sec="m-weather" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Weather</button>
                 <button data-sec="m-score" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Scoring</button>
                 <button data-sec="m-modes" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Modes</button>
+                <button data-sec="m-campaign" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Campaign</button>
                 <button data-sec="m-tips" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Tips</button>
             </div>
             <div id="manualBody" style="touch-action: pan-y" class="flex-1 overflow-y-auto px-4 sm:px-5 py-4 text-[13px] leading-relaxed text-slate-300 space-y-6">
@@ -724,8 +780,34 @@
                     </ul>
                 </section>
 
+                <section id="m-campaign">
+                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">13. Campaign</h3>
+                    <p>Work your way from <b class="text-white">Probie</b> up the ranks across hand-built levels. Each level has its own fleet, budget, weather and call mix, and introduces one new challenge.</p>
+                    <ul class="list-disc pl-5 mt-1 space-y-0.5">
+                        <li><b class="text-white">Stars:</b> the main objective earns ★1; two bonus objectives earn ★2 and ★3. Bonus goals only count on a level you complete, and once you've earned a goal it stays earned.</li>
+                        <li><b class="text-white">Winning:</b> most levels end the moment you hit the objective. "Survive" levels end when the clock runs out. Reputation at 0% always fails the level.</li>
+                        <li><b class="text-white">Unlocking:</b> clear a level to open the next. Chapter 2 also needs 8 ★ in total.</li>
+                        <li><b class="text-white">Ranks:</b> Probie → Firefighter (4 ★) → Engineer (10 ★) → Lieutenant (16 ★) → Captain (22 ★).</li>
+                        <li><b class="text-white">Senior crews:</b> your most experienced crew of each unit type carries its name and level into the next level, even if you fail.</li>
+                        <li>Chief Alvarez radios tips during early levels. The objective is always shown under the top bar.</li>
+                        <li>Progress is saved in this browser on this device.</li>
+                    </ul>
+                    <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-4 text-[12px]">
+                        <div><b class="text-white">Chapter 1 · Probation</b></div><div></div>
+                        <div>1. First Alarm — fires, one engine</div>
+                        <div>2. Code Blue — medical, patient health</div>
+                        <div>3. Hot Pursuit — suspects, busy streets</div>
+                        <div>4. Wreck on Main — crashes, buy your first tow</div>
+                        <div class="mt-1"><b class="text-white">Chapter 2 · Growing City</b></div><div></div>
+                        <div>5. Santa Ana Winds — strong wind, fast spread</div>
+                        <div>6. Running on Empty — every rig starts at 40% fuel</div>
+                        <div>7. Across the River — build Station 2</div>
+                        <div>8. Gridlock — rush hour, P1 calls, a bridge pileup</div>
+                    </div>
+                </section>
+
                 <section id="m-tips">
-                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">13. Dispatcher Tips</h3>
+                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">14. Dispatcher Tips</h3>
                     <ul class="list-disc pl-5 space-y-0.5">
                         <li>Buy a <b class="text-white">Tow</b> early. Crashes can't clear without one.</li>
                         <li>Work P1 calls first. The Active Calls list puts the most urgent at the top.</li>
@@ -1050,7 +1132,9 @@ const state = {
     running: false,
     paused: false,
     pausedByUpgrades: false,
-    mode: 'day', // 'day', 'rush', 'endless', 'daily'
+    mode: 'day', // 'day', 'rush', 'endless', 'daily', 'campaign'
+    level: null,     // campaign level config while playing the campaign
+    hintIdx: 0,
     dailyKey: todayKey(),
     timeRemaining: 300,
     elapsed: 0,
@@ -1111,7 +1195,11 @@ function computeShiftScore() {
 }
 
 function freshStats() {
-    return { calls: 0, responseTimes: [], livesSaved: 0, livesLost: 0, buildingsLost: 0, arrests: 0, majorsCleared: 0, firesSpread: 0 };
+    return {
+        calls: 0, responseTimes: [], livesSaved: 0, livesLost: 0, buildingsLost: 0, arrests: 0, majorsCleared: 0, firesSpread: 0,
+        // extra tracking used by campaign bonus objectives
+        minDelivered: Infinity, crashesCleared: 0, crashesSecured: 0, ranDry: 0, eastResponseTimes: [], p1Failed: 0, station2At: null
+    };
 }
 
 // ============================================================================
@@ -1200,6 +1288,10 @@ function shakeCamera(amount) {
 // In-game clock: Day shift runs noon to 10pm, Rush Hour 3pm to 1am, Endless loops a full day every 8 minutes
 function getClockHour() {
     if (!state.running && !state.paused) return (14 + state.elapsed * 0.1) % 24;
+    if (state.mode === 'campaign' && state.level) {
+        const [a, b] = state.level.clock;
+        return (a + (b - a) * Math.min(1, state.elapsed / state.level.duration)) % 24;
+    }
     if (state.mode === 'day' || state.mode === 'daily') return 12 + 10 * Math.min(1, state.elapsed / 300);
     if (state.mode === 'rush') return (15 + 10 * Math.min(1, state.elapsed / 360)) % 24;
     return (12 + state.elapsed / 20) % 24;
@@ -1581,6 +1673,7 @@ function deliverPatients(u) {
         total += Math.round(120 * (0.4 + 0.6 * h));
         state.bonusScore += Math.round(75 * (0.5 + 0.5 * h));
         state.stats.livesSaved++;
+        state.stats.minDelivered = Math.min(state.stats.minDelivered, Math.max(0, p.health));
     }
     state.budget += total;
     const label = u.patients.length > 1 ? `${u.patients.length} Patients` : 'Patient';
@@ -1602,6 +1695,7 @@ function burnFuel(u, amount) {
         updateFleetUI();
     }
     if (before > 0 && u.fuel <= 0) {
+        state.stats.ranDry++;
         radioLog(u.spec.icon, u.name, 'Out of fuel! Crawling on fumes.', '#f87171');
         updateFleetUI();
     }
@@ -1609,8 +1703,10 @@ function burnFuel(u, amount) {
 
 function buyUnit(type) {
     const spec = UNIT_SPECS[type];
-    if (state.units.length >= 8) {
-        spawnFloatingText(state.camera.x, state.camera.y, 'Max Fleet Size (8) Reached!', '#f87171');
+    if (state.mode === 'campaign' && !state.level.buy.includes(type)) return;
+    const cap = lvl('maxFleet', 8);
+    if (state.units.length >= cap) {
+        spawnFloatingText(state.camera.x, state.camera.y, `Max Fleet Size (${cap}) Reached!`, '#f87171');
         return;
     }
     if (state.budget < spec.cost) {
@@ -1633,7 +1729,7 @@ function buyUnit(type) {
 }
 
 function buyStation2() {
-    if (state.station2) return;
+    if (state.station2 || !lvl('station2', true)) return;
     if (state.budget < STATION2_COST) {
         spawnFloatingText(state.camera.x, state.camera.y, `Need $${STATION2_COST.toLocaleString()} for Station 2!`, '#f87171');
         sound.playFail();
@@ -1643,6 +1739,7 @@ function buyStation2() {
     state.invested += STATION2_COST;
     state.station2 = true;
     state.buyHome = 'S2';
+    if (state.stats.station2At === null) state.stats.station2At = state.elapsed;
     for (let r = S2_TILES.r0; r <= S2_TILES.r1; r++) {
         for (let c = S2_TILES.c0; c <= S2_TILES.c1; c++) state.grid[r][c] = T_STATION2;
     }
@@ -1737,7 +1834,7 @@ function newIncident(category, loc, priority) {
 
 function setTiming(inc, baseTime, baseReward) {
     const p = PRIORITY[inc.priority];
-    inc.maxTime = Math.round(baseTime * p.timeMult);
+    inc.maxTime = Math.round(baseTime * p.timeMult * lvl('timeMult', 1));
     inc.timeLeft = inc.maxTime;
     inc.reward = Math.round((baseReward * p.rewardMult) / 10) * 10;
 }
@@ -1748,6 +1845,7 @@ function makeVictim(x, y, trapped = false) {
 }
 
 function chooseCategory(rng) {
+    if (state.mode === 'campaign' && state.level) return weightedPick(state.level.categories, rng);
     const w = { FIRE: 1, MEDICAL: 1, CRASH: 1, POLICE: 1 };
     if (state.weather.type === 'HEAT') w.MEDICAL = 2.5;
     if (state.weather.type === 'RAIN') w.CRASH = 1.7;
@@ -1771,21 +1869,23 @@ function spawnScenario(forcedCategory = null) {
 
     let loc = null;
     let building = null;
+    // Campaign "east" levels send most calls across the river
+    const east = lvl('zone', null) === 'east' && rng() < 0.8;
     for (let attempt = 0; attempt < 30 && !loc; attempt++) {
         if (category === 'CRASH') {
-            const rc = pick(ROAD_COLS, rng);
+            const rc = pick(east ? [13, 19] : ROAD_COLS, rng);
             const rr = pick(ROAD_ROWS, rng);
             if (rc === 7 && rr === 6) continue;
             loc = { x: rc * TILE_SIZE + TILE_SIZE / 2, y: rr * TILE_SIZE + TILE_SIZE / 2 };
         } else if (category === 'FIRE') {
-            const pool = state.buildings.filter(b => !b.burnt && !b.burning);
+            const pool = state.buildings.filter(b => !b.burnt && !b.burning && (!east || b.c > 10));
             const b = pick(pool, rng);
             if (b) {
                 loc = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
                 building = b;
             }
         } else {
-            const c = 1 + Math.floor(rng() * (MAP_COLS - 2));
+            const c = east ? 11 + Math.floor(rng() * (MAP_COLS - 12)) : 1 + Math.floor(rng() * (MAP_COLS - 2));
             const r = 1 + Math.floor(rng() * (MAP_ROWS - 2));
             if (c >= 3 && c <= 7 && r >= 2 && r <= 6) continue;
             if (c >= 14 && c <= 18 && r >= 10 && r <= 14) continue;
@@ -1800,14 +1900,22 @@ function spawnScenario(forcedCategory = null) {
     }
     if (!loc) return;
 
-    const [title, priority] = pick(CALL_TYPES[category], rng);
+    let titlePool = CALL_TYPES[category];
+    const prWeights = lvl('priorities', null);
+    if (prWeights) {
+        const wanted = Number(weightedPick(prWeights, rng));
+        const matching = titlePool.filter(t => t[1] === wanted);
+        if (matching.length) titlePool = matching;
+    }
+    const [title, priority] = pick(titlePool, rng);
+    const extraVictims = lvl('noExtraVictims', false) ? 0 : 1;
     const inc = newIncident(category, loc, priority);
     inc.title = title;
 
     if (category === 'FIRE') {
         inc.building = building;
         building.burning = true;
-        inc.subtitle = 'Fire Engine • EMS if injured • Spreads if ignored';
+        inc.subtitle = extraVictims ? 'Fire Engine • EMS if injured • Spreads if ignored' : 'Fire Engine • Spreads if ignored';
         setTiming(inc, 100, 420);
         const fireCount = priority === 3 ? 1 : (state.mode === 'rush' ? 3 : 2);
         for (let i = 0; i < fireCount; i++) {
@@ -1818,7 +1926,7 @@ function spawnScenario(forcedCategory = null) {
                 maxHp: 100
             });
         }
-        const victimChance = priority === 1 ? 0.9 : priority === 2 ? 0.6 : 0.15;
+        const victimChance = (priority === 1 ? 0.9 : priority === 2 ? 0.6 : 0.15) * extraVictims;
         if (rng() < victimChance) inc.victims.push(makeVictim(loc.x + 28, loc.y + 24));
     } else if (category === 'MEDICAL') {
         inc.subtitle = 'Ambulance to treat & transport';
@@ -1860,7 +1968,7 @@ function spawnScenario(forcedCategory = null) {
                 vy: (rng() - 0.5) * (priority === 3 ? 16 : 26)
             });
         }
-        const victimChance = priority === 1 ? 0.6 : priority === 2 ? 0.35 : 0;
+        const victimChance = (priority === 1 ? 0.6 : priority === 2 ? 0.35 : 0) * extraVictims;
         if (rng() < victimChance) inc.victims.push(makeVictim(loc.x - 24, loc.y + 20));
     }
 
@@ -1885,7 +1993,7 @@ function announceIncident(inc) {
 // How long an unfought fire burns before jumping to a neighbour (wind and weather matter)
 function spreadDelay() {
     const windStr = Math.hypot(state.wind.x, state.wind.y);
-    return 30 * WEATHER[state.weather.type].spread * (1 - Math.min(0.3, windStr / 110));
+    return 30 * WEATHER[state.weather.type].spread * (1 - Math.min(0.3, windStr / 110)) * lvl('spreadMult', 1);
 }
 
 // Fire jumps to the most downwind neighbouring building
@@ -1937,17 +2045,21 @@ function spreadFire(src) {
 // ---- Major incidents: multi-stage calls that need every unit type ----
 function nextMajorTime() {
     const n = state.majorIndex;
+    if (state.mode === 'campaign') {
+        const m = (lvl('majors', []) || [])[n];
+        return m ? m.at : null;
+    }
     if (state.mode === 'day' || state.mode === 'daily') return n < 1 ? 150 : null;
     if (state.mode === 'rush') return n === 0 ? 120 : n === 1 ? 270 : null;
     return n === 0 ? 120 : state.elapsed + Math.max(100, 160 - n * 10);
 }
 
-function spawnMajorIncident() {
+function spawnMajorIncident(forcedKind = null) {
     const n = state.majorIndex++;
     const rng = streamRng('major', n);
-    const extra = Math.min(3, Math.floor(n / 2)); // Endless: each major is bigger than the last
+    const extra = state.mode === 'campaign' ? 0 : Math.min(3, Math.floor(n / 2)); // Endless: each major is bigger than the last
     const kinds = ['COLLAPSE', 'CHEMICAL', 'BRIDGE'];
-    let kind = kinds[(n + Math.floor(rng() * 3)) % 3];
+    let kind = forcedKind || kinds[(n + Math.floor(rng() * 3)) % 3];
 
     let loc = null;
     let building = null;
@@ -2144,6 +2256,7 @@ function incidentDone(inc) {
 }
 
 function updateWeather(dt) {
+    if (lvl('weather', null)) return; // campaign level with locked weather
     const w = state.weather;
     w.timer -= dt;
     if (w.timer > 0) return;
@@ -2185,6 +2298,7 @@ function updateSimulation(dt) {
     state.nextSpawnTimer -= dt;
     let maxConcurrent = state.mode === 'rush' ? 5 : 4;
     if (state.mode === 'endless') maxConcurrent = Math.min(7, 4 + Math.floor(state.elapsed / 180));
+    if (state.mode === 'campaign') maxConcurrent = state.level.spawn.concurrent;
     const regularCount = state.incidents.filter(i => i.category !== 'MAJOR').length;
     if (state.nextSpawnTimer <= 0 && regularCount < maxConcurrent) {
         spawnScenario();
@@ -2193,11 +2307,16 @@ function updateSimulation(dt) {
         const escalation = Math.min(escalationCap, state.elapsed * 0.025);
         const rng = streamRng('interval', state.callIndex);
         state.nextSpawnTimer = Math.max(state.mode === 'endless' ? 5 : 7, baseInterval - escalation + rng() * 5);
+        if (state.mode === 'campaign') {
+            const [a, b] = state.level.spawn.every;
+            state.nextSpawnTimer = a + rng() * (b - a);
+        }
     }
 
     // Major incidents arrive on a schedule
     if (state.nextMajorAt !== null && state.elapsed >= state.nextMajorAt) {
-        spawnMajorIncident();
+        const planned = state.mode === 'campaign' ? (lvl('majors', [])[state.majorIndex] || {}).kind : null;
+        spawnMajorIncident(planned || null);
         if (state.nextMajorAt !== null && state.elapsed >= state.nextMajorAt) state.nextMajorAt = nextMajorTime();
     }
 
@@ -2208,7 +2327,8 @@ function updateSimulation(dt) {
         const rng = streamRng('wind', wind.n++);
         wind.timer = 12 + rng() * 10;
         const a = rng() * Math.PI * 2;
-        const strength = 8 + rng() * 26;
+        const [wMin, wMax] = lvl('wind', [8, 34]);
+        const strength = wMin + rng() * (wMax - wMin);
         wind.tx = Math.cos(a) * strength;
         wind.ty = Math.sin(a) * strength;
     }
@@ -2367,6 +2487,7 @@ function updateSimulation(dt) {
                 if (workInc.respondedAt === null) {
                     workInc.respondedAt = state.elapsed;
                     state.stats.responseTimes.push(state.elapsed - workInc.spawnedAt);
+                    if (workInc.x > 10.5 * TILE_SIZE) state.stats.eastResponseTimes.push(state.elapsed - workInc.spawnedAt);
                 }
                 burnFuel(u, 0.2 * dt);
                 deployCrewLogic(u, workInc, dt);
@@ -2430,7 +2551,7 @@ function updateSimulation(dt) {
         }
 
         // Victims get worse while they wait; paramedics working on them hold them steady
-        const drain = PRIORITY[inc.priority].drain * WEATHER[state.weather.type].drain;
+        const drain = PRIORITY[inc.priority].drain * WEATHER[state.weather.type].drain * lvl('drainMult', 1);
         for (let v = inc.victims.length - 1; v >= 0; v--) {
             const vic = inc.victims[v];
             if (vic.treating) continue;
@@ -2477,6 +2598,10 @@ function updateSimulation(dt) {
                 state.bonusScore += 500;
             }
             if (inc.building) inc.building.burning = false;
+            if (inc.category === 'CRASH') {
+                state.stats.crashesCleared++;
+                if (inc.trafficSecured) state.stats.crashesSecured++;
+            }
             for (const id of inc.contributors) {
                 const cu = state.units.find(x => x.id === id);
                 if (cu) {
@@ -2499,6 +2624,7 @@ function updateSimulation(dt) {
             const repLoss = inc.category === 'MAJOR' ? 30 : 15;
             state.reputation = Math.max(0, state.reputation - repLoss);
             state.failedCount++;
+            if (inc.priority === 1) state.stats.p1Failed++;
             spawnFloatingText(inc.x, inc.y - 20, `INCIDENT FAILED -${repLoss}% REP`, '#ef4444');
             sound.playFail(inc);
             state.stats.livesLost += inc.victims.length;
@@ -2546,6 +2672,8 @@ function updateSimulation(dt) {
         state.uiTimer = 0;
         refreshFleetMeters();
     }
+
+    if (state.mode === 'campaign' && campaignTick()) return;
 
     updateHUD();
 }
@@ -3899,6 +4027,13 @@ document.getElementById('modalSubmitBtn').addEventListener('click', async () => 
 // ============================================================================
 function updateHUD() {
     document.getElementById('hudShiftLabel').textContent = `${state.shiftLabel} • ${formatClock()}`;
+    const pill = document.getElementById('objectivePill');
+    if (state.mode === 'campaign' && state.level && state.running) {
+        pill.classList.remove('hidden');
+        pill.textContent = `🎯 ${objectiveText()}`;
+    } else if (!pill.classList.contains('hidden')) {
+        pill.classList.add('hidden');
+    }
     const w = state.wind;
     const arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
     const dirIdx = ((Math.round(Math.atan2(w.y, w.x) / (Math.PI / 4)) % 8) + 8) % 8;
@@ -4059,7 +4194,10 @@ function updateFleetUI() {
     const scroll = container.scrollLeft;
     container.innerHTML = '';
 
-    for (const type of GROUP_ORDER) {
+    const shownTypes = state.mode === 'campaign' && state.level
+        ? GROUP_ORDER.filter(t => state.level.buy.includes(t) || state.units.some(u => u.type === t))
+        : GROUP_ORDER;
+    for (const type of shownTypes) {
         const spec = UNIT_SPECS[type];
         const units = sortedUnits(type);
         const ready = units.filter(isAvailable).length;
@@ -4109,14 +4247,16 @@ function updateFleetUI() {
         container.appendChild(btn);
     };
 
-    dockBtn(true, `
+    if (lvl('upgrades', true)) dockBtn(true, `
         <span class="text-base">🔧</span>
         <div class="text-left">
             <div class="text-[10px] font-display font-bold uppercase leading-none">Upgrades</div>
             <div class="text-[10px] font-bold text-sky-300 leading-tight">Workshop</div>
         </div>`, openUpgrades, 'border-sky-600/70');
 
-    if (!state.station2) {
+    if (!lvl('station2', true)) {
+        // Station 2 isn't part of this campaign level
+    } else if (!state.station2) {
         dockBtn(state.budget >= STATION2_COST, `
             <span class="text-base">🏢</span>
             <div class="text-left">
@@ -4153,8 +4293,10 @@ function renderFleetTray() {
     const units = sortedUnits(type);
     const avail = units.filter(isAvailable);
     const busy = units.filter(u => !isAvailable(u));
-    const canBuy = state.budget >= spec.cost && state.units.length < 8;
-    const buyLabel = state.units.length >= 8 ? 'Fleet full (8)' : `+ ${spec.short} $${spec.cost}`;
+    const cap = lvl('maxFleet', 8);
+    const allowed = state.mode !== 'campaign' || state.level.buy.includes(type);
+    const canBuy = allowed && state.budget >= spec.cost && state.units.length < cap;
+    const buyLabel = !allowed ? 'Not available' : state.units.length >= cap ? `Fleet full (${cap})` : `+ ${spec.short} $${spec.cost}`;
 
     tray.className = 'bg-slate-900/85 border border-slate-700/80 rounded-2xl p-2 flex flex-col gap-1.5';
     tray.innerHTML = `
@@ -4439,7 +4581,7 @@ function renderUpgrades() {
 }
 
 function openUpgrades() {
-    if (!state.running) return;
+    if (!state.running || !lvl('upgrades', true)) return;
     hidePopover();
     if (!state.paused) {
         state.paused = true;
@@ -4461,7 +4603,8 @@ function startGame() {
     sound.init();
     state.station2 = false;
     buildCityMap();
-    initAmbientLife(state.mode === 'rush' ? 30 : state.mode === 'endless' ? 20 : 16);
+    if (state.mode !== 'campaign') state.level = null;
+    initAmbientLife(lvl('cars', state.mode === 'rush' ? 30 : state.mode === 'endless' ? 20 : 16));
 
     unitIdCounter = 1;
     incidentIdCounter = 1;
@@ -4486,7 +4629,8 @@ function startGame() {
     state.stats = freshStats();
     state.shake = 0;
     state.wind = { x: 10, y: -4, tx: 10, ty: -4, timer: 6, n: 0 };
-    state.weather = { type: 'CLEAR', timer: 45, n: 0 };
+    state.weather = { type: lvl('weather', 'CLEAR'), timer: 45, n: 0 };
+    state.hintIdx = 0;
     document.getElementById('radioLog').innerHTML = '';
     state.selectedUnitId = null;
     state.activeBannerIncidentId = null;
@@ -4517,6 +4661,11 @@ function startGame() {
         state.timeRemaining = 300;
         state.budget = 1400;
         state.shiftLabel = 'DAILY CHALLENGE';
+    } else if (state.mode === 'campaign') {
+        state.timeRemaining = state.level.duration;
+        state.budget = state.level.budget;
+        state.shiftLabel = `LEVEL ${state.level.id} · ${state.level.name.toUpperCase()}`;
+        state.nextSpawnTimer = state.level.spawn.first;
     } else {
         state.timeRemaining = 9999;
         state.budget = 1500;
@@ -4524,9 +4673,13 @@ function startGame() {
     }
     state.nextMajorAt = nextMajorTime();
 
-    createUnit('FIRE', 'HQ');
-    createUnit('EMS', 'HQ');
-    createUnit('POLICE', 'HQ');
+    const startFleet = state.mode === 'campaign' ? state.level.fleet : ['FIRE', 'EMS', 'POLICE'];
+    startFleet.forEach(t => createUnit(t, 'HQ'));
+    if (state.mode === 'campaign') {
+        state.units.forEach(u => { u.fuel = state.level.fuelStart; u.lowFuelWarned = u.fuel < 25; });
+        applyVeteranCrews();
+        state.expandedGroup = startFleet[0];
+    }
     state.selectedUnitId = null;
 
     state.camera.x = state.hqBayPos.x;
@@ -4544,6 +4697,7 @@ function startGame() {
     document.getElementById('bottomDock').classList.remove('hidden');
     document.getElementById('leftPanel').classList.remove('hidden');
     radioLog('📻', 'DISPATCH', `${state.shiftLabel} on duty. All units, stand by.`, '#38bdf8');
+    if (state.mode === 'campaign') radioLog('🎯', 'OBJECTIVE', state.level.goal.label, '#c084fc');
     if (state.mode === 'daily') {
         radioLog('📅', 'DISPATCH', `Challenge ${state.dailyKey.slice(4, 6)}/${state.dailyKey.slice(6)}: every chief gets the same calls today.`, '#c084fc');
     }
@@ -4556,7 +4710,7 @@ function startGame() {
     clearTimeout(state.firstCallTimeout);
     state.firstCallTimeout = setTimeout(() => {
         state.firstCallTimeout = null;
-        if (state.running) spawnScenario('FIRE');
+        if (state.running) spawnScenario(state.mode === 'campaign' ? state.level.firstCall : 'FIRE');
     }, 900);
 }
 
@@ -4592,7 +4746,7 @@ function populateModalScoreboard(allowSubmit) {
         statusEl.className = 'text-[11px] text-slate-400';
     }
 
-    fetchLeaderboardInto(document.getElementById('modalLbList'), 5, activeGameId());
+    if (state.mode !== 'campaign') fetchLeaderboardInto(document.getElementById('modalLbList'), 5, activeGameId());
 }
 
 const GRADE_COLORS = { A: 'text-emerald-400', B: 'text-sky-400', C: 'text-amber-400', D: 'text-orange-400', F: 'text-rose-500' };
@@ -4674,6 +4828,14 @@ function endShift(victory) {
         radioLog('🏅', 'DISPATCH', `Chief of the Shift: ${star.name}, ${star.crewNames[0]}'s crew — ${star.callsCleared} calls.`, '#facc15');
     }
 
+    if (state.mode === 'campaign') {
+        // Timer ran out (victory=true) or reputation hit 0 (false): did we meet the level's objective?
+        showCampaignResult(victory && campaignGoalMet(true));
+        updateHUD();
+        return;
+    }
+    setModalMode('free');
+
     const modal = document.getElementById('modalOverlay');
     const badge = document.getElementById('modalBadge');
     const title = document.getElementById('modalTitle');
@@ -4709,10 +4871,16 @@ document.querySelectorAll('.mode-btn').forEach(btn => {
         btn.classList.remove('border-slate-700', 'bg-slate-800/70');
         btn.classList.add('border-sky-500', 'bg-sky-500/15');
         state.mode = btn.dataset.mode;
+        selectedFreeMode = btn.dataset.mode;
     });
 });
 
-document.getElementById('btnStartGame').addEventListener('click', startGame);
+let selectedFreeMode = 'day';
+document.getElementById('btnStartGame').addEventListener('click', () => {
+    state.mode = selectedFreeMode;
+    state.level = null;
+    startGame();
+});
 
 document.getElementById('btnCenterHQ').addEventListener('click', () => {
     state.camera.x = state.hqBayPos.x;
@@ -4739,6 +4907,12 @@ document.getElementById('btnPause').addEventListener('click', () => {
     document.getElementById('statRep').textContent = `${Math.round(state.reputation)}%`;
 
     populateModalScoreboard(state.mode === 'endless');
+    if (state.mode === 'campaign') {
+        renderCampaignGoals(false, false);
+        setModalMode('campaignPause');
+    } else {
+        setModalMode('free');
+    }
     document.getElementById('reportCard').classList.add('hidden');
     document.getElementById('btnResume').classList.remove('hidden');
     document.getElementById('modalOverlay').classList.remove('hidden');
@@ -4780,6 +4954,12 @@ document.getElementById('btnRestart').addEventListener('click', () => {
     state.pausedByManual = false;
     document.getElementById('radioLog').innerHTML = '';
     document.getElementById('selectedUnitBar').classList.add('hidden');
+    document.getElementById('objectivePill').classList.add('hidden');
+    document.getElementById('briefingModal').classList.add('hidden');
+    state.mode = selectedFreeMode;
+    state.level = null;
+    setModalMode('free');
+    updateCampaignTitleCard();
     document.getElementById('titleScreen').classList.remove('hidden');
 });
 
@@ -4854,6 +5034,538 @@ document.addEventListener('pointerdown', e => {
     const pop = document.getElementById('unitPopover');
     if (!pop.classList.contains('hidden') && !pop.contains(e.target)) hidePopover();
 }, true);
+
+// ============================================================================
+// 14. CAMPAIGN MODE: "PROBIE TO FIRE CHIEF"
+// Hand-built levels. Each level changes the rules below; progress is saved on this device.
+// ============================================================================
+const CAMPAIGN_KEY = 'hti_dispatch_campaign_v1';
+
+const CHAPTERS = [
+    { n: 1, name: 'Probation', blurb: 'Learn each unit, one at a time.', unlockStars: 0 },
+    { n: 2, name: 'Growing City', blurb: 'Wind, fuel, a second station and gridlock.', unlockStars: 8 },
+    { n: 3, name: 'Under Pressure', blurb: 'Fog, heat and hazmat.', soon: true },
+    { n: 4, name: 'Chief', blurb: 'The Big One.', soon: true }
+];
+
+const RANKS = [
+    { stars: 0, name: 'Probie' },
+    { stars: 4, name: 'Firefighter' },
+    { stars: 10, name: 'Engineer' },
+    { stars: 16, name: 'Lieutenant' },
+    { stars: 22, name: 'Captain' }
+];
+
+const avgOf = arr => (arr && arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null);
+
+/*
+ Level fields
+   duration, budget        shift length (s) and starting money
+   fleet                   starting units; buy = unit types you may purchase; maxFleet = fleet cap
+   upgrades / station2     whether the workshop / Station 2 are available
+   categories, priorities  call-type and priority weights
+   spawn                   first: seconds to the 2nd call, every: [min,max] gap, concurrent: max open calls
+   firstCall               category of the opening call
+   noExtraVictims          fires and police calls spawn without injured people
+   weather (locked), wind [min,max] strength, clock [start,end] hour, cars (traffic)
+   spreadMult / drainMult / timeMult   fire-spread delay, victim decline and call timers
+   fuelStart, zone ('east' = most calls across the river), majors [{ at, kind }]
+   goal                    what you must do; bonus = the two extra stars
+   hints                   [seconds, radio message from the Chief]
+*/
+const LEVELS = [
+    // ---------------- CHAPTER 1: PROBATION ----------------
+    {
+        id: 1, chapter: 1, name: 'First Alarm', icon: '🔥',
+        briefing: "Welcome to Metro, Probie. Today you've got one engine and a quiet afternoon. Get it to every fire fast. Anything left burning jumps to the next building.",
+        duration: 240, budget: 500, fleet: ['FIRE'], buy: ['FIRE'], maxFleet: 2, upgrades: false, station2: false,
+        categories: { FIRE: 1 }, priorities: { 2: 1, 3: 1 },
+        spawn: { first: 22, every: [24, 30], concurrent: 2 }, firstCall: 'FIRE', noExtraVictims: true,
+        weather: 'CLEAR', wind: [4, 10], clock: [10, 12], cars: 12,
+        spreadMult: 1.6, drainMult: 1, timeMult: 1.2, fuelStart: 100, majors: [],
+        goal: { type: 'resolve', n: 4, label: 'Put out 4 fires' },
+        bonus: [
+            { label: 'No fire spreads', test: c => c.s.firesSpread === 0 },
+            { label: 'Average response 20s or faster', test: c => avgOf(c.s.responseTimes) !== null && avgOf(c.s.responseTimes) <= 20 }
+        ],
+        hints: [
+            [2, 'Open the Engines card in the dock, tap Engine 1, then tap the fire on the map.'],
+            [45, 'See the orange bar under a fire\'s timer? That\'s its fuse. When it fills, the fire jumps.'],
+            [90, 'Two fires at once? You can buy a second engine from the Engines card.']
+        ]
+    },
+    {
+        id: 2, chapter: 1, name: 'Code Blue', icon: '🚑',
+        briefing: "Medical calls only today. Patients get worse while they wait, and the hospital pays more for patients who arrive in good shape. Every second counts.",
+        duration: 270, budget: 450, fleet: ['EMS'], buy: ['EMS'], maxFleet: 2, upgrades: false, station2: false,
+        categories: { MEDICAL: 1 }, priorities: { 1: 1, 2: 2, 3: 1 },
+        spawn: { first: 20, every: [20, 26], concurrent: 2 }, firstCall: 'MEDICAL',
+        weather: 'CLEAR', wind: [4, 12], clock: [12, 14], cars: 14,
+        spreadMult: 1, drainMult: 1, timeMult: 1.1, fuelStart: 100, majors: [],
+        goal: { type: 'deliver', n: 4, label: 'Deliver 4 patients to Metro General' },
+        bonus: [
+            { label: 'Every patient delivered above 50% health', test: c => c.s.livesSaved > 0 && c.s.minDelivered >= 50 },
+            { label: 'No lives lost', test: c => c.s.livesLost === 0 }
+        ],
+        hints: [
+            [2, 'Send Medic 1 to the call. Paramedics hold a patient steady while they treat them.'],
+            [40, 'P1 calls are critical. Their patients fade fastest, so answer those first.']
+        ]
+    },
+    {
+        id: 3, chapter: 1, name: 'Hot Pursuit', icon: '🚓',
+        briefing: "Precinct's short-handed. Suspects are running all over downtown, and the streets are busy. Patrol cars are fast, and traffic pulls over for them.",
+        duration: 270, budget: 400, fleet: ['POLICE'], buy: ['POLICE'], maxFleet: 2, upgrades: false, station2: false,
+        categories: { POLICE: 1 }, priorities: { 1: 1, 2: 2, 3: 1 },
+        spawn: { first: 18, every: [18, 24], concurrent: 2 }, firstCall: 'POLICE', noExtraVictims: true,
+        weather: 'CLEAR', wind: [4, 14], clock: [14, 17], cars: 22,
+        spreadMult: 1, drainMult: 1, timeMult: 1.1, fuelStart: 100, majors: [],
+        goal: { type: 'arrests', n: 5, label: 'Make 5 arrests' },
+        bonus: [
+            { label: 'No calls failed', test: c => c.failed === 0 },
+            { label: 'Average response 18s or faster', test: c => avgOf(c.s.responseTimes) !== null && avgOf(c.s.responseTimes) <= 18 }
+        ],
+        hints: [
+            [2, 'Send Patrol 1. Officers chase the suspect down on foot once they arrive.'],
+            [50, 'Cars pull over for a patrol car with its lights on. That clears the road for everyone behind it.']
+        ]
+    },
+    {
+        id: 4, chapter: 1, name: 'Wreck on Main', icon: '💥',
+        briefing: "Full crew today, and the roads are a mess. Crashes need an engine to cut drivers out, an ambulance to transport them and a tow to clear the wreck. You don't have a tow yet.",
+        duration: 330, budget: 700, fleet: ['FIRE', 'EMS', 'POLICE'], buy: ['FIRE', 'EMS', 'POLICE', 'TOW'], maxFleet: 5, upgrades: false, station2: false,
+        categories: { CRASH: 3, MEDICAL: 1, FIRE: 1 }, priorities: { 1: 1, 2: 2, 3: 1 },
+        spawn: { first: 22, every: [22, 28], concurrent: 3 }, firstCall: 'CRASH',
+        weather: 'CLEAR', wind: [6, 16], clock: [15, 18], cars: 18,
+        spreadMult: 1.2, drainMult: 1, timeMult: 1.15, fuelStart: 100, majors: [],
+        goal: { type: 'crashes', n: 3, label: 'Clear 3 crashes' },
+        bonus: [
+            { label: 'Traffic secured at every crash you clear', test: c => c.s.crashesCleared > 0 && c.s.crashesSecured >= c.s.crashesCleared },
+            { label: 'No lives lost', test: c => c.s.livesLost === 0 }
+        ],
+        hints: [
+            [2, 'Crashes can\'t clear without a Tow truck. Open the Tow card and buy one.'],
+            [30, 'Order matters: the Engine frees the driver and kills the fire, then EMS, then Tow.'],
+            [70, 'A Patrol car directing traffic at a crash earns a $100 bonus.']
+        ]
+    },
+
+    // ---------------- CHAPTER 2: GROWING CITY ----------------
+    {
+        id: 5, chapter: 2, name: 'Santa Ana Winds', icon: '🌬️',
+        briefing: "Red flag warning. Hot, dry wind all shift. Fires will jump fast and they'll jump downwind. Two engines, upgrades are open. Hold the line.",
+        duration: 300, budget: 900, fleet: ['FIRE', 'FIRE', 'EMS'], buy: ['FIRE', 'EMS', 'POLICE', 'TOW'], maxFleet: 6, upgrades: true, station2: false,
+        categories: { FIRE: 3, MEDICAL: 1 }, priorities: { 1: 1, 2: 2, 3: 1 },
+        spawn: { first: 18, every: [16, 22], concurrent: 4 }, firstCall: 'FIRE',
+        weather: 'CLEAR', wind: [28, 36], clock: [13, 16], cars: 14,
+        spreadMult: 0.9, drainMult: 1, timeMult: 1, fuelStart: 100, majors: [],
+        goal: { type: 'survive', minRep: 1, label: 'Survive the 5-minute shift' },
+        bonus: [
+            { label: 'No buildings lost', test: c => c.s.buildingsLost === 0 },
+            { label: 'Fire spreads no more than twice', test: c => c.s.firesSpread <= 2 }
+        ],
+        hints: [
+            [3, 'Check the wind arrow under the map. Fires spread the way it points.'],
+            [60, 'The High-Flow Pump in the 🔧 Workshop puts fires out much faster.']
+        ]
+    },
+    {
+        id: 6, chapter: 2, name: 'Running on Empty', icon: '⛽',
+        briefing: "The fuel truck didn't show this morning. Every rig is rolling out at 40%. Units refuel while parked at the station. Pick your moments.",
+        duration: 330, budget: 1000, fleet: ['FIRE', 'EMS', 'POLICE', 'TOW'], buy: ['FIRE', 'EMS', 'POLICE', 'TOW'], maxFleet: 6, upgrades: true, station2: false,
+        categories: { FIRE: 1, MEDICAL: 1, CRASH: 1, POLICE: 1 }, priorities: { 1: 1, 2: 2, 3: 1 },
+        spawn: { first: 18, every: [17, 23], concurrent: 4 }, firstCall: 'MEDICAL',
+        weather: null, wind: [8, 24], clock: [11, 15], cars: 16,
+        spreadMult: 1, drainMult: 1, timeMult: 1, fuelStart: 40, majors: [],
+        goal: { type: 'resolve', n: 8, label: 'Clear 8 calls' },
+        bonus: [
+            { label: 'No unit runs out of fuel', test: c => c.s.ranDry === 0 },
+            { label: 'Finish with reputation at 80% or higher', test: c => c.rep >= 80 }
+        ],
+        hints: [
+            [3, 'Watch the fuel bars in the dock. RTB sends a unit home to refuel.'],
+            [70, 'Extended Fuel Tanks in the 🔧 Workshop make every tank last 40% longer.']
+        ]
+    },
+    {
+        id: 7, chapter: 2, name: 'Across the River', icon: '🌉',
+        briefing: "The east side is growing faster than we can cover it from HQ. The city's given us money for Station 2. Build it, staff it, and get those response times down.",
+        duration: 360, budget: 1800, fleet: ['FIRE', 'EMS', 'POLICE', 'TOW'], buy: ['FIRE', 'EMS', 'POLICE', 'TOW'], maxFleet: 7, upgrades: true, station2: true,
+        categories: { FIRE: 1, MEDICAL: 1, CRASH: 1, POLICE: 1 }, priorities: { 1: 1, 2: 2, 3: 1 },
+        spawn: { first: 18, every: [18, 24], concurrent: 4 }, firstCall: 'FIRE', zone: 'east',
+        weather: null, wind: [8, 26], clock: [12, 17], cars: 16,
+        spreadMult: 1, drainMult: 1, timeMult: 1, fuelStart: 100, majors: [],
+        goal: { type: 'station', n: 8, label: 'Build Station 2 and clear 8 calls' },
+        bonus: [
+            { label: 'Station 2 open within the first 2:00', test: c => c.s.station2At !== null && c.s.station2At <= 120 },
+            { label: 'East-side average response 20s or faster', test: c => avgOf(c.s.eastResponseTimes) !== null && avgOf(c.s.eastResponseTimes) <= 20 }
+        ],
+        hints: [
+            [3, 'Most calls are coming in east of the river. Build 🏢 Station 2 from the dock.'],
+            [40, 'Select a unit and tap Home to move it to Station 2.']
+        ]
+    },
+    {
+        id: 8, chapter: 2, name: 'Gridlock', icon: '🚦',
+        briefing: "Friday rush hour, a concert letting out, and a pileup waiting to happen. Lots of P1 calls, streets packed solid. Patrol cars are your best friends tonight.",
+        duration: 360, budget: 1200, fleet: ['FIRE', 'EMS', 'POLICE', 'POLICE', 'TOW'], buy: ['FIRE', 'EMS', 'POLICE', 'TOW'], maxFleet: 8, upgrades: true, station2: true,
+        categories: { FIRE: 1, MEDICAL: 1, CRASH: 1.6, POLICE: 1 }, priorities: { 1: 2, 2: 2, 3: 1 },
+        spawn: { first: 15, every: [13, 17], concurrent: 4 }, firstCall: 'CRASH',
+        weather: null, wind: [8, 26], clock: [16, 19], cars: 32,
+        spreadMult: 1, drainMult: 1, timeMult: 1, fuelStart: 100, majors: [{ at: 180, kind: 'BRIDGE' }],
+        goal: { type: 'survive', minRep: 60, label: 'Finish with reputation at 60% or higher' },
+        bonus: [
+            { label: 'No P1 calls failed', test: c => c.s.p1Failed === 0 },
+            { label: 'Finish with reputation at 85% or higher', test: c => c.rep >= 85 }
+        ],
+        hints: [
+            [3, 'Send a Patrol car ahead of the others through busy streets.'],
+            [150, 'Heads up: reports of trouble building on the bridges.']
+        ]
+    }
+];
+
+function lvl(key, fallback) {
+    if (state.mode !== 'campaign' || !state.level || state.level[key] === undefined || state.level[key] === null) return fallback;
+    return state.level[key];
+}
+
+function weightedPick(weights, rng) {
+    const entries = Object.entries(weights);
+    const total = entries.reduce((a, [, w]) => a + w, 0);
+    let roll = rng() * total;
+    for (const [k, w] of entries) {
+        roll -= w;
+        if (roll <= 0) return k;
+    }
+    return entries[entries.length - 1][0];
+}
+
+// ---- Save data (this device only) ----
+function loadCampaign() {
+    try {
+        const d = JSON.parse(localStorage.getItem(CAMPAIGN_KEY) || '{}');
+        return { done: d.done || {}, best: d.best || {}, roster: d.roster || {} };
+    } catch (e) {
+        return { done: {}, best: {}, roster: {} };
+    }
+}
+function saveCampaign(d) {
+    try { localStorage.setItem(CAMPAIGN_KEY, JSON.stringify(d)); } catch (e) {}
+}
+function levelStars(d, id) {
+    return (d.done[id] || []).filter(Boolean).length;
+}
+function totalStars(d) {
+    return LEVELS.reduce((a, L) => a + levelStars(d, L.id), 0);
+}
+function rankFor(stars) {
+    let r = RANKS[0];
+    for (const x of RANKS) if (stars >= x.stars) r = x;
+    return r;
+}
+function nextRank(stars) {
+    return RANKS.find(x => x.stars > stars) || null;
+}
+function levelUnlocked(d, L) {
+    if (L.id === 1) return true;
+    if (levelStars(d, L.id - 1) === 0) return false;
+    return totalStars(d) >= CHAPTERS[L.chapter - 1].unlockStars;
+}
+function lockReason(d, L) {
+    if (levelStars(d, L.id - 1) === 0) return `Clear Level ${L.id - 1}`;
+    return `Earn ${CHAPTERS[L.chapter - 1].unlockStars} ★`;
+}
+
+// ---- Goals & stars during a level ----
+function goalProgress() {
+    const g = state.level.goal;
+    const s = state.stats;
+    if (g.type === 'resolve' || g.type === 'station') return { cur: state.resolvedCount, n: g.n };
+    if (g.type === 'deliver') return { cur: s.livesSaved, n: g.n };
+    if (g.type === 'arrests') return { cur: s.arrests, n: g.n };
+    if (g.type === 'crashes') return { cur: s.crashesCleared, n: g.n };
+    return null;
+}
+function campaignGoalMet(final) {
+    const g = state.level.goal;
+    if (g.type === 'survive') return final && state.reputation > 0 && state.reputation >= g.minRep;
+    const p = goalProgress();
+    if (g.type === 'station') return state.station2 && p.cur >= p.n;
+    return p.cur >= p.n;
+}
+function objectiveText() {
+    const g = state.level.goal;
+    if (g.type === 'survive') return `${g.label} · Rep ${Math.round(state.reputation)}%`;
+    const p = goalProgress();
+    if (g.type === 'station') return `${g.label} · 🏢 ${state.station2 ? '✓' : '✗'} · ${Math.min(p.cur, p.n)}/${p.n}`;
+    return `${g.label} · ${Math.min(p.cur, p.n)}/${p.n}`;
+}
+function bonusContext() {
+    return { s: state.stats, rep: state.reputation, failed: state.failedCount };
+}
+
+// Senior crews carry their experience from level to level
+function applyVeteranCrews() {
+    const d = loadCampaign();
+    const used = {};
+    for (const u of state.units) {
+        const vet = d.roster[u.type];
+        if (vet && !used[u.type]) {
+            used[u.type] = true;
+            u.crewNames = vet.names.slice(0, 2);
+            u.xp = vet.xp;
+        }
+    }
+}
+function saveVeteranCrews(d) {
+    for (const type of ['FIRE', 'EMS', 'POLICE', 'TOW']) {
+        const best = state.units.filter(u => u.type === type).sort((a, b) => b.xp - a.xp)[0];
+        if (!best) continue;
+        const prev = d.roster[type];
+        if (!prev || best.xp >= prev.xp) d.roster[type] = { names: best.crewNames.slice(0, 2), xp: Math.min(best.xp, XP_LEVELS[XP_LEVELS.length - 1]) };
+    }
+}
+
+// ---- Screens ----
+const starString = (n, of = 3) => '★'.repeat(n) + '☆'.repeat(of - n);
+
+function updateCampaignTitleCard() {
+    const d = loadCampaign();
+    const stars = totalStars(d);
+    document.getElementById('campaignTitleRank').textContent = rankFor(stars).name;
+    document.getElementById('campaignTitleStars').textContent = `${stars} / ${LEVELS.length * 3} ★`;
+}
+
+function openCampaign() {
+    const d = loadCampaign();
+    const stars = totalStars(d);
+    const rank = rankFor(stars);
+    const next = nextRank(stars);
+    const pct = next ? Math.round(((stars - rank.stars) / (next.stars - rank.stars)) * 100) : 100;
+    const vets = Object.entries(d.roster).map(([t, v]) => {
+        const lv = crewLevel({ xp: v.xp });
+        return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700">${UNIT_SPECS[t].icon} ${escapeHtml(v.names[0])}${lv > 1 ? ` <b class="text-amber-300">★${lv}</b>` : ''}</span>`;
+    }).join('');
+
+    let html = `
+        <div class="rounded-2xl bg-gradient-to-r from-violet-900/60 to-slate-900 border border-violet-500/40 p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <div class="text-[10px] font-display font-bold uppercase tracking-wider text-violet-300">Current Rank</div>
+                <div class="font-display font-bold text-2xl text-white uppercase">${rank.name}</div>
+                <div class="mt-1.5 h-1.5 w-48 max-w-full rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-amber-400 rounded-full" style="width:${pct}%"></div></div>
+                <div class="text-[11px] text-slate-400 mt-1">${next ? `${next.stars - stars} more ★ to ${next.name}` : 'Top rank for now — more chapters coming'}</div>
+            </div>
+            <div class="text-right shrink-0">
+                <div class="font-display font-bold text-3xl text-amber-300">${stars}<span class="text-base text-slate-400"> / ${LEVELS.length * 3}</span></div>
+                <div class="text-[10px] uppercase font-bold text-slate-400">stars earned</div>
+            </div>
+        </div>
+        ${vets ? `<div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-1.5"><span class="font-display font-bold uppercase text-slate-300 mr-1">Senior crews</span>${vets}</div>` : ''}`;
+
+    for (const ch of CHAPTERS) {
+        const levels = LEVELS.filter(L => L.chapter === ch.n);
+        const chOpen = !ch.soon && stars >= ch.unlockStars;
+        html += `
+            <div>
+                <div class="flex items-baseline justify-between gap-2 mb-2">
+                    <div class="font-display font-bold uppercase text-white">Chapter ${ch.n} · ${ch.name}</div>
+                    <div class="text-[11px] ${chOpen ? 'text-slate-400' : 'text-amber-400'}">${ch.soon ? 'Coming soon' : chOpen ? ch.blurb : `🔒 Earn ${ch.unlockStars} ★ to unlock`}</div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">`;
+        if (ch.soon) {
+            html += `<div class="col-span-full rounded-2xl border-2 border-dashed border-slate-700 text-slate-500 text-xs text-center py-4">${ch.blurb} · Coming soon</div>`;
+        }
+        for (const L of levels) {
+            const open = levelUnlocked(d, L);
+            const st = levelStars(d, L.id);
+            const best = d.best[L.id];
+            html += `
+                <button data-level="${L.id}" ${open ? '' : 'disabled'} class="camp-level text-left rounded-2xl border-2 p-2.5 min-h-[92px] flex flex-col justify-between transition active:scale-[0.98] ${
+                    open ? (st > 0 ? 'bg-slate-800/80 border-emerald-600/60 hover:border-emerald-400' : 'bg-slate-800/80 border-violet-500/70 hover:border-violet-300') : 'bg-slate-900/60 border-slate-800 opacity-60'
+                }">
+                    <div class="flex items-start justify-between gap-1">
+                        <span class="text-[10px] font-display font-bold text-slate-400">LEVEL ${L.id}</span>
+                        <span class="text-lg leading-none">${open ? L.icon : '🔒'}</span>
+                    </div>
+                    <div class="font-display font-bold text-sm text-white leading-tight">${L.name}</div>
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="text-amber-300 text-sm tracking-wider">${starString(st)}</span>
+                        <span class="text-[10px] text-slate-400">${open ? (best ? best.toLocaleString() : 'New') : lockReason(d, L)}</span>
+                    </div>
+                </button>`;
+        }
+        html += `</div></div>`;
+    }
+    html += `<p class="text-[11px] text-slate-500">Progress is saved on this device. Stars from different attempts add up: earn any goal once and it stays earned.</p>`;
+
+    const body = document.getElementById('campaignBody');
+    body.innerHTML = html;
+    body.querySelectorAll('.camp-level').forEach(btn => btn.addEventListener('click', () => openBriefing(Number(btn.dataset.level))));
+    document.getElementById('campaignModal').classList.remove('hidden');
+}
+
+function closeCampaign() {
+    document.getElementById('campaignModal').classList.add('hidden');
+    updateCampaignTitleCard();
+}
+
+let briefingLevelId = null;
+function openBriefing(id) {
+    const L = LEVELS.find(x => x.id === id);
+    if (!L) return;
+    briefingLevelId = id;
+    const d = loadCampaign();
+    const done = d.done[id] || [];
+    const goals = [L.goal.label, ...L.bonus.map(b => b.label)];
+    const mins = `${Math.floor(L.duration / 60)}:${String(L.duration % 60).padStart(2, '0')}`;
+    const weather = L.weather ? `${WEATHER[L.weather].icon} ${WEATHER[L.weather].label}` : '🌦️ Changing';
+    const windTxt = L.wind[1] >= 25 ? '🌬️ Strong wind' : '🍃 Light wind';
+    const chip = t => `<span class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-200">${t}</span>`;
+    document.getElementById('briefingBody').innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <div class="text-[10px] font-display font-bold uppercase tracking-wider text-violet-300">Chapter ${L.chapter} · Level ${L.id}</div>
+                <h2 class="font-display font-bold text-2xl sm:text-3xl text-white uppercase">${L.icon} ${L.name}</h2>
+            </div>
+            <div class="text-amber-300 text-xl tracking-wider shrink-0">${starString(done.filter(Boolean).length)}</div>
+        </div>
+        <blockquote class="rounded-2xl bg-slate-800/70 border-l-4 border-violet-400 px-3.5 py-2.5 text-sm text-slate-200 italic">
+            “${L.briefing}”
+            <div class="not-italic text-[11px] text-slate-400 mt-1">— Chief Alvarez, Metro Emergency Services</div>
+        </blockquote>
+        <div class="flex flex-wrap gap-1.5">
+            ${chip(`⏱ ${mins}`)}${chip(`💰 $${L.budget.toLocaleString()}`)}${chip(`Fleet ${L.fleet.map(t => UNIT_SPECS[t].icon).join('')}`)}
+            ${chip(`Max ${L.maxFleet} units`)}${chip(weather)}${chip(windTxt)}${L.fuelStart < 100 ? chip(`⛽ Start at ${L.fuelStart}%`) : ''}
+            ${L.upgrades ? chip('🔧 Workshop open') : ''}${L.station2 ? chip('🏢 Station 2 available') : ''}
+        </div>
+        <div class="rounded-2xl bg-slate-950/60 border border-slate-800 p-3">
+            <div class="text-[10px] font-display font-bold uppercase tracking-wider text-slate-400 mb-1.5">Objectives</div>
+            ${goals.map((g, i) => `
+                <div class="flex items-center gap-2 py-1 text-sm ${i === 0 ? 'text-white font-semibold' : 'text-slate-300'}">
+                    <span class="w-5 text-center ${done[i] ? 'text-amber-300' : 'text-slate-500'}">${done[i] ? '★' : '☆'}</span>
+                    <span>${i === 0 ? '' : '<span class="text-[10px] uppercase font-bold text-violet-300 mr-1">Bonus</span>'}${escapeHtml(g)}</span>
+                </div>`).join('')}
+        </div>`;
+    document.getElementById('campaignModal').classList.add('hidden');
+    document.getElementById('briefingModal').classList.remove('hidden');
+}
+
+function startCampaignLevel(id) {
+    const L = LEVELS.find(x => x.id === id);
+    if (!L) return;
+    document.getElementById('briefingModal').classList.add('hidden');
+    document.getElementById('campaignModal').classList.add('hidden');
+    state.mode = 'campaign';
+    state.level = L;
+    startGame();
+}
+
+// Pause & results screen: objectives with live / final status
+function renderCampaignGoals(final, won) {
+    const L = state.level;
+    const ctx = bonusContext();
+    const main = final ? won : campaignGoalMet(false);
+    const rows = [{ label: objectiveText(), ok: main, main: true }, ...L.bonus.map(b => ({ label: b.label, ok: (!final || won) && b.test(ctx) }))];
+    const earned = final ? rows.filter(r => r.ok).length : null;
+    document.getElementById('campaignResultTitle').textContent = final ? (won ? 'Objectives' : 'Objectives — level failed') : `Level ${L.id} · ${L.name}`;
+    document.getElementById('campaignStars').textContent = final ? starString(earned) : '';
+    document.getElementById('campaignGoals').innerHTML = rows.map((r, i) => {
+        const mark = final ? (r.ok ? '<span class="text-emerald-400">✓</span>' : '<span class="text-rose-400">✗</span>')
+                           : (r.ok ? '<span class="text-emerald-400">✓</span>' : '<span class="text-slate-500">•</span>');
+        return `<div class="flex items-start gap-2"><span class="w-4 shrink-0 text-center font-bold">${mark}</span>
+                <span class="${i === 0 ? 'text-white font-semibold' : 'text-slate-300'}">${i === 0 ? '' : '<span class="text-[10px] uppercase font-bold text-violet-300 mr-1">Bonus</span>'}${escapeHtml(r.label)}</span></div>`;
+    }).join('');
+    return rows.map(r => !!r.ok);
+}
+
+function setModalMode(mode) { // 'free' | 'campaignPause' | 'campaignEnd'
+    const camp = mode !== 'free';
+    document.getElementById('modalScoreboardSection').classList.toggle('hidden', camp);
+    document.getElementById('campaignResult').classList.toggle('hidden', !camp);
+    document.getElementById('defaultButtons').classList.toggle('hidden', mode === 'campaignEnd');
+    document.getElementById('campaignButtons').classList.toggle('hidden', mode !== 'campaignEnd');
+}
+
+function showCampaignResult(won) {
+    const L = state.level;
+    const results = renderCampaignGoals(true, won);
+    const d = loadCampaign();
+    const before = totalStars(d);
+    const prev = d.done[L.id] || [false, false, false];
+    if (won) {
+        d.done[L.id] = prev.map((v, i) => v || results[i]);
+        d.best[L.id] = Math.max(d.best[L.id] || 0, computeShiftScore());
+    }
+    saveVeteranCrews(d);
+    saveCampaign(d);
+    const after = totalStars(d);
+    const rankUp = rankFor(after).name !== rankFor(before).name;
+
+    const badge = document.getElementById('modalBadge');
+    badge.textContent = won ? 'LEVEL COMPLETE' : 'LEVEL FAILED';
+    badge.className = `self-center px-3 py-1 rounded-full text-xs font-display font-bold uppercase border ${
+        won ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40' : 'bg-rose-500/20 text-rose-400 border-rose-500/40'
+    }`;
+    document.getElementById('modalTitle').textContent = `${L.icon} ${L.name}`;
+    document.getElementById('modalDesc').textContent = won
+        ? (rankUp ? `Promoted to ${rankFor(after).name}! ${after} stars earned in your career.` : `Good work, Chief. ${after} of ${LEVELS.length * 3} career stars earned.`)
+        : (state.reputation <= 0 ? 'City reputation hit 0%. Regroup and try again.' : 'The objective wasn\'t met before the shift ended. Your crews keep the experience they earned.');
+    document.getElementById('statScore').textContent = computeShiftScore().toLocaleString();
+    document.getElementById('statResolved').textContent = state.resolvedCount;
+    document.getElementById('statBudget').textContent = `$${state.budget.toLocaleString()}`;
+    document.getElementById('statRep').textContent = `${Math.round(state.reputation)}%`;
+
+    const next = LEVELS.find(x => x.id === L.id + 1);
+    const nextBtn = document.getElementById('btnCampNext');
+    const nextOpen = next && levelUnlocked(d, next);
+    nextBtn.classList.toggle('hidden', !nextOpen);
+    nextBtn.dataset.level = nextOpen ? next.id : '';
+    const lockMsg = document.getElementById('campaignNextLock');
+    lockMsg.textContent = next && !nextOpen && won ? `Next: Level ${next.id} — ${lockReason(d, next)}` : '';
+
+    renderReportCard();
+    setModalMode('campaignEnd');
+    document.getElementById('btnResume').classList.add('hidden');
+    document.getElementById('modalOverlay').classList.remove('hidden');
+    if (won) sound.playSuccess(); else sound.playFail();
+}
+
+// Chief's radio tips during a level
+function campaignTick() {
+    const L = state.level;
+    while (L.hints && state.hintIdx < L.hints.length && state.elapsed >= L.hints[state.hintIdx][0]) {
+        radioLog('🎖️', 'CHIEF', L.hints[state.hintIdx][1], '#c084fc');
+        state.hintIdx++;
+    }
+    if (campaignGoalMet(false)) {
+        endShift(true);
+        return true;
+    }
+    return false;
+}
+
+function goToCampaignMap() {
+    document.getElementById('btnRestart').click();
+    openCampaign();
+}
+
+document.getElementById('btnCampaign').addEventListener('click', openCampaign);
+document.getElementById('btnCloseCampaign').addEventListener('click', closeCampaign);
+document.getElementById('btnBriefingBack').addEventListener('click', () => {
+    document.getElementById('briefingModal').classList.add('hidden');
+    openCampaign();
+});
+document.getElementById('btnBriefingStart').addEventListener('click', () => startCampaignLevel(briefingLevelId));
+document.getElementById('btnCampNext').addEventListener('click', e => {
+    const id = Number(e.currentTarget.dataset.level);
+    if (id) {
+        document.getElementById('btnRestart').click();
+        openBriefing(id);
+    }
+});
+document.getElementById('btnCampRetry').addEventListener('click', () => startCampaignLevel(state.level.id));
+document.getElementById('btnCampMap').addEventListener('click', goToCampaignMap);
 
 // ============================================================================
 // 13. MAIN ANIMATION LOOP
@@ -5051,6 +5763,7 @@ function gameLoop(timestamp) {
 
 window.onload = function () {
     resizeCanvas();
+    updateCampaignTitleCard();
     document.getElementById('dailyModeSub').textContent = `5 Min • ${todayKey().slice(4, 6)}/${todayKey().slice(6)} seed`;
     buildCityMap();
     initAmbientLife();
