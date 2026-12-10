@@ -199,6 +199,15 @@
       gap: 4px;
     }
 
+    .save-badge {
+      background: #0f380f;
+      color: #9bbc0f;
+      padding: 2px 5px;
+      border-radius: 3px;
+      font-size: 7px;
+      transition: opacity 0.25s;
+    }
+
     /* Pixel Canvas Container */
     .canvas-wrap {
       position: relative;
@@ -784,6 +793,9 @@
             <span>COINS:</span>
             <strong id="hud-coins">0</strong>
           </div>
+          <div class="hud-pill">
+            <span id="hud-save-status" class="save-badge">SAVED ✓</span>
+          </div>
         </div>
 
         <!-- 8-Bit Pixel Art Canvas -->
@@ -914,6 +926,15 @@
         Unlock &amp; adopt more cats for permanent score multipliers, trigger power-ups, and catch bonus stars!
       </p>
 
+      <!-- Resume Saved Game Box (shown automatically when gigacat_hti_save_v1 exists) -->
+      <div id="resume-save-box" class="adopt-form-box hidden" style="margin-bottom: 12px; border-color: #facc15; background: #172033;">
+        <div style="font-size: 8px; color: #facc15; margin-bottom: 6px;">💾 SAVED SANCTUARY FOUND!</div>
+        <div id="resume-save-summary" style="font-size: 7px; color: #cbd5e1; line-height: 1.6; margin-bottom: 8px;">
+          1 Cat &bull; 0 Adults &bull; 0 Pts
+        </div>
+        <button id="btn-continue-save" class="pixel-btn btn-gold" style="margin-top: 0;">▶ CONTINUE SAVED GAME</button>
+      </div>
+
       <div class="adopt-form-box" style="margin-bottom: 12px;">
         <div style="font-size: 8px; color: #34d399; margin-bottom: 6px;">NAME YOUR FIRST KITTEN:</div>
         <input type="text" id="start-cat-name" class="pixel-input" maxlength="10" value="MOCHI" placeholder="MOCHI" style="width: 100%;" />
@@ -928,7 +949,17 @@
         </div>
       </div>
 
-      <button id="btn-start-game" class="pixel-btn btn-primary">▶ START RAISING</button>
+      <div id="overwrite-confirm-box" class="adopt-form-box hidden" style="margin-bottom: 10px; border-color: #e11d48; background: #2a121d;">
+        <div style="font-size: 7px; color: #fda4af; line-height: 1.6; margin-bottom: 8px;">
+          ⚠️ START NEW GAME &amp; ERASE EXISTING SAVED CATS?
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button id="btn-confirm-overwrite" class="pixel-btn btn-primary" style="margin-top: 0; background: #e11d48; color: #fff;">YES, NEW</button>
+          <button id="btn-cancel-overwrite" class="pixel-btn btn-dark" style="margin-top: 0;">CANCEL</button>
+        </div>
+      </div>
+
+      <button id="btn-start-game" class="pixel-btn btn-primary">▶ START NEW GAME</button>
       <button id="btn-start-lb" class="pixel-btn btn-gold">🏆 TOP SCORES</button>
     </div>
   </div>
@@ -963,6 +994,7 @@
       </div>
 
       <button id="btn-post-current-score" class="pixel-btn btn-gold">🏆 POST SCORE TO BOARD</button>
+      <button id="btn-reset-save-sanctuary" class="pixel-btn btn-dark" style="background: #7f1d1d; color: #fecaca;">🗑️ RESET SAVE &amp; TITLE</button>
       <button id="btn-close-sanctuary" class="pixel-btn btn-dark">BACK TO GAME</button>
     </div>
   </div>
@@ -1418,6 +1450,7 @@
       ];
 
       const ACTIONS = ['feed', 'play', 'clean', 'sleep', 'heal', 'pet'];
+      const SAVE_STORAGE_KEY = 'gigacat_hti_save_v1';
 
       const POWERUPS = {
         catnip: { duration: 15, cooldown: 30 },
@@ -1452,8 +1485,159 @@
         catDir: 1,
         tickAccum: 0,
         autoFeedAccum: 0,
-        dropSpawnTimer: 8
+        dropSpawnTimer: 8,
+        autoSaveAccum: 0,
+        lastSavedScore: 0
       };
+
+      /* ----------------------------------------------------------------------
+         3B. AUTOMATIC LOCALSTORAGE SAVE / RESTORE / OFFLINE PROGRESSION
+         ---------------------------------------------------------------------- */
+      let saveBadgeTimer = null;
+      function flashSaveBadge(text = 'SAVED ✓') {
+        const badge = document.getElementById('hud-save-status');
+        if (!badge) return;
+        badge.textContent = text;
+        badge.style.opacity = '1';
+        clearTimeout(saveBadgeTimer);
+        saveBadgeTimer = setTimeout(() => {
+          badge.style.opacity = '0.75';
+        }, 1200);
+      }
+
+      function saveGameState(silent = false) {
+        if (!state.running || !state.cats || state.cats.length === 0) return;
+        try {
+          const payload = {
+            version: 1,
+            savedAt: Date.now(),
+            score: Math.floor(state.score),
+            coins: Math.floor(state.coins),
+            combo: state.combo,
+            selectedActionIdx: state.selectedActionIdx,
+            cats: state.cats,
+            activeCatIndex: state.activeCatIndex,
+            freeAdoptionsAvailable: state.freeAdoptionsAvailable,
+            firstAdultCelebrated: state.firstAdultCelebrated,
+            powerups: state.powerups
+          };
+          localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
+          state.lastSavedScore = payload.score;
+          if (!silent) flashSaveBadge('SAVED ✓');
+        } catch (e) {
+          // Ignore quota or private-browsing storage restrictions
+        }
+      }
+
+      function loadSavedGameRaw() {
+        try {
+          const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.cats) || parsed.cats.length === 0) return null;
+          return parsed;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function clearSavedGame() {
+        try {
+          localStorage.removeItem(SAVE_STORAGE_KEY);
+        } catch (e) {}
+        refreshStartScreenSaveUI();
+      }
+
+      function refreshStartScreenSaveUI() {
+        const saved = loadSavedGameRaw();
+        const box = document.getElementById('resume-save-box');
+        const summary = document.getElementById('resume-save-summary');
+        const confirmBox = document.getElementById('overwrite-confirm-box');
+        if (confirmBox) confirmBox.classList.add('hidden');
+
+        if (!saved) {
+          box.classList.add('hidden');
+          return;
+        }
+
+        const totalCats = saved.cats.length;
+        const adultCats = saved.cats.filter(c => (c.stageIndex || 0) >= 2).length;
+        const leadName = (saved.cats[saved.activeCatIndex || 0] || saved.cats[0]).name || 'MOCHI';
+        summary.innerHTML =
+          `LEAD: <strong>${leadName}</strong> &bull; ${totalCats} CAT${totalCats > 1 ? 'S' : ''} (${adultCats} ADULT)<br>` +
+          `SCORE: <strong>${Number(saved.score || 0).toLocaleString()}</strong> &bull; COINS: <strong>${Number(saved.coins || 0)}</strong>`;
+        box.classList.remove('hidden');
+      }
+
+      function resumeSavedGame() {
+        const saved = loadSavedGameRaw();
+        if (!saved) return false;
+
+        sound.init();
+        sound.playChime();
+        scoreboard.resetRound();
+
+        state.running = true;
+        state.paused = false;
+        state.score = Number(saved.score || 0);
+        state.coins = Number(saved.coins || 0);
+        state.combo = Math.max(1.0, Number(saved.combo || 1.0));
+        state.comboTimer = 8;
+        state.selectedActionIdx = Number(saved.selectedActionIdx || 0);
+        state.cats = saved.cats.map((c) => Object.assign(createCat(c.name, c.breed), c));
+        state.activeCatIndex = Math.min(state.cats.length - 1, Math.max(0, Number(saved.activeCatIndex || 0)));
+        state.freeAdoptionsAvailable = Number(saved.freeAdoptionsAvailable || 0);
+        state.firstAdultCelebrated = Boolean(saved.firstAdultCelebrated);
+        state.particles = [];
+        state.bonusDrops = [];
+        state.animState = 'happy';
+        state.animTimer = 1.6;
+        state.autoSaveAccum = 0;
+
+        // Restore power-ups and deduct elapsed offline seconds from active/cooldown timers
+        const now = Date.now();
+        const rawElapsedSec = Math.max(0, (now - Number(saved.savedAt || now)) / 1000);
+        const cappedOfflineSec = Math.min(7200, rawElapsedSec); // Cap at 2 hours
+
+        Object.keys(state.powerups).forEach((k) => {
+          const sp = (saved.powerups && saved.powerups[k]) || { active: 0, cd: 0 };
+          state.powerups[k].active = Math.max(0, Number(sp.active || 0) - rawElapsedSec);
+          state.powerups[k].cd = Math.max(0, Number(sp.cd || 0) - rawElapsedSec);
+        });
+
+        // Apply gentle offline progression so cats never unfairly die while closed
+        const offlineMinutes = Math.floor(cappedOfflineSec / 60);
+        const adultCount = getAdultCount();
+        let welcomeMsg = `WELCOME BACK ${activeCat().name}!`;
+
+        if (offlineMinutes >= 1) {
+          const decayFactor = Math.min(28, offlineMinutes * 0.25);
+          state.cats.forEach((cat) => {
+            cat.hunger = Math.max(30, cat.hunger - decayFactor);
+            cat.happy = Math.max(35, cat.happy - decayFactor * 0.8);
+            cat.clean = Math.max(35, cat.clean - decayFactor * 0.7);
+            cat.energy = cat.isSleeping ? 100 : Math.max(35, cat.energy - decayFactor * 0.5);
+            if (cat.energy >= 99) cat.isSleeping = false;
+            cat.health = Math.max(50, cat.health);
+          });
+          const offlineCoins = Math.min(120, Math.floor(offlineMinutes * (0.5 + adultCount * 0.5)));
+          const offlineScore = Math.min(1500, offlineMinutes * (4 + adultCount * 6));
+          state.coins += offlineCoins;
+          state.score += offlineScore;
+          welcomeMsg = `WELCOME BACK! +${offlineCoins} COINS`;
+        }
+
+        document.getElementById('overlay-start').classList.add('hidden');
+        document.getElementById('overlay-victory').classList.add('hidden');
+        document.getElementById('overlay-defeat').classList.add('hidden');
+        document.getElementById('overlay-sanctuary').classList.add('hidden');
+
+        spawnHearts(6);
+        saveGameState(false);
+        updateUI();
+        showToast(welcomeMsg);
+        return true;
+      }
 
       function createCat(name, breedKey) {
         return {
@@ -1653,6 +1837,7 @@
 
         state.coins += coinGain;
         grantXp(cat, xpGain);
+        saveGameState();
         updateUI();
       }
 
@@ -1670,6 +1855,7 @@
           if (cat.stageIndex === 2) {
             state.freeAdoptionsAvailable += 1;
             state.coins += 60;
+            saveGameState();
             if (!state.firstAdultCelebrated) {
               state.firstAdultCelebrated = true;
               openVictoryModal(
@@ -1679,6 +1865,8 @@
             } else {
               showToast(`${cat.name} MATURED! +1 FREE ADOPT!`);
             }
+          } else {
+            saveGameState();
           }
         }
       }
@@ -1734,6 +1922,7 @@
           addScore(180, 'ROYAL TUNA FEAST!');
         }
 
+        saveGameState();
         updateUI();
       }
 
@@ -1775,6 +1964,7 @@
             state.coins += coinReward;
             addScore(110 * mult, `BONUS +${coinReward} COINS!`);
             spawnHearts(4);
+            saveGameState();
             updateUI();
             return;
           }
@@ -1908,6 +2098,13 @@
           if (cat.health <= 0) {
             triggerDefeat();
             return;
+          }
+
+          // Periodic auto-save every 5 seconds or if score jumped significantly
+          state.autoSaveAccum += 1;
+          if (state.autoSaveAccum >= 5 || (state.score - state.lastSavedScore) >= 250) {
+            state.autoSaveAccum = 0;
+            saveGameState();
           }
 
           updateUI();
@@ -2287,6 +2484,7 @@
             const idx = Number(btn.getAttribute('data-switch-cat'));
             state.activeCatIndex = idx;
             sound.playPurr();
+            saveGameState();
             renderSanctuaryList();
             updateUI();
           });
@@ -2323,6 +2521,7 @@
 
       function triggerDefeat() {
         state.running = false;
+        clearSavedGame();
         sound.playDefeat();
         scoreboard.showDefeat(Math.floor(state.score));
         document.getElementById('overlay-defeat').classList.remove('hidden');
@@ -2348,6 +2547,7 @@
         state.bonusDrops = [];
         state.animState = 'happy';
         state.animTimer = 1.5;
+        state.autoSaveAccum = 0;
 
         Object.keys(state.powerups).forEach((k) => {
           state.powerups[k].active = 0;
@@ -2360,6 +2560,7 @@
         document.getElementById('overlay-sanctuary').classList.add('hidden');
 
         spawnHearts(6);
+        saveGameState();
         updateUI();
         showToast(`WELCOME ${state.cats[0].name}!`);
       }
@@ -2387,11 +2588,34 @@
         wireBreedSelector('start-breed-selector');
         wireBreedSelector('adopt-breed-selector');
 
-        // Start Game
+        // Continue Saved Game
+        document.getElementById('btn-continue-save').addEventListener('click', () => {
+          resumeSavedGame();
+        });
+
+        // Start New Game (asks inline confirmation if an existing save would be overwritten)
         document.getElementById('btn-start-game').addEventListener('click', () => {
+          const existing = loadSavedGameRaw();
+          if (existing) {
+            sound.playBeep();
+            document.getElementById('overwrite-confirm-box').classList.remove('hidden');
+            return;
+          }
           const name = document.getElementById('start-cat-name').value.trim() || 'MOCHI';
           const breed = getSelectedBreed('start-breed-selector');
           startNewGame(name, breed);
+        });
+
+        document.getElementById('btn-confirm-overwrite').addEventListener('click', () => {
+          const name = document.getElementById('start-cat-name').value.trim() || 'MOCHI';
+          const breed = getSelectedBreed('start-breed-selector');
+          clearSavedGame();
+          startNewGame(name, breed);
+        });
+
+        document.getElementById('btn-cancel-overwrite').addEventListener('click', () => {
+          sound.playBeep();
+          document.getElementById('overwrite-confirm-box').classList.add('hidden');
         });
 
         // Care Buttons
@@ -2447,6 +2671,7 @@
           document.getElementById('adopt-cat-name').value = '';
           sound.playEvolve();
           addScore(150, `ADOPTED ${newCat.name}!`);
+          saveGameState();
           closeSanctuary();
         });
 
@@ -2458,6 +2683,15 @@
           );
         });
 
+        document.getElementById('btn-reset-save-sanctuary').addEventListener('click', () => {
+          sound.playBeep();
+          state.running = false;
+          state.paused = false;
+          clearSavedGame();
+          document.getElementById('overlay-sanctuary').classList.add('hidden');
+          document.getElementById('overlay-start').classList.remove('hidden');
+        });
+
         // Victory Modal Buttons
         document.getElementById('btn-victory-continue').addEventListener('click', () => {
           document.getElementById('overlay-victory').classList.add('hidden');
@@ -2465,6 +2699,8 @@
         });
 
         document.getElementById('btn-victory-newrun').addEventListener('click', () => {
+          state.running = false;
+          clearSavedGame();
           document.getElementById('overlay-victory').classList.add('hidden');
           document.getElementById('overlay-start').classList.remove('hidden');
         });
@@ -2473,6 +2709,14 @@
         document.getElementById('btn-defeat-retry').addEventListener('click', () => {
           document.getElementById('overlay-defeat').classList.add('hidden');
           document.getElementById('overlay-start').classList.remove('hidden');
+        });
+
+        // Auto-save when tab is hidden or browser closes
+        window.addEventListener('beforeunload', () => saveGameState(true));
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') {
+            saveGameState(true);
+          }
         });
 
         // Mute Toggle
@@ -2520,9 +2764,18 @@
 
       window.onload = function () {
         initBindings();
+        refreshStartScreenSaveUI();
 
-        // Seed an initial demo kitten so the LCD behind the start screen looks alive
-        state.cats = [createCat('MOCHI', 'tabby')];
+        // Seed preview kitten on the LCD behind the title screen (or preview saved cat)
+        const saved = loadSavedGameRaw();
+        if (saved && saved.cats && saved.cats.length > 0) {
+          state.cats = saved.cats.map((c) => Object.assign(createCat(c.name, c.breed), c));
+          state.activeCatIndex = Math.min(state.cats.length - 1, Math.max(0, Number(saved.activeCatIndex || 0)));
+          state.score = Number(saved.score || 0);
+          state.coins = Number(saved.coins || 0);
+        } else {
+          state.cats = [createCat('MOCHI', 'tabby')];
+        }
         updateUI();
 
         let lastTs = performance.now();
