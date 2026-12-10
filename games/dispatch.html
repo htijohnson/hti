@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <link rel="manifest" href="./dispatch.webmanifest">
+    <link rel="apple-touch-icon" href="./dispatch-apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Metro Dispatch">
+    <meta name="theme-color" content="#0b0f17" media="(max-width: 639px)">
     <title>Metro Dispatch: First Responders — a game by Head Trauma, inc.</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -59,6 +66,74 @@
         .siren-bg {
             animation: sirenStrobe 1.2s infinite;
         }
+        /* ================= PHONE LAYOUT =================
+           Everything below only applies when JS sets body.phone
+           (touch screen AND narrower than 640px or shorter than 500px).
+           Desktop and tablet never get these rules. */
+        body:not(.phone) .phone-only { display: none !important; }
+        body.phone .desk-only { display: none !important; }
+        body.phone { height: 100dvh; }
+        body.phone .hud-cap,
+        body.phone .hud-extra,
+        body.phone #hudShiftLabel { display: none !important; }
+        body.phone .hud-ico { width: 1.5rem; height: 1.5rem; border-radius: 0.5rem; }
+        body.phone #topHud {
+            padding: calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 6px) 0 calc(env(safe-area-inset-left) + 6px);
+        }
+        body.phone #hudBar { padding: 4px 6px 4px 10px; gap: 6px; }
+        body.phone #topHud button { min-width: 40px; min-height: 40px; display: flex; align-items: center; justify-content: center; }
+        body.phone:not(.map-open) #minimapContainer { display: none !important; }
+        body.phone #minimapContainer { top: calc(env(safe-area-inset-top) + 62px); right: calc(env(safe-area-inset-right) + 6px); }
+        body.phone #minimapCanvas { width: 176px; height: 133px; }
+        body.phone #leftPanel { display: none !important; }
+
+        /* Bottom sheet */
+        body.phone #bottomDock {
+            padding: 2px calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 8px);
+            border-radius: 18px 18px 0 0;
+            border: 1px solid #1e293b;
+            border-bottom: 0;
+        }
+        body.phone #selectedUnitBar {
+            position: static !important; transform: none !important; max-width: none !important;
+            width: 100%; box-shadow: none; padding: 4px 8px; gap: 8px;
+        }
+        body.phone #selectedUnitBar button { min-height: 44px; min-width: 44px; justify-content: center; }
+        body.phone #paneUnits, body.phone #paneCalls, body.phone #paneLog { display: none; }
+        body.phone[data-tab="units"]:not(.sheet-collapsed) #paneUnits { display: flex; }
+        body.phone[data-tab="calls"]:not(.sheet-collapsed) #paneCalls { display: block; }
+        body.phone[data-tab="log"]:not(.sheet-collapsed) #paneLog { display: block; }
+        body.phone[data-tab="log"]:not(.sheet-collapsed) #radioTicker { display: none !important; }
+        body.phone #activeCallsHeader { display: none; }
+        body.phone #activeCalls { background: transparent; border: 0; box-shadow: none; backdrop-filter: none; }
+        body.phone #activeCallsList { max-height: 36vh; padding: 0; }
+        body.phone #activeCallsList [data-inc] { min-height: 50px; }
+        body.phone #radioLog {
+            pointer-events: auto; overflow-y: auto; max-height: 36vh; justify-content: flex-start; touch-action: pan-y;
+        }
+        body.phone #fleetContainer > button,
+        body.phone #trayGrid > button,
+        body.phone #trayBuy, body.phone #trayClose,
+        body.phone #sheetTabs button,
+        body.phone .pop-btn { min-height: 44px; }
+        body.phone #trayGrid { max-height: 30vh; }
+        body.phone #fleetContainer { touch-action: pan-x; }
+
+        /* Landscape phones: the sheet becomes a side panel so the map keeps its full height */
+        body.phone-land #bottomDock {
+            top: 0; left: auto; right: 0; bottom: 0; width: min(46vw, 330px);
+            border-radius: 0; border: 0; border-left: 1px solid #1e293b;
+            overflow-y: auto; touch-action: pan-y;
+            padding: calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 6px) 8px;
+        }
+        body.phone-land.sheet-collapsed #bottomDock { bottom: auto; border-bottom: 1px solid #1e293b; border-bottom-left-radius: 18px; }
+        body.phone-land #topHud { right: min(46vw, 330px); }
+        body.phone-land #minimapContainer { right: calc(min(46vw, 330px) + 6px); }
+        body.phone-land #fleetContainer { flex-wrap: wrap; overflow: visible; }
+        body.phone-land #fleetContainer > div { display: none; }
+        body.phone-land #trayGrid { grid-template-columns: 1fr; max-height: none; }
+        body.phone-land #activeCallsList, body.phone-land #radioLog { max-height: none; }
+        body.phone-land #sheetHandle { display: none !important; }
     </style>
 </head>
 <body class="text-slate-100 relative">
@@ -71,49 +146,49 @@
 
     <!-- TOP HUD (Visible during gameplay) -->
     <div id="topHud" class="hidden fixed top-0 left-0 right-0 z-20 pointer-events-none p-2 sm:p-3 flex flex-col gap-2">
-        <div class="flex items-center justify-between gap-2 pointer-events-auto bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl px-3 py-2 shadow-xl">
+        <div id="hudBar" class="flex items-center justify-between gap-2 pointer-events-auto bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl px-3 py-2 shadow-xl">
             <!-- Left Stats: Reputation, Budget & Shift Score -->
             <div class="flex items-center gap-2.5 sm:gap-4">
                 <!-- City Reputation -->
                 <div class="flex items-center gap-1.5" title="City Reputation">
-                    <div class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+                    <div class="hud-ico w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/></svg>
                     </div>
                     <div>
-                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Rep</div>
+                        <div class="hud-cap text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Rep</div>
                         <div id="hudRep" class="font-display font-bold text-sm sm:text-base text-emerald-400 leading-tight">100%</div>
                     </div>
                 </div>
 
                 <!-- Budget -->
                 <div class="flex items-center gap-1.5" title="Department Budget">
-                    <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+                    <div class="hud-ico w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     </div>
                     <div>
-                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Budget</div>
+                        <div class="hud-cap text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Budget</div>
                         <div id="hudBudget" class="font-display font-bold text-sm sm:text-base text-amber-300 leading-tight">$1,400</div>
                     </div>
                 </div>
 
                 <!-- Shift Score -->
-                <div class="hidden sm:flex items-center gap-1.5" title="Shift Score">
-                    <div class="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400">
+                <div class="hud-extra hidden sm:flex items-center gap-1.5" title="Shift Score">
+                    <div class="hud-ico w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400">
                         <span class="text-sm">⭐</span>
                     </div>
                     <div>
-                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Score</div>
+                        <div class="hud-cap text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Score</div>
                         <div id="hudScore" class="font-display font-bold text-sm sm:text-base text-sky-300 leading-tight">0</div>
                     </div>
                 </div>
 
                 <!-- Active Incidents -->
-                <div class="hidden md:flex items-center gap-1.5" title="Active Emergencies">
-                    <div class="w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400">
+                <div class="hud-extra hidden md:flex items-center gap-1.5" title="Active Emergencies">
+                    <div class="hud-ico w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                     </div>
                     <div>
-                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Calls</div>
+                        <div class="hud-cap text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Calls</div>
                         <div id="hudIncidents" class="font-display font-bold text-sm sm:text-base text-rose-400 leading-tight">0</div>
                     </div>
                 </div>
@@ -127,12 +202,15 @@
 
             <!-- Right Controls: Top 10, HQ Jump, Mute, Pause -->
             <div class="flex items-center gap-1.5 sm:gap-2">
-                <button id="btnLeaderboardHud" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-amber-500/60 text-amber-300 text-xs font-bold flex items-center gap-1 transition" title="Metro Dispatch Top 10">
+                <button id="btnLeaderboardHud" class="desk-only p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-amber-500/60 text-amber-300 text-xs font-bold flex items-center gap-1 transition" title="Metro Dispatch Top 10">
                     <span>🏆</span>
                 </button>
-                <button id="btnCenterHQ" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-600 text-xs font-semibold text-slate-200 flex items-center gap-1 transition" title="Center Camera on HQ">
+                <button id="btnCenterHQ" class="desk-only p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-600 text-xs font-semibold text-slate-200 flex items-center gap-1 transition" title="Center Camera on HQ">
                     <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                     <span class="hidden md:inline">HQ</span>
+                </button>
+                <button id="btnMapToggle" class="phone-only p-2 rounded-xl bg-slate-800 active:scale-95 border border-slate-600 text-slate-200 transition" title="Show / hide map">
+                    <span class="text-base leading-none">🗺️</span>
                 </button>
                 <button id="btnMute" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-600 text-slate-200 transition" title="Toggle Radio & Siren Audio">
                     <svg id="iconSoundOn" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
@@ -167,6 +245,7 @@
             <span id="zoomLabel">1.0x</span>
         </div>
         <div id="weatherLabel" class="px-1 text-[9px] font-bold text-amber-200 text-center">☀️ CLEAR</div>
+        <button id="btnMapHQ" class="phone-only flex w-full mt-1 py-2 min-h-[40px] rounded-xl bg-slate-800 active:bg-slate-700 border border-slate-600 text-xs font-display font-bold uppercase text-sky-300 items-center justify-center gap-1.5">🏠 Center on HQ</button>
     </div>
 
     <!-- CALL LOG (bottom-left): clickable active calls + radio chatter -->
@@ -204,14 +283,29 @@
     <!-- BOTTOM DISPATCH & FLEET DOCK -->
     <div id="bottomDock" class="hidden fixed bottom-0 left-0 right-0 z-20 bg-slate-950/92 backdrop-blur-md border-t border-slate-800 px-2 py-2 sm:px-4 sm:py-2.5 shadow-2xl">
         <div class="max-w-5xl mx-auto flex flex-col gap-1.5">
+            <!-- Phone-only sheet chrome: drag handle, selected unit, radio ticker, tabs -->
+            <div id="sheetHandle" class="phone-only flex justify-center pt-1.5 pb-1 cursor-pointer" style="touch-action: none">
+                <div class="w-10 h-1.5 rounded-full bg-slate-600"></div>
+            </div>
+            <div id="sheetHeader" class="phone-only flex flex-col"></div>
+            <div id="radioTicker" class="phone-only flex items-center gap-1.5 min-w-0 px-1 text-[11px] text-slate-300 h-4"></div>
+            <div id="sheetTabs" class="phone-only grid grid-cols-3 gap-1.5" style="touch-action: none">
+                <button data-tab="units" class="sheet-tab rounded-xl font-display font-bold text-xs uppercase">🚒 Units</button>
+                <button data-tab="calls" class="sheet-tab rounded-xl font-display font-bold text-xs uppercase flex items-center justify-center gap-1.5">📟 Calls <span id="tabCallsCount" class="px-1.5 rounded-md bg-slate-700 text-white text-[10px]">0</span></button>
+                <button data-tab="log" class="sheet-tab rounded-xl font-display font-bold text-xs uppercase">📻 Log</button>
+            </div>
+            <div id="paneUnits" class="flex flex-col gap-1.5">
             <!-- Expanded unit group (available units first) -->
             <div id="fleetTray" class="hidden"></div>
             <!-- Unit group cards + workshop/station buttons -->
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="fleetContainer">
                 <!-- Dynamically populated unit cards & buy buttons -->
             </div>
+            </div>
+            <div id="paneCalls" class="phone-only"></div>
+            <div id="paneLog" class="phone-only"></div>
             <!-- Credit Footer -->
-            <div class="flex items-center justify-between text-[10px] text-slate-500 px-1">
+            <div id="dockFooter" class="desk-only flex items-center justify-between text-[10px] text-slate-500 px-1">
                 <span>Open a unit group &rarr; pick a unit &rarr; tap a call • Hold a unit for quick orders • 📖 Manual in pause menu</span>
                 <span class="font-semibold text-slate-400">a game by Head Trauma, inc.</span>
             </div>
@@ -381,6 +475,9 @@
             <div class="flex flex-col sm:flex-row gap-2.5 mt-1">
                 <button id="btnResume" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-display font-bold text-sm uppercase tracking-wider text-white transition">
                     Resume Shift
+                </button>
+                <button id="btnPauseTop10" class="phone-only flex flex-1 py-3 rounded-xl bg-slate-800 border border-amber-500/60 font-display font-bold text-sm uppercase tracking-wider text-amber-300 items-center justify-center">
+                    🏆 Top 10
                 </button>
                 <button id="btnPauseManual" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-600/70 font-display font-bold text-sm uppercase tracking-wider text-sky-300 transition">
                     📖 Manual
@@ -1138,6 +1235,13 @@ function radioLog(icon, who, text, color = '#e2e8f0') {
             <div class="text-slate-200">${escapeHtml(text)}</div>
         </div>`;
     log.appendChild(row);
+    if (isPhone()) {
+        while (log.children.length > 15) log.removeChild(log.firstChild);
+        log.scrollTop = log.scrollHeight;
+        const ticker = document.getElementById('radioTicker');
+        ticker.innerHTML = `<span class="shrink-0">${icon}</span><span class="shrink-0 font-display font-bold" style="color:${color}">${escapeHtml(who)}</span><span class="truncate">${escapeHtml(text)}</span>`;
+        return;
+    }
     while (log.children.length > (window.innerWidth < 640 ? 2 : 4)) log.removeChild(log.firstChild);
     setTimeout(() => { row.style.opacity = '0'; }, 7000);
     setTimeout(() => { row.remove(); }, 7800);
@@ -1992,6 +2096,11 @@ function initAmbientLife(carCount = 14) {
 // 8. SIMULATION UPDATE LOOP
 // ============================================================================
 function spawnFloatingText(x, y, text, color = '#ffffff') {
+    if (isPhone()) {
+        // Stack messages that would land on top of each other
+        const gap = 17 * labelScale();
+        for (let i = 0; i < 6 && state.floatingTexts.some(ft => Math.abs(ft.x - x) < 90 * labelScale() && Math.abs(ft.y - y) < gap); i++) y -= gap;
+    }
     state.floatingTexts.push({ x, y, text, color, life: 1.6, maxLife: 1.6 });
 }
 
@@ -2798,14 +2907,22 @@ function render() {
 
     ctx.save();
     applyCameraTransform(vw, vh, shakeX, shakeY);
+    const ftScale = labelScale();
     for (const ft of state.floatingTexts) {
         ctx.globalAlpha = Math.min(1, ft.life / 0.5);
+        if (ftScale !== 1) {
+            ctx.save();
+            ctx.translate(ft.x, ft.y);
+            ctx.scale(ftScale, ftScale);
+            ctx.translate(-ft.x, -ft.y);
+        }
         ctx.font = 'bold 13px Chakra Petch, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#0f172a';
         ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
         ctx.fillStyle = ft.color;
         ctx.fillText(ft.text, ft.x, ft.y);
+        if (ftScale !== 1) ctx.restore();
     }
     ctx.globalAlpha = 1;
     ctx.restore();
@@ -3169,7 +3286,7 @@ function drawIncident(inc) {
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 10px Inter, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(v.trapped ? 'TRAPPED' : '+EMS', v.x, v.y - 12);
+        if (!isPhone()) ctx.fillText(v.trapped ? 'TRAPPED' : '+EMS', v.x, v.y - 12);
         if (v.trapped) {
             drawProgressRing(v.x, v.y, 11, (v.extract || 0) / 4.4, '#38bdf8');
         } else {
@@ -3196,7 +3313,7 @@ function drawIncident(inc) {
             ctx.fillStyle = '#fca5a5';
             ctx.font = 'bold 10px Inter, sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('SUSPECT', s.x, s.y - 12);
+            if (!isPhone()) ctx.fillText('SUSPECT', s.x, s.y - 12);
             drawProgressRing(s.x, s.y, 11, 1 - s.hp / s.maxHp, '#60a5fa');
         }
     }
@@ -3225,6 +3342,14 @@ function drawIncident(inc) {
     }
 
     // Label: priority + type, time left, what the call still needs
+    const lblScale = labelScale();
+    if (lblScale !== 1) {
+        const anchorY = inc.y - (major ? 74 : 48);
+        ctx.save();
+        ctx.translate(inc.x, anchorY);
+        ctx.scale(lblScale, lblScale);
+        ctx.translate(-inc.x, -anchorY);
+    }
     const pr = PRIORITY[inc.priority];
     const pct = Math.max(0, inc.timeLeft / inc.maxTime);
     const barW = major ? 104 : 80;
@@ -3241,7 +3366,7 @@ function drawIncident(inc) {
 
     ctx.font = 'bold 10px Chakra Petch, sans-serif';
     const tag = pr.label;
-    const name = major ? (inc.title || 'MAJOR').toUpperCase() : inc.category;
+    const name = major ? (inc.title || 'MAJOR').toUpperCase() : (isPhone() ? '' : inc.category);
     const tagW = ctx.measureText(tag).width + 6;
     const nameW = ctx.measureText(name).width;
     const startX = inc.x - (tagW + 4 + nameW) / 2;
@@ -3280,6 +3405,7 @@ function drawIncident(inc) {
         }
         ctx.globalAlpha = 1;
     }
+    if (lblScale !== 1) ctx.restore();
 }
 
 function drawUnit(u) {
@@ -3362,6 +3488,13 @@ function drawUnit(u) {
 
     ctx.restore();
 
+    const uScale = labelScale();
+    if (uScale !== 1) {
+        ctx.save();
+        ctx.translate(u.x, u.y);
+        ctx.scale(uScale, uScale);
+        ctx.translate(-u.x, -u.y);
+    }
     ctx.font = 'bold 10px Chakra Petch, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#f8fafc';
@@ -3387,6 +3520,7 @@ function drawUnit(u) {
         ctx.fillStyle = u.fuel < 25 ? '#ef4444' : '#f59e0b';
         ctx.fillRect(u.x - 13, u.y + 15, 26 * (u.fuel / 100), 3);
     }
+    if (uScale !== 1) ctx.restore();
 }
 
 function renderMinimap() {
@@ -3485,7 +3619,7 @@ function handleMapTap(clientX, clientY) {
     const worldPos = screenToWorld(clientX, clientY);
 
     for (const u of state.units) {
-        if (Math.hypot(u.x - worldPos.x, u.y - worldPos.y) < 34) {
+        if (Math.hypot(u.x - worldPos.x, u.y - worldPos.y) < (isPhone() ? Math.max(34, 26 / state.camera.zoom) : 34)) {
             state.selectedUnitId = u.id;
             sound.playUnitChirp(u.type, u);
             buzz(10);
@@ -3496,7 +3630,8 @@ function handleMapTap(clientX, clientY) {
     }
 
     const tappedInc = state.incidents.find(inc =>
-        Math.hypot(inc.x - worldPos.x, inc.y - worldPos.y) < (inc.category === 'MAJOR' ? 85 : 60));
+        Math.hypot(inc.x - worldPos.x, inc.y - worldPos.y) <
+            (isPhone() ? Math.max(inc.category === 'MAJOR' ? 85 : 60, 34 / state.camera.zoom) : (inc.category === 'MAJOR' ? 85 : 60)));
     const selectedUnit = state.units.find(u => u.id === state.selectedUnitId);
 
     if (selectedUnit) {
@@ -3612,9 +3747,8 @@ miniCanvas.addEventListener('click', e => {
     const rect = miniCanvas.getBoundingClientRect();
     const rx = (e.clientX - rect.left) / rect.width;
     const ry = (e.clientY - rect.top) / rect.height;
-    state.camera.x = rx * WORLD_W;
-    state.camera.y = ry * WORLD_H;
-    clampCamera();
+    centerCamera(rx * WORLD_W, ry * WORLD_H);
+    if (isPhone()) document.body.classList.remove('map-open');
 });
 
 // ============================================================================
@@ -3869,9 +4003,7 @@ function attachLongPress(card, u) {
             return;
         }
         if (state.selectedUnitId === u.id) {
-            state.camera.x = u.x;
-            state.camera.y = u.y;
-            clampCamera();
+            centerCamera(u.x, u.y);
         } else {
             state.selectedUnitId = u.id;
             sound.playUnitChirp(u.type);
@@ -4101,6 +4233,7 @@ function updateNeedBadges() {
 
 // Keep the selected-unit bar and the call log clear of the (variable-height) dock
 function layoutOverlays() {
+    if (isPhone()) return; // the phone sheet lays itself out
     const dock = document.getElementById('bottomDock');
     if (dock.classList.contains('hidden')) return;
     const dockH = dock.offsetHeight;
@@ -4138,7 +4271,10 @@ function renderActiveCalls() {
     count.textContent = incs.length;
     count.className = `px-1.5 rounded-md ${incs.length ? 'bg-rose-600' : 'bg-slate-700'} text-white`;
     document.getElementById('activeCallsEmpty').classList.toggle('hidden', incs.length > 0);
-    list.classList.toggle('hidden', callsCollapsed);
+    list.classList.toggle('hidden', callsCollapsed && !isPhone());
+    const tabCount = document.getElementById('tabCallsCount');
+    tabCount.textContent = incs.length;
+    tabCount.className = `px-1.5 rounded-md text-[10px] ${incs.length ? 'bg-rose-600' : 'bg-slate-700'} text-white`;
     document.getElementById('activeCallsChevron').textContent = callsCollapsed ? '▸' : '▾';
 
     const existing = new Map([...list.querySelectorAll('[data-inc]')].map(el => [Number(el.dataset.inc), el]));
@@ -4192,9 +4328,14 @@ function focusIncident(id) {
     const inc = state.incidents.find(i => i.id === id);
     if (!inc) return;
     hidePopover();
-    state.camera.x = inc.x;
-    state.camera.y = inc.y;
-    clampCamera();
+    centerCamera(inc.x, inc.y);
+    if (isPhone()) {
+        // Jump straight to picking a unit: open the first unit type this call still needs
+        const need = incidentNeeds(inc).find(n => !n.optional && n.ready && !state.units.some(u => u.type === n.type && isAssignedTo(u, inc)));
+        if (need) state.expandedGroup = need.type;
+        setSheetTab('units');
+        updateFleetUI();
+    }
     state.focusPing = { x: inc.x, y: inc.y, start: performance.now() };
     buzz(10);
 }
@@ -4356,6 +4497,11 @@ function startGame() {
     state.pausedByUpgrades = false;
     state.pausedByManual = false;
     state.expandedGroup = 'FIRE';
+    document.getElementById('radioTicker').innerHTML = '';
+    sheetTab = 'units';
+    document.body.dataset.tab = 'units';
+    document.body.classList.remove('sheet-collapsed', 'map-open');
+    styleSheetTabs();
     document.querySelectorAll('#activeCallsList [data-inc]').forEach(el => el.remove());
     state.running = true;
 
@@ -4639,11 +4785,7 @@ document.getElementById('btnRestart').addEventListener('click', () => {
 
 document.getElementById('radioBanner').addEventListener('click', () => {
     const inc = state.incidents.find(i => i.id === state.activeBannerIncidentId) || state.incidents[state.incidents.length - 1];
-    if (inc) {
-        state.camera.x = inc.x;
-        state.camera.y = inc.y;
-        clampCamera();
-    }
+    if (inc) centerCamera(inc.x, inc.y);
 });
 
 document.getElementById('btnReturnHQ').addEventListener('click', () => {
@@ -4680,9 +4822,7 @@ document.querySelectorAll('.pop-btn').forEach(btn => {
             returnUnitToBase(u);
             radioLog(u.spec.icon, u.name, u.patients.length ? 'Transporting to Metro General.' : 'Returning to quarters.', u.spec.accent);
         } else if (act === 'center') {
-            state.camera.x = u.x;
-            state.camera.y = u.y;
-            clampCamera();
+            centerCamera(u.x, u.y);
         }
     });
 });
@@ -4718,6 +4858,173 @@ document.addEventListener('pointerdown', e => {
 // ============================================================================
 // 13. MAIN ANIMATION LOOP
 // ============================================================================
+// ============================================================================
+// PHONE LAYOUT, AUTO-PAUSE & KEEP-AWAKE (only active on phone-sized touch screens)
+// ============================================================================
+const PHONE_MQ = window.matchMedia('(pointer: coarse) and (max-width: 639px), (pointer: coarse) and (max-height: 500px)');
+function isPhone() {
+    return PHONE_MQ.matches;
+}
+let phoneMode = null;
+let sheetTab = 'units';
+
+// Map text keeps a steady on-screen size on phones (desktop/tablet: unchanged)
+function labelScale() {
+    return isPhone() ? Math.max(0.75, Math.min(2.4, 1.05 / state.camera.zoom)) : 1;
+}
+
+// Moves the call log, radio log and selected-unit bar into the bottom sheet on phones, and back again
+function applyLayoutMode() {
+    const phone = isPhone();
+    document.body.classList.toggle('phone-land', phone && window.innerWidth > window.innerHeight);
+    if (phone === phoneMode) return;
+    phoneMode = phone;
+    document.body.classList.toggle('phone', phone);
+    document.body.dataset.tab = sheetTab;
+    const calls = document.getElementById('activeCalls');
+    const log = document.getElementById('radioLog');
+    const bar = document.getElementById('selectedUnitBar');
+    if (phone) {
+        document.getElementById('paneCalls').appendChild(calls);
+        document.getElementById('paneLog').appendChild(log);
+        document.getElementById('sheetHeader').appendChild(bar);
+        bar.style.bottom = '';
+    } else {
+        const panel = document.getElementById('leftPanel');
+        panel.appendChild(calls);
+        panel.appendChild(log);
+        document.body.insertBefore(bar, document.getElementById('bottomDock'));
+        while (log.children.length > 4) log.removeChild(log.firstChild);
+        document.body.classList.remove('map-open', 'sheet-collapsed');
+    }
+    styleSheetTabs();
+    if (state.running) {
+        updateFleetUI();
+        renderActiveCalls();
+        updateSelectedUnitBar();
+    }
+    layoutOverlays();
+}
+
+function styleSheetTabs() {
+    document.querySelectorAll('.sheet-tab').forEach(btn => {
+        const on = btn.dataset.tab === sheetTab && !document.body.classList.contains('sheet-collapsed');
+        btn.className = `sheet-tab rounded-xl font-display font-bold text-xs uppercase flex items-center justify-center gap-1.5 border ${
+            on ? 'bg-sky-500/20 border-sky-400 text-sky-200' : 'bg-slate-800/80 border-slate-700 text-slate-300'
+        }`;
+    });
+}
+
+function setSheetTab(tab) {
+    sheetTab = tab;
+    document.body.dataset.tab = tab;
+    document.body.classList.remove('sheet-collapsed');
+    styleSheetTabs();
+    if (tab === 'log') {
+        const log = document.getElementById('radioLog');
+        log.scrollTop = log.scrollHeight;
+    }
+    if (tab === 'calls') renderActiveCalls();
+}
+
+function setSheetCollapsed(collapsed) {
+    document.body.classList.toggle('sheet-collapsed', collapsed);
+    styleSheetTabs();
+}
+
+// On phones the sheet / side panel covers part of the screen: center things in the visible part of the map
+function centerCamera(x, y) {
+    state.camera.x = x;
+    state.camera.y = y;
+    if (isPhone()) {
+        const dock = document.getElementById('bottomDock').getBoundingClientRect();
+        const hudBottom = document.getElementById('topHud').getBoundingClientRect().bottom;
+        if (document.body.classList.contains('phone-land')) {
+            const visibleMidX = dock.left / 2;
+            state.camera.x = x - (visibleMidX - window.innerWidth / 2) / state.camera.zoom;
+            const visibleMidY = (hudBottom + window.innerHeight) / 2;
+            state.camera.y = y - (visibleMidY - window.innerHeight / 2) / state.camera.zoom;
+        } else {
+            const visibleMidY = (hudBottom + dock.top) / 2;
+            state.camera.y = y - (visibleMidY - window.innerHeight / 2) / state.camera.zoom;
+        }
+    }
+    clampCamera();
+}
+
+// Swipe the sheet's handle/tabs down to collapse it, up to open it; tap the handle to toggle
+(function initSheetGestures() {
+    let startY = null;
+    const onDown = e => { startY = e.clientY; };
+    const onUp = (e, isHandle) => {
+        if (startY === null) return;
+        const dy = e.clientY - startY;
+        startY = null;
+        if (dy > 30) setSheetCollapsed(true);
+        else if (dy < -30) setSheetCollapsed(false);
+        else if (isHandle) setSheetCollapsed(!document.body.classList.contains('sheet-collapsed'));
+    };
+    const handle = document.getElementById('sheetHandle');
+    handle.addEventListener('pointerdown', onDown);
+    handle.addEventListener('pointerup', e => onUp(e, true));
+    const tabs = document.getElementById('sheetTabs');
+    tabs.addEventListener('pointerdown', onDown);
+    tabs.addEventListener('pointerup', e => onUp(e, false));
+    document.querySelectorAll('.sheet-tab').forEach(btn => btn.addEventListener('click', () => setSheetTab(btn.dataset.tab)));
+})();
+
+document.getElementById('btnMapToggle').addEventListener('click', () => {
+    document.body.classList.toggle('map-open');
+});
+document.getElementById('btnMapHQ').addEventListener('click', () => {
+    centerCamera(state.hqBayPos.x, state.hqBayPos.y - TILE_SIZE);
+    document.body.classList.remove('map-open');
+});
+document.getElementById('btnPauseTop10').addEventListener('click', openFullLeaderboard);
+
+PHONE_MQ.addEventListener('change', applyLayoutMode);
+window.addEventListener('resize', applyLayoutMode);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => {
+    resizeCanvas();
+    applyLayoutMode();
+});
+
+// ---- Auto-pause when the phone switches away (incoming call, app switch, screen lock) ----
+document.addEventListener('visibilitychange', () => {
+    if (!isPhone()) return;
+    if (document.hidden) {
+        if (state.running && !state.paused) document.getElementById('btnPause').click();
+        sound.updateSiren(0, false); // the game loop stops while hidden, so silence the siren now
+    }
+    syncWakeLock();
+});
+
+// ---- Keep the screen awake during an active shift (phones only) ----
+let wakeLock = null;
+let wakeLockPending = false;
+async function syncWakeLock() {
+    const want = isPhone() && state.running && !state.paused && !document.hidden;
+    if (!('wakeLock' in navigator) || wakeLockPending) return;
+    try {
+        if (want && !wakeLock) {
+            wakeLockPending = true;
+            wakeLock = await navigator.wakeLock.request('screen');
+            wakeLock.addEventListener('release', () => { wakeLock = null; });
+        } else if (!want && wakeLock) {
+            const lock = wakeLock;
+            wakeLock = null;
+            await lock.release();
+        }
+    } catch (e) {
+        wakeLock = null;
+    } finally {
+        wakeLockPending = false;
+    }
+}
+let wakeLockTimer = 0;
+
+applyLayoutMode();
+
 let lastTimestamp = 0;
 
 function gameLoop(timestamp) {
@@ -4734,6 +5041,11 @@ function gameLoop(timestamp) {
 
     updateSimulation(dt);
     render();
+    wakeLockTimer += dt;
+    if (wakeLockTimer > 1) {
+        wakeLockTimer = 0;
+        syncWakeLock();
+    }
     requestAnimationFrame(gameLoop);
 }
 
