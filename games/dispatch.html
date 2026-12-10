@@ -350,6 +350,18 @@
                 </div>
             </button>
 
+            <!-- Real Life maps -->
+            <button id="btnRealLife" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-700 to-teal-700 hover:from-emerald-600 hover:to-teal-600 active:scale-[0.98] border border-emerald-400/50 shadow-lg shadow-emerald-700/30 flex items-center justify-between gap-3 transition">
+                <div class="text-left">
+                    <div class="font-display font-bold text-lg sm:text-xl uppercase tracking-wider text-white">🌎 Real Life</div>
+                    <div class="text-[11px] sm:text-xs text-emerald-100">Dispatch real towns with real streets</div>
+                </div>
+                <div class="text-right">
+                    <div class="font-display font-bold text-sm text-white">Coburg, OR</div>
+                    <div class="text-xs font-bold text-emerald-200">1 map</div>
+                </div>
+            </button>
+
             <!-- Shift / Mode Selector -->
             <div class="w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-xl">
                 <div class="text-xs font-display font-bold uppercase tracking-wider text-slate-400 mb-2.5">Free Play • Select Shift Assignment</div>
@@ -581,6 +593,23 @@
         <button data-act="center" class="pop-btn text-left px-2.5 py-2 rounded-xl hover:bg-slate-800 active:bg-slate-700 text-xs font-semibold text-white">🎯 Center camera</button>
     </div>
 
+    <!-- REAL LIFE: MAP DIRECTORY -->
+    <div id="realModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
+        <div class="w-full max-w-2xl max-h-[94vh] bg-slate-900 border-2 border-emerald-500/60 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-4 sm:px-5 pt-4 pb-3 border-b border-slate-800 flex items-start justify-between gap-3">
+                <div>
+                    <div class="text-[10px] font-display font-bold uppercase tracking-wider text-emerald-300">Real Life • Map Directory</div>
+                    <h2 class="font-display font-bold text-xl sm:text-2xl text-white uppercase">Pick a Town</h2>
+                </div>
+                <button id="btnCloseReal" class="shrink-0 px-3 py-2 min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-display font-bold text-xs uppercase tracking-wider text-white">Close</button>
+            </div>
+            <div id="realList" style="touch-action: pan-y" class="flex-1 overflow-y-auto px-4 sm:px-5 py-4 flex flex-col gap-3"></div>
+        </div>
+    </div>
+
+    <!-- Map attribution (Real Life maps) -->
+    <div id="mapCredit" class="hidden fixed z-20 pointer-events-none text-[9px] font-semibold text-slate-400 bg-slate-950/70 rounded px-1.5 py-0.5">Map data © OpenStreetMap contributors</div>
+
     <!-- CAMPAIGN: CAREER SCREEN -->
     <div id="campaignModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
         <div class="w-full max-w-3xl max-h-[94vh] bg-slate-900 border-2 border-violet-500/60 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
@@ -628,6 +657,7 @@
                 <button data-sec="m-score" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Scoring</button>
                 <button data-sec="m-modes" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Modes</button>
                 <button data-sec="m-campaign" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Campaign</button>
+                <button data-sec="m-real" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Real Life</button>
                 <button data-sec="m-tips" class="man-nav shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Tips</button>
             </div>
             <div id="manualBody" style="touch-action: pan-y" class="flex-1 overflow-y-auto px-4 sm:px-5 py-4 text-[13px] leading-relaxed text-slate-300 space-y-6">
@@ -806,8 +836,22 @@
                     </div>
                 </section>
 
+                <section id="m-real">
+                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">14. Real Life Maps</h3>
+                    <p>Dispatch a real town, built from OpenStreetMap: real curved streets and street names, real building outlines, creeks and parks, and the real fire station as your HQ. Pick a town from the <b class="text-white">🌎 Real Life</b> directory, choose Day Shift, Rush Hour or Endless, and play.</p>
+                    <ul class="list-disc pl-5 mt-1 space-y-0.5">
+                        <li><b class="text-white">Routes follow real roads.</b> Bigger roads are faster: I-5 and main roads beat a shortcut through side streets.</li>
+                        <li><b class="text-white">Calls</b> come in at real addresses and intersections, named by their real cross streets.</li>
+                        <li><b class="text-white">The hospital is out of town.</b> Ambulances drive patients to the edge of the map toward the nearest hospital, so transports take longer than in Metro City.</li>
+                        <li><b class="text-white">Station 2</b> has a site picked on the other side of town. Major incidents include a freeway pileup on I-5.</li>
+                        <li>Each town has its own leaderboard. Campaign and Daily Challenge use Metro City.</li>
+                        <li><b class="text-white">Coburg, OR:</b> one fire station in the northwest corner, I-5 along the east side, hospitals down Coburg Road toward Eugene.</li>
+                    </ul>
+                    <p class="mt-1 text-[11px] text-slate-500">Map data © OpenStreetMap contributors, available under the Open Database License.</p>
+                </section>
+
                 <section id="m-tips">
-                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">14. Dispatcher Tips</h3>
+                    <h3 class="font-display font-bold text-lg text-white uppercase mb-1">15. Dispatcher Tips</h3>
                     <ul class="list-disc pl-5 space-y-0.5">
                         <li>Buy a <b class="text-white">Tow</b> early. Crashes can't clear without one.</li>
                         <li>Work P1 calls first. The Active Calls list puts the most urgent at the top.</li>
@@ -846,6 +890,7 @@ function dailyGameId(key = todayKey()) {
     return `${GAME_ID}_daily_${key}`;
 }
 function activeGameId() {
+    if (isReal()) return `${GAME_ID}_${REAL.id}`;
     return state.mode === 'daily' ? dailyGameId(state.dailyKey) : GAME_ID;
 }
 function mulberry32(a) {
@@ -1060,8 +1105,8 @@ const sound = new SoundSystem();
 const TILE_SIZE = 96;
 const MAP_COLS = 22;
 const MAP_ROWS = 16;
-const WORLD_W = MAP_COLS * TILE_SIZE;
-const WORLD_H = MAP_ROWS * TILE_SIZE;
+let WORLD_W = MAP_COLS * TILE_SIZE; // changes when a Real Life map is loaded
+let WORLD_H = MAP_ROWS * TILE_SIZE;
 
 const T_ROAD = 0;
 const T_GRASS = 1;
@@ -1255,6 +1300,7 @@ function upgradeCost(up) {
 
 // Nearest cross streets, e.g. "Main St & 2nd Ave"
 function locationLabel(x, y) {
+    if (isReal()) return realLocationLabel(x, y);
     const c = x / TILE_SIZE - 0.5;
     const r = y / TILE_SIZE - 0.5;
     let ci = 0;
@@ -1343,6 +1389,10 @@ function radioLog(icon, who, text, color = '#e2e8f0') {
 // 4. CITY GENERATION & PATHFINDING
 // ============================================================================
 function buildCityMap() {
+    if (isReal()) {
+        buildRealCity();
+        return;
+    }
     state.grid = [];
     state.buildings = [];
 
@@ -1432,6 +1482,7 @@ function nearestRoadTile(c, r) {
 }
 
 function findRoadPath(startX, startY, endX, endY) {
+    if (isReal()) return realRoute(startX, startY, endX, endY);
     const sGrid = nearestRoadTile(...Object.values(worldToGrid(startX, startY)));
     const eGrid = nearestRoadTile(...Object.values(worldToGrid(endX, endY)));
 
@@ -1612,7 +1663,7 @@ function dispatchUnitTo(unit, worldX, worldY, incidentId = null) {
     // A full ambulance goes to the hospital first instead of taking another call
     if (unit.type === 'EMS' && unit.patients.length > 0 && !hasCapacity(unit)) {
         spawnFloatingText(unit.x, unit.y - 24, 'Patient aboard — transporting first', '#fbbf24');
-        radioLog(unit.spec.icon, unit.name, 'Negative, patient aboard. Transporting to Metro General first.', unit.spec.accent);
+        radioLog(unit.spec.icon, unit.name, `Negative, patient aboard. Transporting to ${hospitalName()} first.`, unit.spec.accent);
         sound.playFail(unit);
         if (unit.state !== 'TRANSPORTING') returnUnitToBase(unit);
         return false;
@@ -1621,9 +1672,18 @@ function dispatchUnitTo(unit, worldX, worldY, incidentId = null) {
     // Recall crew back inside vehicle before driving
     reboardCrew(unit);
 
-    const roadTarget = nearestRoadTile(...Object.values(worldToGrid(worldX, worldY)));
-    const tx = roadTarget.c * TILE_SIZE + TILE_SIZE / 2;
-    const ty = roadTarget.r * TILE_SIZE + TILE_SIZE / 2;
+    let tx, ty;
+    if (isReal()) {
+        // Freeway pileups are reached on the freeway itself; everything else from the nearest street
+        const targetInc = state.incidents.find(i => i.id === incidentId);
+        const snap = nearestRoad(worldX, worldY, { motorway: !!(targetInc && targetInc.kind === 'BRIDGE') });
+        tx = snap.x;
+        ty = snap.y;
+    } else {
+        const roadTarget = nearestRoadTile(...Object.values(worldToGrid(worldX, worldY)));
+        tx = roadTarget.c * TILE_SIZE + TILE_SIZE / 2;
+        ty = roadTarget.r * TILE_SIZE + TILE_SIZE / 2;
+    }
 
     unit.waypoints = findRoadPath(unit.x, unit.y, tx, ty);
     unit.state = 'RESPONDING';
@@ -1650,7 +1710,8 @@ function returnUnitToBase(unit) {
     unit.trafficTimer = 0;
     unit.trafficNotified = false;
     if (unit.patients.length > 0) {
-        unit.waypoints = findRoadPath(unit.x, unit.y, state.hqBayPos.x, state.hqBayPos.y);
+        const hosp = hospitalPos();
+        unit.waypoints = findRoadPath(unit.x, unit.y, hosp.x, hosp.y);
         unit.state = 'TRANSPORTING';
     } else {
         const bay = baseBay(unit.homeBase);
@@ -1678,7 +1739,7 @@ function deliverPatients(u) {
     state.budget += total;
     const label = u.patients.length > 1 ? `${u.patients.length} Patients` : 'Patient';
     spawnFloatingText(u.x, u.y - 25, `${label} Delivered +$${total}`, '#34d399');
-    radioLog(u.spec.icon, u.name, `${label} delivered to Metro General.`, u.spec.accent);
+    radioLog(u.spec.icon, u.name, `${label} delivered to ${hospitalName()}.`, u.spec.accent);
     u.patients = [];
     sound.playSuccess(u);
     buzz(20);
@@ -1740,8 +1801,10 @@ function buyStation2() {
     state.station2 = true;
     state.buyHome = 'S2';
     if (state.stats.station2At === null) state.stats.station2At = state.elapsed;
-    for (let r = S2_TILES.r0; r <= S2_TILES.r1; r++) {
-        for (let c = S2_TILES.c0; c <= S2_TILES.c1; c++) state.grid[r][c] = T_STATION2;
+    if (!isReal()) {
+        for (let r = S2_TILES.r0; r <= S2_TILES.r1; r++) {
+            for (let c = S2_TILES.c0; c <= S2_TILES.c1; c++) state.grid[r][c] = T_STATION2;
+        }
     }
     radioLog('🏢', 'DISPATCH', 'Station 2 is open on the east side. New units will be based there.', '#c084fc');
     spawnFloatingText(state.s2BayPos.x, state.s2BayPos.y - TILE_SIZE * 2, 'STATION 2 OPEN!', '#c084fc');
@@ -1872,7 +1935,13 @@ function spawnScenario(forcedCategory = null) {
     // Campaign "east" levels send most calls across the river
     const east = lvl('zone', null) === 'east' && rng() < 0.8;
     for (let attempt = 0; attempt < 30 && !loc; attempt++) {
-        if (category === 'CRASH') {
+        if (isReal()) {
+            if (category === 'CRASH') loc = realCrashSpot(rng);
+            else if (category === 'FIRE') {
+                const r = realBuildingSpot(rng);
+                if (r) { loc = r.loc; building = r.building; }
+            } else loc = realStreetSpot(rng);
+        } else if (category === 'CRASH') {
             const rc = pick(east ? [13, 19] : ROAD_COLS, rng);
             const rr = pick(ROAD_ROWS, rng);
             if (rc === 7 && rr === 6) continue;
@@ -2006,10 +2075,19 @@ function spreadFire(src) {
     let bestScore = -Infinity;
     for (const b of state.buildings) {
         if (b === b0 || b.burnt || b.burning) continue;
-        const dc = b.c - b0.c;
-        const dr = b.r - b0.r;
-        const cheb = Math.max(Math.abs(dc), Math.abs(dr));
-        if (cheb === 0 || cheb > 2) continue;
+        let dc, dr, cheb;
+        if (isReal()) {
+            // Real maps: any building within ~60 m can catch
+            dc = (b.cx - b0.cx) / 60;
+            dr = (b.cy - b0.cy) / 60;
+            cheb = Math.hypot(dc, dr);
+            if (cheb > 1.25) continue;
+        } else {
+            dc = b.c - b0.c;
+            dr = b.r - b0.r;
+            cheb = Math.max(Math.abs(dc), Math.abs(dr));
+            if (cheb === 0 || cheb > 2) continue;
+        }
         const bx = b.x + b.w / 2;
         const by = b.y + b.h / 2;
         if (state.incidents.some(i => i !== src && Math.hypot(i.x - bx, i.y - by) < TILE_SIZE * 0.9)) continue;
@@ -2063,8 +2141,19 @@ function spawnMajorIncident(forcedKind = null) {
 
     let loc = null;
     let building = null;
+    let freewayAng = 0;
     for (let attempt = 0; attempt < 40 && !loc; attempt++) {
-        if (kind === 'BRIDGE') {
+        if (isReal()) {
+            if (kind === 'BRIDGE') {
+                const p = realFreewaySpot(rng);
+                if (p) { loc = { x: p.x, y: p.y }; freewayAng = p.ang; }
+            } else if (kind === 'COLLAPSE') {
+                const r = realBuildingSpot(rng, b => b.w * b.h > 1200);
+                if (r) { loc = r.loc; building = r.building; }
+            } else {
+                loc = realCrashSpot(rng);
+            }
+        } else if (kind === 'BRIDGE') {
             const rr = pick(ROAD_ROWS, rng);
             loc = { x: 10 * TILE_SIZE + TILE_SIZE / 2, y: rr * TILE_SIZE + TILE_SIZE / 2 };
         } else if (kind === 'COLLAPSE') {
@@ -2123,14 +2212,23 @@ function spawnMajorIncident(forcedKind = null) {
         for (let i = 0; i < extra; i++) inc.victims.push(makeVictim(loc.x + jitter(), loc.y + 46));
         inc.wrecks.push({ x: loc.x, y: loc.y, hp: 160, maxHp: 160, angle: 0.15, color: '#e2e8f0', kind: 'tanker' });
     } else {
-        inc.title = 'Bridge Pileup';
+        inc.title = isReal() ? `${(REAL.motorway[0] && REAL.motorway[0].name) || 'Freeway'} Pileup` : 'Bridge Pileup';
+        // Lay the pileup along the road (a freeway on real maps runs at an angle)
+        const ca = Math.cos(freewayAng), sa = Math.sin(freewayAng);
+        const at = (a, b) => ({ x: loc.x + ca * a - sa * b, y: loc.y + sa * a + ca * b });
         const colors = ['#cbd5e1', '#f87171', '#38bdf8', '#fbbf24', '#a78bfa', '#94a3b8'];
         for (let i = 0; i < 3 + extra; i++) {
-            inc.wrecks.push({ x: loc.x - 44 + i * 30, y: loc.y + (i % 2 ? 12 : -10), hp: 100, maxHp: 100, angle: (rng() - 0.5) * 2, color: colors[i % colors.length] });
+            const p = at(-44 + i * 30, i % 2 ? 12 : -10);
+            inc.wrecks.push({ x: p.x, y: p.y, hp: 100, maxHp: 100, angle: freewayAng + (rng() - 0.5) * 2, color: colors[i % colors.length] });
         }
-        inc.fires.push({ x: loc.x - 30, y: loc.y - 6, hp: 100, maxHp: 100 }, { x: loc.x + 28, y: loc.y + 8, hp: 100, maxHp: 100 });
-        inc.victims.push(makeVictim(loc.x - 44, loc.y + 26, true), makeVictim(loc.x + 40, loc.y - 26, true), makeVictim(loc.x, loc.y + 34));
-        for (let i = 0; i < extra; i++) inc.victims.push(makeVictim(loc.x + jitter(), loc.y - 40, true));
+        const f1 = at(-30, -6), f2 = at(28, 8);
+        inc.fires.push({ x: f1.x, y: f1.y, hp: 100, maxHp: 100 }, { x: f2.x, y: f2.y, hp: 100, maxHp: 100 });
+        const v1 = at(-44, 26), v2 = at(40, -26), v3 = at(0, 34);
+        inc.victims.push(makeVictim(v1.x, v1.y, true), makeVictim(v2.x, v2.y, true), makeVictim(v3.x, v3.y));
+        for (let i = 0; i < extra; i++) {
+            const v = at(jitter(), -40);
+            inc.victims.push(makeVictim(v.x, v.y, true));
+        }
     }
     inc.subtitle = 'ALL UNITS: Fire, EMS, Police perimeter, then Tow';
 
@@ -2175,6 +2273,17 @@ function initAmbientLife(carCount = 14) {
     state.traffic = [];
     state.civilians = [];
     const carColors = ['#94a3b8', '#64748b', '#e2e8f0', '#38bdf8', '#fbbf24', '#a78bfa'];
+
+    if (isReal()) {
+        for (let i = 0; i < carCount; i++) state.traffic.push(realSpawnCar(carColors[i % carColors.length]));
+        for (let i = 0; i < 30; i++) {
+            const b = state.buildings[Math.floor(Math.random() * state.buildings.length)];
+            const hx = b.cx + (Math.random() - 0.5) * 30, hy = b.cy + (Math.random() - 0.5) * 30;
+            state.civilians.push({ x: hx, y: hy, hx, hy, vx: (Math.random() - 0.5) * 24, vy: (Math.random() - 0.5) * 24,
+                color: i % 2 === 0 ? '#cbd5e1' : '#93c5fd', timer: Math.random() * 4 });
+        }
+        return;
+    }
 
     // Spread cars over every street and avenue (busier modes = more cars to get stuck behind)
     for (let i = 0; i < carCount; i++) {
@@ -2348,7 +2457,9 @@ function updateSimulation(dt) {
         const blocked = state.incidents.some(inc => (inc.category === 'CRASH' || inc.kind === 'BRIDGE' || inc.kind === 'CHEMICAL') &&
                             Math.hypot(inc.x - car.x, inc.y - car.y) < 95) ||
                         state.units.some(u => u.state !== 'IDLE' && Math.hypot(u.x - car.x, u.y - car.y) < 50);
-        if (!blocked) {
+        if (!blocked && isReal()) {
+            realAdvanceCar(car, car.speed * realCarSpeedFactor(car) * dt);
+        } else if (!blocked) {
             car.x += Math.cos(car.dir) * car.speed * dt;
             car.y += Math.sin(car.dir) * car.speed * dt;
             if (car.x < -30) car.x = WORLD_W + 30;
@@ -2368,7 +2479,10 @@ function updateSimulation(dt) {
         const nx = civ.x + civ.vx * dt;
         const ny = civ.y + civ.vy * dt;
         const g = worldToGrid(nx, ny);
-        if (state.grid[g.r] && state.grid[g.r][g.c] !== T_WATER && state.grid[g.r][g.c] !== T_BUILDING) {
+        const walkable = isReal()
+            ? Math.hypot(nx - civ.hx, ny - civ.hy) < 45
+            : state.grid[g.r] && state.grid[g.r][g.c] !== T_WATER && state.grid[g.r][g.c] !== T_BUILDING;
+        if (walkable) {
             civ.x = nx;
             civ.y = ny;
         } else {
@@ -2409,7 +2523,7 @@ function updateSimulation(dt) {
                     u.angle = Math.atan2(dy, dx);
                     const fx = Math.cos(u.angle);
                     const fy = Math.sin(u.angle);
-                    let speed = unitSpeed(u);
+                    let speed = unitSpeed(u) * (wp.spd || 1);
 
                     // Civilian cars directly ahead slow the unit down
                     const stuck = state.traffic.some(car => {
@@ -2496,7 +2610,7 @@ function updateSimulation(dt) {
                 reboardCrew(u);
                 if (u.patients.length > 0) {
                     spawnFloatingText(u.x, u.y - 22, 'Transporting to Hospital!', '#34d399');
-                    radioLog(u.spec.icon, u.name, `Transporting ${u.patients.length > 1 ? u.patients.length + ' patients' : 'one'} to Metro General.`, u.spec.accent);
+                    radioLog(u.spec.icon, u.name, `Transporting ${u.patients.length > 1 ? u.patients.length + ' patients' : 'one'} to ${hospitalName()}.`, u.spec.accent);
                     returnUnitToBase(u);
                 } else if (u.fuel < 25) {
                     radioLog(u.spec.icon, u.name, 'Clear here. Low on fuel, returning to base.', u.spec.accent);
@@ -2869,7 +2983,8 @@ function render() {
     ctx.save();
     applyCameraTransform(vw, vh, shakeX, shakeY);
 
-    for (let r = 0; r < MAP_ROWS; r++) {
+    if (isReal()) renderRealBase();
+    else for (let r = 0; r < MAP_ROWS; r++) {
         for (let c = 0; c < MAP_COLS; c++) {
             const x = c * TILE_SIZE;
             const y = r * TILE_SIZE;
@@ -2925,10 +3040,16 @@ function render() {
         }
     }
 
-    drawEmergencyHQ();
-    drawStation2();
+    if (isReal()) {
+        drawRealStations();
+        drawRealBuildingStates();
+        renderRealLabels();
+    } else {
+        drawEmergencyHQ();
+        drawStation2();
+    }
 
-    for (const b of state.buildings) {
+    if (!isReal()) for (const b of state.buildings) {
         ctx.fillStyle = 'rgba(0,0,0,0.35)';
         ctx.fillRect(b.x + 6, b.y + 6, b.w, b.h);
         ctx.fillStyle = b.burnt ? '#1c1917' : b.roof;
@@ -3125,8 +3246,9 @@ function drawFog(vw, vh, shakeX, shakeY) {
         fogCtx.fill();
     };
     for (const u of state.units) hole(u.x, u.y, 230);
-    hole(5.5 * TILE_SIZE, 4.5 * TILE_SIZE, 300);
-    if (state.station2) hole(16.5 * TILE_SIZE, 12.5 * TILE_SIZE, 300);
+    const hqC = hqCenterPos(), s2C = s2CenterPos();
+    hole(hqC.x, hqC.y, 300);
+    if (state.station2) hole(s2C.x, s2C.y, 300);
     ctx.drawImage(fogCanvas, 0, 0, vw, vh);
 
     // Calls still show through the fog as beacons, so you know where to send someone
@@ -3244,6 +3366,8 @@ function drawLights(dark) {
     ctx.globalCompositeOperation = 'lighter';
 
     if (night > 0.02) {
+        if (isReal()) drawRealNightLights(night);
+        else {
         // Lit windows / skylights
         ctx.fillStyle = `rgba(253, 224, 71, ${0.32 * night})`;
         for (const b of state.buildings) {
@@ -3259,6 +3383,7 @@ function drawLights(dark) {
             for (const rr of ROAD_ROWS) {
                 glow(rc * TILE_SIZE + TILE_SIZE / 2, rr * TILE_SIZE + TILE_SIZE / 2, 70, `rgba(254, 240, 180, ${0.16 * night})`);
             }
+        }
         }
         // Headlights
         for (const car of state.traffic) {
@@ -3652,6 +3777,10 @@ function drawUnit(u) {
 }
 
 function renderMinimap() {
+    if (isReal()) {
+        renderRealMinimap();
+        return;
+    }
     const mw = miniCanvas.width;
     const mh = miniCanvas.height;
     const sx = mw / WORLD_W;
@@ -3875,7 +4004,8 @@ miniCanvas.addEventListener('click', e => {
     const rect = miniCanvas.getBoundingClientRect();
     const rx = (e.clientX - rect.left) / rect.width;
     const ry = (e.clientY - rect.top) / rect.height;
-    centerCamera(rx * WORLD_W, ry * WORLD_H);
+    const wpt = isReal() ? realMinimapToWorld(rx, ry) : { x: rx * WORLD_W, y: ry * WORLD_H };
+    centerCamera(wpt.x, wpt.y);
     if (isPhone()) document.body.classList.remove('map-open');
 });
 
@@ -3954,7 +4084,8 @@ function setLbTab(tab) {
     all.className = tab === 'all' ? on : off;
     daily.className = tab === 'daily' ? on : off;
     const key = state.mode === 'daily' ? state.dailyKey : todayKey();
-    fetchLeaderboardInto(document.getElementById('fullLbList'), 10, tab === 'daily' ? dailyGameId(key) : GAME_ID);
+    all.textContent = isReal() ? REAL.d.name : 'All-Time';
+    fetchLeaderboardInto(document.getElementById('fullLbList'), 10, tab === 'daily' ? dailyGameId(key) : (isReal() ? `${GAME_ID}_${REAL.id}` : GAME_ID));
 }
 
 function openFullLeaderboard() {
@@ -4008,7 +4139,7 @@ document.getElementById('modalSubmitBtn').addEventListener('click', async () => 
 
         state.lastPostedScore = finalScore;
         btnEl.textContent = 'Posted ✓';
-        const board = state.mode === 'daily' ? "today's Daily Challenge board" : 'Metro Dispatch Top 10';
+        const board = isReal() ? `the ${REAL.d.name} Top 10` : state.mode === 'daily' ? "today's Daily Challenge board" : 'Metro Dispatch Top 10';
         statusEl.textContent = `Saved ${savedName} (${finalScore.toLocaleString()} pts) to ${board}!`;
         statusEl.className = 'text-[11px] text-emerald-400 font-semibold';
         sound.playSuccess();
@@ -4075,6 +4206,22 @@ function refreshFleetMeters() {
     updateSelectedUnitBar();
     updateNeedBadges();
     renderActiveCalls();
+    positionMapCredit();
+}
+
+function positionMapCredit() {
+    const credit = document.getElementById('mapCredit');
+    const show = isReal() && state.running;
+    credit.classList.toggle('hidden', !show);
+    if (!show) return;
+    const dock = document.getElementById('bottomDock').getBoundingClientRect();
+    if (document.body.classList.contains('phone-land')) {
+        credit.style.bottom = '4px';
+        credit.style.right = `${window.innerWidth - dock.left + 4}px`;
+    } else {
+        credit.style.bottom = `${window.innerHeight - dock.top + 4}px`;
+        credit.style.right = '6px';
+    }
 }
 
 function updateSelectedUnitBar() {
@@ -4096,7 +4243,7 @@ function updateSelectedUnitBar() {
         RESPONDING: 'Code 3 En Route — Tap elsewhere to reroute',
         ON_SCENE: 'Crew Deployed on Scene',
         RETURNING: 'Returning to base',
-        TRANSPORTING: `Transporting ${u.patients.length > 1 ? u.patients.length + ' patients' : 'patient'} to Metro General`
+        TRANSPORTING: `Transporting ${u.patients.length > 1 ? u.patients.length + ' patients' : 'patient'} to ${hospitalName()}`
     };
     document.getElementById('selUnitStatus').textContent = `${statusMap[u.state] || u.state} • ⛽ ${Math.round(u.fuel)}%`;
     const rehome = document.getElementById('btnRehome');
@@ -4672,6 +4819,7 @@ function startGame() {
         state.shiftLabel = 'ENDLESS DUTY';
     }
     state.nextMajorAt = nextMajorTime();
+    if (isReal()) state.shiftLabel = `${REAL.d.name.toUpperCase()} · ${state.shiftLabel}`;
 
     const startFleet = state.mode === 'campaign' ? state.level.fleet : ['FIRE', 'EMS', 'POLICE'];
     startFleet.forEach(t => createUnit(t, 'HQ'));
@@ -4718,7 +4866,7 @@ function populateModalScoreboard(allowSubmit) {
     const score = computeShiftScore();
     document.getElementById('statScore').textContent = score.toLocaleString();
     document.getElementById('modalScoreBadge').textContent = `${score.toLocaleString()} PTS`;
-    document.getElementById('modalLbTitle').textContent = state.mode === 'daily' ? '🏆 Daily Challenge Top 5' : '🏆 Metro Dispatch Top 5';
+    document.getElementById('modalLbTitle').textContent = isReal() ? `🏆 ${REAL.d.name} Top 5` : state.mode === 'daily' ? '🏆 Daily Challenge Top 5' : '🏆 Metro Dispatch Top 5';
 
     const submitRow = document.getElementById('modalSubmitRow');
     const inputEl = document.getElementById('modalNameInput');
@@ -4877,6 +5025,7 @@ document.querySelectorAll('.mode-btn').forEach(btn => {
 
 let selectedFreeMode = 'day';
 document.getElementById('btnStartGame').addEventListener('click', () => {
+    leaveRealMap();
     state.mode = selectedFreeMode;
     state.level = null;
     startGame();
@@ -4933,7 +5082,9 @@ document.getElementById('btnRestart').addEventListener('click', () => {
     state.station2 = false;
     state.paused = false;
     state.pausedByUpgrades = false;
+    leaveRealMap();
     buildCityMap();
+    initAmbientLife();
     hidePopover();
     document.getElementById('upgradeModal').classList.add('hidden');
     state.units = [];
@@ -4956,6 +5107,7 @@ document.getElementById('btnRestart').addEventListener('click', () => {
     document.getElementById('selectedUnitBar').classList.add('hidden');
     document.getElementById('objectivePill').classList.add('hidden');
     document.getElementById('briefingModal').classList.add('hidden');
+    document.getElementById('mapCredit').classList.add('hidden');
     state.mode = selectedFreeMode;
     state.level = null;
     setModalMode('free');
@@ -4972,7 +5124,7 @@ document.getElementById('btnReturnHQ').addEventListener('click', () => {
     const u = state.units.find(unit => unit.id === state.selectedUnitId);
     if (u) {
         returnUnitToBase(u);
-        radioLog(u.spec.icon, u.name, u.patients.length ? 'Transporting to Metro General.' : 'Returning to quarters.', u.spec.accent);
+        radioLog(u.spec.icon, u.name, u.patients.length ? `Transporting to ${hospitalName()}.` : 'Returning to quarters.', u.spec.accent);
     }
 });
 
@@ -5000,7 +5152,7 @@ document.querySelectorAll('.pop-btn').forEach(btn => {
             else spawnFloatingText(u.x, u.y - 26, 'No active calls', '#94a3b8');
         } else if (act === 'base') {
             returnUnitToBase(u);
-            radioLog(u.spec.icon, u.name, u.patients.length ? 'Transporting to Metro General.' : 'Returning to quarters.', u.spec.accent);
+            radioLog(u.spec.icon, u.name, u.patients.length ? `Transporting to ${hospitalName()}.` : 'Returning to quarters.', u.spec.accent);
         } else if (act === 'center') {
             centerCamera(u.x, u.y);
         }
@@ -5456,6 +5608,7 @@ function startCampaignLevel(id) {
     if (!L) return;
     document.getElementById('briefingModal').classList.add('hidden');
     document.getElementById('campaignModal').classList.add('hidden');
+    leaveRealMap();
     state.mode = 'campaign';
     state.level = L;
     startGame();
@@ -5566,6 +5719,723 @@ document.getElementById('btnCampNext').addEventListener('click', e => {
 });
 document.getElementById('btnCampRetry').addEventListener('click', () => startCampaignLevel(state.level.id));
 document.getElementById('btnCampMap').addEventListener('click', goToCampaignMap);
+
+// ============================================================================
+// 15. REAL LIFE MAPS: real towns built from OpenStreetMap data
+// Map data files live next to the game (dispatch/maps/<id>.js) and load on demand.
+// ============================================================================
+const REAL_MAPS = [
+    {
+        id: 'coburg', name: 'Coburg', region: 'Oregon, USA',
+        file: 'dispatch/maps/coburg.js', thumb: 'dispatch/maps/coburg-thumb.png',
+        blurb: 'A small Willamette Valley city just north of Eugene. One fire station in the northwest corner, I-5 along the east side, and the nearest hospital is a drive south down Coburg Road.',
+        stats: '2.7 × 1.5 km · 56 streets · 811 buildings'
+    }
+];
+
+let REAL = null;               // the prepared real map while one is being played
+const realMapCache = {};       // prepared maps by id
+const CLASSIC_SLOTS = { HQ: PARK_SLOTS.HQ.slice(), S2: PARK_SLOTS.S2.slice() };
+
+function isReal() {
+    return REAL !== null;
+}
+
+// Shorter street names for labels and call locations ("North Willamette Street" -> "N Willamette St")
+function shortStreet(n) {
+    if (!n) return '';
+    return n.replace(/^North /, 'N ').replace(/^South /, 'S ').replace(/^East /, 'E ').replace(/^West /, 'W ')
+        .replace(/ Street$/, ' St').replace(/ Road$/, ' Rd').replace(/ Avenue$/, ' Ave').replace(/ Lane$/, ' Ln')
+        .replace(/ Court$/, ' Ct').replace(/ Drive$/, ' Dr').replace(/ Boulevard$/, ' Blvd').replace(/ Road North$/, ' Rd N');
+}
+
+// ---- Turn the compact data file into a playable map ----
+function prepareRealMap(d) {
+    const R = { id: d.id, d, w: d.w, h: d.h, names: d.names };
+    R.nodes = d.nodes.map(([x, y]) => ({ x, y, edges: [], names: new Set() }));
+    R.edges = d.edges.map((e, i) => {
+        const pts = [];
+        for (let k = 7; k < e.length; k += 2) pts.push({ x: e[k], y: e[k + 1] });
+        const cum = [0];
+        for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y));
+        return { i, a: e[0], b: e[1], cls: e[2], name: e[3] >= 0 ? d.names[e[3]] : '', speed: e[4] / 100, bridge: e[5], len: Math.max(1, cum[cum.length - 1]), pts, cum };
+    });
+    for (const e of R.edges) {
+        R.nodes[e.a].edges.push(e.i);
+        R.nodes[e.b].edges.push(e.i);
+        if (e.name) { R.nodes[e.a].names.add(e.name); R.nodes[e.b].names.add(e.name); }
+    }
+    // Spatial index of road segments for "nearest road" lookups
+    R.cell = 160;
+    R.grid = new Map();
+    for (const e of R.edges) {
+        for (let k = 0; k < e.pts.length - 1; k++) {
+            const p = e.pts[k], q = e.pts[k + 1];
+            const c0 = Math.floor(Math.min(p.x, q.x) / R.cell), c1 = Math.floor(Math.max(p.x, q.x) / R.cell);
+            const r0 = Math.floor(Math.min(p.y, q.y) / R.cell), r1 = Math.floor(Math.max(p.y, q.y) / R.cell);
+            for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) {
+                const key = c + ',' + r;
+                if (!R.grid.has(key)) R.grid.set(key, []);
+                R.grid.get(key).push([e.i, k]);
+            }
+        }
+    }
+    // Buildings
+    const roofs = [['#334155', '#475569'], ['#3f3f46', '#52525b'], ['#3b4252', '#4c566a']];
+    R.buildings = d.buildings.map((b, i) => {
+        const pts = [];
+        for (let k = 3; k < b.length; k += 2) pts.push({ x: b[k], y: b[k + 1] });
+        const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+        const x0 = Math.min(...xs), y0 = Math.min(...ys);
+        const cx = xs.reduce((a, v) => a + v, 0) / xs.length, cy = ys.reduce((a, v) => a + v, 0) / ys.length;
+        return {
+            c: i, r: 0, x: x0, y: y0, w: Math.max(...xs) - x0, h: Math.max(...ys) - y0, cx, cy, poly: pts,
+            station: !!b[0], reach: !!b[1], kindIdx: b[2], roof: roofs[b[2]][0], trim: roofs[b[2]][1],
+            kind: ['Residential', 'Industrial', 'Civic'][b[2]], hasAC: false, hasHelipad: false
+        };
+    });
+    // Pre-built shapes so drawing the whole town each frame stays cheap
+    const polyPath = (path, arr, close = true) => {
+        path.moveTo(arr[0], arr[1]);
+        for (let k = 2; k < arr.length; k += 2) path.lineTo(arr[k], arr[k + 1]);
+        if (close) path.closePath();
+    };
+    R.parkPath = new Path2D(); d.parks.forEach(p => polyPath(R.parkPath, p));
+    R.waterPath = new Path2D(); d.water.forEach(p => polyPath(R.waterPath, p));
+    R.streams = d.streams.map(s => { const p = new Path2D(); polyPath(p, s.slice(1), false); return { w: s[0], p }; });
+    R.bldPaths = [new Path2D(), new Path2D(), new Path2D()];
+    R.stationPath = new Path2D();
+    for (const b of R.buildings) {
+        const target = b.station ? R.stationPath : R.bldPaths[b.kindIdx];
+        target.moveTo(b.poly[0].x, b.poly[0].y);
+        for (let k = 1; k < b.poly.length; k++) target.lineTo(b.poly[k].x, b.poly[k].y);
+        target.closePath();
+    }
+    R.roadPaths = [0, 1, 2, 3, 4, 5].map(() => new Path2D());
+    R.bridgePath = new Path2D();
+    for (const e of R.edges) {
+        const p = R.roadPaths[e.cls];
+        p.moveTo(e.pts[0].x, e.pts[0].y);
+        for (let k = 1; k < e.pts.length; k++) p.lineTo(e.pts[k].x, e.pts[k].y);
+        if (e.bridge) {
+            R.bridgePath.moveTo(e.pts[0].x, e.pts[0].y);
+            for (let k = 1; k < e.pts.length; k++) R.bridgePath.lineTo(e.pts[k].x, e.pts[k].y);
+        }
+    }
+    // One street-name label per street, on its longest stretch
+    const longest = {};
+    for (const e of R.edges) if (e.name && e.cls >= 2 && (!longest[e.name] || e.len > longest[e.name].len)) longest[e.name] = e;
+    R.labels = Object.values(longest).filter(e => e.len > 120).map(e => {
+        const mid = edgePoint(e, e.len / 2);
+        let ang = mid.ang;
+        if (ang > Math.PI / 2) ang -= Math.PI;
+        if (ang < -Math.PI / 2) ang += Math.PI;
+        return { x: mid.x, y: mid.y, ang, text: shortStreet(e.name) };
+    });
+    R.hq = d.hq;
+    R.s2 = d.station2;
+    R.hospital = d.hospital;
+    R.crossings = d.crossings.map(i => R.nodes[i]);
+    R.namedCrossings = d.namedCrossings.map(i => R.nodes[i]);
+    R.lights = d.lights.map(i => R.nodes[i]);
+    R.motorway = R.edges.filter(e => e.cls === 0);
+    R.minimap = null;
+    return R;
+}
+
+// Point (and heading) at distance s along an edge
+function edgePoint(e, s) {
+    s = Math.max(0, Math.min(e.len, s));
+    let k = 1;
+    while (k < e.cum.length - 1 && e.cum[k] < s) k++;
+    const p = e.pts[k - 1], q = e.pts[k];
+    const seg = e.cum[k] - e.cum[k - 1] || 1;
+    const t = (s - e.cum[k - 1]) / seg;
+    return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, ang: Math.atan2(q.y - p.y, q.x - p.x) };
+}
+
+// Nearest point on the drivable network. Motorways are skipped for snapping unless allowed.
+function nearestRoad(x, y, opts = {}) {
+    const R = REAL;
+    const c0 = Math.floor(x / R.cell), r0 = Math.floor(y / R.cell);
+    let best = null;
+    for (let ring = 0; ring < 8; ring++) {
+        for (let c = c0 - ring; c <= c0 + ring; c++) {
+            for (let r = r0 - ring; r <= r0 + ring; r++) {
+                if (Math.max(Math.abs(c - c0), Math.abs(r - r0)) !== ring) continue;
+                const list = R.grid.get(c + ',' + r);
+                if (!list) continue;
+                for (const [ei, k] of list) {
+                    const e = R.edges[ei];
+                    if (!opts.motorway && e.cls <= 1) continue;
+                    if (opts.named && !e.name) continue;
+                    const p = e.pts[k], q = e.pts[k + 1];
+                    const dx = q.x - p.x, dy = q.y - p.y, L2 = dx * dx + dy * dy || 1;
+                    const t = Math.max(0, Math.min(1, ((x - p.x) * dx + (y - p.y) * dy) / L2));
+                    const qx = p.x + dx * t, qy = p.y + dy * t;
+                    const dist = Math.hypot(x - qx, y - qy);
+                    if (!best || dist < best.dist) best = { x: qx, y: qy, dist, e, s: e.cum[k] + Math.sqrt(L2) * t };
+                }
+            }
+        }
+        if (best && best.dist < ring * R.cell) break;
+    }
+    return best;
+}
+
+// Points along an edge between two distances (in either direction), tagged with that road's speed
+function edgeSlice(e, s0, s1, out) {
+    const spd = e.speed;
+    if (s0 <= s1) {
+        for (let k = 0; k < e.pts.length; k++) if (e.cum[k] > s0 && e.cum[k] < s1) out.push({ x: e.pts[k].x, y: e.pts[k].y, spd });
+    } else {
+        for (let k = e.pts.length - 1; k >= 0; k--) if (e.cum[k] < s0 && e.cum[k] > s1) out.push({ x: e.pts[k].x, y: e.pts[k].y, spd });
+    }
+    const end = edgePoint(e, s1);
+    out.push({ x: end.x, y: end.y, spd });
+}
+
+// Fastest route along real roads (Dijkstra on travel time; small towns have only a few hundred junctions)
+function realRoute(sx, sy, ex, ey) {
+    const R = REAL;
+    // Start/end on the freeway only when the point is actually on it (e.g. a unit already on I-5, or an I-5 pileup)
+    const snap = (x, y) => {
+        const any = nearestRoad(x, y, { motorway: true });
+        return any && any.e.cls <= 1 && any.dist > 3 ? nearestRoad(x, y) : any;
+    };
+    const A = snap(sx, sy), B = snap(ex, ey);
+    const out = [{ x: A.x, y: A.y, spd: A.e.speed }];
+    if (A.e === B.e) {
+        edgeSlice(A.e, A.s, B.s, out);
+        out.push({ x: ex, y: ey, spd: B.e.speed });
+        return out;
+    }
+    const n = R.nodes.length;
+    const cost = new Float64Array(n).fill(Infinity);
+    const prevEdge = new Int32Array(n).fill(-1);
+    const done = new Uint8Array(n);
+    // The two ends of the starting road are the sources (prevEdge -2 marks them)
+    const startA = A.s / A.e.speed, startB = (A.e.len - A.s) / A.e.speed;
+    cost[A.e.a] = startA;
+    prevEdge[A.e.a] = -2;
+    if (startB < cost[A.e.b]) { cost[A.e.b] = startB; prevEdge[A.e.b] = -2; }
+    for (;;) {
+        let u = -1, best = Infinity;
+        for (let i = 0; i < n; i++) if (!done[i] && cost[i] < best) { best = cost[i]; u = i; }
+        if (u < 0) break;
+        done[u] = 1;
+        for (const ei of R.nodes[u].edges) {
+            const e = R.edges[ei];
+            const v = e.a === u ? e.b : e.a;
+            const c = cost[u] + e.len / e.speed;
+            if (c < cost[v]) { cost[v] = c; prevEdge[v] = ei; }
+        }
+    }
+    const viaA = cost[B.e.a] + B.s / B.e.speed;
+    const viaB = cost[B.e.b] + (B.e.len - B.s) / B.e.speed;
+    const endNode = viaA <= viaB ? B.e.a : B.e.b;
+    // Walk back from the end node to whichever end of the start edge we left from
+    const chain = [];
+    let cur = endNode;
+    while (prevEdge[cur] >= 0) {
+        const e = R.edges[prevEdge[cur]];
+        chain.push({ e, from: e.a === cur ? e.b : e.a, to: cur });
+        cur = e.a === cur ? e.b : e.a;
+    }
+    chain.reverse();
+    // start edge -> first node
+    edgeSlice(A.e, A.s, cur === A.e.a ? 0 : A.e.len, out);
+    for (const step of chain) edgeSlice(step.e, step.from === step.e.a ? 0 : step.e.len, step.from === step.e.a ? step.e.len : 0, out);
+    // last node -> destination point on the final edge
+    edgeSlice(B.e, endNode === B.e.a ? 0 : B.e.len, B.s, out);
+    out.push({ x: ex, y: ey, spd: B.e.speed });
+    return out;
+}
+
+// "N Willamette St & E Pearl St" from the nearest named road and its nearest named crossing
+function realLocationLabel(x, y) {
+    const R = REAL;
+    const road = nearestRoad(x, y, { named: true, motorway: true });
+    if (!road) return R.d.name;
+    const name1 = road.e.name;
+    let other = null, bd = Infinity;
+    for (const node of R.namedCrossings) {
+        if (!node.names.has(name1)) continue;
+        const dd = Math.hypot(node.x - x, node.y - y);
+        if (dd < bd) {
+            const alt = [...node.names].find(n => n !== name1);
+            if (alt) { bd = dd; other = alt; }
+        }
+    }
+    return other && bd < 600 ? `${shortStreet(name1)} & ${shortStreet(other)}` : `${shortStreet(name1)}, ${R.d.name}`;
+}
+
+// ---- Traffic on real roads ----
+function realPlaceCar(car) {
+    const e = REAL.edges[car.e];
+    const p = edgePoint(e, car.s);
+    car.x = p.x;
+    car.y = p.y;
+    car.dir = car.fwd ? p.ang : p.ang + Math.PI;
+}
+
+function realSpawnCar(color) {
+    const R = REAL;
+    const pool = R.edges.filter(e => e.cls <= 4);
+    const total = pool.reduce((a, e) => a + e.len, 0);
+    let roll = Math.random() * total, e = pool[0];
+    for (const x of pool) { roll -= x.len; if (roll <= 0) { e = x; break; } }
+    const car = { e: e.i, s: Math.random() * e.len, fwd: Math.random() < 0.5, speed: 55 + Math.random() * 35, color, pullOver: 0 };
+    realPlaceCar(car);
+    return car;
+}
+
+function realAdvanceCar(car, dist) {
+    const R = REAL;
+    let guard = 0;
+    while (dist > 0 && guard++ < 6) {
+        const e = R.edges[car.e];
+        const remaining = car.fwd ? e.len - car.s : car.s;
+        if (dist < remaining) {
+            car.s += car.fwd ? dist : -dist;
+            break;
+        }
+        dist -= remaining;
+        const node = car.fwd ? e.b : e.a;
+        const options = R.nodes[node].edges.filter(i => i !== e.i);
+        if (!options.length) { // dead end: turn around
+            car.fwd = !car.fwd;
+            continue;
+        }
+        const nextIdx = options[Math.floor(Math.random() * options.length)];
+        const next = R.edges[nextIdx];
+        car.e = nextIdx;
+        car.fwd = next.a === node;
+        car.s = car.fwd ? 0 : next.len;
+    }
+    realPlaceCar(car);
+}
+
+function realCarSpeedFactor(car) {
+    return REAL.edges[car.e].speed;
+}
+
+// ---- Entering / leaving a real map ----
+function applyRealWorld(R) {
+    REAL = R;
+    WORLD_W = R.w;
+    WORLD_H = R.h;
+    PARK_SLOTS.HQ = R.hq.slots.map(([x, y]) => ({ x: x / TILE_SIZE, y: y / TILE_SIZE }));
+    PARK_SLOTS.S2 = R.s2.slots.map(([x, y]) => ({ x: x / TILE_SIZE, y: y / TILE_SIZE }));
+}
+
+function leaveRealMap() {
+    if (!REAL) return;
+    REAL = null;
+    WORLD_W = MAP_COLS * TILE_SIZE;
+    WORLD_H = MAP_ROWS * TILE_SIZE;
+    PARK_SLOTS.HQ = CLASSIC_SLOTS.HQ.slice();
+    PARK_SLOTS.S2 = CLASSIC_SLOTS.S2.slice();
+    fogCanvas = null;
+}
+
+function buildRealCity() {
+    const R = REAL;
+    state.grid = [];
+    R.buildings.forEach(b => { b.burnt = false; b.burning = false; });
+    // Calls happen at buildings within reach of a road, away from the station
+    state.buildings = R.buildings.filter(b => b.reach && !b.station);
+    state.hqBayPos = { x: R.hq.bay[0], y: R.hq.bay[1] };
+    state.s2BayPos = { x: R.s2.bay[0], y: R.s2.bay[1] };
+}
+
+function hqCenterPos() {
+    return isReal() ? { x: REAL.hq.center[0], y: REAL.hq.center[1] } : { x: 5.5 * TILE_SIZE, y: 4.5 * TILE_SIZE };
+}
+function s2CenterPos() {
+    return isReal() ? { x: REAL.s2.center[0], y: REAL.s2.center[1] } : { x: 16.5 * TILE_SIZE, y: 12.5 * TILE_SIZE };
+}
+function hospitalPos() {
+    return isReal() ? { x: REAL.hospital.pos[0], y: REAL.hospital.pos[1] } : state.hqBayPos;
+}
+function hospitalName() {
+    return isReal() ? 'the hospital' : 'Metro General';
+}
+
+// ---- Where calls happen on a real map ----
+function farFromStations(x, y, d = 170) {
+    const hq = hqCenterPos();
+    return Math.hypot(x - hq.x, y - hq.y) > d && (!state.station2 || Math.hypot(x - REAL.s2.center[0], y - REAL.s2.center[1]) > d);
+}
+function realCrashSpot(rng) {
+    const pool = REAL.crossings.filter(n => farFromStations(n.x, n.y));
+    const n = pick(pool, rng);
+    return n ? { x: n.x, y: n.y } : null;
+}
+function realBuildingSpot(rng, filter = () => true) {
+    const pool = state.buildings.filter(b => !b.burnt && !b.burning && farFromStations(b.cx, b.cy) && filter(b));
+    const b = pick(pool, rng);
+    return b ? { loc: { x: b.cx, y: b.cy }, building: b } : null;
+}
+function realStreetSpot(rng) {
+    if (rng() < 0.7) {
+        const r = realBuildingSpot(rng);
+        return r ? r.loc : null;
+    }
+    const pool = REAL.edges.filter(e => e.cls >= 3 && e.cls <= 4);
+    const e = pick(pool, rng);
+    if (!e) return null;
+    const p = edgePoint(e, rng() * e.len);
+    return farFromStations(p.x, p.y) ? { x: p.x, y: p.y } : null;
+}
+// A point along I-5 for the freeway pileup (away from the map edges), with the road's heading
+function realFreewaySpot(rng) {
+    const R = REAL;
+    for (let i = 0; i < 30; i++) {
+        const e = pick(R.motorway, rng);
+        if (!e) break;
+        const p = edgePoint(e, rng() * e.len);
+        if (p.x > 200 && p.y > 200 && p.x < R.w - 200 && p.y < R.h - 200) return p;
+    }
+    return null;
+}
+// Neighbouring buildings a fire can jump to
+function realSpreadTargets(src) {
+    return state.buildings.filter(b => b !== src && !b.burnt && !b.burning && Math.hypot(b.cx - src.cx, b.cy - src.cy) < 75);
+}
+
+// ---- Drawing ----
+const REAL_ROAD_STYLE = [
+    { w: 26, fill: '#4b432c', line: 'rgba(250, 204, 21, 0.55)' }, // motorway
+    { w: 14, fill: '#3f3a2a', line: null },                         // ramps
+    { w: 20, fill: '#3a4558', line: 'rgba(148, 163, 184, 0.55)' }, // main roads
+    { w: 18, fill: '#334155', line: 'rgba(100, 116, 139, 0.55)' }, // collectors
+    { w: 14, fill: '#2b3647', line: null },                         // residential
+    { w: 9, fill: '#253041', line: null }                           // service / alleys
+];
+
+function renderRealBase() {
+    const R = REAL;
+    ctx.fillStyle = '#131c2e';
+    ctx.fillRect(0, 0, R.w, R.h);
+    ctx.fillStyle = '#14532d';
+    ctx.fill(R.parkPath);
+    ctx.fillStyle = '#0369a1';
+    ctx.fill(R.waterPath);
+    ctx.strokeStyle = '#0284c7';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const s of R.streams) { ctx.lineWidth = s.w; ctx.stroke(s.p); }
+    ['#334155', '#3f3f46', '#3b4252'].forEach((col, i) => {
+        ctx.fillStyle = col;
+        ctx.fill(R.bldPaths[i]);
+    });
+    ctx.strokeStyle = 'rgba(71, 85, 105, 0.9)';
+    ctx.lineWidth = 1;
+    R.bldPaths.forEach(p => ctx.stroke(p));
+    // Road casings, then surfaces, then centre lines (small roads first so main roads sit on top)
+    for (let cls = 5; cls >= 0; cls--) {
+        ctx.strokeStyle = '#0b1220';
+        ctx.lineWidth = REAL_ROAD_STYLE[cls].w + 4;
+        ctx.stroke(R.roadPaths[cls]);
+    }
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = REAL_ROAD_STYLE[0].w + 8;
+    ctx.stroke(R.bridgePath);
+    for (let cls = 5; cls >= 0; cls--) {
+        ctx.strokeStyle = REAL_ROAD_STYLE[cls].fill;
+        ctx.lineWidth = REAL_ROAD_STYLE[cls].w;
+        ctx.stroke(R.roadPaths[cls]);
+    }
+    ctx.setLineDash([12, 12]);
+    ctx.lineWidth = 2;
+    for (let cls = 0; cls <= 3; cls++) {
+        if (!REAL_ROAD_STYLE[cls].line) continue;
+        ctx.strokeStyle = REAL_ROAD_STYLE[cls].line;
+        ctx.stroke(R.roadPaths[cls]);
+    }
+    ctx.setLineDash([]);
+}
+
+function renderRealLabels() {
+    const R = REAL;
+    const z = state.camera.zoom;
+    if (z < 0.55) return;
+    const px = Math.max(10, Math.min(20, 11 / z));
+    ctx.font = `600 ${px}px Inter, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const L of R.labels) {
+        ctx.save();
+        ctx.translate(L.x, L.y);
+        ctx.rotate(L.ang);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(11, 18, 32, 0.9)';
+        ctx.strokeText(L.text, 0, 0);
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.85)';
+        ctx.fillText(L.text, 0, 0);
+        ctx.restore();
+    }
+    ctx.font = `700 ${px}px Chakra Petch, sans-serif`;
+    for (const [x, y, name] of R.d.landmarks) {
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(11, 18, 32, 0.9)';
+        ctx.strokeText(name, x, y);
+        ctx.fillStyle = '#c4b5fd';
+        ctx.fillText(name, x, y);
+    }
+    ctx.textBaseline = 'alphabetic';
+}
+
+function drawRealStation(st, label, sub, color, built) {
+    const xs = st.slots.map(s => s[0]), ys = st.slots.map(s => s[1]);
+    const x0 = Math.min(...xs) - 24, y0 = Math.min(...ys) - 26, x1 = Math.max(...xs) + 24, y1 = Math.max(...ys) + 26;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x0, y0, x1 - x0, y1 - y0, 12);
+    if (built) {
+        ctx.fillStyle = 'rgba(51, 65, 85, 0.88)';
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2;
+        for (const [x, y] of st.slots) ctx.strokeRect(x - 12, y - 20, 24, 40);
+    } else {
+        ctx.fillStyle = 'rgba(26, 35, 50, 0.8)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.6)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([10, 8]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 15px Chakra Petch, sans-serif';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#0b1220';
+    ctx.strokeText(label, (x0 + x1) / 2, y0 - 22);
+    ctx.fillStyle = built ? '#f8fafc' : '#c084fc';
+    ctx.fillText(label, (x0 + x1) / 2, y0 - 22);
+    ctx.font = '600 11px Inter, sans-serif';
+    ctx.strokeText(sub, (x0 + x1) / 2, y0 - 8);
+    ctx.fillStyle = color;
+    ctx.fillText(sub, (x0 + x1) / 2, y0 - 8);
+    ctx.restore();
+}
+
+function drawRealStations() {
+    const R = REAL;
+    // The real fire station buildings, highlighted
+    ctx.fillStyle = '#7f1d1d';
+    ctx.fill(R.stationPath);
+    ctx.strokeStyle = '#f87171';
+    ctx.lineWidth = 2;
+    ctx.stroke(R.stationPath);
+    drawRealStation(R.hq, 'FIRE STATION · HQ', `${R.d.name.toUpperCase()} • FIRE • EMS • POLICE`, '#38bdf8', true);
+    drawRealStation(R.s2, state.station2 ? 'STATION 2' : 'STATION 2 SITE',
+        state.station2 ? 'EAST SIDE • FUEL • QUARTERS' : `Build for $${STATION2_COST.toLocaleString()} from the dock`, '#c084fc', state.station2);
+    // Hospital route sign at the map edge
+    const h = R.hospital.pos;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 14px Chakra Petch, sans-serif';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.beginPath();
+    ctx.roundRect(h[0] - 120, h[1] - 74, 240, 34, 8);
+    ctx.fill();
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#6ee7b7';
+    ctx.fillText(`🏥 ${R.hospital.label} ↓`, h[0], h[1] - 52);
+    ctx.restore();
+}
+
+// Burnt or burning buildings on top of the base map
+function drawRealBuildingStates() {
+    for (const b of state.buildings) {
+        if (!b.burnt) continue;
+        ctx.beginPath();
+        ctx.moveTo(b.poly[0].x, b.poly[0].y);
+        for (let k = 1; k < b.poly.length; k++) ctx.lineTo(b.poly[k].x, b.poly[k].y);
+        ctx.closePath();
+        ctx.fillStyle = '#1c1917';
+        ctx.fill();
+        ctx.strokeStyle = '#292524';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+        ctx.beginPath();
+        ctx.arc(b.cx, b.cy, Math.min(14, b.w / 3), 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+function inView(x, y, pad = 80) {
+    const z = state.camera.zoom;
+    const hw = window.innerWidth / 2 / z + pad, hh = window.innerHeight / 2 / z + pad;
+    return Math.abs(x - state.camera.x) < hw && Math.abs(y - state.camera.y) < hh;
+}
+
+function drawRealNightLights(night) {
+    ctx.fillStyle = `rgba(253, 224, 71, ${0.32 * night})`;
+    for (const b of state.buildings) {
+        if (!inView(b.cx, b.cy)) continue;
+        if (b.c % 3 === 0) continue;
+        ctx.fillRect(b.cx - 6, b.cy - 3, 5, 4);
+        if (b.w > 30) ctx.fillRect(b.cx + 3, b.cy + 2, 5, 4);
+    }
+    for (const n of REAL.lights) {
+        if (!inView(n.x, n.y)) continue;
+        glow(n.x, n.y, 60, `rgba(254, 240, 180, ${0.16 * night})`);
+    }
+}
+
+// Minimap: the road network is drawn once, then scaled to fit (letterboxed)
+function realMinimapTransform() {
+    const mw = miniCanvas.width, mh = miniCanvas.height;
+    const s = Math.min(mw / REAL.w, mh / REAL.h);
+    return { s, ox: (mw - REAL.w * s) / 2, oy: (mh - REAL.h * s) / 2 };
+}
+function renderRealMinimap() {
+    const R = REAL;
+    const mw = miniCanvas.width, mh = miniCanvas.height;
+    const T = realMinimapTransform();
+    if (!R.minimap) {
+        R.minimap = document.createElement('canvas');
+        R.minimap.width = mw;
+        R.minimap.height = mh;
+        const m = R.minimap.getContext('2d');
+        m.fillStyle = '#0f172a';
+        m.fillRect(0, 0, mw, mh);
+        m.setTransform(T.s, 0, 0, T.s, T.ox, T.oy);
+        m.fillStyle = '#131c2e';
+        m.fillRect(0, 0, R.w, R.h);
+        m.fillStyle = '#166534';
+        m.fill(R.parkPath);
+        m.fillStyle = '#0284c7';
+        m.fill(R.waterPath);
+        m.lineCap = 'round';
+        for (let cls = 5; cls >= 0; cls--) {
+            m.strokeStyle = cls === 0 ? '#ca8a04' : cls <= 2 ? '#94a3b8' : '#475569';
+            m.lineWidth = cls <= 2 ? 22 : 14;
+            m.stroke(R.roadPaths[cls]);
+        }
+        m.fillStyle = '#38bdf8';
+        m.fill(R.stationPath);
+    }
+    miniCtx.drawImage(R.minimap, 0, 0);
+    const P = (x, y) => [T.ox + x * T.s, T.oy + y * T.s];
+    if (state.station2) {
+        const [x, y] = P(R.s2.center[0], R.s2.center[1]);
+        miniCtx.fillStyle = '#a855f7';
+        miniCtx.fillRect(x - 3, y - 3, 6, 6);
+    }
+    miniCtx.fillStyle = '#0c0a09';
+    for (const b of state.buildings) {
+        if (!b.burnt) continue;
+        const [x, y] = P(b.cx, b.cy);
+        miniCtx.fillRect(x - 2, y - 2, 4, 4);
+    }
+    for (const inc of state.incidents) {
+        const [x, y] = P(inc.x, inc.y);
+        miniCtx.fillStyle = CATEGORY_HEX[inc.category];
+        miniCtx.beginPath();
+        miniCtx.arc(x, y, inc.category === 'MAJOR' ? 5 + Math.sin(state.elapsed * 6) * 1.5 : 3.5, 0, Math.PI * 2);
+        miniCtx.fill();
+    }
+    miniCtx.fillStyle = '#ffffff';
+    for (const u of state.units) {
+        const [x, y] = P(u.x, u.y);
+        miniCtx.fillRect(x - 2, y - 2, 4, 4);
+    }
+    const vw = (window.innerWidth / state.camera.zoom) * T.s;
+    const vh = (window.innerHeight / state.camera.zoom) * T.s;
+    const [cx, cy] = P(state.camera.x, state.camera.y);
+    miniCtx.strokeStyle = 'rgba(255,255,255,0.75)';
+    miniCtx.lineWidth = 1.2;
+    miniCtx.strokeRect(cx - vw / 2, cy - vh / 2, vw, vh);
+}
+function realMinimapToWorld(rx, ry) {
+    const T = realMinimapTransform();
+    return { x: (rx * miniCanvas.width - T.ox) / T.s, y: (ry * miniCanvas.height - T.oy) / T.s };
+}
+
+// ---- Real Life directory ----
+let realShift = 'day';
+function openRealDirectory() {
+    const list = document.getElementById('realList');
+    list.innerHTML = REAL_MAPS.map(m => `
+        <div class="rounded-2xl bg-slate-800/70 border border-slate-700 overflow-hidden flex flex-col sm:flex-row">
+            <div class="sm:w-56 shrink-0 bg-slate-950 relative">
+                <img src="${m.thumb}" alt="Map of ${escapeHtml(m.name)}" class="w-full h-32 sm:h-full object-cover" onerror="this.style.display='none'">
+                <div class="absolute bottom-1 left-1.5 text-[9px] text-slate-300 bg-slate-950/70 rounded px-1">© OpenStreetMap contributors</div>
+            </div>
+            <div class="p-3 flex flex-col gap-2 flex-1 min-w-0">
+                <div>
+                    <div class="font-display font-bold text-lg text-white uppercase leading-tight">${escapeHtml(m.name)}</div>
+                    <div class="text-[11px] font-semibold text-emerald-300">${escapeHtml(m.region)} · ${escapeHtml(m.stats)}</div>
+                </div>
+                <p class="text-xs text-slate-300">${escapeHtml(m.blurb)}</p>
+                <div class="grid grid-cols-3 gap-1.5">
+                    ${[['day', 'Day Shift', '5 min'], ['rush', 'Rush Hour', '6 min'], ['endless', 'Endless', 'Survive']].map(([k, a, b]) => `
+                        <button data-shift="${k}" class="real-shift rounded-xl border-2 px-2 py-1.5 min-h-[44px] text-left ${realShift === k ? 'border-emerald-400 bg-emerald-500/15' : 'border-slate-700 bg-slate-900/70'}">
+                            <div class="font-display font-bold text-[11px] text-white uppercase leading-tight">${a}</div>
+                            <div class="text-[10px] text-slate-400">${b}</div>
+                        </button>`).join('')}
+                </div>
+                <button data-map="${m.id}" class="real-play w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 font-display font-bold text-sm uppercase tracking-wider text-white">Play ${escapeHtml(m.name)}</button>
+                <div class="real-status text-[11px] text-amber-300"></div>
+            </div>
+        </div>`).join('') + `
+        <div class="rounded-2xl border-2 border-dashed border-slate-700 p-3 text-xs text-slate-400">
+            <b class="text-slate-200">More towns coming.</b> Maps are built from OpenStreetMap: real streets, buildings and stations.
+        </div>`;
+    list.querySelectorAll('.real-shift').forEach(b => b.addEventListener('click', () => {
+        realShift = b.dataset.shift;
+        openRealDirectory();
+    }));
+    list.querySelectorAll('.real-play').forEach(b => b.addEventListener('click', () => playRealMap(b.dataset.map, b)));
+    document.getElementById('realModal').classList.remove('hidden');
+}
+
+function loadRealMapData(entry) {
+    return new Promise((resolve, reject) => {
+        window.HTI_MAPS = window.HTI_MAPS || {};
+        if (window.HTI_MAPS[entry.id]) return resolve(window.HTI_MAPS[entry.id]);
+        const s = document.createElement('script');
+        s.src = entry.file;
+        s.onload = () => (window.HTI_MAPS[entry.id] ? resolve(window.HTI_MAPS[entry.id]) : reject(new Error('empty map file')));
+        s.onerror = () => reject(new Error('map file not found'));
+        document.head.appendChild(s);
+    });
+}
+
+async function playRealMap(id, btn) {
+    const entry = REAL_MAPS.find(m => m.id === id);
+    const status = btn.parentElement.querySelector('.real-status');
+    btn.disabled = true;
+    btn.textContent = 'Loading map…';
+    try {
+        const data = await loadRealMapData(entry);
+        if (!realMapCache[id]) realMapCache[id] = prepareRealMap(data);
+        document.getElementById('realModal').classList.add('hidden');
+        state.mode = realShift;
+        state.level = null;
+        applyRealWorld(realMapCache[id]);
+        startGame();
+    } catch (err) {
+        status.textContent = `Couldn't load the ${entry.name} map. Check that ${entry.file} is uploaded next to dispatch.html.`;
+    } finally {
+        btn.disabled = false;
+        btn.textContent = `Play ${entry.name}`;
+    }
+}
+
+document.getElementById('btnRealLife').addEventListener('click', openRealDirectory);
+document.getElementById('btnCloseReal').addEventListener('click', () => document.getElementById('realModal').classList.add('hidden'));
 
 // ============================================================================
 // 13. MAIN ANIMATION LOOP
