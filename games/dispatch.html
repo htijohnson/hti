@@ -845,7 +845,7 @@
                         <li><b class="text-white">The hospital is out of town.</b> Ambulances drive patients to the edge of the map toward the nearest hospital, so transports take longer than in Metro City.</li>
                         <li><b class="text-white">Station 2</b> has a site picked on the other side of town. Major incidents include a freeway pileup on I-5.</li>
                         <li>Each town has its own leaderboard. Campaign and Daily Challenge use Metro City.</li>
-                        <li><b class="text-white">Coburg, OR:</b> one fire station in the northwest corner, I-5 along the east side, hospitals down Coburg Road toward Eugene.</li>
+                        <li><b class="text-white">Coburg, OR:</b> the town plus the farmland and rural roads around it. One fire station on the northwest edge of town, I-5 through the middle, hospitals down Coburg Road toward Eugene. Far rural calls take a while to reach, so plan on Station 2.</li>
                     </ul>
                     <p class="mt-1 text-[11px] text-slate-500">Map data © OpenStreetMap contributors, available under the Open Database License.</p>
                 </section>
@@ -5728,8 +5728,8 @@ const REAL_MAPS = [
     {
         id: 'coburg', name: 'Coburg', region: 'Oregon, USA',
         file: 'dispatch/maps/coburg.js', thumb: 'dispatch/maps/coburg-thumb.png',
-        blurb: 'A small Willamette Valley city just north of Eugene. One fire station in the northwest corner, I-5 along the east side, and the nearest hospital is a drive south down Coburg Road.',
-        stats: '2.7 × 1.5 km · 56 streets · 811 buildings'
+        blurb: 'A small Willamette Valley town just north of Eugene, plus the farms and rural roads around it. One fire station on the northwest edge of town, I-5 through the middle, and the nearest hospital is a drive south down Coburg Road. Far calls are a long run.',
+        stats: '5.4 × 2.9 km · 70 streets · 1,093 buildings'
     }
 ];
 
@@ -5953,6 +5953,11 @@ function realRoute(sx, sy, ex, ey) {
 }
 
 // "N Willamette St & E Pearl St" from the nearest named road and its nearest named crossing
+// "Van Duyn", "Van Duyn Rd" and "Van Duyn Road Connection #2" are one street for an address
+function streetCore(n) {
+    return shortStreet(n).replace(/^(N|S|E|W) /, '').replace(/ (St|Rd|Ave|Ln|Way|Dr|Ct|Loop|Blvd|Pl)\b.*$/, '').toLowerCase();
+}
+
 function realLocationLabel(x, y) {
     const R = REAL;
     const road = nearestRoad(x, y, { named: true, motorway: true });
@@ -5963,7 +5968,7 @@ function realLocationLabel(x, y) {
         if (!node.names.has(name1)) continue;
         const dd = Math.hypot(node.x - x, node.y - y);
         if (dd < bd) {
-            const alt = [...node.names].find(n => n !== name1);
+            const alt = [...node.names].find(n => n !== name1 && streetCore(n) !== streetCore(name1));
             if (alt) { bd = dd; other = alt; }
         }
     }
