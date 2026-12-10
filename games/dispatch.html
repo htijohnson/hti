@@ -66,6 +66,9 @@
     <!-- Main Game Canvas -->
     <canvas id="gameCanvas"></canvas>
 
+    <!-- Full-screen vignette flash for new calls / failures -->
+    <div id="screenFlash" class="fixed inset-0 z-30 pointer-events-none" style="opacity:0"></div>
+
     <!-- TOP HUD (Visible during gameplay) -->
     <div id="topHud" class="hidden fixed top-0 left-0 right-0 z-20 pointer-events-none p-2 sm:p-3 flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2 pointer-events-auto bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl px-3 py-2 shadow-xl">
@@ -144,6 +147,7 @@
         <!-- Dispatch Radio Alert Banner -->
         <div id="radioBanner" class="hidden pointer-events-auto self-center max-w-md w-full bg-slate-900/95 border-2 border-rose-500 rounded-2xl px-3.5 py-2 shadow-2xl flex items-center justify-between gap-3 cursor-pointer alert-banner-anim">
             <div class="flex items-center gap-2.5 min-w-0">
+                <div id="radioPortrait" class="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 border-2" style="border-color:#f87171;background:rgba(239,68,68,0.3)">👩</div>
                 <span id="radioBadge" class="px-2 py-0.5 rounded-lg text-[10px] font-display font-bold uppercase bg-rose-600 text-white shrink-0">911 CALL</span>
                 <div class="truncate">
                     <div id="radioTitle" class="font-display font-bold text-sm text-white truncate">Structure Fire Reported</div>
@@ -158,10 +162,14 @@
     <div id="minimapContainer" class="hidden fixed top-20 right-2 sm:right-3 z-20 bg-slate-900/90 backdrop-blur-md border-2 border-slate-700 rounded-2xl p-1.5 shadow-2xl">
         <canvas id="minimapCanvas" width="132" height="100" class="rounded-xl cursor-pointer block"></canvas>
         <div class="flex items-center justify-between px-1 pt-1 text-[9px] font-semibold text-slate-400">
-            <span>SECTOR MAP</span>
+            <span>MAP</span>
+            <span id="windLabel" class="text-sky-300">WIND —</span>
             <span id="zoomLabel">1.0x</span>
         </div>
     </div>
+
+    <!-- RADIO CHATTER LOG (bottom-left) -->
+    <div id="radioLog" class="hidden fixed left-2 bottom-44 sm:bottom-48 z-20 w-60 max-w-[70vw] pointer-events-none flex flex-col gap-1"></div>
 
     <!-- SELECTED UNIT ACTION BAR (Contextual) -->
     <div id="selectedUnitBar" class="hidden fixed bottom-28 sm:bottom-32 left-1/2 -translate-x-1/2 z-20 bg-slate-900/95 backdrop-blur-md border border-sky-500/60 rounded-2xl px-3.5 py-2 shadow-2xl flex items-center gap-3 max-w-[95vw]">
@@ -313,6 +321,15 @@
                 </div>
             </div>
 
+            <!-- End-of-shift Report Card -->
+            <div id="reportCard" class="hidden bg-slate-800/60 border border-slate-700 rounded-2xl p-3 text-left">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-display font-bold uppercase tracking-wider text-slate-400">Shift Report Card</span>
+                    <span id="reportGrade" class="font-display font-bold text-3xl leading-none">A</span>
+                </div>
+                <div id="reportRows" class="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs"></div>
+            </div>
+
             <!-- Global High Score Submit + Preview (Visible on Shift End / Endless Pause) -->
             <div id="modalScoreboardSection" class="bg-slate-950/75 border border-amber-500/40 rounded-2xl p-3 text-left flex flex-col gap-2">
                 <div class="flex items-center justify-between text-[11px] font-display font-bold uppercase tracking-wider text-amber-300">
@@ -392,6 +409,7 @@ class SoundSystem {
         this.muted = false;
         this.sirenOsc = null;
         this.sirenGain = null;
+        this.sirenPan = null;
         this.sirenTimer = 0;
     }
 
@@ -415,11 +433,37 @@ class SoundSystem {
         return this.muted;
     }
 
-    playTone(freq, type = 'sine', duration = 0.15, vol = 0.15, delay = 0) {
+    // Positional audio: pan by where a sound is relative to the camera, and soften it when off-screen
+    spatial(pos) {
+        if (!pos) return { pan: 0, gain: 1 };
+        const halfW = (window.innerWidth / 2) / state.camera.zoom;
+        const halfH = (window.innerHeight / 2) / state.camera.zoom;
+        const nx = (pos.x - state.camera.x) / halfW;
+        const ny = (pos.y - state.camera.y) / halfH;
+        const pan = Math.max(-1, Math.min(1, nx * 0.85));
+        const dist = Math.hypot(nx, ny);
+        const gain = dist <= 1 ? 1 : Math.max(0.3, 1 - (dist - 1) * 0.35);
+        return { pan, gain };
+    }
+
+    connectOut(node, pan) {
+        if (pan !== 0 && this.ctx.createStereoPanner) {
+            const panner = this.ctx.createStereoPanner();
+            panner.pan.value = pan;
+            node.connect(panner);
+            panner.connect(this.ctx.destination);
+        } else {
+            node.connect(this.ctx.destination);
+        }
+    }
+
+    playTone(freq, type = 'sine', duration = 0.15, vol = 0.15, delay = 0, pos = null) {
         if (this.muted) return;
         this.init();
         if (!this.ctx) return;
 
+        const sp = this.spatial(pos);
+        const peak = Math.max(0.002, vol * sp.gain);
         const now = this.ctx.currentTime + delay;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -427,31 +471,31 @@ class SoundSystem {
         osc.frequency.setValueAtTime(freq, now);
 
         gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(peak, now + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        this.connectOut(gain, sp.pan);
         osc.start(now);
         osc.stop(now + duration + 0.02);
     }
 
-    playDispatchAlert(category) {
+    playDispatchAlert(category, pos = null) {
         if (this.muted) return;
         if (category === 'FIRE') {
-            this.playTone(880, 'triangle', 0.14, 0.18, 0);
-            this.playTone(660, 'triangle', 0.14, 0.18, 0.15);
-            this.playTone(880, 'triangle', 0.22, 0.20, 0.30);
+            this.playTone(880, 'triangle', 0.14, 0.18, 0, pos);
+            this.playTone(660, 'triangle', 0.14, 0.18, 0.15, pos);
+            this.playTone(880, 'triangle', 0.22, 0.20, 0.30, pos);
         } else if (category === 'POLICE') {
-            this.playTone(1046, 'sawtooth', 0.12, 0.12, 0);
-            this.playTone(784, 'sawtooth', 0.18, 0.12, 0.13);
+            this.playTone(1046, 'sawtooth', 0.12, 0.12, 0, pos);
+            this.playTone(784, 'sawtooth', 0.18, 0.12, 0.13, pos);
         } else if (category === 'CRASH') {
-            this.playTone(740, 'square', 0.12, 0.12, 0);
-            this.playTone(587, 'square', 0.12, 0.12, 0.13);
-            this.playTone(880, 'square', 0.20, 0.14, 0.26);
+            this.playTone(740, 'square', 0.12, 0.12, 0, pos);
+            this.playTone(587, 'square', 0.12, 0.12, 0.13, pos);
+            this.playTone(880, 'square', 0.20, 0.14, 0.26, pos);
         } else {
-            this.playTone(987, 'sine', 0.15, 0.18, 0);
-            this.playTone(1318, 'sine', 0.22, 0.18, 0.16);
+            this.playTone(987, 'sine', 0.15, 0.18, 0, pos);
+            this.playTone(1318, 'sine', 0.22, 0.18, 0.16, pos);
         }
     }
 
@@ -460,19 +504,33 @@ class SoundSystem {
         this.playTone(1500, 'sine', 0.08, 0.1, 0.07);
     }
 
-    playSuccess() {
-        this.playTone(523.25, 'triangle', 0.14, 0.16, 0);
-        this.playTone(659.25, 'triangle', 0.14, 0.16, 0.11);
-        this.playTone(783.99, 'triangle', 0.25, 0.18, 0.22);
+    // Each unit type answers with its own two-note "voice" when selected
+    playUnitChirp(type, pos = null) {
+        const chirps = {
+            FIRE: [[392, 'square'], [523, 'square']],
+            EMS: [[880, 'sine'], [1175, 'sine']],
+            POLICE: [[1318, 'sawtooth'], [1046, 'sawtooth']],
+            TOW: [[294, 'triangle'], [392, 'triangle']]
+        };
+        const c = chirps[type] || chirps.FIRE;
+        this.playTone(c[0][0], c[0][1], 0.07, 0.09, 0, pos);
+        this.playTone(c[1][0], c[1][1], 0.1, 0.09, 0.08, pos);
     }
 
-    playFail() {
-        this.playTone(300, 'sawtooth', 0.2, 0.14, 0);
-        this.playTone(220, 'sawtooth', 0.3, 0.14, 0.18);
+    playSuccess(pos = null) {
+        this.playTone(523.25, 'triangle', 0.14, 0.16, 0, pos);
+        this.playTone(659.25, 'triangle', 0.14, 0.16, 0.11, pos);
+        this.playTone(783.99, 'triangle', 0.25, 0.18, 0.22, pos);
     }
 
-    updateSiren(dt, hasRespondingUnits) {
-        if (this.muted || !this.ctx || !hasRespondingUnits) {
+    playFail(pos = null) {
+        this.playTone(300, 'sawtooth', 0.2, 0.14, 0, pos);
+        this.playTone(220, 'sawtooth', 0.3, 0.14, 0.18, pos);
+    }
+
+    updateSiren(dt, units) {
+        const active = Array.isArray(units) && units.length > 0;
+        if (this.muted || !this.ctx || !active) {
             if (this.sirenGain && this.ctx) {
                 this.sirenGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
             }
@@ -484,14 +542,32 @@ class SoundSystem {
             this.sirenOsc.type = 'triangle';
             this.sirenGain.gain.value = 0;
             this.sirenOsc.connect(this.sirenGain);
-            this.sirenGain.connect(this.ctx.destination);
+            if (this.ctx.createStereoPanner) {
+                this.sirenPan = this.ctx.createStereoPanner();
+                this.sirenGain.connect(this.sirenPan);
+                this.sirenPan.connect(this.ctx.destination);
+            } else {
+                this.sirenGain.connect(this.ctx.destination);
+            }
             this.sirenOsc.start();
         }
+        // The siren follows whichever responding unit is closest to the camera
+        let nearest = units[0];
+        let best = Infinity;
+        for (const u of units) {
+            const d = Math.hypot(u.x - state.camera.x, u.y - state.camera.y);
+            if (d < best) {
+                best = d;
+                nearest = u;
+            }
+        }
+        const sp = this.spatial(nearest);
         this.sirenTimer += dt;
         const cycle = this.sirenTimer % 1.4;
         const freq = cycle < 0.7 ? 680 + (cycle / 0.7) * 260 : 940 - ((cycle - 0.7) / 0.7) * 260;
         this.sirenOsc.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.04);
-        this.sirenGain.gain.setTargetAtTime(0.035, this.ctx.currentTime, 0.08);
+        if (this.sirenPan) this.sirenPan.pan.setTargetAtTime(sp.pan, this.ctx.currentTime, 0.1);
+        this.sirenGain.gain.setTargetAtTime(0.035 * sp.gain, this.ctx.currentTime, 0.08);
     }
 }
 
@@ -581,6 +657,10 @@ const state = {
     lastPostedScore: 0,
     nextSpawnTimer: 3.0,
     firstCallTimeout: null,
+    shake: 0,
+    shiftLabel: 'DAY SHIFT',
+    wind: { x: 10, y: -4, tx: 10, ty: -4, timer: 0 },
+    stats: freshStats(),
 
     grid: [],
     buildings: [],
@@ -611,6 +691,98 @@ function computeShiftScore() {
     const base = state.resolvedCount * 250 + state.bonusScore + Math.max(0, state.budget);
     const repBonus = Math.round(state.reputation * 10);
     return Math.max(0, base + repBonus);
+}
+
+function freshStats() {
+    return { calls: 0, responseTimes: [], livesSaved: 0, livesLost: 0, buildingsLost: 0, arrests: 0 };
+}
+
+// ============================================================================
+// 3b. ATMOSPHERE HELPERS (street names, radio log, haptics, flash, clock)
+// ============================================================================
+const STREET_NAMES = ['Oak St', 'Main St', 'Harbor Blvd', 'Pine St'];
+const AVENUE_NAMES = ['1st Ave', '2nd Ave', '3rd Ave', '4th Ave'];
+const CATEGORY_HEX = { FIRE: '#f87171', MEDICAL: '#34d399', CRASH: '#fbbf24', POLICE: '#60a5fa' };
+const CATEGORY_RGBA = {
+    FIRE: 'rgba(239, 68, 68, 0.9)',
+    MEDICAL: 'rgba(16, 185, 129, 0.9)',
+    CRASH: 'rgba(245, 158, 11, 0.9)',
+    POLICE: 'rgba(59, 130, 246, 0.9)'
+};
+
+// Nearest cross streets, e.g. "Main St & 2nd Ave"
+function locationLabel(x, y) {
+    const c = x / TILE_SIZE - 0.5;
+    const r = y / TILE_SIZE - 0.5;
+    let ci = 0;
+    let ri = 0;
+    ROAD_COLS.forEach((rc, i) => { if (Math.abs(rc - c) < Math.abs(ROAD_COLS[ci] - c)) ci = i; });
+    ROAD_ROWS.forEach((rr, i) => { if (Math.abs(rr - r) < Math.abs(ROAD_ROWS[ri] - r)) ri = i; });
+    return `${STREET_NAMES[ci]} & ${AVENUE_NAMES[ri]}`;
+}
+
+// Phone vibration (Android/Chrome; iOS Safari ignores it)
+function buzz(pattern) {
+    try {
+        if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (e) {}
+}
+
+function screenFlash(color, strength = 0.35) {
+    const el = document.getElementById('screenFlash');
+    el.style.transition = 'none';
+    el.style.background = `radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, ${color} 100%)`;
+    el.style.opacity = String(strength);
+    void el.offsetWidth;
+    el.style.transition = 'opacity 0.9s ease-out';
+    el.style.opacity = '0';
+}
+
+function shakeCamera(amount) {
+    state.shake = Math.max(state.shake, amount);
+}
+
+// In-game clock: Day shift runs noon to 10pm, Rush Hour 3pm to 1am, Endless loops a full day every 8 minutes
+function getClockHour() {
+    if (!state.running && !state.paused) return (14 + state.elapsed * 0.1) % 24;
+    if (state.mode === 'day') return 12 + 10 * Math.min(1, state.elapsed / 300);
+    if (state.mode === 'rush') return (15 + 10 * Math.min(1, state.elapsed / 360)) % 24;
+    return (12 + state.elapsed / 20) % 24;
+}
+
+function formatClock() {
+    const h = getClockHour();
+    const hh = Math.floor(h);
+    const mm = Math.floor((h - hh) * 60);
+    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+const NIGHT_DARKNESS = 0.62;
+function getDarkness() {
+    const h = getClockHour();
+    if (h >= 8 && h < 17) return 0;
+    if (h >= 17 && h < 20) return ((h - 17) / 3) * NIGHT_DARKNESS;
+    if (h >= 5 && h < 8) return (1 - (h - 5) / 3) * NIGHT_DARKNESS;
+    return NIGHT_DARKNESS;
+}
+
+// Scrolling radio chatter, newest at the bottom, each line fades after a few seconds
+function radioLog(icon, who, text, color = '#e2e8f0') {
+    const log = document.getElementById('radioLog');
+    if (!log) return;
+    const row = document.createElement('div');
+    row.className = 'flex items-start gap-2 bg-slate-900/85 backdrop-blur-sm border border-slate-700/70 rounded-xl px-2 py-1.5 shadow-lg transition-opacity duration-700';
+    row.innerHTML = `
+        <span class="w-6 h-6 rounded-lg bg-slate-800 flex items-center justify-center text-sm shrink-0">${icon}</span>
+        <div class="min-w-0 text-[11px] leading-snug">
+            <span class="font-display font-bold" style="color:${color}">${escapeHtml(who)}</span>
+            <span class="text-slate-500 ml-1">${formatClock()}</span>
+            <div class="text-slate-200">${escapeHtml(text)}</div>
+        </div>`;
+    log.appendChild(row);
+    while (log.children.length > 4) log.removeChild(log.firstChild);
+    setTimeout(() => { row.style.opacity = '0'; }, 7000);
+    setTimeout(() => { row.remove(); }, 7800);
 }
 
 // ============================================================================
@@ -805,6 +977,11 @@ function dispatchUnitTo(unit, worldX, worldY, incidentId = null) {
     unit.state = 'RESPONDING';
     unit.targetIncidentId = incidentId;
     sound.playRadioAck();
+    const targetInc = state.incidents.find(i => i.id === incidentId);
+    radioLog(unit.spec.icon, unit.name, targetInc
+        ? `Responding to ${targetInc.title}, ${targetInc.location}.`
+        : `Repositioning to ${locationLabel(tx, ty)}.`, unit.spec.accent);
+    buzz(25);
     spawnFloatingText(unit.x, unit.y - 20, `${unit.name} En Route!`, unit.spec.accent);
     updateFleetUI();
     updateSelectedUnitBar();
@@ -900,7 +1077,10 @@ function spawnScenario(forcedCategory = null) {
         fires: [],
         victims: [],
         suspects: [],
-        wrecks: []
+        wrecks: [],
+        location: locationLabel(loc.x, loc.y),
+        spawnedAt: state.elapsed,
+        respondedAt: null
     };
 
     if (category === 'FIRE') {
@@ -1010,8 +1190,13 @@ function spawnScenario(forcedCategory = null) {
     }
 
     state.incidents.push(inc);
+    state.stats.calls++;
     triggerRadioBanner(inc);
-    sound.playDispatchAlert(category);
+    sound.playDispatchAlert(category, inc);
+    radioLog('📞', 'DISPATCH', `${inc.title} — ${inc.location}`, CATEGORY_HEX[category]);
+    shakeCamera(5);
+    screenFlash(CATEGORY_RGBA[category], 0.28);
+    buzz([30, 50, 30]);
     updateHUD();
 }
 
@@ -1033,7 +1218,14 @@ function triggerRadioBanner(inc) {
     badge.className = `px-2 py-0.5 rounded-lg text-[10px] font-display font-bold uppercase text-white shrink-0 ${colors[inc.category] || 'bg-rose-600'}`;
     badge.textContent = `${inc.category} 911`;
     title.textContent = inc.title;
-    sub.textContent = inc.subtitle;
+    sub.textContent = `${inc.location} • ${inc.subtitle}`;
+
+    // Caller portrait, tinted by call type
+    const callers = ['👩', '👨', '🧓', '👵', '🧑', '👷', '🧑‍🍳', '🧑‍💼'];
+    const portrait = document.getElementById('radioPortrait');
+    portrait.textContent = callers[Math.floor(Math.random() * callers.length)];
+    portrait.style.background = CATEGORY_RGBA[inc.category].replace('0.9', '0.3');
+    portrait.style.borderColor = CATEGORY_HEX[inc.category];
     banner.classList.remove('hidden');
 }
 
@@ -1110,6 +1302,19 @@ function updateSimulation(dt) {
         state.nextSpawnTimer = Math.max(7, baseInterval - escalation + Math.random() * 5);
     }
 
+    // Wind slowly changes direction and strength, pushing smoke around
+    const wind = state.wind;
+    wind.timer -= dt;
+    if (wind.timer <= 0) {
+        wind.timer = 12 + Math.random() * 10;
+        const a = Math.random() * Math.PI * 2;
+        const strength = 8 + Math.random() * 26;
+        wind.tx = Math.cos(a) * strength;
+        wind.ty = Math.sin(a) * strength;
+    }
+    wind.x += (wind.tx - wind.x) * Math.min(1, dt * 0.3);
+    wind.y += (wind.ty - wind.y) * Math.min(1, dt * 0.3);
+
     for (const car of state.traffic) {
         const blocked = state.incidents.some(inc => inc.category === 'CRASH' && Math.hypot(inc.x - car.x, inc.y - car.y) < 95) ||
                         state.units.some(u => u.state !== 'IDLE' && Math.hypot(u.x - car.x, u.y - car.y) < 60);
@@ -1144,7 +1349,7 @@ function updateSimulation(dt) {
 
     state.waterStreams = [];
 
-    let anyResponding = false;
+    const respondingUnits = [];
     for (const u of state.units) {
         u.sirenPhase += dt * 10;
 
@@ -1157,7 +1362,7 @@ function updateSimulation(dt) {
         }
 
         if (u.state === 'RESPONDING' || u.state === 'RETURNING') {
-            if (u.state === 'RESPONDING') anyResponding = true;
+            if (u.state === 'RESPONDING') respondingUnits.push(u);
 
             if (u.waypoints.length > 0) {
                 const wp = u.waypoints[0];
@@ -1179,13 +1384,17 @@ function updateSimulation(dt) {
                         state.budget += 120;
                         state.bonusScore += 75;
                         spawnFloatingText(u.x, u.y - 25, 'Patient Delivered +$120', '#34d399');
-                        sound.playSuccess();
+                        sound.playSuccess(u);
+                        state.stats.livesSaved++;
+                        radioLog(u.spec.icon, u.name, 'Patient delivered to Metro General.', u.spec.accent);
+                        buzz(20);
                     }
                     u.targetIncidentId = null;
                     updateFleetUI();
                     updateSelectedUnitBar();
                 } else {
                     u.state = 'ON_SCENE';
+                    radioLog(u.spec.icon, u.name, u.targetIncidentId ? 'On scene.' : 'In position.', u.spec.accent);
                     updateFleetUI();
                     updateSelectedUnitBar();
                 }
@@ -1219,6 +1428,10 @@ function updateSimulation(dt) {
 
             if (nearestInc) {
                 u.state = 'ON_SCENE';
+                if (nearestInc.respondedAt === null) {
+                    nearestInc.respondedAt = state.elapsed;
+                    state.stats.responseTimes.push(state.elapsed - nearestInc.spawnedAt);
+                }
                 deployCrewLogic(u, nearestInc, dt);
             } else if (u.state === 'ON_SCENE') {
                 // Scene cleared: crew boards back into the vehicle
@@ -1235,7 +1448,7 @@ function updateSimulation(dt) {
         }
     }
 
-    sound.updateSiren(dt, anyResponding);
+    sound.updateSiren(dt, respondingUnits);
 
     for (let i = state.incidents.length - 1; i >= 0; i--) {
         const inc = state.incidents[i];
@@ -1277,7 +1490,9 @@ function updateSimulation(dt) {
             state.reputation = Math.min(100, state.reputation + 4);
             state.resolvedCount++;
             spawnFloatingText(inc.x, inc.y - 20, `INCIDENT RESOLVED +$${inc.reward}`, '#34d399');
-            sound.playSuccess();
+            sound.playSuccess(inc);
+            radioLog('✅', 'DISPATCH', `${inc.title} cleared at ${inc.location}.`, '#34d399');
+            buzz(20);
             state.incidents.splice(i, 1);
             updateHUD();
             updateFleetUI();
@@ -1288,7 +1503,13 @@ function updateSimulation(dt) {
             state.reputation = Math.max(0, state.reputation - 15);
             state.failedCount++;
             spawnFloatingText(inc.x, inc.y - 20, 'INCIDENT FAILED -15% REP', '#ef4444');
-            sound.playFail();
+            sound.playFail(inc);
+            state.stats.livesLost += inc.victims.length;
+            if (inc.category === 'FIRE') state.stats.buildingsLost++;
+            radioLog('⚠️', 'DISPATCH', `${inc.title} at ${inc.location} — response failed.`, '#f87171');
+            shakeCamera(14);
+            screenFlash('rgba(239, 68, 68, 0.95)', 0.45);
+            buzz([90, 60, 140]);
             state.incidents.splice(i, 1);
             updateHUD();
 
@@ -1301,6 +1522,9 @@ function updateSimulation(dt) {
 
     for (let i = state.particles.length - 1; i >= 0; i--) {
         const p = state.particles[i];
+        const windPush = p.color === '#475569' ? 1.4 : 0.5; // smoke drifts more than embers
+        p.vx += state.wind.x * dt * windPush;
+        p.vy += state.wind.y * dt * windPush;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.life -= dt;
@@ -1349,6 +1573,7 @@ function deployCrewLogic(unit, inc, dt) {
                     if (trappedVictim.trapped && trappedVictim.extract >= 4.4) {
                         trappedVictim.trapped = false;
                         spawnFloatingText(trappedVictim.x, trappedVictim.y - 18, 'Victim Extracted!', '#38bdf8');
+                        radioLog(unit.spec.icon, unit.name, 'Victim extracted — need EMS for transport.', unit.spec.accent);
                     }
                 }
                 return;
@@ -1367,6 +1592,7 @@ function deployCrewLogic(unit, inc, dt) {
                     if (fire.hp <= 0) {
                         const fIdx = inc.fires.indexOf(fire);
                         if (fIdx > -1) inc.fires.splice(fIdx, 1);
+                        if (inc.fires.length === 0) radioLog(unit.spec.icon, unit.name, 'Fire knocked down.', unit.spec.accent);
                         spawnFloatingText(fire.x, fire.y - 12, 'Fire Extinguished!', '#38bdf8');
                     }
                 }
@@ -1386,6 +1612,7 @@ function deployCrewLogic(unit, inc, dt) {
                         if (vIdx > -1) inc.victims.splice(vIdx, 1);
                         unit.hasPatient = true;
                         spawnFloatingText(unit.x, unit.y - 24, 'Patient Loaded! Returning to Hospital', '#34d399');
+                        radioLog(unit.spec.icon, unit.name, 'Transporting one to Metro General.', unit.spec.accent);
                         returnUnitToHQ(unit);
                     }
                 }
@@ -1400,6 +1627,8 @@ function deployCrewLogic(unit, inc, dt) {
                     suspect.hp -= 45 * dt;
                     if (suspect.hp <= 0) {
                         suspect.arrested = true;
+                        state.stats.arrests++;
+                        radioLog(unit.spec.icon, unit.name, 'Suspect in custody.', unit.spec.accent);
                         spawnFloatingText(suspect.x, suspect.y - 16, 'Suspect Arrested!', '#60a5fa');
                     }
                 }
@@ -1414,6 +1643,7 @@ function deployCrewLogic(unit, inc, dt) {
                         inc.trafficSecured = true;
                         inc.reward += 100;
                         spawnFloatingText(inc.x, inc.y - 34, 'Traffic Secured +$100 Bonus', '#60a5fa');
+                        radioLog(unit.spec.icon, unit.name, 'Traffic control in place.', unit.spec.accent);
                     }
                 }
             } else {
@@ -1430,6 +1660,7 @@ function deployCrewLogic(unit, inc, dt) {
                     wreck.hp -= 35 * dt;
                     if (wreck.hp <= 0) {
                         inc.wrecks.shift();
+                        if (inc.wrecks.length === 0) radioLog(unit.spec.icon, unit.name, 'Roadway clear.', unit.spec.accent);
                         spawnFloatingText(wreck.x, wreck.y - 14, 'Wreck Cleared!', '#fbbf24');
                     }
                 }
@@ -1466,17 +1697,23 @@ function resizeCanvas() {
 }
 window.addEventListener('resize', resizeCanvas);
 
+function applyCameraTransform(vw, vh, shakeX, shakeY) {
+    ctx.translate(vw / 2 + shakeX, vh / 2 + shakeY);
+    ctx.scale(state.camera.zoom, state.camera.zoom);
+    ctx.translate(-state.camera.x, -state.camera.y);
+}
+
 function render() {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+    const shakeX = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 2 : 0;
+    const shakeY = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 2 : 0;
 
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(0, 0, vw, vh);
 
     ctx.save();
-    ctx.translate(vw / 2, vh / 2);
-    ctx.scale(state.camera.zoom, state.camera.zoom);
-    ctx.translate(-state.camera.x, -state.camera.y);
+    applyCameraTransform(vw, vh, shakeX, shakeY);
 
     for (let r = 0; r < MAP_ROWS; r++) {
         for (let c = 0; c < MAP_COLS; c++) {
@@ -1611,6 +1848,19 @@ function render() {
     }
     ctx.globalAlpha = 1;
 
+    ctx.restore();
+
+    // Day/night: darken the whole city, then add lights on top with additive blending
+    const dark = getDarkness();
+    if (dark > 0.01) {
+        ctx.fillStyle = `rgba(4, 8, 26, ${dark})`;
+        ctx.fillRect(0, 0, vw, vh);
+    }
+
+    ctx.save();
+    applyCameraTransform(vw, vh, shakeX, shakeY);
+    drawLights(dark);
+
     for (const ft of state.floatingTexts) {
         ctx.globalAlpha = Math.min(1, ft.life / 0.5);
         ctx.font = 'bold 13px Chakra Petch, sans-serif';
@@ -1621,10 +1871,89 @@ function render() {
         ctx.fillText(ft.text, ft.x, ft.y);
     }
     ctx.globalAlpha = 1;
-
     ctx.restore();
 
     renderMinimap();
+}
+
+function glow(x, y, radius, color) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    g.addColorStop(0, color);
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+function headlights(x, y, angle, alpha, reach) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    const g = ctx.createLinearGradient(12, 0, reach, 0);
+    g.addColorStop(0, `rgba(255, 246, 210, ${alpha})`);
+    g.addColorStop(1, 'rgba(255, 246, 210, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(12, -5);
+    ctx.lineTo(reach, -reach * 0.38);
+    ctx.lineTo(reach, reach * 0.38);
+    ctx.lineTo(12, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+}
+
+function drawLights(dark) {
+    const night = dark / NIGHT_DARKNESS; // 0 = full day, 1 = full night
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    if (night > 0.02) {
+        // Lit windows / skylights
+        ctx.fillStyle = `rgba(253, 224, 71, ${0.32 * night})`;
+        for (const b of state.buildings) {
+            for (let i = 0; i < 4; i++) {
+                if ((b.c * 7 + b.r * 13 + i * 5) % 3 === 0) continue;
+                const wx = b.x + 12 + (i % 2) * (b.w - 30);
+                const wy = b.y + 34 + Math.floor(i / 2) * 22;
+                ctx.fillRect(wx, wy, 8, 5);
+            }
+        }
+        // Street lights at every intersection
+        for (const rc of ROAD_COLS) {
+            for (const rr of ROAD_ROWS) {
+                glow(rc * TILE_SIZE + TILE_SIZE / 2, rr * TILE_SIZE + TILE_SIZE / 2, 70, `rgba(254, 240, 180, ${0.16 * night})`);
+            }
+        }
+        // Headlights
+        for (const car of state.traffic) {
+            headlights(car.x, car.y, car.dir, 0.22 * night, 70);
+        }
+        for (const u of state.units) {
+            if (u.state === 'RESPONDING' || u.state === 'RETURNING') {
+                headlights(u.x, u.y, u.angle, 0.3 * night, 95);
+            }
+        }
+    }
+
+    // Fire glow: faint by day, strong at night
+    for (const inc of state.incidents) {
+        for (const f of inc.fires) {
+            const flicker = 0.85 + Math.random() * 0.3;
+            glow(f.x, f.y, (50 + (f.hp / f.maxHp) * 40) * flicker, `rgba(249, 115, 22, ${0.12 + 0.35 * night})`);
+        }
+    }
+
+    // Red/blue siren glow
+    for (const u of state.units) {
+        if (u.state !== 'RESPONDING' && u.state !== 'ON_SCENE') continue;
+        const red = Math.sin(u.sirenPhase) > 0;
+        const a = 0.12 + 0.4 * night;
+        glow(u.x, u.y, 42 + 20 * night, red ? `rgba(239, 68, 68, ${a})` : `rgba(59, 130, 246, ${a})`);
+    }
+
+    ctx.restore();
 }
 
 function drawEmergencyHQ() {
@@ -1944,7 +2273,8 @@ function handleMapTap(clientX, clientY) {
     for (const u of state.units) {
         if (Math.hypot(u.x - worldPos.x, u.y - worldPos.y) < 34) {
             state.selectedUnitId = u.id;
-            sound.playRadioAck();
+            sound.playUnitChirp(u.type, u);
+            buzz(10);
             updateFleetUI();
             updateSelectedUnitBar();
             return;
@@ -2206,6 +2536,11 @@ document.getElementById('modalSubmitBtn').addEventListener('click', async () => 
 // 12. UI BINDINGS & HUD UPDATES
 // ============================================================================
 function updateHUD() {
+    document.getElementById('hudShiftLabel').textContent = `${state.shiftLabel} • ${formatClock()}`;
+    const w = state.wind;
+    const arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+    const dirIdx = ((Math.round(Math.atan2(w.y, w.x) / (Math.PI / 4)) % 8) + 8) % 8;
+    document.getElementById('windLabel').textContent = `WIND ${arrows[dirIdx]} ${Math.round(Math.hypot(w.x, w.y) * 0.6)}mph`;
     document.getElementById('hudRep').textContent = `${Math.round(state.reputation)}%`;
     document.getElementById('hudRep').className = `font-display font-bold text-sm sm:text-base leading-tight ${
         state.reputation > 50 ? 'text-emerald-400' : (state.reputation > 25 ? 'text-amber-400' : 'text-rose-500')
@@ -2277,7 +2612,7 @@ function updateFleetUI() {
                 clampCamera();
             } else {
                 state.selectedUnitId = u.id;
-                sound.playRadioAck();
+                sound.playUnitChirp(u.type);
             }
             updateFleetUI();
             updateSelectedUnitBar();
@@ -2328,6 +2663,10 @@ function startGame() {
     state.bonusScore = 0;
     state.lastPostedScore = 0;
     state.nextSpawnTimer = 3.0;
+    state.stats = freshStats();
+    state.shake = 0;
+    state.wind = { x: 10, y: -4, tx: 10, ty: -4, timer: 6 };
+    document.getElementById('radioLog').innerHTML = '';
     state.selectedUnitId = null;
     state.activeBannerIncidentId = null;
     state.bannerTimer = 0;
@@ -2339,15 +2678,15 @@ function startGame() {
     if (state.mode === 'day') {
         state.timeRemaining = 300;
         state.budget = 1400;
-        document.getElementById('hudShiftLabel').textContent = 'DAY SHIFT';
+        state.shiftLabel = 'DAY SHIFT';
     } else if (state.mode === 'rush') {
         state.timeRemaining = 360;
         state.budget = 1600;
-        document.getElementById('hudShiftLabel').textContent = 'RUSH HOUR';
+        state.shiftLabel = 'RUSH HOUR';
     } else {
         state.timeRemaining = 9999;
         state.budget = 1500;
-        document.getElementById('hudShiftLabel').textContent = 'ENDLESS DUTY';
+        state.shiftLabel = 'ENDLESS DUTY';
     }
 
     const u1 = createUnit('FIRE', 0);
@@ -2366,6 +2705,8 @@ function startGame() {
     document.getElementById('topHud').classList.remove('hidden');
     document.getElementById('minimapContainer').classList.remove('hidden');
     document.getElementById('bottomDock').classList.remove('hidden');
+    document.getElementById('radioLog').classList.remove('hidden');
+    radioLog('📻', 'DISPATCH', `${state.shiftLabel} on duty. All units, stand by.`, '#38bdf8');
 
     updateHUD();
     updateFleetUI();
@@ -2412,6 +2753,49 @@ function populateModalScoreboard(allowSubmit) {
     fetchLeaderboardInto(document.getElementById('modalLbList'), 5);
 }
 
+const GRADE_COLORS = { A: 'text-emerald-400', B: 'text-sky-400', C: 'text-amber-400', D: 'text-orange-400', F: 'text-rose-500' };
+
+function letterFromScore(score) {
+    return score >= 85 ? 'A' : score >= 70 ? 'B' : score >= 55 ? 'C' : score >= 40 ? 'D' : 'F';
+}
+
+function renderReportCard() {
+    const s = state.stats;
+    const total = state.resolvedCount + state.failedCount;
+    const rate = total > 0 ? state.resolvedCount / total : 0;
+    const avgResp = s.responseTimes.length
+        ? s.responseTimes.reduce((a, b) => a + b, 0) / s.responseTimes.length
+        : null;
+    // 15s or faster = 100, every extra second costs 2 points
+    const respScore = avgResp === null ? 0 : Math.max(0, Math.min(100, 100 - (avgResp - 15) * 2));
+    const respGrade = avgResp === null ? '—' : letterFromScore(respScore);
+    const overall = total === 0
+        ? 0
+        : rate * 55 + respScore * 0.3 + Math.max(0, 15 - (s.livesLost + s.buildingsLost) * 5);
+    const grade = letterFromScore(overall);
+
+    const gradeEl = document.getElementById('reportGrade');
+    gradeEl.textContent = grade;
+    gradeEl.className = `font-display font-bold text-3xl leading-none ${GRADE_COLORS[grade]}`;
+
+    const rows = [
+        ['Calls received', s.calls],
+        ['Resolved / failed', `${state.resolvedCount} / ${state.failedCount}`],
+        ['Avg response', avgResp === null ? '—' : `${Math.round(avgResp)}s <span class="${GRADE_COLORS[respGrade] || ''}">${respGrade}</span>`],
+        ['Lives saved', s.livesSaved],
+        ['Lives lost', s.livesLost],
+        ['Buildings lost', s.buildingsLost],
+        ['Arrests', s.arrests],
+        ['Fleet size', state.units.length]
+    ];
+    document.getElementById('reportRows').innerHTML = rows.map(([label, val]) => `
+        <div class="flex justify-between gap-2 border-b border-slate-700/50 py-0.5">
+            <span class="text-slate-400">${label}</span>
+            <span class="font-display font-bold text-white">${val}</span>
+        </div>`).join('');
+    document.getElementById('reportCard').classList.remove('hidden');
+}
+
 function endShift(victory) {
     state.running = false;
     sound.updateSiren(0, false);
@@ -2436,6 +2820,8 @@ function endShift(victory) {
     document.getElementById('statRep').textContent = `${Math.round(state.reputation)}%`;
 
     populateModalScoreboard(true);
+    renderReportCard();
+    buzz(victory ? [40, 40, 40] : [150, 80, 150]);
     btnResume.classList.add('hidden');
     modal.classList.remove('hidden');
 }
@@ -2479,6 +2865,7 @@ document.getElementById('btnPause').addEventListener('click', () => {
     document.getElementById('statRep').textContent = `${Math.round(state.reputation)}%`;
 
     populateModalScoreboard(state.mode === 'endless');
+    document.getElementById('reportCard').classList.add('hidden');
     document.getElementById('btnResume').classList.remove('hidden');
     document.getElementById('modalOverlay').classList.remove('hidden');
 });
@@ -2506,6 +2893,8 @@ document.getElementById('btnRestart').addEventListener('click', () => {
     document.getElementById('topHud').classList.add('hidden');
     document.getElementById('minimapContainer').classList.add('hidden');
     document.getElementById('bottomDock').classList.add('hidden');
+    document.getElementById('radioLog').classList.add('hidden');
+    document.getElementById('radioLog').innerHTML = '';
     document.getElementById('selectedUnitBar').classList.add('hidden');
     document.getElementById('titleScreen').classList.remove('hidden');
 });
@@ -2521,7 +2910,10 @@ document.getElementById('radioBanner').addEventListener('click', () => {
 
 document.getElementById('btnReturnHQ').addEventListener('click', () => {
     const u = state.units.find(unit => unit.id === state.selectedUnitId);
-    if (u) returnUnitToHQ(u);
+    if (u) {
+        returnUnitToHQ(u);
+        radioLog(u.spec.icon, u.name, 'Returning to quarters.', u.spec.accent);
+    }
 });
 
 document.getElementById('btnDeselect').addEventListener('click', () => {
@@ -2539,6 +2931,7 @@ function gameLoop(timestamp) {
     if (!lastTimestamp) lastTimestamp = timestamp;
     const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
     lastTimestamp = timestamp;
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 28);
 
     if (!state.running && !state.paused) {
         state.elapsed += dt;
