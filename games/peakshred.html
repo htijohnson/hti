@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -12,6 +11,11 @@
             -webkit-user-select: none;
             margin: 0;
             padding: 0;
+        }
+
+        input {
+            user-select: text;
+            -webkit-user-select: text;
         }
 
         html, body {
@@ -142,7 +146,7 @@
             color: #bbf7d0;
         }
 
-        /* Audio Controls */
+        /* Audio & Leaderboard Controls */
         .audio-panel {
             display: flex;
             flex-direction: column;
@@ -185,6 +189,12 @@
             background: #ef4444;
             color: #fff;
             border-color: #fca5a5;
+        }
+
+        .btn-trophy {
+            background: #facc15;
+            color: #0f172a;
+            border-color: #fef08a;
         }
 
         .genre-bar {
@@ -337,7 +347,7 @@
             }
         }
 
-        /* Modal Overlays (Start & Game Over) */
+        /* Modal Overlays (Start, Game Over & Leaderboard) */
         .overlay-screen {
             position: fixed;
             inset: 0;
@@ -412,6 +422,13 @@
             font-size: 11px;
         }
 
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
         .primary-action-btn {
             font-family: inherit;
             font-weight: 800;
@@ -440,9 +457,111 @@
             box-shadow: 0 2px 0 #14532d;
         }
 
-        .hidden {
-            display: none !important;
-            pointer-events: none !important;
+        .secondary-action-btn {
+            font-family: inherit;
+            font-weight: 800;
+            font-size: 14px;
+            padding: 14px 20px;
+            min-height: 48px;
+            background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+            color: #0f172a;
+            border: 3px solid #fef08a;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #854d0e;
+            transition: transform 0.1s;
+        }
+
+        .secondary-action-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #854d0e;
+        }
+
+        /* Global Leaderboard Panel */
+        .lb-panel {
+            background: rgba(15, 23, 42, 0.94);
+            border: 2px solid #facc15;
+            border-radius: 8px;
+            padding: 9px 12px;
+            margin-bottom: 12px;
+            text-align: left;
+        }
+
+        .lb-submit-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .lb-input {
+            flex: 1;
+            min-width: 0;
+            background: #090d16;
+            border: 2px solid #38bdf8;
+            border-radius: 6px;
+            padding: 7px 10px;
+            color: #fde047;
+            font-family: inherit;
+            font-weight: 800;
+            font-size: 13px;
+            text-transform: uppercase;
+            outline: none;
+        }
+
+        .lb-input:focus {
+            border-color: #facc15;
+        }
+
+        .lb-post-btn {
+            background: #facc15;
+            color: #0f172a;
+            border: 2px solid #fef08a;
+            border-radius: 6px;
+            padding: 7px 14px;
+            font-family: inherit;
+            font-weight: 800;
+            font-size: 12px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .lb-post-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .lb-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            max-height: 210px;
+            overflow-y: auto;
+            margin-top: 8px;
+        }
+
+        .lb-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px 8px;
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid #475569;
+            border-radius: 5px;
+            font-size: 11px;
+        }
+
+        .lb-row.rank-1 {
+            border-color: #facc15;
+            color: #fde047;
+            background: rgba(250, 204, 21, 0.14);
+        }
+
+        .lb-row.rank-2 {
+            border-color: #cbd5e1;
+        }
+
+        .lb-row.rank-3 {
+            border-color: #fb923c;
         }
 
         /* Portrait Orientation Prompt */
@@ -510,6 +629,7 @@
 
         <div class="hud-panel audio-panel">
             <div class="toggle-group">
+                <button type="button" id="btn-leaderboard" class="retro-btn btn-trophy" title="Peak Shredder Global Top 10">TOP 10</button>
                 <button type="button" id="btn-music-toggle" class="retro-btn btn-on">MUSIC: ON</button>
                 <button type="button" id="btn-sfx-toggle" class="retro-btn btn-on">SFX: ON</button>
             </div>
@@ -565,7 +685,10 @@
                 <p>&bull; <span style="color:#facc15;">[TURBO]</span> 8s Uphill Speed Boost &nbsp;&bull; <span style="color:#38bdf8;">[GYRO]</span> 10s Auto-Balance</p>
                 <p>&bull; <span style="color:#4ade80;">[SHIELD]</span> Absorbs 1 Flip or Helmet Crash!</p>
             </div>
-            <button type="button" id="btn-start" class="primary-action-btn" onclick="window.startGame(event)">START CLIMB</button>
+            <div class="btn-row">
+                <button type="button" id="btn-start" class="primary-action-btn" onclick="window.startGame(event)">START CLIMB</button>
+                <button type="button" id="btn-start-lb" class="secondary-action-btn">TOP 10</button>
+            </div>
         </div>
     </div>
 
@@ -574,25 +697,59 @@
         <div class="modal-card" style="border-color: #ef4444; box-shadow: 0 8px 0 #991b1b, 0 20px 50px rgba(0,0,0,0.9);">
             <h1 class="game-title" style="color: #ef4444; text-shadow: 3px 3px 0 #450a0a;" id="crash-reason">WIPEOUT!</h1>
             <div class="studio-credit">game by Head Trauma, inc</div>
-            <div class="instructions-box" style="text-align: center;">
-                <p style="font-size: 14px; margin-bottom: 8px;">ALTITUDE CLIMBED: <span id="final-altitude" style="color: #fde047;">0m</span></p>
-                <p style="font-size: 13px; margin-bottom: 8px;">TRICK &amp; AIR BONUS: <span id="final-air" style="color: #f472b6;">0</span></p>
-                <p style="font-size: 12px; margin-bottom: 8px; color: #38bdf8;">FLIPS LANDED: <span id="final-flips" style="color: #fde047;">0 BACK / 0 FRONT</span></p>
-                <p style="font-size: 13px;">ALL-TIME RECORD: <span id="final-best" style="color: #38bdf8;">0m</span></p>
+            <div class="instructions-box" style="text-align: center; margin-bottom: 10px;">
+                <p style="font-size: 13px; margin-bottom: 5px;">ALTITUDE: <span id="final-altitude" style="color: #fde047;">0m</span> &nbsp;|&nbsp; TRICK BONUS: <span id="final-air" style="color: #f472b6;">0</span></p>
+                <p style="font-size: 11px; margin-bottom: 5px; color: #38bdf8;">FLIPS: <span id="final-flips" style="color: #fde047;">0 BACK / 0 FRONT</span> &nbsp;|&nbsp; BEST: <span id="final-best" style="color: #38bdf8;">0m</span></p>
+                <p style="font-size: 14px; color: #4ade80;">TOTAL RUN SCORE: <span id="final-total-score" style="color: #fde047;">0</span> PTS</p>
             </div>
+
+            <!-- Global High Score Submission + Top 5 Preview -->
+            <div class="lb-panel">
+                <div style="display: flex; justify-content: space-between; font-size: 10px; color: #facc15;">
+                    <span>PEAK SHREDDER TOP 5</span>
+                    <span id="go-score-badge" style="color: #38bdf8;">0 PTS</span>
+                </div>
+                <div id="go-submit-wrap" class="lb-submit-row">
+                    <input id="go-name-input" class="lb-input" type="text" maxlength="12" placeholder="SHREDDER" autocomplete="off">
+                    <button type="button" id="go-submit-btn" class="lb-post-btn">POST SCORE</button>
+                </div>
+                <div id="go-lb-status" style="font-size: 10px; color: #94a3b8; margin-top: 5px;"></div>
+                <div id="go-lb-list" class="lb-list" style="max-height: 120px;"></div>
+            </div>
+
             <button type="button" id="btn-restart" class="primary-action-btn" onclick="window.startGame(event)">RIDE AGAIN</button>
+        </div>
+    </div>
+
+    <!-- Dedicated Peak Shredder Top 10 Leaderboard Modal -->
+    <div id="leaderboard-screen" class="overlay-screen hidden" style="display: none;">
+        <div class="modal-card" style="border-color: #facc15; box-shadow: 0 8px 0 #854d0e, 0 20px 50px rgba(0,0,0,0.9);">
+            <h1 class="game-title" style="color: #facc15;">PEAK SHREDDER TOP 10</h1>
+            <div class="studio-credit">GLOBAL MOUNTAIN RANKINGS</div>
+            <div class="lb-panel">
+                <div style="display: flex; justify-content: space-between; font-size: 10px; color: #38bdf8; border-bottom: 1px solid #334155; padding-bottom: 5px;">
+                    <span>RANK &amp; RIDER</span>
+                    <span>SCORE</span>
+                </div>
+                <div id="modal-lb-list" class="lb-list">
+                    <div style="text-align: center; color: #94a3b8; padding: 14px 0; font-size: 11px;">Loading rankings...</div>
+                </div>
+            </div>
+            <button type="button" id="btn-close-lb" class="primary-action-btn">CLOSE</button>
         </div>
     </div>
 </div>
 
+<!-- Shared Firebase Leaderboard Module -->
+<script type="module" src="./leaderboard.js"></script>
+
 <script>
+const GAME_ID = 'peakshred';
+const NAME_STORAGE_KEY = 'hti_player_callsign';
+
 /**
  * ============================================================================
  * 1. 8-BIT CHIPTUNE SYNTHESIZER & BICYCLE SFX ENGINE (Web Audio API)
- *    - Isolated try/catch initialization so audio never blocks rendering/start
- *    - Independent Music & SFX Toggles
- *    - 4 Selectable 8-Bit Genres: Punk (120 BPM), Country (94 BPM),
- *      Metal (120 BPM), 2Pac Rap (94 BPM)
  * ============================================================================
  */
 class ChiptuneEngine {
@@ -977,6 +1134,7 @@ const STATE = {
 };
 
 let currentState = STATE.START;
+let scoreSubmittedThisRun = false;
 let bestAltitude = 0;
 try {
     bestAltitude = parseInt(localStorage.getItem('headTraumaMountainBest') || '0', 10) || 0;
@@ -985,7 +1143,6 @@ try {
 }
 document.getElementById('hud-best').textContent = bestAltitude + 'm';
 
-// Input Controls State
 const keys = {
     leanBack: false,
     leanFwd: false,
@@ -993,14 +1150,12 @@ const keys = {
     brake: false
 };
 
-// Active Power-Up Timers & Shield State
 const powerupState = {
-    turboTimer: 0,     // Frames remaining (8s = 480 frames)
-    gyroTimer: 0,      // Frames remaining (10s = 600 frames)
-    hasShield: false   // 1-hit crash protection
+    turboTimer: 0,
+    gyroTimer: 0,
+    hasShield: false
 };
 
-// Mountain Bike Physics State (Grounded, well-damped suspension)
 const bike = {
     x: 160,
     y: 0,
@@ -1027,7 +1182,10 @@ const bike = {
     altitude: 0
 };
 
-// Camera, Particles, Scenery & Collectible Power-Ups
+function computeTotalRunScore() {
+    return Math.max(0, bike.altitude * 10 + bike.airScore);
+}
+
 const camera = { x: 0, y: 0 };
 const particles = [];
 const floatingTexts = [];
@@ -1037,9 +1195,6 @@ let generatedSceneryX = 0;
 let generatedPowerupX = 480;
 let frameCount = 0;
 
-/**
- * Continuous procedural mountain terrain generator.
- */
 function getTerrainHeightAt(x) {
     const base = 380;
     if (x < 280) {
@@ -1112,6 +1267,7 @@ function normalizeAngle(a) {
 }
 
 function resetGame() {
+    scoreSubmittedThisRun = false;
     bike.x = 160;
     bike.y = getTerrainHeightAt(160) - 27;
     bike.vx = 0;
@@ -1180,7 +1336,6 @@ function updatePhysics() {
 
     if (currentState !== STATE.PLAYING) return;
 
-    // Decrement active power-up timers
     if (powerupState.turboTimer > 0) powerupState.turboTimer--;
     if (powerupState.gyroTimer > 0) powerupState.gyroTimer--;
 
@@ -1266,11 +1421,9 @@ function updatePhysics() {
         bike.airRotation = 0;
     }
 
-    // Gravity
     const gravity = 0.36;
     bike.vy += gravity;
 
-    // Grounded, well-damped suspension
     const springK = 0.42;
     const damperC = 0.62;
 
@@ -1316,7 +1469,6 @@ function updatePhysics() {
         bike.frontComp += bike.frontCompVel;
     }
 
-    // Player Pitch & Weight Transfer Control
     const airTorque = 0.0066;
     const groundTorque = 0.0054;
     const pitchTorque = isGrounded ? groundTorque : airTorque;
@@ -1328,7 +1480,6 @@ function updatePhysics() {
         bike.angularVel += pitchTorque;
     }
 
-    // Gyro Stabilizer Power-Up gently self-levels pitch toward terrain slope
     if (powerupState.gyroTimer > 0 && !keys.leanBack && !keys.leanFwd) {
         const targetSlope = getTerrainNormal(bike.x);
         const diff = normalizeAngle(targetSlope - bike.angle);
@@ -1336,7 +1487,6 @@ function updatePhysics() {
         bike.angularVel *= 0.85;
     }
 
-    // Uphill Pedaling & Braking (Zero automatic movement; strictly requires player input)
     const drivingForward = keys.gas;
     const braking = keys.brake;
     const hasTurbo = powerupState.turboTimer > 0;
@@ -1403,7 +1553,6 @@ function updatePhysics() {
         bike.airFrames++;
     }
 
-    // Max climb speed (boosted when Turbo Pedal is active)
     const maxClimbVx = hasTurbo ? 9.2 : 6.2;
     bike.vx = Math.max(-3.5, Math.min(bike.vx, maxClimbVx));
 
@@ -1434,12 +1583,10 @@ function updatePhysics() {
     bike.angularVel = Math.max(-0.125, Math.min(0.125, bike.angularVel));
     bike.angle = normalizeAngle(bike.angle + bike.angularVel);
 
-    // Track continuous cumulative rotation while completely airborne
     if (!isGrounded) {
         bike.airRotation += bike.angularVel;
     }
 
-    // Check Power-Up Pickups
     for (let i = 0; i < powerups.length; i++) {
         const pu = powerups[i];
         if (pu.collected) continue;
@@ -1450,10 +1597,10 @@ function updatePhysics() {
             pu.collected = true;
             audio.sfxPowerup();
             if (pu.type === 'turbo') {
-                powerupState.turboTimer = 480; // 8 seconds
+                powerupState.turboTimer = 480;
                 spawnFloatingText(pu.x, py - 18, 'TURBO PEDAL! (8s)', '#facc15');
             } else if (pu.type === 'gyro') {
-                powerupState.gyroTimer = 600; // 10 seconds
+                powerupState.gyroTimer = 600;
                 spawnFloatingText(pu.x, py - 18, 'GYRO STABILIZER! (10s)', '#38bdf8');
             } else if (pu.type === 'shield') {
                 powerupState.hasShield = true;
@@ -1475,7 +1622,6 @@ function updatePhysics() {
         }
     }
 
-    // Check Backflip / Frontflip / Helmet Impact Crash Conditions
     const terrainSlope = getTerrainNormal(bike.x);
     const relativePitch = normalizeAngle(bike.angle - terrainSlope);
 
@@ -1537,6 +1683,121 @@ function updatePhysics() {
     updateHUD(relativePitch);
 }
 
+// ============================================================================
+// GLOBAL FIREBASE LEADERBOARD UI & HELPERS
+// ============================================================================
+function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[ch]));
+}
+
+function getSavedCallsign() {
+    try {
+        return localStorage.getItem(NAME_STORAGE_KEY) || '';
+    } catch (e) {
+        return '';
+    }
+}
+
+function saveCallsign(name) {
+    try {
+        localStorage.setItem(NAME_STORAGE_KEY, name);
+    } catch (e) {}
+}
+
+function renderLbRows(containerEl, scores) {
+    if (!scores || scores.length === 0) {
+        containerEl.innerHTML = `<div style="text-align: center; color: #94a3b8; padding: 10px 0; font-size: 11px;">No scores yet — be the first rider on the board!</div>`;
+        return;
+    }
+    containerEl.innerHTML = scores.map((entry, idx) => {
+        const rankCls = idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : idx === 2 ? 'rank-3' : '';
+        const medal = idx === 0 ? '1ST' : idx === 1 ? '2ND' : idx === 2 ? '3RD' : `#${idx + 1}`;
+        return `
+            <div class="lb-row ${rankCls}">
+                <span>${medal} &nbsp;${escapeHtml(entry.playerName || 'RIDER')}</span>
+                <span style="color: #fde047;">${Number(entry.score || 0).toLocaleString()}</span>
+            </div>
+        `;
+    }).join('');
+}
+
+async function fetchLeaderboardInto(containerEl, count = 10) {
+    containerEl.innerHTML = `<div style="text-align: center; color: #94a3b8; padding: 10px 0; font-size: 11px;">Loading Peak Shredder Top ${count}...</div>`;
+    if (!window.HTI_LEADERBOARD) {
+        containerEl.innerHTML = `<div style="text-align: center; color: #fca5a5; padding: 10px 0; font-size: 11px;">Leaderboard offline (host via GitHub Pages).</div>`;
+        return;
+    }
+    try {
+        const scores = await window.HTI_LEADERBOARD.getTopScores(GAME_ID, count);
+        renderLbRows(containerEl, scores);
+    } catch (err) {
+        containerEl.innerHTML = `<div style="text-align: center; color: #fca5a5; padding: 10px 0; font-size: 11px;">Could not load rankings. Check connection.</div>`;
+    }
+}
+
+function openLeaderboardModal() {
+    const lbScreen = document.getElementById('leaderboard-screen');
+    lbScreen.classList.remove('hidden');
+    lbScreen.style.display = 'flex';
+    fetchLeaderboardInto(document.getElementById('modal-lb-list'), 10);
+}
+
+function closeLeaderboardModal() {
+    const lbScreen = document.getElementById('leaderboard-screen');
+    lbScreen.classList.add('hidden');
+    lbScreen.style.display = 'none';
+}
+
+document.getElementById('btn-leaderboard').addEventListener('click', openLeaderboardModal);
+document.getElementById('btn-start-lb').addEventListener('click', openLeaderboardModal);
+document.getElementById('btn-close-lb').addEventListener('click', closeLeaderboardModal);
+
+document.getElementById('go-submit-btn').addEventListener('click', async () => {
+    const totalScore = computeTotalRunScore();
+    if (scoreSubmittedThisRun || totalScore <= 0) return;
+
+    const inputEl = document.getElementById('go-name-input');
+    const btnEl = document.getElementById('go-submit-btn');
+    const statusEl = document.getElementById('go-lb-status');
+
+    if (!window.HTI_LEADERBOARD) {
+        statusEl.textContent = 'Leaderboard module unavailable.';
+        statusEl.style.color = '#fca5a5';
+        return;
+    }
+
+    const rawName = inputEl.value.trim().toUpperCase() || 'SHREDDER';
+    btnEl.disabled = true;
+    btnEl.textContent = 'SAVING...';
+    statusEl.textContent = '';
+
+    try {
+        const res = await window.HTI_LEADERBOARD.submitScore(GAME_ID, rawName, totalScore);
+        const savedName = (res && res.playerName) ? res.playerName : rawName;
+        inputEl.value = savedName;
+        saveCallsign(savedName);
+
+        scoreSubmittedThisRun = true;
+        btnEl.textContent = 'POSTED ✓';
+        statusEl.textContent = `Saved ${savedName} (${totalScore.toLocaleString()} pts) to Peak Shredder Top 10!`;
+        statusEl.style.color = '#4ade80';
+        audio.sfxFlipBonus(1);
+
+        await fetchLeaderboardInto(document.getElementById('go-lb-list'), 5);
+    } catch (err) {
+        btnEl.disabled = false;
+        btnEl.textContent = 'RETRY';
+        statusEl.textContent = 'Failed to submit score. Try again.';
+        statusEl.style.color = '#fca5a5';
+    }
+});
+
 function triggerCrash(reasonText) {
     currentState = STATE.GAMEOVER;
     audio.updateBikeAudio(0, false, false, false);
@@ -1564,12 +1825,35 @@ function triggerCrash(reasonText) {
         } catch (e) {}
     }
 
+    const totalScore = computeTotalRunScore();
+
     document.getElementById('crash-reason').textContent = reasonText;
     document.getElementById('final-altitude').textContent = bike.altitude + 'm';
     document.getElementById('final-air').textContent = bike.airScore;
     document.getElementById('final-flips').textContent = `${bike.backflipsLanded} BACK / ${bike.frontflipsLanded} FRONT`;
     document.getElementById('final-best').textContent = bestAltitude + 'm';
+    document.getElementById('final-total-score').textContent = totalScore.toLocaleString();
+    document.getElementById('go-score-badge').textContent = `${totalScore.toLocaleString()} PTS`;
     document.getElementById('hud-best').textContent = bestAltitude + 'm';
+
+    const submitWrap = document.getElementById('go-submit-wrap');
+    const inputEl = document.getElementById('go-name-input');
+    const btnEl = document.getElementById('go-submit-btn');
+    const statusEl = document.getElementById('go-lb-status');
+
+    inputEl.value = getSavedCallsign();
+    if (totalScore > 0) {
+        submitWrap.style.display = 'flex';
+        btnEl.disabled = false;
+        btnEl.textContent = 'POST SCORE';
+        statusEl.textContent = '';
+    } else {
+        submitWrap.style.display = 'none';
+        statusEl.textContent = 'Score 0 — climb higher or land flips to post!';
+        statusEl.style.color = '#94a3b8';
+    }
+
+    fetchLeaderboardInto(document.getElementById('go-lb-list'), 5);
 
     const goScreen = document.getElementById('gameover-screen');
     goScreen.classList.remove('hidden');
@@ -2139,6 +2423,7 @@ window.startGame = function(e) {
 
     const startScreen = document.getElementById('start-screen');
     const gameoverScreen = document.getElementById('gameover-screen');
+    const leaderboardScreen = document.getElementById('leaderboard-screen');
     if (startScreen) {
         startScreen.classList.add('hidden');
         startScreen.style.display = 'none';
@@ -2146,6 +2431,10 @@ window.startGame = function(e) {
     if (gameoverScreen) {
         gameoverScreen.classList.add('hidden');
         gameoverScreen.style.display = 'none';
+    }
+    if (leaderboardScreen) {
+        leaderboardScreen.classList.add('hidden');
+        leaderboardScreen.style.display = 'none';
     }
 
     resizeCanvas();
@@ -2162,7 +2451,6 @@ window.startGame = function(e) {
     } catch (err) {}
 };
 
-// Event binding for Start Climb and Ride Again
 ['btn-start', 'btn-restart'].forEach((btnId) => {
     const btn = document.getElementById(btnId);
     if (!btn) return;
@@ -2174,8 +2462,12 @@ window.startGame = function(e) {
     });
 });
 
-// Keyboard Listeners
 window.addEventListener('keydown', (e) => {
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+
+    const lbOpen = document.getElementById('leaderboard-screen').style.display === 'flex';
+    if (lbOpen) return;
+
     if (currentState !== STATE.PLAYING && (e.code === 'Space' || e.code === 'Enter')) {
         window.startGame(e);
         return;
@@ -2194,7 +2486,6 @@ window.addEventListener('keyup', (e) => {
     if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'KeyE') keys.leanFwd = false;
 });
 
-// Touch / Mouse On-Screen Button Bindings
 function bindPad(elementId, keyProp) {
     const el = document.getElementById(elementId);
     if (!el) return;
@@ -2221,7 +2512,6 @@ bindPad('ctrl-lean-fwd', 'leanFwd');
 bindPad('ctrl-gas', 'gas');
 bindPad('ctrl-brake', 'brake');
 
-// Audio Toggle Buttons
 const btnMusic = document.getElementById('btn-music-toggle');
 btnMusic.addEventListener('click', () => {
     audio.init();
@@ -2250,7 +2540,6 @@ btnSfx.addEventListener('click', () => {
     }
 });
 
-// Genre Selector Buttons
 document.querySelectorAll('.genre-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
         audio.init();
@@ -2263,7 +2552,6 @@ document.querySelectorAll('.genre-btn').forEach((btn) => {
     });
 });
 
-// Boot Scene & Render Immediately
 function bootGame() {
     resizeCanvas();
     resetGame();

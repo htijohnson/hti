@@ -23,6 +23,11 @@
       touch-action: manipulation;
     }
 
+    input {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
     body {
       margin: 0;
       padding: 0;
@@ -197,7 +202,10 @@
         <button id="btn-start-game" type="button" onclick="if(window.startFarmGame){window.startFarmGame();}else{document.getElementById('splash-screen').classList.add('hidden');}" class="btn-retro bg-emerald-500 hover:bg-emerald-400 text-white pixel-font text-xs sm:text-sm py-4 px-6 rounded-xl flex-1">
           ▶ PLAY FARM
         </button>
-        <button id="btn-splash-credits" type="button" onclick="if(window.openModal)window.openModal('info-modal')" class="btn-retro bg-amber-200 hover:bg-amber-100 text-[#5c3a21] pixel-font text-xs py-4 px-5 rounded-xl">
+        <button id="btn-splash-lb" type="button" class="btn-retro bg-yellow-300 hover:bg-yellow-200 text-[#5c3a21] pixel-font text-xs py-4 px-4 rounded-xl">
+          🏆 TOP 10
+        </button>
+        <button id="btn-splash-credits" type="button" onclick="if(window.openModal)window.openModal('info-modal')" class="btn-retro bg-amber-200 hover:bg-amber-100 text-[#5c3a21] pixel-font text-xs py-4 px-4 rounded-xl">
           CREDITS
         </button>
       </div>
@@ -274,8 +282,13 @@
         </button>
       </div>
 
-      <!-- Right: Audio Toggles & Menu -->
+      <!-- Right: Leaderboard, Audio Toggles & Menu -->
       <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btn-leaderboard" type="button" class="btn-retro bg-yellow-300 hover:bg-yellow-200 text-[#5c3a21] px-2.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1" title="Harvest Valley Global Top 10">
+          <span>🏆</span>
+          <span class="hidden md:inline">Top 10</span>
+        </button>
+
         <button id="btn-toggle-bgm" type="button" class="btn-retro bg-emerald-300 text-[#064e3b] px-2.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1" title="Toggle 8-Bit Soundtrack">
           <span id="bgm-icon">🎵</span>
           <span id="bgm-status" class="hidden lg:inline">BGM: ON</span>
@@ -388,6 +401,50 @@
       </div>
     </div>
   </footer>
+
+  <!-- =========================================================
+       MODAL: GLOBAL FARM LEADERBOARD (TOP 10)
+       ========================================================= -->
+  <div id="leaderboard-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-xs">
+    <div class="wood-panel max-w-md w-full max-h-[88vh] flex flex-col overflow-hidden modal-pop">
+      <div class="wood-header px-5 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🏆</span>
+          <h2 class="pixel-font text-xs sm:text-sm">VALLEY TOP 10</h2>
+        </div>
+        <button id="btn-close-lb" type="button" class="btn-retro bg-red-500 text-white px-3 py-1 rounded-lg pixel-font text-xs">X</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-3">
+        <div class="bg-amber-100 border-2 border-[#5c3a21] rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between text-xs font-bold text-[#5c3a21]">
+            <span>Your Farm Score:</span>
+            <span id="lb-your-score" class="pixel-font text-xs text-emerald-700">0 PTS</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="lb-name-input" type="text" maxlength="12" placeholder="FARMER NAME" autocomplete="off"
+                   class="flex-1 min-w-0 bg-white border-2 border-[#5c3a21] rounded-xl px-3 py-2 text-xs font-bold uppercase text-[#3d2514] outline-none focus:border-emerald-600">
+            <button id="lb-submit-btn" type="button" class="btn-retro bg-emerald-500 hover:bg-emerald-400 text-white px-3 py-2 rounded-xl pixel-font text-[10px] shrink-0">
+              POST
+            </button>
+          </div>
+          <div id="lb-status-text" class="text-[11px] font-semibold text-[#7a5230]">
+            Score grows with Farm Level, XP, Coins, Upgrades &amp; Land Expansions!
+          </div>
+        </div>
+
+        <div class="bg-[#f3e6cf] border-2 border-[#5c3a21] rounded-xl p-3">
+          <div class="flex justify-between text-[10px] pixel-font text-[#5c3a21] pb-2 border-b border-[#d6c2a3]">
+            <span>RANK &amp; FARMER</span>
+            <span>SCORE</span>
+          </div>
+          <div id="lb-rows-list" class="space-y-1.5 pt-2 max-h-60 overflow-y-auto">
+            <div class="text-center text-xs text-[#7a5230] py-4">Loading Harvest Valley Top 10...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- =========================================================
        MODAL: SEED, LIVESTOCK, DECOR & GARAGE SHOP
@@ -626,10 +683,16 @@
   <!-- Floating Toast Container -->
   <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
 
+  <!-- Shared Firebase Leaderboard Module -->
+  <script type="module" src="./leaderboard.js"></script>
+
   <!-- =========================================================
        GAME ENGINE & 8-BIT PROCEDURAL CHIPTUNE AUDIO ENGINE
        ========================================================= -->
   <script>
+    const GAME_ID = 'farm';
+    const NAME_STORAGE_KEY = 'hti_player_callsign';
+
     /**
      * =========================================================================
      * 1. PROCEDURAL 8-BIT CHIPTUNE AUDIO ENGINE (Web Audio API)
@@ -1181,6 +1244,7 @@
       energy: 30,
       maxEnergy: 30,
       xp: 0,
+      totalXpEarned: 0,
       level: 1,
       gridSize: 6,
       activeTool: 'till',
@@ -1202,6 +1266,22 @@
       sfxEnabled: true,
       lastSavedTimestamp: Date.now()
     };
+
+    function computeFarmScore() {
+      const upgradeTiers = Object.values(state.upgrades || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
+      const expansions = Math.max(0, (state.gridSize || 6) - 6);
+      const totalXp = state.totalXpEarned || state.xp || 0;
+      return Math.max(
+        0,
+        Math.round(
+          (state.level - 1) * 500 +
+          totalXp +
+          (state.coins || 0) +
+          upgradeTiers * 250 +
+          expansions * 400
+        )
+      );
+    }
 
     function getComputedMaxEnergy() {
       const toolBonus = (state.upgrades.golden_tools || 0) * 10;
@@ -1433,6 +1513,9 @@
                 ...(parsed.upgrades || {})
               }
             };
+            if (!state.totalXpEarned) {
+              state.totalXpEarned = state.xp || 0;
+            }
             audio.bgmEnabled = state.bgmEnabled !== undefined ? state.bgmEnabled : true;
             audio.sfxEnabled = state.sfxEnabled !== undefined ? state.sfxEnabled : true;
             state.maxEnergy = getComputedMaxEnergy();
@@ -1499,6 +1582,7 @@
 
     function addXp(amount) {
       state.xp += amount;
+      state.totalXpEarned = (state.totalXpEarned || 0) + amount;
       let needed = xpNeededForLevel(state.level);
       let leveled = false;
       while (state.xp >= needed) {
@@ -1651,7 +1735,108 @@
 
     /**
      * =========================================================================
-     * 5. SHOP, GARAGE, ENERGY & ORDERS MODALS
+     * 5. GLOBAL FIREBASE LEADERBOARD UI
+     * =========================================================================
+     */
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+    function getSavedCallsign() {
+      try {
+        return localStorage.getItem(NAME_STORAGE_KEY) || '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function saveCallsign(name) {
+      try {
+        localStorage.setItem(NAME_STORAGE_KEY, name);
+      } catch (e) {}
+    }
+
+    function renderFarmLeaderboardRows(scores) {
+      const listEl = document.getElementById('lb-rows-list');
+      if (!listEl) return;
+      if (!scores || scores.length === 0) {
+        listEl.innerHTML = `<div class="text-center text-xs text-[#7a5230] py-4">No scores yet — be the first farmer on the board!</div>`;
+        return;
+      }
+      listEl.innerHTML = scores.map((entry, idx) => {
+        const bgClass = idx === 0
+          ? 'bg-yellow-200 border-amber-600'
+          : idx === 1
+            ? 'bg-stone-100 border-[#5c3a21]'
+            : idx === 2
+              ? 'bg-amber-100 border-[#5c3a21]'
+              : 'bg-white border-[#8b5a2b]';
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+        return `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl border-2 ${bgClass} text-xs font-bold">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-7 text-[#5c3a21] shrink-0">${medal}</span>
+              <span class="text-[#3d2514] truncate">${escapeHtml(entry.playerName || 'FARMER')}</span>
+            </div>
+            <span class="pixel-font text-[10px] text-emerald-700 shrink-0">${Number(entry.score || 0).toLocaleString()}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadFarmLeaderboard() {
+      const listEl = document.getElementById('lb-rows-list');
+      if (listEl) {
+        listEl.innerHTML = `<div class="text-center text-xs text-[#7a5230] py-4">Loading Harvest Valley Top 10...</div>`;
+      }
+      if (!window.HTI_LEADERBOARD) {
+        if (listEl) {
+          listEl.innerHTML = `<div class="text-center text-xs text-rose-700 py-4">Leaderboard offline (host via GitHub Pages).</div>`;
+        }
+        return;
+      }
+      try {
+        const scores = await window.HTI_LEADERBOARD.getTopScores(GAME_ID, 10);
+        renderFarmLeaderboardRows(scores);
+      } catch (err) {
+        if (listEl) {
+          listEl.innerHTML = `<div class="text-center text-xs text-rose-700 py-4">Could not load leaderboard. Check connection.</div>`;
+        }
+      }
+    }
+
+    function openFarmLeaderboard() {
+      audio.playClick();
+      const score = computeFarmScore();
+      const scoreEl = document.getElementById('lb-your-score');
+      const inputEl = document.getElementById('lb-name-input');
+      const btnEl = document.getElementById('lb-submit-btn');
+      const statusEl = document.getElementById('lb-status-text');
+
+      if (scoreEl) scoreEl.textContent = `${score.toLocaleString()} PTS`;
+      if (inputEl) inputEl.value = getSavedCallsign();
+      if (btnEl) {
+        btnEl.disabled = score <= 0;
+        btnEl.textContent = 'POST';
+      }
+      if (statusEl) {
+        statusEl.textContent = 'Score grows with Farm Level, XP, Coins, Upgrades & Land Expansions!';
+        statusEl.className = 'text-[11px] font-semibold text-[#7a5230]';
+      }
+
+      openModal('leaderboard-modal');
+      loadFarmLeaderboard();
+    }
+
+    /**
+     * =========================================================================
+     * 6. SHOP, GARAGE, ENERGY & ORDERS MODALS
      * =========================================================================
      */
     function renderShop() {
@@ -1991,7 +2176,7 @@
 
     /**
      * =========================================================================
-     * 6. FARM INTERACTION LOGIC (TILL, PLANT, WATER, HARVEST, CLEAR, VEHICLES)
+     * 7. FARM INTERACTION LOGIC (TILL, PLANT, WATER, HARVEST, CLEAR, VEHICLES)
      * =========================================================================
      */
     function hasAdjacentBonus(row, col, bonusType = 'speed') {
@@ -2015,7 +2200,6 @@
       const tile = state.tiles[row][col];
       const tool = state.activeTool;
 
-      // Area Vehicle Tools: Tractor / Combine Harvester (3x3 or 5x5)
       if (tool === 'tractor') {
         if (isDrag) return;
         const radius = state.upgrades.combine > 0 ? 2 : 1;
@@ -2068,7 +2252,6 @@
         return;
       }
 
-      // Area Vehicle Tool: Water Tanker Rig (3x3)
       if (tool === 'water_rig') {
         if (isDrag) return;
         const radius = 1;
@@ -2097,7 +2280,6 @@
         return;
       }
 
-      // Smart convenience: clicking a ripe crop/animal harvests it
       if (!isDrag && (tile.state === 'planted' || tile.state === 'animal') && tile.progress >= 1 && tool !== 'clear') {
         harvestTile(row, col);
         return;
@@ -2253,7 +2435,7 @@
 
     /**
      * =========================================================================
-     * 7. RESPONSIVE HTML5 CANVAS RENDERER
+     * 8. RESPONSIVE HTML5 CANVAS RENDERER
      * =========================================================================
      */
     const canvas = document.getElementById('farm-canvas');
@@ -2593,7 +2775,7 @@
 
     /**
      * =========================================================================
-     * 8. MAIN SIMULATION & ANIMATION LOOP
+     * 9. MAIN SIMULATION & ANIMATION LOOP
      * =========================================================================
      */
     let lastTime = performance.now();
@@ -2719,7 +2901,7 @@
 
     /**
      * =========================================================================
-     * 9. BUTTON BINDINGS & INITIALIZATION
+     * 10. BUTTON BINDINGS & INITIALIZATION
      * =========================================================================
      */
     function syncAudioToggleUI() {
@@ -2733,7 +2915,6 @@
     let gameStarted = false;
 
     function startFarmGame() {
-      // Dismiss splash screen immediately so audio/storage never block starting
       const splash = document.getElementById('splash-screen');
       if (splash) {
         splash.classList.add('hidden');
@@ -2802,6 +2983,51 @@
       }
 
       bindClick('btn-start-game', startFarmGame);
+      bindClick('btn-splash-lb', openFarmLeaderboard);
+      bindClick('btn-leaderboard', openFarmLeaderboard);
+      bindClick('btn-close-lb', () => {
+        audio.playClick();
+        closeModal('leaderboard-modal');
+      });
+
+      bindClick('lb-submit-btn', async () => {
+        const score = computeFarmScore();
+        if (score <= 0) return;
+        const inputEl = document.getElementById('lb-name-input');
+        const btnEl = document.getElementById('lb-submit-btn');
+        const statusEl = document.getElementById('lb-status-text');
+
+        if (!window.HTI_LEADERBOARD) {
+          statusEl.textContent = 'Leaderboard module unavailable.';
+          statusEl.className = 'text-[11px] font-semibold text-rose-700';
+          return;
+        }
+
+        const rawName = inputEl.value.trim().toUpperCase() || 'FARMER';
+        btnEl.disabled = true;
+        btnEl.textContent = 'SAVING...';
+        statusEl.textContent = '';
+
+        try {
+          const res = await window.HTI_LEADERBOARD.submitScore(GAME_ID, rawName, score);
+          const savedName = (res && res.playerName) ? res.playerName : rawName;
+          inputEl.value = savedName;
+          saveCallsign(savedName);
+
+          btnEl.textContent = 'POSTED ✓';
+          statusEl.textContent = `Saved ${savedName} (${score.toLocaleString()} pts) to Valley Top 10!`;
+          statusEl.className = 'text-[11px] font-bold text-emerald-700';
+          audio.playLevelUp();
+
+          await loadFarmLeaderboard();
+        } catch (err) {
+          btnEl.disabled = false;
+          btnEl.textContent = 'RETRY';
+          statusEl.textContent = 'Failed to submit score. Try again.';
+          statusEl.className = 'text-[11px] font-semibold text-rose-700';
+        }
+      });
+
       bindClick('btn-splash-credits', () => {
         audio.playClick();
         openModal('info-modal');

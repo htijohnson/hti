@@ -780,11 +780,19 @@ function createUnit(type, slotIndex = 0) {
     return unit;
 }
 
-function dispatchUnitTo(unit, worldX, worldY, incidentId = null) {
+function reboardCrew(unit) {
     unit.crew.forEach(c => {
         c.deployed = false;
         c.targetObj = null;
+        c.actionTimer = 0;
+        c.x = unit.x;
+        c.y = unit.y;
     });
+}
+
+function dispatchUnitTo(unit, worldX, worldY, incidentId = null) {
+    // Recall crew back inside vehicle before driving
+    reboardCrew(unit);
 
     const roadTarget = nearestRoadTile(...Object.values(worldToGrid(worldX, worldY)));
     const tx = roadTarget.c * TILE_SIZE + TILE_SIZE / 2;
@@ -800,10 +808,9 @@ function dispatchUnitTo(unit, worldX, worldY, incidentId = null) {
 }
 
 function returnUnitToHQ(unit) {
-    unit.crew.forEach(c => {
-        c.deployed = false;
-        c.targetObj = null;
-    });
+    // Crew boards vehicle immediately before returning to HQ
+    reboardCrew(unit);
+
     unit.waypoints = findRoadPath(unit.x, unit.y, state.hqBayPos.x, state.hqBayPos.y);
     unit.waypoints.push({ x: unit.homeX, y: unit.homeY });
     unit.state = 'RETURNING';
@@ -1134,6 +1141,14 @@ function updateSimulation(dt) {
     for (const u of state.units) {
         u.sirenPhase += dt * 10;
 
+        // Keep undeployed crew seated inside their vehicle at all times
+        for (const c of u.crew) {
+            if (!c.deployed) {
+                c.x = u.x;
+                c.y = u.y;
+            }
+        }
+
         if (u.state === 'RESPONDING' || u.state === 'RETURNING') {
             if (u.state === 'RESPONDING') anyResponding = true;
 
@@ -1167,6 +1182,14 @@ function updateSimulation(dt) {
                     updateSelectedUnitBar();
                 }
             }
+
+            // Sync crew inside moving vehicle
+            for (const c of u.crew) {
+                if (!c.deployed) {
+                    c.x = u.x;
+                    c.y = u.y;
+                }
+            }
         }
 
         if (u.state === 'ON_SCENE' || u.state === 'IDLE') {
@@ -1184,7 +1207,8 @@ function updateSimulation(dt) {
                 u.state = 'ON_SCENE';
                 deployCrewLogic(u, nearestInc, dt);
             } else if (u.state === 'ON_SCENE') {
-                u.crew.forEach(c => { c.deployed = false; });
+                // Scene cleared: crew boards back into the vehicle
+                reboardCrew(u);
                 if (u.hasPatient) {
                     spawnFloatingText(u.x, u.y - 22, 'Transporting to Hospital!', '#34d399');
                     returnUnitToHQ(u);
@@ -1281,7 +1305,13 @@ function updateSimulation(dt) {
 
 function deployCrewLogic(unit, inc, dt) {
     unit.crew.forEach((member, idx) => {
-        member.deployed = true;
+        // Initialize undeployed crew right at the vehicle's current coordinates so they step out on scene
+        if (!member.deployed) {
+            member.x = unit.x;
+            member.y = unit.y;
+            member.actionTimer = 0;
+            member.deployed = true;
+        }
         const offsetAngle = unit.angle + (idx === 0 ? -0.9 : 0.9);
         let standX = unit.x + Math.cos(offsetAngle) * 28;
         let standY = unit.y + Math.sin(offsetAngle) * 28;

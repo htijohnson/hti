@@ -28,6 +28,11 @@
             touch-action: none;
         }
 
+        input {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
         .hidden {
             display: none !important;
         }
@@ -76,7 +81,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 6px;
+            gap: 5px;
             max-width: 560px;
             width: 100%;
             margin: 0 auto;
@@ -88,13 +93,13 @@
             -webkit-backdrop-filter: blur(8px);
             border: 2px solid rgba(56, 189, 248, 0.6);
             border-radius: 14px;
-            padding: 5px 10px;
+            padding: 5px 9px;
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
             box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
             font-weight: 800;
-            font-size: 13px;
+            font-size: 12px;
             white-space: nowrap;
         }
 
@@ -103,10 +108,15 @@
             color: #fde047;
         }
 
+        .hud-score-pill {
+            border-color: rgba(52, 211, 153, 0.65);
+            color: #6ee7b7;
+        }
+
         .hud-controls {
             display: flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
             pointer-events: auto;
         }
 
@@ -115,7 +125,7 @@
             border: 2px solid rgba(56, 189, 248, 0.75);
             border-radius: 13px;
             height: 36px;
-            padding: 0 9px;
+            padding: 0 8px;
             color: #67e8f9;
             font-family: inherit;
             font-weight: 800;
@@ -140,10 +150,16 @@
             border-color: #cffafe;
         }
 
+        .btn-trophy {
+            border-color: rgba(250, 204, 21, 0.8);
+            color: #fde047;
+            font-size: 14px;
+        }
+
         .btn-audio {
             border-color: rgba(148, 163, 184, 0.65);
             color: #ffffff;
-            padding: 0 8px;
+            padding: 0 7px;
         }
 
         .btn-audio.muted {
@@ -366,23 +382,26 @@
         .modal-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(9, 13, 22, 0.64);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
+            background: rgba(9, 13, 22, 0.72);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 16px;
             z-index: 30;
+            overflow-y: auto;
         }
 
         .modal-card {
             background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
             border: 4px solid rgba(56, 189, 248, 0.85);
             border-radius: 28px;
-            padding: 24px 20px;
-            max-width: 380px;
+            padding: 20px 18px;
+            max-width: 390px;
             width: 100%;
+            max-height: 92dvh;
+            overflow-y: auto;
             text-align: center;
             box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65);
             color: #ffffff;
@@ -396,17 +415,21 @@
             border-color: rgba(244, 63, 94, 0.85);
         }
 
+        .modal-card.leaderboard-card {
+            border-color: rgba(250, 204, 21, 0.88);
+        }
+
         .hero-badge {
-            width: 76px;
-            height: 76px;
-            margin: 0 auto 12px auto;
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 10px auto;
             border-radius: 22px;
             background: linear-gradient(135deg, #2563eb, #1e3a8a);
             border: 2px solid rgba(255, 255, 255, 0.45);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 38px;
+            font-size: 36px;
             box-shadow: 0 10px 20px rgba(29, 78, 216, 0.45);
         }
 
@@ -416,7 +439,7 @@
             font-weight: 800;
             letter-spacing: 0.1em;
             text-transform: uppercase;
-            margin: 4px 0 12px 0;
+            margin: 4px 0 10px 0;
         }
 
         .studio-credit-subtle {
@@ -425,18 +448,18 @@
             font-weight: 800;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            margin-top: 14px;
+            margin-top: 12px;
         }
 
         .btn-primary {
             width: 100%;
-            padding: 15px 20px;
+            padding: 14px 18px;
             border: none;
             border-radius: 18px;
             background: linear-gradient(180deg, #38bdf8 0%, #2563eb 100%);
             color: #ffffff;
             font-family: inherit;
-            font-size: 20px;
+            font-size: 19px;
             font-weight: 900;
             letter-spacing: 0.04em;
             text-transform: uppercase;
@@ -468,17 +491,38 @@
             box-shadow: 0 2px 0 #991b1b;
         }
 
+        .btn-secondary {
+            width: 100%;
+            margin-top: 8px;
+            padding: 11px 16px;
+            border: 2px solid rgba(250, 204, 21, 0.65);
+            border-radius: 15px;
+            background: rgba(15, 23, 42, 0.85);
+            color: #fde047;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: transform 0.08s ease, background-color 0.15s ease;
+        }
+
+        .btn-secondary:active {
+            transform: scale(0.98);
+        }
+
         /* Upgrade Shop Cards */
         .shop-box {
             background: rgba(2, 6, 23, 0.72);
             border: 1.5px solid rgba(51, 65, 85, 0.9);
             border-radius: 18px;
-            padding: 12px;
-            margin-bottom: 16px;
+            padding: 10px;
+            margin-bottom: 12px;
             text-align: left;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 7px;
         }
 
         .shop-header {
@@ -502,7 +546,7 @@
             background: #1e293b;
             border: 1.5px solid #475569;
             border-radius: 14px;
-            padding: 10px;
+            padding: 9px 10px;
             color: #ffffff;
             font-family: inherit;
             text-align: left;
@@ -526,7 +570,7 @@
         .upg-left {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 9px;
         }
 
         .upg-cost {
@@ -535,9 +579,116 @@
             color: #fde047;
             font-weight: 800;
             font-size: 12px;
-            padding: 6px 10px;
+            padding: 5px 9px;
             border-radius: 10px;
             white-space: nowrap;
+        }
+
+        /* Global Leaderboard Panel & Rows */
+        .lb-box {
+            background: rgba(2, 6, 23, 0.78);
+            border: 1.5px solid rgba(250, 204, 21, 0.42);
+            border-radius: 16px;
+            padding: 10px;
+            margin-bottom: 12px;
+            text-align: left;
+        }
+
+        .lb-submit-row {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .lb-input {
+            flex: 1;
+            min-width: 0;
+            background: #0f172a;
+            border: 2px solid #475569;
+            border-radius: 11px;
+            padding: 8px 10px;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 800;
+            text-transform: uppercase;
+            outline: none;
+        }
+
+        .lb-input:focus {
+            border-color: #38bdf8;
+        }
+
+        .lb-submit-btn {
+            background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+            color: #090d16;
+            border: none;
+            border-radius: 11px;
+            padding: 8px 13px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 900;
+            text-transform: uppercase;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .lb-submit-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .lb-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            max-height: 230px;
+            overflow-y: auto;
+            margin-top: 8px;
+        }
+
+        .lb-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(30, 41, 59, 0.72);
+            border: 1px solid rgba(71, 85, 105, 0.55);
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .lb-row.top-1 {
+            border-color: #fde047;
+            background: rgba(250, 204, 21, 0.14);
+        }
+
+        .lb-row.top-2 {
+            border-color: #cbd5e1;
+        }
+
+        .lb-row.top-3 {
+            border-color: #fb923c;
+        }
+
+        .lb-rank {
+            width: 28px;
+            color: #94a3b8;
+            font-weight: 900;
+        }
+
+        .lb-name {
+            flex: 1;
+            color: #f8fafc;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .lb-score {
+            color: #38bdf8;
+            font-variant-numeric: tabular-nums;
         }
     </style>
 </head>
@@ -549,17 +700,24 @@
         <!-- Top HUD Overlay -->
         <div id="hud-top">
             <div class="hud-row">
-                <div class="hud-pill">
-                    <span style="font-size: 16px;">🛡️</span>
-                    <span id="hud-level" style="color: #7dd3fc;">ZONE 1</span>
+                <div style="display: flex; align-items: center; gap: 5px;">
+                    <div class="hud-pill">
+                        <span style="font-size: 15px;">🛡️</span>
+                        <span id="hud-level" style="color: #7dd3fc;">ZONE 1</span>
+                    </div>
+                    <div class="hud-pill hud-score-pill" title="Campaign Score">
+                        <span style="font-size: 14px;">⭐</span>
+                        <span id="hud-score">0</span>
+                    </div>
                 </div>
 
                 <div class="hud-controls">
                     <button id="btn-auto" class="btn-hud" title="Toggle Auto-Deploy">AUTO: OFF</button>
                     <div class="hud-pill hud-coins-pill">
-                        <span style="font-size: 15px;">💵</span>
+                        <span style="font-size: 14px;">💵</span>
                         <span id="hud-coins">0</span>
                     </div>
+                    <button id="btn-leaderboard" class="btn-hud btn-trophy" title="Borderline Rush Global Top 10">🏆</button>
                     <button id="btn-music" class="btn-hud btn-audio" title="Toggle 120 BPM Doom Metalcore Music">🎸 ON</button>
                     <button id="btn-sfx" class="btn-hud btn-audio" title="Toggle Sound FX">🔊 ON</button>
                 </div>
@@ -617,23 +775,37 @@
                     Borderline <span style="color: #38bdf8;">Rush</span>
                 </h1>
                 <div class="studio-credit text-stroke-sm">A Game By Head Trauma, inc.</div>
-                <p style="margin: 0 0 20px 0; color: #cbd5e1; font-size: 14px; line-height: 1.5; font-weight: 500;">
+                <p style="margin: 0 0 18px 0; color: #cbd5e1; font-size: 14px; line-height: 1.5; font-weight: 500;">
                     Command <strong style="color: #38bdf8;">ICE Tactical Agents</strong> to restore order! Thread <strong style="color: #7dd3fc;">Multiplier Gates</strong>, clear <strong style="color: #fb7185;">Antifa Rioters &amp; Ringleaders</strong>, and unlock <strong style="color: #fde047;">Auto ICE Cruiser Buffs</strong> every 3 riff loops!
                 </p>
                 <button id="btn-start" class="btn-primary">DEPLOY ICE UNIT</button>
+                <button id="btn-start-lb" class="btn-secondary">🏆 GLOBAL TOP 10</button>
             </div>
         </div>
 
         <!-- Victory / ICE Field Command Armory Overlay -->
         <div id="overlay-victory" class="modal-overlay hidden">
             <div class="modal-card victory-card">
-                <div style="font-size: 46px; line-height: 1; margin-bottom: 6px;">🏆</div>
-                <h2 class="text-stroke" style="margin: 0 0 4px 0; font-size: 26px; font-weight: 900; color: #34d399; text-transform: uppercase;">
+                <div style="font-size: 42px; line-height: 1; margin-bottom: 4px;">🏆</div>
+                <h2 class="text-stroke" style="margin: 0 0 2px 0; font-size: 24px; font-weight: 900; color: #34d399; text-transform: uppercase;">
                     Zone Secured!
                 </h2>
-                <p id="victory-reward-text" style="margin: 0 0 14px 0; color: #fde047; font-weight: 800; font-size: 15px;">
+                <p id="victory-reward-text" style="margin: 0 0 10px 0; color: #fde047; font-weight: 800; font-size: 14px;">
                     +$135 Federal Funding Earned
                 </p>
+
+                <!-- Quick Global Score Post Box -->
+                <div class="lb-box" id="victory-lb-box">
+                    <div class="shop-header">
+                        <span>Campaign Score</span>
+                        <span style="color: #38bdf8; font-size: 13px;"><span id="victory-score-val">0</span> PTS</span>
+                    </div>
+                    <div class="lb-submit-row">
+                        <input id="victory-name-input" class="lb-input" type="text" maxlength="12" placeholder="CALLSIGN" autocomplete="off">
+                        <button id="victory-submit-btn" class="lb-submit-btn">POST SCORE</button>
+                    </div>
+                    <div id="victory-lb-status" style="font-size: 11px; color: #94a3b8; margin-top: 4px;"></div>
+                </div>
 
                 <div class="shop-box">
                     <div class="shop-header">
@@ -643,9 +815,9 @@
 
                     <button id="upg-rate" class="upg-btn">
                         <div class="upg-left">
-                            <span style="font-size: 24px;">🔫</span>
+                            <span style="font-size: 22px;">🔫</span>
                             <div>
-                                <div style="font-weight: 800; font-size: 14px;">Rapid Dispatch <span id="lvl-rate" style="color: #38bdf8; font-size: 12px;">Lv.1</span></div>
+                                <div style="font-weight: 800; font-size: 13px;">Rapid Dispatch <span id="lvl-rate" style="color: #38bdf8; font-size: 12px;">Lv.1</span></div>
                                 <div style="color: #94a3b8; font-size: 11px;">Faster ICE agent deployment</div>
                             </div>
                         </div>
@@ -654,9 +826,9 @@
 
                     <button id="upg-gate" class="upg-btn">
                         <div class="upg-left">
-                            <span style="font-size: 24px;">🚐</span>
+                            <span style="font-size: 22px;">🚐</span>
                             <div>
-                                <div style="font-weight: 800; font-size: 14px;">ICE Reinforcement <span id="lvl-gate" style="color: #38bdf8; font-size: 12px;">Lv.1</span></div>
+                                <div style="font-weight: 800; font-size: 13px;">ICE Reinforcement <span id="lvl-gate" style="color: #38bdf8; font-size: 12px;">Lv.1</span></div>
                                 <div style="color: #94a3b8; font-size: 11px;">Extra agents from multiplier gates</div>
                             </div>
                         </div>
@@ -665,9 +837,9 @@
 
                     <button id="upg-chief" class="upg-btn">
                         <div class="upg-left">
-                            <span style="font-size: 24px;">🛡️</span>
+                            <span style="font-size: 22px;">🛡️</span>
                             <div>
-                                <div style="font-weight: 800; font-size: 14px;">HSI Heavy Captain <span id="lvl-chief" style="color: #38bdf8; font-size: 12px;">Lv.1</span></div>
+                                <div style="font-weight: 800; font-size: 13px;">HSI Heavy Captain <span id="lvl-chief" style="color: #38bdf8; font-size: 12px;">Lv.1</span></div>
                                 <div style="color: #94a3b8; font-size: 11px;">Stronger Armored Task Force Leader</div>
                             </div>
                         </div>
@@ -683,22 +855,66 @@
         <!-- Defeat Overlay -->
         <div id="overlay-defeat" class="modal-overlay hidden">
             <div class="modal-card defeat-card">
-                <div style="font-size: 48px; line-height: 1; margin-bottom: 8px;">🚨</div>
-                <h2 class="text-stroke" style="margin: 0 0 8px 0; font-size: 28px; font-weight: 900; color: #fb7185; text-transform: uppercase;">
+                <div style="font-size: 44px; line-height: 1; margin-bottom: 6px;">🚨</div>
+                <h2 class="text-stroke" style="margin: 0 0 6px 0; font-size: 26px; font-weight: 900; color: #fb7185; text-transform: uppercase;">
                     Perimeter Breached!
                 </h2>
-                <p style="margin: 0 0 20px 0; color: #cbd5e1; font-size: 14px; line-height: 1.5;">
-                    The Antifa mob overwhelmed the line! Stack multiplier gates and trigger <strong style="color: #fde047;">ICE TASK FORCE</strong> to clear out Ringleaders!
+                <p style="margin: 0 0 12px 0; color: #cbd5e1; font-size: 13px; line-height: 1.45;">
+                    The Antifa mob overwhelmed the line! Save your campaign score to the global board or redeploy.
                 </p>
+
+                <!-- Defeat Score Submission + Top 5 Preview -->
+                <div class="lb-box" id="defeat-lb-box">
+                    <div class="shop-header">
+                        <span>Final Score</span>
+                        <span style="color: #fde047; font-size: 14px;"><span id="defeat-score-val">0</span> PTS</span>
+                    </div>
+                    <div id="defeat-submit-wrap" class="lb-submit-row">
+                        <input id="defeat-name-input" class="lb-input" type="text" maxlength="12" placeholder="CALLSIGN" autocomplete="off">
+                        <button id="defeat-submit-btn" class="lb-submit-btn">SAVE SCORE</button>
+                    </div>
+                    <div id="defeat-lb-status" style="font-size: 11px; color: #94a3b8; margin-top: 4px;"></div>
+                    <div id="defeat-lb-list" class="lb-list" style="max-height: 150px;"></div>
+                </div>
+
                 <button id="btn-retry" class="btn-primary btn-red">REDEPLOY</button>
                 <div class="studio-credit-subtle">A Game By Head Trauma, inc.</div>
             </div>
         </div>
+
+        <!-- Dedicated Borderline Rush Top 10 Leaderboard Modal -->
+        <div id="overlay-leaderboard" class="modal-overlay hidden">
+            <div class="modal-card leaderboard-card">
+                <div style="font-size: 40px; line-height: 1; margin-bottom: 4px;">🏆</div>
+                <h2 class="text-stroke" style="margin: 0 0 2px 0; font-size: 24px; font-weight: 900; color: #fde047; text-transform: uppercase;">
+                    Borderline Top 10
+                </h2>
+                <div class="studio-credit text-stroke-sm" style="margin-bottom: 10px;">Global High Scores</div>
+
+                <div class="lb-box">
+                    <div class="shop-header">
+                        <span>Rank &amp; Agent</span>
+                        <span>Score</span>
+                    </div>
+                    <div id="modal-lb-list" class="lb-list">
+                        <div style="text-align: center; color: #94a3b8; padding: 18px 0; font-size: 13px;">Loading rankings...</div>
+                    </div>
+                </div>
+
+                <button id="btn-close-lb" class="btn-primary">CLOSE</button>
+            </div>
+        </div>
     </div>
+
+    <!-- Shared Firebase Leaderboard Module -->
+    <script type="module" src="./leaderboard.js"></script>
 
     <script>
     (function () {
         'use strict';
+
+        const GAME_ID = 'ice';
+        const NAME_STORAGE_KEY = 'hti_player_callsign';
 
         // ==========================================
         // 1. PROCEDURAL 120 BPM DARK DROP-C METALCORE & TACTICAL SFX ENGINE
@@ -952,7 +1168,6 @@
                 } catch (e) {}
             }
 
-            // --- TACTICAL GUNFIRE / RIOT CONTROL SFX CHANNEL ---
             playGunshot() {
                 if (this.sfxMuted || !this.ctx) return;
                 const now = this.ctx.currentTime;
@@ -1150,7 +1365,7 @@
         let viewH = window.innerHeight || 844;
 
         const LOOPS_PER_POWERUP = 3;
-        const LOOP_DURATION_SEC = (60 / 120 / 4) * 32; // 8.0 seconds per 2-bar riff loop
+        const LOOP_DURATION_SEC = (60 / 120 / 4) * 32;
 
         const ICE_POWERUPS = [
             {
@@ -1180,6 +1395,8 @@
             screen: 'START',
             level: 1,
             coins: 0,
+            score: 0,
+            scoreSubmittedThisRound: false,
             upgrades: {
                 rate: 1,
                 gate: 1,
@@ -1201,17 +1418,17 @@
             powerupCycleIndex: 0,
             activePowerup: null,
 
-            blueUnits: [],   // ICE Tactical Officers
-            redUnits: [],    // Antifa Black-Bloc Rioters
-            tracers: [],     // Visual gunfire & tactical tracers
-            bosses: [],      // Occasional Antifa Ringleader Bosses
+            blueUnits: [],
+            redUnits: [],
+            tracers: [],
+            bosses: [],
             bossSpawnedCount: 0,
             nextBossTime: 10.5,
             gates: [],
-            barricades: [],  // Antifa Street Barricades & Burning Dumpsters
+            barricades: [],
             particles: [],
-            hydrantWaves: [], // ICE Task Force Tactical Shockwaves
-            scenery: [],     // Urban streetlights, buildings, hydrants
+            hydrantWaves: [],
+            scenery: [],
 
             campHP: 460,
             campMaxHP: 460,
@@ -1351,7 +1568,6 @@
             state.shake = 7;
             addParticle(0.13, state.playerX, 'text', template.name, template.color);
 
-            // Bonus HSI Heavy Captain escort on activation
             spawnIceAgent(state.playerX, true);
         }
 
@@ -1429,6 +1645,7 @@
             state.redSpawnTimer = 0;
             state.redWaveBurstTimer = 6.5;
             state.shake = 0;
+            state.scoreSubmittedThisRound = false;
 
             state.campMaxHP = Math.round(460 + (levelNum - 1) * 280);
             state.campHP = state.campMaxHP;
@@ -1486,7 +1703,6 @@
                 addGate(0.71, 0, 0.82, 'mul', 3, 0.55);
             }
 
-            // Urban Avenue Scenery
             for (let i = 0; i < 42; i++) {
                 const t = 0.04 + (i / 42) * 0.93;
                 const side = i % 2 === 0 ? -1 : 1;
@@ -1627,13 +1843,11 @@
                 }
             }
 
-            // Occasional Antifa Ringleader Boss Spawner
             if (state.bosses.length === 0 && state.bossSpawnedCount < 2 && state.levelElapsed >= state.nextBossTime) {
                 spawnAntifaBoss();
                 state.nextBossTime = state.levelElapsed + 18.0;
             }
 
-            // 1. Player Firing Stream
             const isFullAuto = state.activePowerup && state.activePowerup.id === 'RAPID_CARBINE';
             const activeFiring = state.isFiring || state.autoDeploy || isFullAuto;
             const baseInterval = Math.max(0.048, 0.135 - (state.upgrades.rate - 1) * 0.015);
@@ -1651,7 +1865,6 @@
                 }
             }
 
-            // 1b. Update ICE Task Force Shockwave
             for (let i = state.hydrantWaves.length - 1; i >= 0; i--) {
                 const wave = state.hydrantWaves[i];
                 wave.t += wave.speed * dt;
@@ -1669,6 +1882,7 @@
                         if (r.power <= 0) {
                             state.redUnits.splice(rIdx, 1);
                             state.coins += 1;
+                            state.score += 10;
                         }
                     }
                 }
@@ -1683,6 +1897,7 @@
                         if (bar.hp <= 0) {
                             sound.playBarricadeBreach();
                             state.coins += 20;
+                            state.score += 100;
                             addParticle(bar.t, bar.u, 'text', 'CLEARED! +$20', '#38bdf8');
                             state.barricades.splice(bIdx, 1);
                         }
@@ -1708,6 +1923,7 @@
                 if (wave.t >= 0.96 || wave.power <= 0) {
                     if (wave.t >= 0.96) {
                         state.campHP = Math.max(0, state.campHP - 24);
+                        state.score += 50;
                         if (state.campHP <= 0) {
                             triggerVictory();
                             return;
@@ -1717,7 +1933,6 @@
                 }
             }
 
-            // 2. Update Moving Gates & Barricade Flash
             for (const gate of state.gates) {
                 if (gate.moveAmp > 0) {
                     gate.u = gate.baseU + Math.sin(state.time * 1.75 + gate.movePhase) * gate.moveAmp;
@@ -1730,7 +1945,6 @@
                 if (bar.hitFlash > 0) bar.hitFlash = Math.max(0, bar.hitFlash - dt * 6);
             }
 
-            // 2b. Update Antifa Ringleader Bosses
             for (let i = state.bosses.length - 1; i >= 0; i--) {
                 const boss = state.bosses[i];
                 boss.t -= boss.speed * dt;
@@ -1752,7 +1966,6 @@
                 }
             }
 
-            // 3. Advance ICE Tactical Agents & Check Gates / Barricades / Bosses / Autonomous Zone
             const newlyMultiplied = [];
             for (let i = state.blueUnits.length - 1; i >= 0; i--) {
                 const b = state.blueUnits[i];
@@ -1764,7 +1977,6 @@
                 if (b.u < -0.88) { b.u = -0.88; b.vu = Math.abs(b.vu) * 0.5; }
                 if (b.u > 0.88) { b.u = 0.88; b.vu = -Math.abs(b.vu) * 0.5; }
 
-                // Check Ringleader Boss Clashes
                 let hitBoss = false;
                 for (let bossIdx = state.bosses.length - 1; bossIdx >= 0; bossIdx--) {
                     const boss = state.bosses[bossIdx];
@@ -1787,7 +1999,6 @@
                 }
                 if (hitBoss) continue;
 
-                // Check Antifa Street Barricade Collisions
                 let blockedByBarricade = false;
                 for (let j = state.barricades.length - 1; j >= 0; j--) {
                     const bar = state.barricades[j];
@@ -1816,6 +2027,7 @@
                             sound.playBarricadeBreach();
                             state.shake = 8;
                             state.coins += 20;
+                            state.score += 100;
                             addParticle(bar.t, bar.u, 'text', 'CLEARED! +$20', '#38bdf8');
                             for (let k = 0; k < 14; k++) {
                                 addParticle(bar.t, bar.u + (Math.random() - 0.5) * bar.widthU, 'smoke');
@@ -1827,7 +2039,6 @@
                 }
                 if (blockedByBarricade) continue;
 
-                // Check Multiplier & Hazard Gate Crossings
                 for (const gate of state.gates) {
                     if (b.passedGates.has(gate.id)) continue;
                     if (prevT < gate.t && b.t >= gate.t && Math.abs(b.u - gate.u) <= gate.widthU * 0.54) {
@@ -1879,10 +2090,10 @@
                     }
                 }
 
-                // Check Reached Top Antifa Autonomous Encampment
                 if (state.blueUnits[i] && b.t >= 0.96) {
                     state.campHP -= b.power * 1.15;
                     state.coins += 2;
+                    state.score += 15;
                     addTracer(b.t - 0.02, b.u, 0.98, b.u, '#38bdf8');
                     addParticle(0.96, b.u, 'spark');
                     sound.playFirefightImpact();
@@ -1905,7 +2116,6 @@
                 }
             }
 
-            // 4. Spawn & Advance Antifa Rioters from Top Encampment
             const isGracePeriod = state.levelElapsed < 4.5;
             const baseRedInterval = Math.max(0.038, 0.095 - state.level * 0.008);
             const redSpawnRate = isGracePeriod ? baseRedInterval * 1.45 : baseRedInterval;
@@ -1943,7 +2153,6 @@
                 }
             }
 
-            // 5. Frontline Clash: ICE Agents vs. Antifa Rioters
             const BUCKETS = 24;
             const redBuckets = Array.from({ length: BUCKETS }, () => []);
             for (const r of state.redUnits) {
@@ -1996,6 +2205,7 @@
             }
             if (detained > 0) {
                 state.coins += detained;
+                state.score += detained * 10;
             }
 
             updateParticles(dt);
@@ -2007,8 +2217,10 @@
             sound.playBarricadeBreach();
             state.shake = 12;
             const reward = 60 + state.level * 20;
+            const scoreBonus = 400 + state.level * 150;
             state.coins += reward;
-            addParticle(boss.t, boss.u, 'text', `RINGLEADER DETAINED! +$${reward}`, '#fde047');
+            state.score += scoreBonus;
+            addParticle(boss.t, boss.u, 'text', `RINGLEADER DETAINED! +${scoreBonus} PTS`, '#fde047');
             for (let k = 0; k < 24; k++) {
                 addParticle(boss.t + (Math.random() - 0.5) * 0.05, boss.u + (Math.random() - 0.5) * 0.6, 'smoke');
             }
@@ -2024,7 +2236,6 @@
                 ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
             }
 
-            // 1. Urban Cityscape Backdrop
             const bgGrad = ctx.createLinearGradient(0, 0, 0, viewH);
             bgGrad.addColorStop(0, '#0f172a');
             bgGrad.addColorStop(0.45, '#1e293b');
@@ -2042,7 +2253,6 @@
                 ctx.stroke();
             }
 
-            // 2. Winding Multi-Lane City Asphalt Avenue
             const STEPS = 54;
             const leftPts = [];
             const rightPts = [];
@@ -2102,10 +2312,8 @@
             ctx.stroke();
             ctx.setLineDash([]);
 
-            // 3. Top Antifa Autonomous Encampment Target (t = 0.96)
             drawAntifaCamp();
 
-            // 4. Depth-Sorted Entities
             const renderables = [];
             for (const sc of state.scenery) renderables.push({ t: sc.t, kind: 'scenery', data: sc });
             for (const g of state.gates) renderables.push({ t: g.t, kind: 'gate', data: g });
@@ -2125,7 +2333,6 @@
                 else if (item.kind === 'boss') drawAntifaBoss(item.data);
             }
 
-            // 5. Player ICE Tactical Cruiser + Escort Vans when active
             drawIceCruiser(state.playerX, 1.0, false);
             if (state.activePowerup && state.activePowerup.id === 'ESCORT_VANS') {
                 const leftVanU = Math.max(-0.82, state.playerX - 0.44);
@@ -2134,7 +2341,6 @@
                 drawIceCruiser(rightVanU, 0.80, true);
             }
 
-            // 6. Task Force Wave, Gunfire Tracers & Sparks
             drawTaskForceWaves();
             drawTracers();
             drawParticles();
@@ -2148,7 +2354,6 @@
             const h = 34 * topCenter.scale;
 
             ctx.save();
-            // Crimson & Smoke Autonomous Zone Glow
             const glow = ctx.createRadialGradient(topCenter.x, topCenter.y, 4, topCenter.x, topCenter.y, w * 0.72);
             glow.addColorStop(0, '#f97316');
             glow.addColorStop(0.35, '#ef4444');
@@ -2159,7 +2364,6 @@
             ctx.ellipse(topCenter.x, topCenter.y, w * 0.72, h * 1.4, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Autonomous Zone Tent / Barricade Stronghold
             const vw = w * 0.85;
             const vh = 24 * topCenter.scale;
             ctx.fillStyle = '#090d16';
@@ -2169,13 +2373,11 @@
             ctx.lineWidth = 2 * topCenter.scale;
             ctx.stroke();
 
-            // Red/Black Flag Pennant
             ctx.fillStyle = '#dc2626';
             ctx.fillRect(topCenter.x - 10 * topCenter.scale, topCenter.y - vh - 10 * topCenter.scale, 10 * topCenter.scale, 10 * topCenter.scale);
             ctx.fillStyle = '#18181b';
             ctx.fillRect(topCenter.x, topCenter.y - vh - 10 * topCenter.scale, 10 * topCenter.scale, 10 * topCenter.scale);
 
-            // Camp HP Pill
             const hpPct = Math.max(0, state.campHP / Math.max(1, state.campMaxHP));
             const barW = Math.max(92, w * 0.78);
             const barH = 14;
@@ -2206,7 +2408,6 @@
             ctx.save();
             ctx.translate(pos.x, pos.y - stomp);
 
-            // Menacing Red Riot Aura
             const aura = ctx.createRadialGradient(0, 0, 4 * s, 0, 0, 24 * s);
             aura.addColorStop(0, 'rgba(239, 68, 68, 0.65)');
             aura.addColorStop(1, 'rgba(153, 27, 27, 0)');
@@ -2215,7 +2416,6 @@
             ctx.ellipse(0, stomp, 24 * s, 11 * s, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Heavy Black-Bloc Jacket & Red Bandana Torso
             ctx.fillStyle = boss.hitFlash > 0.1 ? '#fecaca' : boss.coat;
             roundRect(ctx, -14 * s, -26 * s, 28 * s, 24 * s, 7 * s);
             ctx.fill();
@@ -2223,13 +2423,11 @@
             ctx.strokeStyle = boss.accent;
             ctx.stroke();
 
-            // Red-and-Black Flag / Megaphone & Shield
             ctx.fillStyle = '#dc2626';
             ctx.fillRect(-19 * s, -22 * s, 6 * s, 15 * s);
             ctx.fillStyle = '#18181b';
             ctx.fillRect(13 * s, -17 * s, 6 * s, 12 * s);
 
-            // Masked Hooded Head
             ctx.fillStyle = '#090d16';
             ctx.beginPath();
             ctx.arc(0, -28 * s, 7 * s, 0, Math.PI * 2);
@@ -2238,7 +2436,6 @@
             ctx.fillStyle = boss.gear;
             ctx.fillRect(-5 * s, -29 * s, 10 * s, 2.5 * s);
 
-            // Boss HP Pill above head
             const hpPct = Math.max(0, boss.hp / Math.max(1, boss.maxHp));
             const bw = 38 * s;
             const bh = 6 * s;
@@ -2345,7 +2542,6 @@
             const h = 28 * s;
 
             ctx.save();
-            // Makeshift Street Riot Barricade
             const blockCount = 6;
             const blockW = w / blockCount;
             for (let i = 0; i < blockCount; i++) {
@@ -2382,31 +2578,26 @@
             ctx.save();
             ctx.translate(pos.x, pos.y - bounce);
 
-            // Ground shadow
             ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
             ctx.beginPath();
             ctx.ellipse(0, bounce, 6 * s, 3 * s, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Navy Tactical ICE Vest Body
             ctx.fillStyle = u.isCaptain ? '#1d4ed8' : '#1e3a8a';
             ctx.beginPath();
             ctx.arc(0, -7 * s, 6 * s, 0, Math.PI * 2);
             ctx.fill();
 
-            // Gold Federal ICE Badge Emblem
             ctx.fillStyle = '#fde047';
             ctx.beginPath();
             ctx.arc(-2 * s, -7 * s, 1.7 * s, 0, Math.PI * 2);
             ctx.fill();
 
-            // Tactical Helmet & Visor
             ctx.fillStyle = u.isCaptain ? '#38bdf8' : '#2563eb';
             ctx.beginPath();
             ctx.arc(0, -12 * s, 4.5 * s, 0, Math.PI * 2);
             ctx.fill();
 
-            // Tactical Carbine Barrel + Muzzle Flash
             ctx.strokeStyle = '#0f172a';
             ctx.lineWidth = 2.4 * s;
             ctx.beginPath();
@@ -2432,13 +2623,11 @@
             ctx.save();
             ctx.translate(pos.x, pos.y - bounce);
 
-            // Shadow
             ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
             ctx.beginPath();
             ctx.ellipse(0, bounce, 6 * s, 3 * s, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Black-Bloc Hoodie Body with Crimson Bandana Accent
             ctx.fillStyle = '#18181b';
             ctx.beginPath();
             ctx.arc(0, -7 * s, 6 * s, 0, Math.PI * 2);
@@ -2447,7 +2636,6 @@
             ctx.fillStyle = '#dc2626';
             ctx.fillRect(-4.5 * s, -9.5 * s, 9 * s, 2.5 * s);
 
-            // Black Mask & Hood
             ctx.fillStyle = '#090d16';
             ctx.beginPath();
             ctx.arc(0, -12 * s, 4.5 * s, 0, Math.PI * 2);
@@ -2456,7 +2644,6 @@
             ctx.fillStyle = '#f87171';
             ctx.fillRect(-3 * s, -13 * s, 6 * s, 1.8 * s);
 
-            // Riot Baton / Projectile Launcher
             ctx.strokeStyle = '#ef4444';
             ctx.lineWidth = 2.2 * s;
             ctx.beginPath();
@@ -2478,7 +2665,6 @@
             ctx.save();
             ctx.translate(pos.x, pos.y + recoil);
 
-            // Power-Up Aura Ring when buffed
             if (state.activePowerup && !isEscort) {
                 ctx.strokeStyle = state.activePowerup.color;
                 ctx.lineWidth = 3 * s;
@@ -2487,19 +2673,16 @@
                 ctx.stroke();
             }
 
-            // Ground shadow
             ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
             roundRect(ctx, -22 * s, -12 * s, 44 * s, 26 * s, 8 * s);
             ctx.fill();
 
-            // Tires
             ctx.fillStyle = '#090d16';
             ctx.fillRect(-23 * s, -16 * s, 6 * s, 11 * s);
             ctx.fillRect(17 * s, -16 * s, 6 * s, 11 * s);
             ctx.fillRect(-23 * s, 2 * s, 6 * s, 11 * s);
             ctx.fillRect(17 * s, 2 * s, 6 * s, 11 * s);
 
-            // Navy/White ICE Tactical SUV Body
             ctx.fillStyle = isEscort ? '#1e3a8a' : '#0f172a';
             roundRect(ctx, -18 * s, -22 * s, 36 * s, 34 * s, 8 * s);
             ctx.fill();
@@ -2507,12 +2690,10 @@
             ctx.strokeStyle = state.activePowerup ? state.activePowerup.color : '#60a5fa';
             ctx.stroke();
 
-            // White Federal ICE Stripe & Roof Panel
             ctx.fillStyle = '#f8fafc';
             roundRect(ctx, -11 * s, -16 * s, 22 * s, 20 * s, 6 * s);
             ctx.fill();
 
-            // Roof-Mounted Turret Barrel(s)
             ctx.fillStyle = '#334155';
             if (isSpread && !isEscort) {
                 roundRect(ctx, -13 * s, -34 * s, 6 * s, 20 * s, 2.5 * s);
@@ -2526,14 +2707,12 @@
                 ctx.fill();
             }
 
-            // Flashing Red & Blue Federal Emergency Lightbar
             const sirenFlash = Math.sin(state.time * 20) > 0;
             ctx.fillStyle = sirenFlash ? '#38bdf8' : '#ef4444';
             ctx.fillRect(-11 * s, -5 * s, 10 * s, 4 * s);
             ctx.fillStyle = sirenFlash ? '#ef4444' : '#38bdf8';
             ctx.fillRect(1 * s, -5 * s, 10 * s, 4 * s);
 
-            // Muzzle Flash when firing
             if (isActiveFiring) {
                 ctx.fillStyle = 'rgba(254, 240, 138, 0.90)';
                 ctx.beginPath();
@@ -2611,10 +2790,148 @@
         }
 
         // ==========================================
-        // 7. HUD, ARMORY UPGRADES & INPUT CONTROLS
+        // 7. BORDERLINE RUSH GLOBAL LEADERBOARD UI
+        // ==========================================
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, (ch) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[ch]));
+        }
+
+        function getSavedCallsign() {
+            try {
+                return localStorage.getItem(NAME_STORAGE_KEY) || '';
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function saveCallsign(name) {
+            try {
+                localStorage.setItem(NAME_STORAGE_KEY, name);
+            } catch (e) {}
+        }
+
+        function renderLeaderboardRows(containerEl, scores) {
+            if (!scores || scores.length === 0) {
+                containerEl.innerHTML = `<div style="text-align: center; color: #94a3b8; padding: 14px 0; font-size: 12px;">No scores yet — be the first agent on the board!</div>`;
+                return;
+            }
+            containerEl.innerHTML = scores.map((entry, idx) => {
+                const rankClass = idx === 0 ? 'top-1' : idx === 1 ? 'top-2' : idx === 2 ? 'top-3' : '';
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                return `
+                    <div class="lb-row ${rankClass}">
+                        <span class="lb-rank">${medal}</span>
+                        <span class="lb-name">${escapeHtml(entry.playerName || 'AAA')}</span>
+                        <span class="lb-score">${Number(entry.score || 0).toLocaleString()}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function loadLeaderboardInto(containerEl, count = 10) {
+            containerEl.innerHTML = `<div style="text-align: center; color: #94a3b8; padding: 12px 0; font-size: 12px;">Loading Borderline Top ${count}...</div>`;
+            if (!window.HTI_LEADERBOARD) {
+                containerEl.innerHTML = `<div style="text-align: center; color: #fda4af; padding: 12px 0; font-size: 12px;">Leaderboard offline (host via HTTP/GitHub Pages).</div>`;
+                return;
+            }
+            try {
+                const scores = await window.HTI_LEADERBOARD.getTopScores(GAME_ID, count);
+                renderLeaderboardRows(containerEl, scores);
+            } catch (err) {
+                containerEl.innerHTML = `<div style="text-align: center; color: #fda4af; padding: 12px 0; font-size: 12px;">Could not load leaderboard. Check connection.</div>`;
+            }
+        }
+
+        async function handleScoreSubmit(inputEl, btnEl, statusEl, refreshListEl = null) {
+            if (state.scoreSubmittedThisRound || state.score <= 0) return;
+            if (!window.HTI_LEADERBOARD) {
+                statusEl.textContent = 'Leaderboard module unavailable.';
+                statusEl.style.color = '#fda4af';
+                return;
+            }
+
+            const rawName = inputEl.value.trim().toUpperCase() || 'AGENT';
+            btnEl.disabled = true;
+            btnEl.textContent = 'SAVING...';
+            statusEl.textContent = '';
+
+            try {
+                const result = await window.HTI_LEADERBOARD.submitScore(GAME_ID, rawName, state.score);
+                const savedName = (result && result.playerName) ? result.playerName : rawName;
+                inputEl.value = savedName;
+                saveCallsign(savedName);
+
+                state.scoreSubmittedThisRound = true;
+                btnEl.textContent = 'POSTED ✓';
+                statusEl.textContent = `Saved ${savedName} (${state.score.toLocaleString()} pts) to Borderline Top 10!`;
+                statusEl.style.color = '#34d399';
+                sound.playGateChime(true);
+
+                document.getElementById('victory-submit-btn').disabled = true;
+                document.getElementById('victory-submit-btn').textContent = 'POSTED ✓';
+                document.getElementById('defeat-submit-btn').disabled = true;
+                document.getElementById('defeat-submit-btn').textContent = 'POSTED ✓';
+
+                if (refreshListEl) {
+                    await loadLeaderboardInto(refreshListEl, 5);
+                }
+            } catch (err) {
+                btnEl.disabled = false;
+                btnEl.textContent = 'RETRY';
+                statusEl.textContent = 'Failed to submit score. Try again.';
+                statusEl.style.color = '#fda4af';
+            }
+        }
+
+        function openLeaderboardModal() {
+            const modal = document.getElementById('overlay-leaderboard');
+            modal.classList.remove('hidden');
+            loadLeaderboardInto(document.getElementById('modal-lb-list'), 10);
+        }
+
+        document.getElementById('btn-leaderboard').addEventListener('click', () => {
+            sound.init();
+            openLeaderboardModal();
+        });
+
+        document.getElementById('btn-start-lb').addEventListener('click', () => {
+            sound.init();
+            openLeaderboardModal();
+        });
+
+        document.getElementById('btn-close-lb').addEventListener('click', () => {
+            document.getElementById('overlay-leaderboard').classList.add('hidden');
+        });
+
+        document.getElementById('victory-submit-btn').addEventListener('click', () => {
+            handleScoreSubmit(
+                document.getElementById('victory-name-input'),
+                document.getElementById('victory-submit-btn'),
+                document.getElementById('victory-lb-status')
+            );
+        });
+
+        document.getElementById('defeat-submit-btn').addEventListener('click', () => {
+            handleScoreSubmit(
+                document.getElementById('defeat-name-input'),
+                document.getElementById('defeat-submit-btn'),
+                document.getElementById('defeat-lb-status'),
+                document.getElementById('defeat-lb-list')
+            );
+        });
+
+        // ==========================================
+        // 8. HUD, ARMORY UPGRADES & INPUT CONTROLS
         // ==========================================
         function updateHUD() {
             document.getElementById('hud-level').textContent = `ZONE ${state.level}`;
+            document.getElementById('hud-score').textContent = state.score.toLocaleString();
             document.getElementById('hud-coins').textContent = state.coins;
 
             const totalBluePower = Math.round(state.blueUnits.reduce((acc, u) => acc + u.power, 0));
@@ -2624,7 +2941,6 @@
             document.getElementById('hud-blue-count').textContent = totalBluePower;
             document.getElementById('hud-red-count').textContent = totalRedPower + bossTotalHP + Math.ceil(state.campHP);
 
-            // Loop-Driven ICE Cruiser Power-Up HUD
             const pHud = document.getElementById('powerup-hud');
             pHud.classList.remove('hidden');
             if (state.activePowerup) {
@@ -2640,7 +2956,6 @@
                 document.getElementById('powerup-timer').textContent = nextUp.shortName;
             }
 
-            // Boss HUD visibility & bar
             const bossHud = document.getElementById('boss-hud');
             if (state.bosses.length > 0) {
                 const activeBoss = state.bosses[0];
@@ -2700,7 +3015,12 @@
             updateHUD();
         }
 
-        function startZone(levelNum) {
+        function startZone(levelNum, resetCampaign = false) {
+            if (resetCampaign) {
+                state.score = 0;
+                state.coins = 0;
+                state.upgrades = { rate: 1, gate: 1, chief: 1 };
+            }
             state.level = levelNum;
             buildLevel(levelNum);
             state.screen = 'PLAYING';
@@ -2708,6 +3028,7 @@
             document.getElementById('overlay-start').classList.add('hidden');
             document.getElementById('overlay-victory').classList.add('hidden');
             document.getElementById('overlay-defeat').classList.add('hidden');
+            document.getElementById('overlay-leaderboard').classList.add('hidden');
             document.getElementById('super-bar-container').classList.remove('hidden');
             document.getElementById('powerup-hud').classList.remove('hidden');
 
@@ -2722,10 +3043,22 @@
             state.screen = 'VICTORY';
             state.isFiring = false;
             const bonus = 100 + state.level * 35;
+            const zoneClearScore = 250 * state.level;
             state.coins += bonus;
+            state.score += zoneClearScore;
             sound.playVictory();
 
-            document.getElementById('victory-reward-text').textContent = `+$${bonus} Federal Funding Earned`;
+            document.getElementById('victory-reward-text').textContent = `+$${bonus} Funding & +${zoneClearScore} Zone Bonus!`;
+            document.getElementById('victory-score-val').textContent = state.score.toLocaleString();
+
+            const vInput = document.getElementById('victory-name-input');
+            const vBtn = document.getElementById('victory-submit-btn');
+            const vStatus = document.getElementById('victory-lb-status');
+            vInput.value = getSavedCallsign();
+            vBtn.disabled = false;
+            vBtn.textContent = 'POST SCORE';
+            vStatus.textContent = '';
+
             document.getElementById('super-bar-container').classList.add('hidden');
             document.getElementById('tutorial-hint').classList.add('hidden');
             document.getElementById('boss-hud').classList.add('hidden');
@@ -2739,26 +3072,47 @@
             if (state.screen !== 'PLAYING') return;
             state.screen = 'DEFEAT';
             state.isFiring = false;
+
+            document.getElementById('defeat-score-val').textContent = state.score.toLocaleString();
+            const dInput = document.getElementById('defeat-name-input');
+            const dBtn = document.getElementById('defeat-submit-btn');
+            const dStatus = document.getElementById('defeat-lb-status');
+            const dSubmitWrap = document.getElementById('defeat-submit-wrap');
+
+            dInput.value = getSavedCallsign();
+            if (state.score > 0) {
+                dSubmitWrap.classList.remove('hidden');
+                dBtn.disabled = false;
+                dBtn.textContent = 'SAVE SCORE';
+                dStatus.textContent = '';
+            } else {
+                dSubmitWrap.classList.add('hidden');
+                dStatus.textContent = 'Score 0 — detain rioters to rank on the leaderboard!';
+                dStatus.style.color = '#94a3b8';
+            }
+
             document.getElementById('super-bar-container').classList.add('hidden');
             document.getElementById('tutorial-hint').classList.add('hidden');
             document.getElementById('boss-hud').classList.add('hidden');
             document.getElementById('powerup-hud').classList.add('hidden');
             document.getElementById('overlay-defeat').classList.remove('hidden');
+
+            loadLeaderboardInto(document.getElementById('defeat-lb-list'), 5);
         }
 
         document.getElementById('btn-start').addEventListener('click', () => {
             sound.init();
-            startZone(1);
+            startZone(1, true);
         });
 
         document.getElementById('btn-next-level').addEventListener('click', () => {
             sound.init();
-            startZone(state.level + 1);
+            startZone(state.level + 1, false);
         });
 
         document.getElementById('btn-retry').addEventListener('click', () => {
             sound.init();
-            startZone(state.level);
+            startZone(1, true);
         });
 
         document.getElementById('upg-rate').addEventListener('click', () => buyUpgrade('rate'));
@@ -2834,6 +3188,7 @@
 
         const keys = {};
         window.addEventListener('keydown', (e) => {
+            if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
             keys[e.code] = true;
             if (e.code === 'Space' && state.screen === 'PLAYING') {
                 sound.init();
@@ -2849,7 +3204,7 @@
         });
 
         // ==========================================
-        // 8. MAIN ANIMATION LOOP & SAFE INITIALIZATION
+        // 9. MAIN ANIMATION LOOP & SAFE INITIALIZATION
         // ==========================================
         let lastFrameTime = performance.now();
 
