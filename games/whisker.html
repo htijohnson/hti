@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Whisker Manor</title>
+<meta name="claude:search" content="A cozy browser game where you play a retired librarian running a cat sanctuary in a Victorian house. Click cats to pet them, feed and brush them, scoop litter boxes, adopt strays and use power-ups with cooldowns, while keeping the smell and the grumpy neighbor's anger down for seven in-game days. Five levels (weeks) with an online leaderboard. Synthesized sound effects with a mute button. A game by Head Trauma, inc. Pastel hand-drawn style; a cat-care management and time-management game, like a tiny Tamagotchi house.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cozy, silly, warm — a storybook dollhouse with chaos inside.
+   IDEA: a cutaway dollhouse: three rooms side by side, cats wandering in them.
+   PICTURE: the house itself is the game board, full width, with drawn furniture and cat sprites.
+   COLOUR and TYPE: rose wallpaper, deep plum ink, marigold accent; night = plum dusk. Fredoka + Nunito.
+   LAYOUT: status strip, house, then selected cat + power-ups; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#fbe9ee,#1d1529);--ink:light-dark(#3b1d3a,#f6e7f0);--plum:light-dark(#5b2a58,#d39bce);--gold:#f2a541;--card:light-dark(#fff8fa,#2a1f3a);--line:light-dark(#e7bfcb,#46345a);--wall:light-dark(#f6d3dc,#3b2b4e);--wall2:light-dark(#f0c6d1,#35264a);--floor:light-dark(#c99470,#5c4136);--bad:#d9485f;--ok:#4f9d69}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,.cat:focus-visible,.box:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:16px max(3vw,12px) 32px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:10px}
+.top h1{font-size:clamp(28px,4vw,40px);color:var(--plum)}
+.top p{margin:0;opacity:.8}
+.hbtns{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.mute{background:var(--card);border:2px solid var(--plum);border-radius:10px;padding:6px 12px;min-height:44px;font-weight:800}
+.credit{text-align:center;margin:22px 0 0;font:600 15px Fredoka,sans-serif;color:var(--plum);opacity:.85}
+.by{font:600 14px Fredoka,sans-serif;color:var(--plum);opacity:.8;margin:0 0 6px}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+.st b{display:block;font-size:13px;opacity:.75;font-weight:700}
+.st span{font:600 20px Fredoka,sans-serif;white-space:nowrap}
+.bar{height:8px;border-radius:5px;background:light-dark(#f0dde3,#3d2f50);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;width:0;border-radius:5px;transition:width .2s}
+@media(max-width:700px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.st span{font-size:17px}}
+</style>
+<header class="top"><h1>Whisker Manor</h1><p>Five weeks to save the house: keep the cats happy, the house fresh, and Gerald quiet.</p><span class="hbtns"><button class="mute" id="btn-leaderboard">Leaderboard</button><button class="mute" id="mute" aria-pressed="false">Sound: on</button></span></header>
+<section class="stats" aria-label="Game status">
+  <div class="st"><b>Purr Points</b><span id="sPts">0</span><div class="bar"><i id="bPts" style="background:var(--gold)"></i></div></div>
+  <div class="st"><b>Money</b><span id="sMoney">$30</span></div>
+  <div class="st"><b>Smell</b><span id="sSmell">0%</span><div class="bar"><i id="bSmell" style="background:#8a9a3c"></i></div></div>
+  <div class="st"><b>Gerald's anger</b><span id="sAnger">0%</span><div class="bar"><i id="bAnger" style="background:var(--bad)"></i></div></div>
+  <div class="st"><b>Millie's energy</b><span id="sEnergy">100</span><div class="bar"><i id="bEnergy" style="background:var(--ok)"></i></div></div>
+  <div class="st"><b id="sDay">Day 1</b><span id="sClock">7:00 AM</span></div>
+</section>
+
+<style>
+.house{position:relative;aspect-ratio:16/8;border:6px solid var(--plum);border-radius:18px 18px 10px 10px;overflow:hidden;background:var(--wall);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.room{position:absolute;top:0;bottom:0;width:33.333%;background:repeating-linear-gradient(90deg,var(--wall) 0 18px,var(--wall2) 18px 22px);border-right:5px solid var(--plum)}
+.room:last-of-type{border-right:0}
+.room::after{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(var(--floor),color-mix(in srgb,var(--floor) 80%,#000));border-top:4px solid color-mix(in srgb,var(--floor) 70%,#000)}
+.room h3{position:absolute;top:6px;left:8px;font-size:clamp(11px,1.4vw,15px);color:var(--plum);z-index:1;background:var(--card);padding:1px 8px;border-radius:8px}
+.prop{position:absolute;z-index:1;pointer-events:none}
+.night .room{filter:brightness(.55) saturate(.8)}
+.night::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 30%,#ffd98a22,#1a103055);pointer-events:none;z-index:5}
+.cat{position:absolute;width:clamp(38px,6.4vw,74px);transform:translate(-50%,-100%);transition:left 1.8s ease-in-out,top 1.8s ease-in-out;z-index:6;cursor:pointer;background:none;border:0;padding:0}
+.cat svg{width:100%;display:block;overflow:visible}
+.cat.sel svg{filter:drop-shadow(0 0 4px var(--gold)) drop-shadow(0 0 2px var(--gold))}
+.cat.zoom{transition-duration:.45s}
+.cat .mb{height:5px;border-radius:3px;background:#0003;margin:2px 10% 0;overflow:hidden}.cat .mb i{display:block;height:100%}
+.cat .need{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font:700 11px Nunito,sans-serif;background:#fff;color:#3b1d3a;border-radius:8px;padding:0 6px;white-space:nowrap;box-shadow:0 1px 3px #0003}
+.cat .need:empty{display:none}
+.pop{position:absolute;z-index:9;font:600 15px Fredoka,sans-serif;color:var(--plum);pointer-events:none;animation:up 1s ease-out forwards;text-shadow:0 1px 0 #fff}
+@keyframes up{to{transform:translateY(-36px);opacity:0}}
+.box,.hair,.vase,.stray{position:absolute;border:0;background:none;padding:0;cursor:pointer;z-index:7}
+.box{width:9%;bottom:3%;transform:translateX(-50%)}
+.hair{width:3.2%;transform:translate(-50%,-50%);animation:wob 1s ease-in-out infinite alternate}
+@keyframes wob{to{transform:translate(-50%,-50%) rotate(25deg)}}
+.vase{width:3%;top:22%;animation:fall 2.6s ease-in forwards;z-index:8}
+@keyframes fall{to{top:88%}}
+.stray{width:clamp(38px,6vw,70px);transform:translate(-50%,-100%);animation:bob .6s ease-in-out infinite alternate}
+.stray::before{content:"Adopt me!";position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:700 11px Nunito,sans-serif;background:var(--gold);color:#3b1d3a;border-radius:8px;padding:0 6px;white-space:nowrap}
+@keyframes bob{to{transform:translate(-50%,-106%)}}
+.veil{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#2b1530b0;color:#fff;text-align:center;padding:16px}
+.veil[hidden],.hidden{display:none!important}
+.veil .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ghost{background:none;border:2px solid var(--plum);color:var(--ink);border-radius:12px;padding:8px 18px;font:600 16px Fredoka,sans-serif;min-height:44px}
+.score{font:600 34px Fredoka,sans-serif;color:var(--plum);margin:2px 0 8px}
+.namerow{display:flex;gap:8px;flex-wrap:wrap}
+.namerow input{flex:1 1 140px;font:700 16px Nunito,sans-serif;text-transform:uppercase;border:2px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;background:var(--bg);color:var(--ink)}
+.lbst{font-size:13px;font-weight:700;min-height:1.3em;margin:6px 0}
+.lbl{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.lb-row{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:8px;padding:6px 8px;border-radius:8px;font-weight:700}
+.lb-row:nth-child(odd){background:color-mix(in srgb,var(--line) 35%,transparent)}
+.lb-row.top-1{background:color-mix(in srgb,var(--gold) 35%,transparent)}
+.lb-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb-score{font-variant-numeric:tabular-nums;text-align:right}
+.lbmodal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#2b1530c0;padding:16px}
+.lbmodal .card{width:min(440px,100%);max-height:90vh;overflow:auto}
+.weeks{display:flex;gap:6px;margin:6px 0 2px}.weeks i{flex:1;height:8px;border-radius:4px;background:var(--line)}.weeks i.on{background:var(--gold)}
+.veil .card{background:var(--card);color:var(--ink);border-radius:16px;padding:18px 22px;max-width:520px;max-height:100%;overflow:auto;text-align:left;box-shadow:0 10px 30px #0005}
+.veil h2{font-size:clamp(24px,3.4vw,34px);color:var(--plum);margin-bottom:6px}
+.veil ul{padding-left:20px;margin:8px 0 14px;font-size:15px}
+.big{background:var(--gold);color:#3b1d3a;border:0;border-radius:12px;padding:10px 22px;font:600 18px Fredoka,sans-serif;min-height:44px}
+.nap{position:absolute;inset:auto 0 40% 0;text-align:center;z-index:15;font:600 clamp(18px,3vw,30px) Fredoka;color:#fff;text-shadow:0 2px 6px #000a;pointer-events:none}
+.log{min-height:1.5em;margin:8px 2px;font-weight:700;color:var(--plum)}
+@media(max-width:600px){.house{aspect-ratio:4/3.2}.room h3{font-size:10px;padding:0 4px}}
+</style>
+<section class="house" id="house" aria-label="The house">
+  <div class="room" style="left:0"><h3>Kitchen</h3>
+    <svg class="prop" style="left:6%;bottom:30%;width:26%" viewBox="0 0 40 70"><rect x="2" y="2" width="36" height="66" rx="5" fill="#e9f1f2" stroke="#5b2a58" stroke-width="2"/><line x1="2" y1="26" x2="38" y2="26" stroke="#5b2a58" stroke-width="2"/><rect x="30" y="10" width="3" height="10" rx="1" fill="#5b2a58"/><rect x="30" y="32" width="3" height="14" rx="1" fill="#5b2a58"/></svg>
+    <svg class="prop" style="left:55%;bottom:6%;width:20%" viewBox="0 0 40 14"><ellipse cx="20" cy="12" rx="18" ry="2" fill="#0002"/><path d="M3 4h34l-4 8H7z" fill="#e06c75"/><ellipse cx="20" cy="4" rx="17" ry="2.5" fill="#c4825f"/></svg>
+    <svg class="prop" style="left:40%;top:16%;width:30%" viewBox="0 0 50 30"><rect x="1" y="1" width="48" height="28" rx="2" fill="#bfe3f0" stroke="#5b2a58" stroke-width="2"/><line x1="25" y1="1" x2="25" y2="29" stroke="#5b2a58" stroke-width="2"/><path d="M4 26q10-12 18-4" stroke="#fff8" stroke-width="3" fill="none"/></svg>
+  </div>
+  <div class="room" style="left:33.333%"><h3>Living room</h3>
+    <svg class="prop" style="left:10%;top:22%;width:80%" viewBox="0 0 100 6"><rect width="100" height="6" rx="2" fill="#7a4a2e"/></svg>
+    <svg class="prop" style="left:12%;bottom:22%;width:76%" viewBox="0 0 100 40"><ellipse cx="50" cy="38" rx="48" ry="3" fill="#0002"/><rect x="2" y="8" width="96" height="22" rx="8" fill="#6d3f6a"/><rect x="0" y="16" width="14" height="20" rx="6" fill="#5b2a58"/><rect x="86" y="16" width="14" height="20" rx="6" fill="#5b2a58"/><rect x="12" y="20" width="76" height="12" rx="5" fill="#8b5487"/><path d="M14 12q20-6 40 0" stroke="#fff3" stroke-width="3" fill="none"/></svg>
+    <svg class="prop" style="left:72%;top:8%;width:10%" viewBox="0 0 14 20"><path d="M3 20h8l2-10H1z" fill="#d9944a"/><circle cx="7" cy="6" r="6" fill="#4f9d69"/></svg>
+  </div>
+  <div class="room" style="left:66.666%"><h3>Sunroom</h3>
+    <svg class="prop" style="left:8%;top:12%;width:56%" viewBox="0 0 60 40"><rect x="1" y="1" width="58" height="38" rx="3" fill="#ffe9a8" stroke="#5b2a58" stroke-width="2"/><path d="M30 1v38M1 20h58" stroke="#5b2a58" stroke-width="2"/><circle cx="46" cy="10" r="5" fill="#f2a541"/></svg>
+    <svg class="prop" style="left:74%;bottom:30%;width:22%" viewBox="0 0 30 60"><rect x="2" y="2" width="26" height="58" rx="2" fill="#4f9d69" stroke="#5b2a58" stroke-width="2"/><circle cx="23" cy="32" r="2" fill="#f2a541"/></svg>
+  </div>
+  <div class="nap" id="nap" hidden>Millie is napping… zzz</div>
+  <div class="veil" id="ov-start"><div class="card"><p class="by">A game by Head Trauma, inc.</p><h2>Whisker Manor</h2>
+    <p>You're Millie Purrkins, a retired librarian who just inherited a house full of cats. Survive <b>5 weeks</b> of Gerald, hitting each week's Purr Point goal. Your cats and money carry over from week to week.</p>
+    <ul><li><b>Click a cat</b> to pet it. Feed and brush it from the panel below.</li>
+    <li><b>Click litter boxes</b> to scoop and <b>hairballs</b> to clean, or the Smell rises.</li>
+    <li>Grumpy cats and night yowling raise <b>Gerald's anger</b>.</li>
+    <li>Every action costs Millie's <b>energy</b>. Run out and she naps.</li>
+    <li>Adopt <b>strays</b> at the garden door, use <b>power-ups</b> (keys 1–4), and pet 5 different cats fast for a <b>Purr Chain</b>.</li>
+    <li>Press <b>M</b> or the Sound button to mute.</li></ul>
+    <div class="btns"><button class="big" id="go-start">Start week 1</button><button class="ghost" id="btn-start-lb">Leaderboard</button></div></div></div>
+  <div class="veil hidden" id="ov-level"><div class="card"><p class="by">A game by Head Trauma, inc.</p><h2 id="lvTitle">Week complete!</h2><div class="weeks" id="lvWeeks"></div><p id="lvText"></p>
+    <div class="btns"><button class="big" id="go-next">Next week</button></div></div></div>
+  <div class="veil hidden" id="ov-victory"><div class="card"><p class="by">A game by Head Trauma, inc.</p><h2>You saved Whisker Manor!</h2>
+    <p>All 5 weeks done. The town voted for the cats, and Gerald quietly adopted a kitten. He says it was a mistake. He named it Princess.</p>
+    <div>Total score</div><div class="score" id="victory-score-val">0</div>
+    <div class="namerow"><input id="victory-name-input" maxlength="12" placeholder="Your name" aria-label="Your name for the leaderboard" autocomplete="off"><button class="big" id="victory-submit-btn">POST SCORE</button></div>
+    <div class="lbst" id="victory-lb-status" aria-live="polite"></div>
+    <div class="btns"><button class="ghost" id="go-again1">Play again</button></div></div></div>
+  <div class="veil hidden" id="ov-defeat"><div class="card"><p class="by">A game by Head Trauma, inc.</p><h2 id="dfTitle">Evicted</h2><p id="dfText"></p>
+    <div>Total score</div><div class="score" id="defeat-score-val">0</div>
+    <div id="defeat-submit-wrap" class="namerow"><input id="defeat-name-input" maxlength="12" placeholder="Your name" aria-label="Your name for the leaderboard" autocomplete="off"><button class="big" id="defeat-submit-btn">SAVE SCORE</button></div>
+    <div class="lbst" id="defeat-lb-status" aria-live="polite"></div>
+    <div class="lbl" id="defeat-lb-list"></div>
+    <div class="btns"><button class="ghost" id="go-again2">Play again</button></div></div></div>
+</section>
+<p class="log" id="log" aria-live="polite">Welcome to Whisker Manor.</p>
+
+<style>
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.pane h2{font-size:20px;color:var(--plum);margin-bottom:6px}
+.selc p{margin:0 0 6px;font-size:14px;opacity:.85}
+.mrow{display:grid;grid-template-columns:5.5em 1fr;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.act{background:var(--bg);border:2px solid var(--plum);border-radius:10px;padding:6px 14px;min-height:44px;font-weight:800}
+.pups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pu{position:relative;overflow:hidden;text-align:left;background:var(--bg);border:2px solid var(--plum);border-radius:12px;padding:8px 10px;min-height:58px}
+.pu b{display:block;font:600 16px Fredoka,sans-serif}.pu small{font-size:13px;opacity:.8}
+.pu .cd{position:absolute;inset:0;background:#5b2a5855;transform-origin:left;transform:scaleX(0);pointer-events:none}
+.pu:disabled{cursor:not-allowed;opacity:.75}
+.pu kbd{position:absolute;top:6px;right:8px;font-size:12px;opacity:.6}
+.chain{display:flex;gap:4px;align-items:center;margin-top:10px;font-size:13px;font-weight:700}
+.chain i{width:14px;height:14px;border-radius:50%;border:2px solid var(--plum)}.chain i.on{background:var(--gold)}
+@media(max-width:700px){.ctl{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="ctl">
+  <div class="pane selc" id="sel"><h2>Click a cat</h2><p>Clicking a cat pets it. The selected cat's needs show here, with Feed and Brush.</p></div>
+  <div class="pane"><h2>Power-ups</h2><div class="pups" id="pups"></div>
+    <div class="chain" id="chain"></div></div>
+</section>
+<p class="credit">A game by Head Trauma, inc.</p>
+</div>
+<div class="lbmodal veil hidden" id="overlay-leaderboard" role="dialog" aria-label="Leaderboard"><div class="card"><h2>Whisker Top 10</h2><div class="lbl" id="modal-lb-list"></div><div class="btns"><button class="big" id="btn-close-lb">Close</button></div></div></div>
+<script src="./scoreboard.js"></script>
+<script type="module" src="./leaderboard.js"></script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const house=$('house');
+const TYPES={
+ chonk:{n:'Chonk',d:'Eats twice as much. Very round.',body:'#f0a04b',dark:'#c97a2e',eye:'#3b7d3b',pts:1,hr:4,cr:1,mr:1.2},
+ duch:{n:'Duchess',d:'Siamese. Yowls at night, which angers Gerald.',body:'#f3e6d0',dark:'#6b4a3a',eye:'#4a8fd9',pts:1.3,hr:2,cr:1,mr:1.5},
+ grem:{n:'Gremlin',d:'One-eyed tabby. Catches mice for cash, bullies cats when grumpy.',body:'#9a8f7d',dark:'#5e554a',eye:'#d9b43a',pts:1,hr:2,cr:1,mr:1.8},
+ fluff:{n:'Sir Fluffington',d:'Persian. Double points, gets messy fast, sheds hairballs.',body:'#fbf7f0',dark:'#d9cfc0',eye:'#c9762a',pts:2,hr:2,cr:2.6,mr:1.6},
+ void:{n:'Void',d:'Black cat. Brings good or bad luck at random.',body:'#2a2433',dark:'#17131c',eye:'#f2d23a',pts:1.2,hr:2,cr:1,mr:1.4},
+ kevin:{n:'Kevin',d:'Definitely a cat. Triple points. Raids the pantry.',body:'#8d8d93',dark:'#3a3a40',eye:'#111',pts:3,hr:2.5,cr:1.4,mr:1.2},
+ mitt:{n:'Mittens',d:'A sweet tuxedo. No drama at all.',body:'#3a3540',dark:'#fff',eye:'#7ac36a',pts:1,hr:2,cr:1,mr:1.2},
+ bisc:{n:'Biscuit',d:'Ginger kitten. Gets bored easily.',body:'#e8b27a',dark:'#c98a4e',eye:'#6a9a3a',pts:1.1,hr:2.2,cr:1,mr:2}
+};
+function catSVG(t){
+ const T=TYPES[t],b=T.body,k=T.dark;
+ const tail=t==='kevin'?`<path d="M44 40Q60 34 55 18" stroke="${k}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M44 40Q60 34 55 18" stroke="#c9c9cf" stroke-width="7" fill="none" stroke-dasharray="4 4"/>`:`<path d="M44 40Q60 34 54 20" stroke="${t==='fluff'?k:b}" stroke-width="${t==='fluff'?8:5}" fill="none" stroke-linecap="round"/>`;
+ const fluff=t==='fluff'?[14,22,30,38,46].map(x=>`<circle cx="${x}" cy="${x%16?28:29}" r="6" fill="${b}"/>`).join(''):'';
+ const stripes=(t==='grem'||t==='chonk'||t==='bisc')?`<path d="M28 28l3 8M35 27l2 9M42 30l0 8M18 12l2 4M24 11l-1 4" stroke="${k}" stroke-width="2.4" stroke-linecap="round"/>`:'';
+ const points=t==='duch'?`<circle cx="22" cy="24" r="6" fill="${k}" opacity=".55"/>`:'';
+ const tux=t==='mitt'?`<ellipse cx="26" cy="40" rx="7" ry="8" fill="#fff"/><path d="M17 26q5 5 10 0" fill="#fff"/>`:'';
+ const mask=t==='kevin'?`<path d="M11 21q11-6 22 0v4q-11 4-22 0z" fill="#222"/>`:'';
+ const eye2=t==='grem'?`<path d="M24 20l4 4M28 20l-4 4" stroke="#3b1d3a" stroke-width="1.8"/>`:`<circle cx="26" cy="22" r="2.4" fill="${T.eye}"/><circle cx="26.6" cy="21.4" r=".8" fill="#fff"/>`;
+ const ears=t==='kevin'?`<circle cx="14" cy="11" r="5" fill="${k}"/><circle cx="30" cy="11" r="5" fill="${k}"/>`:`<path d="M11 17L13 3 22 11z" fill="${t==='duch'?k:b}"/><path d="M22 11L31 3 33 17z" fill="${t==='duch'?k:b}"/><path d="M13.5 13L14.5 7 18.5 11z M25.5 11L29.5 7 30.5 13z" fill="#f2a7b8"/>`;
+ const w=t==='chonk'?21:17;
+ return `<svg viewBox="0 0 60 54"><ellipse cx="30" cy="51" rx="${w}" ry="3" fill="#0003"/>${tail}<ellipse cx="31" cy="38" rx="${w}" ry="${t==='chonk'?14:12}" fill="${b}"/>${fluff}${stripes}${tux}<ellipse cx="26" cy="31" rx="8" ry="3" fill="#fff" opacity=".25"/>${ears}<circle cx="22" cy="21" r="12" fill="${b}"/>${points}${mask}<circle cx="18" cy="22" r="2.4" fill="${T.eye}"/><circle cx="18.6" cy="21.4" r=".8" fill="#fff"/>${eye2}<path d="M20.5 26h3l-1.5 2z" fill="#e88a9c"/><path d="M8 25h7M8 28h7M29 25h7M29 28h7" stroke="${t==='void'||t==='mitt'?'#fff8':'#3b1d3a55'}" stroke-width=".8"/></svg>`;
+}
+const ROOMS=[[6,30],[39,63],[72,94]];
+let S,cats,boxes,hairs,stray,timers,loopId,uid=0;
+const POW=[
+ {id:'nip',n:'Catnip Cloud',d:'Every cat to max mood',cd:45,k:'1'},
+ {id:'tuna',n:'Tuna Avalanche',d:'Feeds every cat at once',cd:40,k:'2'},
+ {id:'box',n:'Cardboard Box Drop',d:'Calms all; Gerald −25; dog-proof 12s',cd:50,k:'3'},
+ {id:'card',n:'Cardigan of Comfort',d:'Full energy, free actions 12s',cd:40,k:'4'}
+];
+$('pups').innerHTML=POW.map(p=>`<button class="pu" id="pu-${p.id}" data-p="${p.id}"><b>${p.n}</b><small>${p.d}</small><kbd>${p.k}</kbd><span class="cd"></span></button>`).join('');
+const say=(m)=>{$('log').textContent=m};
+function pop(x,y,txt){const e=document.createElement('div');e.className='pop';e.textContent=txt;e.style.left=x+'%';e.style.top=y+'%';house.appendChild(e);setTimeout(()=>e.remove(),1000)}
+const clamp=v=>Math.max(0,Math.min(100,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+/* Sound effects: all synthesized with Web Audio, no files */
+let AC=null,muted=false;
+try{muted=localStorage.getItem('wm-muted')==='1'}catch(e){}
+function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+function tone(f1,f2,dur,type='sine',vol=.2,delay=0){
+ if(muted||!AC)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();
+ o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+dur);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.05);
+}
+function noise(dur,vol=.2,freq=1000,type='lowpass',delay=0,am=0){
+ if(muted||!AC)return;const t=AC.currentTime+delay,n=Math.floor(AC.sampleRate*dur),buf=AC.createBuffer(1,n,AC.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(am?(.55+.45*Math.sin(i/AC.sampleRate*am*6.283)):1);
+ const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=buf;f.type=type;f.frequency.value=freq;
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ s.connect(f).connect(g).connect(AC.destination);s.start(t);
+}
+const SFX={
+ purr:()=>noise(.7,.35,180,'lowpass',0,24),
+ meow:(p=1)=>{tone(520*p,820*p,.12,'triangle',.18);tone(820*p,430*p,.32,'triangle',.18,.11)},
+ nom:()=>{tone(300,200,.07,'square',.08);tone(320,210,.07,'square',.08,.12)},
+ brush:()=>{noise(.18,.15,3000,'highpass');noise(.18,.15,3000,'highpass',.2)},
+ scoop:()=>{noise(.25,.25,700,'bandpass');tone(180,120,.15,'sine',.15,.15)},
+ cough:()=>{noise(.12,.3,900,'bandpass');noise(.12,.3,800,'bandpass',.16);tone(220,90,.25,'sawtooth',.06,.3)},
+ clean:()=>tone(700,1100,.1,'sine',.15),
+ chime:()=>[523,659,784,1047].forEach((f,i)=>tone(f,f,.25,'triangle',.15,i*.08)),
+ sparkle:()=>{for(let i=0;i<6;i++)tone(1200+i*180,1600+i*180,.12,'sine',.08,i*.05)},
+ crash:()=>{noise(.5,.4,2500,'highpass');tone(900,300,.3,'square',.05)},
+ ding:()=>{tone(1320,1320,.3,'sine',.18);tone(1980,1980,.25,'sine',.08)},
+ fanfare:()=>[523,659,784,659,1047].forEach((f,i)=>tone(f,f,.18,'square',.07,i*.1)),
+ nap:()=>[440,392,330,262].forEach((f,i)=>tone(f,f*.98,.3,'sine',.12,i*.22)),
+ gerald:()=>{tone(110,100,.35,'sawtooth',.1);tone(98,90,.45,'sawtooth',.1,.3)},
+ squeak:()=>{tone(2200,2800,.06,'sine',.1);tone(2400,3000,.06,'sine',.1,.09)},
+ sad:()=>tone(600,260,.7,'triangle',.18),
+ tired:()=>tone(200,140,.15,'square',.06),
+ coin:()=>{tone(988,988,.08,'square',.07);tone(1319,1319,.2,'square',.07,.08)},
+ win:()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,f,.25,'triangle',.16,i*.14)),
+ lose:()=>[392,370,349,262].forEach((f,i)=>tone(f,f,.35,'triangle',.16,i*.3)),
+ tick:()=>tone(880,880,.05,'sine',.05)
+};
+const sfx=(k,...a)=>{try{SFX[k](...a)}catch(e){}};
+function setMute(m){muted=m;$('mute').textContent='Sound: '+(m?'off':'on');$('mute').setAttribute('aria-pressed',m);try{localStorage.setItem('wm-muted',m?'1':'0')}catch(e){}}
+$('mute').onclick=()=>{audio();setMute(!muted);sfx('tick')};setMute(muted);
+
+function addCat(t,x,y){
+ const c={id:++uid,t,h:rnd(60,90),m:rnd(60,85),cl:rnd(60,90),x:x??rnd(40,60),y:y??rnd(62,82),next:rnd(1,4),low:0};
+ const el=document.createElement('button');el.className='cat';el.setAttribute('aria-label',TYPES[t].n);
+ el.innerHTML=`<span class="need"></span>${catSVG(t)}<div class="mb"><i></i></div>`;
+ el.onclick=()=>pet(c);c.el=el;house.appendChild(el);cats.push(c);place(c);return c;
+}
+function place(c){c.el.style.left=c.x+'%';c.el.style.top=c.y+'%'}
+function roomOf(c){return c.x<33.3?0:c.x<66.6?1:2}
+function move(c){
+ let r;if(c.h<35)r=0;else if(c.m>65&&Math.random()<.5)r=1;else r=Math.floor(Math.random()*3);
+ c.x=rnd(...ROOMS[r]);c.y=rnd(64,84);place(c);
+}
+function spend(cost){
+ if(S.nap>0){say('Shh, Millie is napping.');sfx('tired');return false}
+ if(S.cardigan>0)return true;
+ if(S.energy<cost){say("Millie's too tired for that. Let her catch her breath.");sfx('tired');return false}
+ S.energy-=cost;if(S.energy<1){S.nap=4;sfx('nap');say('Millie overdid it and dozed off in her armchair!')}return true;
+}
+function pet(c){
+ select(c);if(!spend(3))return;
+ c.m=clamp(c.m+22);pop(c.x,c.y-14,'purr ♥');sfx('purr');if(Math.random()<.35)sfx('meow',c.t==='chonk'?.75:c.t==='kevin'?.5:1);
+ const now=S.t;S.chain=S.chain.filter(p=>now-p.t<10&&p.id!==c.id);S.chain.push({id:c.id,t:now});
+ if(S.chain.length>=5){S.mult=10;S.chain=[];sfx('fanfare');say('PURR CHAIN! Triple points for 10 seconds!')}
+}
+function select(c){S.sel=c;cats.forEach(k=>k.el.classList.toggle('sel',k===c));drawSel()}
+function drawSel(){
+ const c=S.sel;if(!c||!cats.includes(c)){$('sel').innerHTML='<h2>Click a cat</h2><p>Clicking a cat pets it. The selected cat\'s needs show here, with Feed and Brush.</p>';return}
+ const T=TYPES[c.t];
+ $('sel').innerHTML=`<h2>${T.n}</h2><p>${T.d}</p>
+ <div class="mrow">Hunger<div class="bar"><i id="selH" style="background:#e06c75"></i></div></div>
+ <div class="mrow">Mood<div class="bar"><i id="selM" style="background:var(--gold)"></i></div></div>
+ <div class="mrow">Clean<div class="bar"><i id="selC" style="background:#4a8fd9"></i></div></div>
+ <div class="acts"><button class="act" id="aFeed">Feed ($3)</button><button class="act" id="aBrush">Brush</button><button class="act" id="aPet">Pet</button></div>`;
+ $('aFeed').onclick=()=>{if(S.money<3)return say('Out of money! Earn more Purr Points.');if(!spend(4))return;S.money-=3;c.h=clamp(c.h+55);pop(c.x,c.y-14,'nom');sfx('nom')};
+ $('aBrush').onclick=()=>{if(!spend(5))return;c.cl=clamp(c.cl+45);c.m=clamp(c.m+5);pop(c.x,c.y-14,'brushed');sfx('brush')};
+ $('aPet').onclick=()=>pet(c);
+}
+function makeBoxes(){
+ boxes=[78,90].map(x=>{const e=document.createElement('button');e.className='box';e.style.left=x+'%';e.setAttribute('aria-label','Litter box: click to scoop');house.appendChild(e);const b={x,dirt:10,el:e};e.onclick=()=>{if(!spend(6))return;b.dirt=0;pop(x,80,'scooped!');sfx('scoop')};return b});
+}
+function drawBox(b){const d=b.dirt;b.el.innerHTML=`<svg viewBox="0 0 40 18"><ellipse cx="20" cy="16.5" rx="19" ry="1.5" fill="#0003"/><path d="M1 4h38l-3 12H4z" fill="#4a8fd9"/><rect x="3" y="2" width="34" height="4" rx="2" fill="#e5d3a1"/>${d>35?'<circle cx="12" cy="3" r="2" fill="#7a5233"/>':''}${d>60?'<circle cx="24" cy="2.6" r="2.4" fill="#7a5233"/><circle cx="29" cy="3" r="1.6" fill="#7a5233"/>':''}${d>80?'<path d="M10 0q2-4 0-7M22 0q2-4 0-7M30 0q2-4 0-7" stroke="#8a9a3c" stroke-width="1.4" fill="none"/>':''}</svg>`}
+function spawnHair(){
+ if(!cats.length)return;const c=cats[Math.floor(Math.random()*cats.length)];
+ const e=document.createElement('button');e.className='hair';e.setAttribute('aria-label','Hairball: click to clean');
+ e.style.left=c.x+'%';e.style.top=(c.y+4)+'%';e.innerHTML='<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.5" fill="#8a7a64"/><path d="M2 4q3-3 6 1M3 7q2-2 5 0" stroke="#5e554a" fill="none"/></svg>';
+ const h={el:e};e.onclick=()=>{if(!spend(3))return;e.remove();hairs=hairs.filter(k=>k!==h);pop(parseFloat(e.style.left),parseFloat(e.style.top),'ew, cleaned');sfx('clean')};
+ hairs.push(h);house.appendChild(e);sfx('cough');say(`${TYPES[c.t].n} coughed up a hairball. Lovely.`);
+}
+function spawnStray(){
+ if(stray||cats.length>=8)return;
+ const pool=['fluff','void','mitt','bisc','kevin'].filter(t=>!cats.some(c=>c.t===t));if(!pool.length)return;
+ let t=pool[Math.floor(Math.random()*pool.length)];if(t==='kevin'&&Math.random()<.5&&pool.length>1)t=pool[0];
+ const e=document.createElement('button');e.className='stray';e.innerHTML=catSVG(t);e.setAttribute('aria-label','Stray '+TYPES[t].n+': click to adopt');
+ e.style.left='85%';e.style.top='70%';house.appendChild(e);
+ stray={el:e,life:10};
+ e.onclick=()=>{if(!spend(4))return;e.remove();stray=null;const c=addCat(t,85,70);S.pts+=15;sfx('chime');say(`You adopted ${TYPES[c.t].n}! ${t==='kevin'?'(That is… not a cat.)':''}`)};
+ sfx('meow',t==='kevin'?.5:1.15);say(t==='kevin'?'Something cat-ish is at the garden door…':'A stray is at the garden door! Click it to adopt.');
+}
+function zoomies(){
+ sfx('meow',1.4);sfx('meow',1.2);say("It's 3 AM. THE ZOOMIES. Catch the falling vases!");
+ cats.forEach(c=>{c.el.classList.add('zoom');c.zoom=6});
+ for(let i=0;i<4;i++)setTimeout(()=>{if(!S.on)return;const e=document.createElement('button');e.className='vase';e.setAttribute('aria-label','Falling vase: click to catch');const x=rnd(38,62);e.style.left=x+'%';
+  e.innerHTML='<svg viewBox="0 0 10 16"><path d="M3 0h4v3q3 2 3 7t-5 6Q0 16 0 10t3-7z" fill="#4a8fd9"/><path d="M2 8q3 2 6 0" stroke="#fff" fill="none"/></svg>';
+  e.onclick=()=>{e.remove();S.pts+=10;pop(x,40,'caught! +10');sfx('ding')};
+  e.onanimationend=()=>{if(!e.isConnected)return;e.remove();S.money=Math.max(0,S.money-5);S.anger=clamp(S.anger+5);pop(x,80,'CRASH −$5');sfx('crash')};
+  house.appendChild(e)},i*800);
+}
+const EVENTS=[
+ ()=>{S.anger=clamp(S.anger+12);say('Gerald filed a noise complaint. Anger +12.')},
+ ()=>{if(S.shield>0){say('Gerald let his dog into your yard… but the cats were safe in their boxes!');return}cats.forEach(c=>c.m=clamp(c.m-25));say("Gerald 'accidentally' let his dog into your yard. Everyone's mood −25!")},
+ ()=>{if(S.smell>50){S.anger=clamp(S.anger+20);say('Gerald brought an inspector to sniff around. It smelled… Anger +20.')}else{S.anger=clamp(S.anger-10);say('Gerald brought an inspector, but the house smelled fine. Gerald fumes quietly. Anger −10.')}}
+];
+function usePow(id){
+ if(!S.on||S.cd[id]>0)return;const p=POW.find(q=>q.id===id);S.cd[id]=p.cd;sfx(id==='tuna'?'nom':'sparkle');if(id==='box')sfx('purr');
+ if(id==='nip'){cats.forEach(c=>{c.m=100;pop(c.x,c.y-14,'✦')});say('Catnip Cloud! Everyone is blissed out.')}
+ if(id==='tuna'){cats.forEach(c=>c.h=100);say('Tuna Avalanche! Every bowl overflows.')}
+ if(id==='box'){S.shield=12;S.anger=clamp(S.anger-25);cats.forEach(c=>c.m=clamp(c.m+10));say('Cardboard boxes everywhere. Pure peace. Gerald calms down a bit.')}
+ if(id==='card'){S.cardigan=12;S.energy=100;S.nap=0;say('Millie puts on her lucky cardigan. Unstoppable!')}
+}
+$('pups').onclick=e=>{const b=e.target.closest('.pu');if(b)usePow(b.dataset.p)};
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input'))return;if(e.key==='m'||e.key==='M'){audio();setMute(!muted);return}const p=POW.find(q=>q.k===e.key);if(p)usePow(p.id)});
+
+const DAY=25;
+const LV=[
+ {n:'Moving In',target:500,diff:1,intro:'Week 1: Moving In. Three cats, one house, and Gerald watching from across the street.'},
+ {n:'The Inspection',target:650,diff:1.15,sp:'inspect',intro:'Week 2: The Inspection. A health inspector visits on Day 7. Keep the Smell under 40%!'},
+ {n:'Full House',target:800,diff:1.3,sp:'full',intro:'Week 3: Full House. Word got out. Strays are lining up at the garden door.'},
+ {n:'The Cat Show',target:950,diff:1.45,sp:'show',intro:'Week 4: The Cat Show. On Day 7 the judges come. Happy, clean cats win a big bonus.'},
+ {n:'Town Hall Vote',target:1100,diff:1.6,sp:'vote',intro:"Week 5: Town Hall Vote. Gerald schemes twice a day. Finish with his anger under 50% to win the vote."}
+];
+let G={level:0,banked:0,money:30};
+const L=()=>LV[G.level],total=()=>Math.floor(G.banked+(S?S.pts:0));
+function hour(){return 7+(S.t%DAY)/DAY*24}
+function tick(){
+ if(!S.on||document.hidden)return;const dt=.1;S.t+=dt;
+ const day=Math.floor(S.t/DAY)+1;
+ if(day>7){if(S.pts<L().target)return end('short');if(L().sp==='vote'&&S.anger>=50)return end('vote');return weekDone()}
+ if(day!==S.day){S.day=day;S.mid=false;if(day>1){sfx('gerald');EVENTS[Math.floor(Math.random()*EVENTS.length)]()}if(day===7)special()}
+ const h=hour(),night=h>=21;
+ if(L().sp==='vote'&&day>1&&!S.mid&&h>=15){S.mid=true;sfx('gerald');EVENTS[Math.floor(Math.random()*EVENTS.length)]()}house.classList.toggle('night',night);
+ if(day===S.zoomDay&&!S.zoomed&&h>=27){S.zoomed=true;zoomies()}
+ for(const k in S.cd)S.cd[k]=Math.max(0,S.cd[k]-dt);
+ S.shield=Math.max(0,S.shield-dt);S.cardigan=Math.max(0,S.cardigan-dt);S.mult=Math.max(0,S.mult-dt);
+ if(S.nap>0){S.nap-=dt;S.energy=Math.min(100,S.energy+15*dt)}else S.energy=Math.min(100,S.energy+5*dt);
+ const living=cats.filter(c=>roomOf(c)===1&&c.m>70).length,loaf=living>=3?1.5:1;
+ if(loaf>1&&!S.loafSaid){S.loafSaid=true;say('Loaf Formation! 3 happy cats on the couch: +50% points.')}if(loaf===1)S.loafSaid=false;
+ const grem=cats.find(c=>c.t==='grem'&&c.m<50);
+ let gained=0,anger=0;
+ for(const c of [...cats]){
+  const T=TYPES[c.t];
+  const D=L().diff;c.h=clamp(c.h-T.hr*D*dt);c.cl=clamp(c.cl-T.cr*D*dt);
+  let md=T.mr;if(c.h<30)md+=2;if(c.cl<30)md+=1.5;if(c.h<=0)md+=3;if(boxes.some(b=>b.dirt>80))md+=1;
+  if(grem&&c!==grem&&roomOf(c)===roomOf(grem))md+=1.5;
+  if(S.shield>0)md*=.3;
+  c.m=clamp(c.m-md*D*dt);
+  gained+=T.pts*(c.m/100)*dt*(S.mult>0?3:1)*loaf;
+  if(c.m<30)anger+=.5;
+  if(c.t==='duch'&&night&&c.m<85)anger+=.6;
+  if(c.m<=0){c.low+=dt;if(c.low>3){leave(c);continue}}else c.low=0;
+  c.next-=dt;if(c.zoom>0){c.zoom-=dt;if(c.next<=0){c.next=.5;c.x=rnd(6,94);c.y=rnd(62,86);place(c)}if(c.zoom<=0)c.el.classList.remove('zoom')}
+  else if(c.next<=0){c.next=rnd(3,7);move(c)}
+  c.tm=(c.tm||rnd(0,20))-dt;
+  if(c.tm<=0){c.tm=20;
+   if(c.t==='grem'){S.money+=4;pop(c.x,c.y-14,'+$4 mouse');sfx('squeak');say('Gremlin caught a mouse. Gross, but +$4.')}
+   if(c.t==='void'){if(Math.random()<.5){S.pts+=30;pop(c.x,c.y-14,'+30 luck');sfx('coin');say('Void crossed your path… good luck! +30 points.')}else{spawnHair();say('Void knocked over a plant. Bad luck!')}}
+   if(c.t==='kevin'){S.money=Math.max(0,S.money-3);pop(c.x,c.y-14,'−$3');say('Kevin raided the pantry again. −$3.')}
+  }
+ }
+ S.pts+=gained;S.money+=gained*.06;
+ if(S.shield>0)anger*=.2;
+ S.anger=clamp(S.anger+(anger?anger*L().diff*dt:-.25*dt));
+ boxes.forEach(b=>b.dirt=clamp(b.dirt+cats.length*.33*L().diff*dt));
+ const stink=boxes.reduce((s,b)=>s+Math.max(0,b.dirt-50)*.012,0)+hairs.length*.25;
+ S.smell=clamp(S.smell+(stink?stink*dt:-.8*dt));
+ S.hairT-=dt;if(S.hairT<=0){S.hairT=rnd(8,14)/(cats.some(c=>c.t==='fluff')?1.5:1);spawnHair()}
+ S.strayT-=dt;if(S.strayT<=0){S.strayT=L().sp==='full'?rnd(7,11):rnd(16,24);spawnStray()}
+ if(stray){stray.life-=dt;if(stray.life<=0){stray.el.remove();stray=null;say('The stray wandered off.')}}
+ if(S.smell>=100)return end('smell');if(S.anger>=100)return end('anger');if(!cats.length)return end('empty');
+ draw();
+}
+function leave(c){c.el.remove();cats=cats.filter(k=>k!==c);if(S.sel===c){S.sel=null;drawSel()}sfx('sad');say(`${TYPES[c.t].n} got fed up and ran away!`);S.anger=clamp(S.anger+5)}
+function draw(){
+ const w=(id,v)=>$(id).style.width=v+'%';
+ $('sPts').textContent=Math.floor(S.pts)+' / '+L().target+(S.mult>0?'  ×3':'');w('bPts',Math.min(100,S.pts/L().target*100));
+ $('sMoney').textContent='$'+Math.floor(S.money);
+ $('sSmell').textContent=Math.floor(S.smell)+'%';w('bSmell',S.smell);
+ $('sAnger').textContent=Math.floor(S.anger)+'%';w('bAnger',S.anger);
+ $('sEnergy').textContent=S.cardigan>0?'∞':Math.floor(S.energy);w('bEnergy',S.energy);
+ const h=hour()%24,hh=Math.floor(h),mm=Math.floor((h-hh)*6)*10;
+ $('sDay').textContent='Week '+(G.level+1)+'/5 · Day '+S.day;$('sClock').textContent=((hh+11)%12+1)+':'+String(mm).padStart(2,'0')+(hh<12?' AM':' PM');
+ $('nap').hidden=!(S.nap>0);
+ for(const c of cats){const i=c.el.querySelector('.mb i');i.style.width=c.m+'%';i.style.background=c.m<30?'#d9485f':c.m<60?'#f2a541':'#4f9d69';
+  c.el.querySelector('.need').textContent=c.h<30?'hungry!':c.cl<30?'itchy!':c.m<30?'grumpy':''}
+ boxes.forEach(drawBox);
+ if(S.sel&&$('selH')){w('selH',S.sel.h);w('selM',S.sel.m);w('selC',S.sel.cl)}
+ for(const p of POW){const b=$('pu-'+p.id);b.disabled=S.cd[p.id]>0;b.querySelector('.cd').style.transform=`scaleX(${S.cd[p.id]/p.cd})`}
+ const n=S.chain.filter(p=>S.t-p.t<10).length;
+ $('chain').innerHTML='Purr chain: '+Array.from({length:5},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')+(S.mult>0?' ×3 active!':' pet 5 different cats in 10s');
+}
+const OUT={
+ short:['Gerald wins this week',()=>`You made it through Week ${G.level+1} but fell short of ${L().target} Purr Points. The town isn't convinced.`],
+ smell:['The inspector fainted','The smell hit 100%. Remember to scoop the litter boxes and clean up hairballs!'],
+ anger:['Evicted by the HOA',"Gerald's anger hit 100%. Grumpy cats and night yowling pushed him over the edge."],
+ empty:['The house is empty','Every cat ran away. Keep an eye on their mood bars.'],
+ vote:['Gerald won the vote',"You finished the week, but Gerald's anger was 50% or more. The town hall sided with the parking garage."]
+};
+function special(){
+ const sp=L().sp;
+ if(sp==='inspect'){if(S.smell>40){S.anger=clamp(S.anger+35);sfx('gerald');say('Inspection day! The inspector held her nose. Gerald is thrilled. Anger +35.')}else{S.pts+=100;sfx('chime');say('Inspection day! The house passed with flying colors. +100 points.')}}
+ if(sp==='show'){const n=cats.length||1,m=cats.reduce((a,c)=>a+c.m,0)/n,cl=cats.reduce((a,c)=>a+c.cl,0)/n;
+  if(m>=70&&cl>=60){S.pts+=200;sfx('fanfare');say('Cat Show: Best in Show! +200 points.')}else{S.anger=clamp(S.anger+15);sfx('sad');say('Cat Show: the judges were unimpressed (mood 70 and clean 60 needed). Gerald smirks. Anger +15.')}}
+ if(sp==='vote')say('Final day! Keep Gerald under 50% when the week ends.');
+}
+const SB=window.HTI_SCOREBOARD_UI?window.HTI_SCOREBOARD_UI.create({gameId:'whisker',boardName:'Whisker Top',defaultName:'MILLIE',getScore:()=>total(),onOpen:()=>audio(),onPosted:()=>sfx('chime')}):null;
+if(!SB){$('btn-leaderboard').hidden=true;$('btn-start-lb').hidden=true;['victory-name-input','victory-submit-btn','defeat-submit-wrap','defeat-lb-list'].forEach(id=>$(id).classList.add('hidden'))}
+const show=id=>{['ov-start','ov-level','ov-victory','ov-defeat'].forEach(k=>$(k).classList.toggle('hidden',k!==id))};
+function stop(){S.on=false;clearInterval(loopId);draw()}
+function weekDone(){
+ stop();const earned=S.pts;G.banked+=earned;S.pts=0;G.money=S.money;
+ if(G.level>=LV.length-1){sfx('win');show('ov-victory');$('victory-score-val').textContent=total().toLocaleString();if(SB)SB.showVictory(total());return}
+ sfx('win');$('lvTitle').textContent=`Week ${G.level+1} complete: ${L().n}`;
+ $('lvWeeks').innerHTML=LV.map((_,i)=>`<i class="${i<=G.level?'on':''}"></i>`).join('');
+ $('lvText').textContent=`You earned ${Math.floor(earned)} Purr Points this week (total ${total().toLocaleString()}). ${cats.length} cats and $${Math.floor(S.money)} come with you. Next: ${LV[G.level+1].intro}`;
+ show('ov-level');
+}
+function end(k){
+ stop();G.banked+=S.pts;S.pts=0;sfx('lose');
+ $('dfTitle').textContent=OUT[k][0];const t=OUT[k][1];$('dfText').textContent=(typeof t==='function'?t():t)+` You reached Week ${G.level+1} of 5.`;
+ $('defeat-score-val').textContent=total().toLocaleString();
+ show('ov-defeat');if(SB)SB.showDefeat(total());
+}
+function startLevel(i){
+ audio();sfx('meow');G.level=i;
+ house.querySelectorAll('.box,.hair,.vase,.stray,.pop').forEach(e=>e.remove());
+ S={on:true,t:0,day:1,pts:0,money:G.money,smell:0,anger:0,energy:100,nap:0,cardigan:0,shield:0,mult:0,chain:[],cd:{nip:0,tuna:0,box:0,card:0},hairT:10,strayT:8,zoomDay:3+Math.floor(Math.random()*4),zoomed:false,sel:null};
+ hairs=[];stray=null;
+ cats.forEach(c=>{c.h=rnd(65,90);c.m=rnd(65,85);c.cl=rnd(65,90);c.low=0;c.zoom=0;c.el.classList.remove('zoom','sel');move(c)});
+ makeBoxes();drawSel();show(null);say(L().intro);
+ clearInterval(loopId);loopId=setInterval(tick,100);draw();
+}
+function newGame(){
+ house.querySelectorAll('.cat').forEach(e=>e.remove());
+ G={level:0,banked:0,money:30};cats=[];S=null;if(SB)SB.resetRound();
+ addCat('chonk',15,74);addCat('duch',48,72);addCat('grem',58,80);
+ startLevel(0);
+}
+$('go-start').onclick=newGame;$('go-again1').onclick=newGame;$('go-again2').onclick=newGame;
+$('go-next').onclick=()=>startLevel(G.level+1);
+}
+</script>
+</body>
+</html>

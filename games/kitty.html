@@ -1,0 +1,2794 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GIGACAT 8-BIT — A Game By Head Trauma, inc.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       8-BIT RETRO HANDHELD & PIXEL UI STYLING
+       ========================================================================== */
+    :root {
+      --shell-main: #e8e2d5;
+      --shell-shade: #cfc6b4;
+      --shell-dark: #9e9480;
+      --bezel-bg: #262936;
+      --lcd-bg: #9bbc0f;
+      --lcd-light: #8bac0f;
+      --lcd-mid: #306230;
+      --lcd-dark: #0f380f;
+      --accent-pink: #e11d48;
+      --accent-gold: #f59e0b;
+      --accent-blue: #2563eb;
+      --accent-green: #059669;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 10px;
+      min-height: 100vh;
+      background: radial-gradient(circle at center, #1e2230 0%, #0d0f17 100%);
+      font-family: 'Press Start 2P', monospace;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Handheld Plastic Device Shell */
+    .handheld-shell {
+      width: 100%;
+      max-width: 520px;
+      background: linear-gradient(145deg, var(--shell-main) 0%, var(--shell-shade) 100%);
+      border-radius: 38px 38px 58px 58px;
+      padding: 16px 18px 22px;
+      box-shadow:
+        0 22px 50px rgba(0, 0, 0, 0.75),
+        inset 0 4px 6px rgba(255, 255, 255, 0.8),
+        inset 0 -8px 14px rgba(0, 0, 0, 0.25);
+      border: 4px solid #7d7463;
+      position: relative;
+    }
+
+    /* Decorative Top Keychain Ring */
+    .keychain-nub {
+      width: 44px;
+      height: 14px;
+      background: var(--shell-dark);
+      border-radius: 10px 10px 0 0;
+      margin: -28px auto 12px;
+      border: 3px solid #635b4c;
+      border-bottom: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .keychain-hole {
+      width: 14px;
+      height: 6px;
+      background: #141722;
+      border-radius: 4px;
+    }
+
+    /* Top Branding Header */
+    .device-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+
+    .device-title {
+      color: #2b2927;
+      font-size: 13px;
+      letter-spacing: 1px;
+      text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .device-badge {
+      background: #e11d48;
+      color: #fff;
+      font-size: 8px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      box-shadow: 0 2px 0 #881337;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .mini-hw-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: 2px solid #0f172a;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 8px;
+      padding: 6px 8px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #0f172a;
+      transition: transform 0.06s;
+    }
+    .mini-hw-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0f172a;
+    }
+
+    /* Screen Bezel */
+    .screen-bezel {
+      background: var(--bezel-bg);
+      border-radius: 18px 18px 34px 18px;
+      padding: 12px;
+      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.8);
+      border: 3px solid #161821;
+    }
+
+    .bezel-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 7px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+      padding: 0 2px;
+    }
+
+    .power-led {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 6px #ef4444;
+      margin-right: 4px;
+      animation: pulseLed 2s infinite;
+    }
+
+    @keyframes pulseLed {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    /* LCD Screen Frame */
+    .lcd-frame {
+      background: var(--lcd-bg);
+      border: 4px solid #1b2810;
+      border-radius: 8px;
+      box-shadow: inset 0 0 18px rgba(15, 56, 15, 0.35);
+      color: var(--lcd-dark);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Top LCD HUD Strip */
+    .lcd-hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      background: rgba(15, 56, 15, 0.14);
+      border-bottom: 2px dashed rgba(15, 56, 15, 0.35);
+      font-size: 8px;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .save-badge {
+      background: #0f380f;
+      color: #9bbc0f;
+      padding: 2px 5px;
+      border-radius: 3px;
+      font-size: 7px;
+      transition: opacity 0.25s;
+    }
+
+    /* Pixel Canvas Container */
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: var(--lcd-bg);
+      cursor: pointer;
+    }
+
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Floating Notification Toast inside LCD */
+    #lcd-toast {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--lcd-dark);
+      color: var(--lcd-bg);
+      font-size: 8px;
+      padding: 5px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    #lcd-toast.show {
+      opacity: 1;
+    }
+
+    /* Stat Bars Grid inside LCD */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px 10px;
+      padding: 8px;
+      background: rgba(15, 56, 15, 0.08);
+      border-top: 2px dashed rgba(15, 56, 15, 0.35);
+      font-size: 7px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .stat-label-row {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .pixel-bar {
+      width: 100%;
+      height: 8px;
+      background: rgba(15, 56, 15, 0.22);
+      border: 2px solid var(--lcd-dark);
+      padding: 1px;
+    }
+
+    .pixel-bar-fill {
+      height: 100%;
+      background: var(--lcd-dark);
+      transition: width 0.25s ease;
+    }
+
+    .pixel-bar-fill.danger {
+      background: #991b1b;
+      animation: blinkDanger 0.6s infinite;
+    }
+
+    @keyframes blinkDanger {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* Action Buttons (Touch/Click Care Menu) */
+    .care-controls {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .care-btn {
+      background: #f8fafc;
+      color: #1e293b;
+      border: 3px solid #334155;
+      border-radius: 10px;
+      padding: 8px 4px;
+      font-family: inherit;
+      font-size: 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 4px 0 #334155;
+      transition: transform 0.06s, background 0.15s;
+    }
+
+    .care-btn:hover:not(:disabled) {
+      background: #fef08a;
+    }
+
+    .care-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #334155;
+    }
+
+    .care-btn.selected {
+      background: #fde047;
+      border-color: #b45309;
+      box-shadow: 0 4px 0 #b45309;
+    }
+
+    .care-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .care-icon {
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    /* Power-Ups & Cooldowns Dock */
+    .powerups-section {
+      margin-top: 12px;
+      background: rgba(0, 0, 0, 0.08);
+      border: 2px solid #9e9480;
+      border-radius: 12px;
+      padding: 8px;
+    }
+
+    .section-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #2b2927;
+      font-size: 8px;
+      margin-bottom: 7px;
+    }
+
+    .powerups-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .pu-btn {
+      position: relative;
+      overflow: hidden;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 2px solid #0f172a;
+      border-radius: 8px;
+      padding: 7px 6px;
+      font-family: inherit;
+      font-size: 7px;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #0f172a;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .pu-btn:hover:not(:disabled) {
+      background: #334155;
+    }
+
+    .pu-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0f172a;
+    }
+
+    .pu-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.85;
+    }
+
+    .pu-btn.active-buff {
+      border-color: #facc15;
+      background: #14532d;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.5);
+    }
+
+    .pu-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 2;
+    }
+
+    .pu-sub {
+      font-size: 6px;
+      color: #cbd5e1;
+      z-index: 2;
+    }
+
+    .pu-cd-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 100%;
+      background: rgba(225, 29, 72, 0.38);
+      width: 0%;
+      pointer-events: none;
+      z-index: 1;
+      transition: width 0.2s linear;
+    }
+
+    /* Classic Physical A / B / C Handheld Buttons */
+    .hardware-abc-row {
+      margin-top: 14px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .hw-round-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hw-round-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #f43f5e, #be123c);
+      border: 3px solid #881337;
+      box-shadow:
+        0 5px 0 #881337,
+        0 8px 12px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      transition: transform 0.06s;
+    }
+
+    .hw-round-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #881337;
+    }
+
+    .hw-round-wrap:nth-child(2) .hw-round-btn {
+      margin-top: 10px;
+      background: radial-gradient(circle at 30% 30%, #fbbf24, #d97706);
+      border-color: #92400e;
+      box-shadow: 0 5px 0 #92400e, 0 8px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .hw-round-label {
+      font-size: 8px;
+      color: #4b453b;
+    }
+
+    /* Credits Footer */
+    .credits-footer {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 8px;
+      color: #4b453b;
+      line-height: 1.5;
+    }
+
+    /* ==========================================================================
+       OVERLAYS & MODALS (START, VICTORY, DEFEAT, LEADERBOARD, SANCTUARY)
+       ========================================================================== */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 12, 20, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+      backdrop-filter: blur(3px);
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #1e293b;
+      border: 4px solid #f8fafc;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+      color: #f8fafc;
+      text-align: center;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      color: #facc15;
+      margin: 0 0 8px;
+      line-height: 1.4;
+      text-shadow: 2px 2px 0 #0f172a;
+    }
+
+    .modal-subtitle {
+      font-size: 9px;
+      color: #94a3b8;
+      margin: 0 0 14px;
+      line-height: 1.6;
+    }
+
+    .credits-banner {
+      display: inline-block;
+      background: #0f172a;
+      border: 2px solid #e11d48;
+      color: #fda4af;
+      font-size: 9px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+
+    .pixel-btn {
+      width: 100%;
+      padding: 12px 10px;
+      font-family: inherit;
+      font-size: 10px;
+      border-radius: 10px;
+      border: 3px solid #0f172a;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #0f172a;
+      transition: transform 0.06s;
+      margin-top: 8px;
+    }
+
+    .pixel-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0f172a;
+    }
+
+    .pixel-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #10b981;
+      color: #052e16;
+    }
+    .btn-gold {
+      background: #facc15;
+      color: #422006;
+    }
+    .btn-secondary {
+      background: #3b82f6;
+      color: #eff6ff;
+    }
+    .btn-dark {
+      background: #475569;
+      color: #f8fafc;
+    }
+
+    /* Scoreboard Specific Styles required by HTI_SCOREBOARD_UI */
+    .lb-box {
+      background: #0f172a;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 10px;
+      margin: 12px 0;
+      text-align: left;
+    }
+
+    .lb-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 8px;
+      border-bottom: 1px dashed #334155;
+      font-size: 9px;
+      gap: 8px;
+    }
+
+    .lb-row:last-child {
+      border-bottom: none;
+    }
+
+    .lb-row.top-1 {
+      background: rgba(250, 204, 21, 0.14);
+      color: #facc15;
+      border-radius: 6px;
+    }
+
+    .lb-row.top-2 {
+      color: #e2e8f0;
+    }
+
+    .lb-row.top-3 {
+      color: #fdba74;
+    }
+
+    .lb-rank {
+      min-width: 34px;
+    }
+
+    .lb-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lb-score {
+      color: #34d399;
+      text-align: right;
+    }
+
+    .score-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .pixel-input {
+      flex: 1;
+      background: #0f172a;
+      border: 3px solid #64748b;
+      border-radius: 8px;
+      color: #facc15;
+      font-family: inherit;
+      font-size: 11px;
+      padding: 10px;
+      text-transform: uppercase;
+      outline: none;
+    }
+
+    .pixel-input:focus {
+      border-color: #facc15;
+    }
+
+    .status-msg {
+      font-size: 8px;
+      margin-top: 8px;
+      min-height: 14px;
+      line-height: 1.4;
+    }
+
+    /* Cat Sanctuary / Adoption Cards */
+    .cat-roster-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0;
+      text-align: left;
+    }
+
+    .cat-card {
+      background: #0f172a;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cat-card.active-cat {
+      border-color: #facc15;
+      background: #172033;
+    }
+
+    .cat-card-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 8px;
+    }
+
+    .cat-card-meta {
+      font-size: 7px;
+      color: #94a3b8;
+    }
+
+    .adopt-form-box {
+      background: #0f172a;
+      border: 2px dashed #10b981;
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 10px;
+      text-align: left;
+    }
+
+    .breed-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 8px 0;
+    }
+
+    .breed-chip {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 2px solid #475569;
+      border-radius: 6px;
+      padding: 6px 4px;
+      font-family: inherit;
+      font-size: 7px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .breed-chip.selected {
+      border-color: #10b981;
+      background: #064e3b;
+      color: #fff;
+    }
+
+    @media (max-width: 400px) {
+      .handheld-shell {
+        padding: 12px 12px 18px;
+        border-radius: 28px 28px 44px 44px;
+      }
+      .device-title {
+        font-size: 11px;
+      }
+      .care-btn {
+        font-size: 7px;
+        padding: 7px 2px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       HANDHELD 8-BIT VIRTUAL PET DEVICE
+       ======================================================================== -->
+  <main class="handheld-shell" aria-label="GIGACAT 8-Bit Virtual Pet Handheld">
+    <div class="keychain-nub"><div class="keychain-hole"></div></div>
+
+    <div class="device-header">
+      <div>
+        <div class="device-title">GIGACAT <span class="device-badge">8-BIT</span></div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-sanctuary" class="mini-hw-btn" title="Adopt & Switch Cats">CATS (<span id="cat-count-badge">1</span>)</button>
+        <button id="btn-leaderboard" class="mini-hw-btn" title="Top Scores">TOP 10</button>
+        <button id="btn-mute" class="mini-hw-btn" title="Toggle 8-Bit Sound">SFX:ON</button>
+      </div>
+    </div>
+
+    <div class="screen-bezel">
+      <div class="bezel-top-bar">
+        <span><span class="power-led"></span>DOT-MATRIX LCD</span>
+        <span id="stage-indicator">STAGE: KITTEN</span>
+      </div>
+
+      <div class="lcd-frame">
+        <!-- Top LCD Status Strip -->
+        <div class="lcd-hud-top">
+          <div class="hud-pill">
+            <span id="hud-cat-name">MOCHI</span>
+            <span id="hud-stage-tag">[KIT]</span>
+          </div>
+          <div class="hud-pill">
+            <span>SCORE:</span>
+            <strong id="hud-score">0</strong>
+          </div>
+          <div class="hud-pill">
+            <span>COMBO:</span>
+            <strong id="hud-combo">1.0x</strong>
+          </div>
+          <div class="hud-pill">
+            <span>COINS:</span>
+            <strong id="hud-coins">0</strong>
+          </div>
+          <div class="hud-pill">
+            <span id="hud-save-status" class="save-badge">SAVED ✓</span>
+          </div>
+        </div>
+
+        <!-- 8-Bit Pixel Art Canvas -->
+        <div class="canvas-wrap" id="canvas-touch-area">
+          <div id="lcd-toast">PURR! +50 PTS</div>
+          <canvas id="gameCanvas" width="320" height="200"></canvas>
+        </div>
+
+        <!-- Care & Growth Bars -->
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-label-row"><span>HUNGER</span><span id="val-hunger">80%</span></div>
+            <div class="pixel-bar"><div id="bar-hunger" class="pixel-bar-fill" style="width: 80%;"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label-row"><span>HAPPY</span><span id="val-happy">80%</span></div>
+            <div class="pixel-bar"><div id="bar-happy" class="pixel-bar-fill" style="width: 80%;"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label-row"><span>ENERGY</span><span id="val-energy">85%</span></div>
+            <div class="pixel-bar"><div id="bar-energy" class="pixel-bar-fill" style="width: 85%;"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label-row"><span>CLEAN</span><span id="val-clean">90%</span></div>
+            <div class="pixel-bar"><div id="bar-clean" class="pixel-bar-fill" style="width: 90%;"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label-row"><span>HEALTH</span><span id="val-health">100%</span></div>
+            <div class="pixel-bar"><div id="bar-health" class="pixel-bar-fill" style="width: 100%;"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label-row"><span id="label-growth">GROWTH</span><span id="val-growth">0%</span></div>
+            <div class="pixel-bar"><div id="bar-growth" class="pixel-bar-fill" style="width: 0%;"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Care Action Buttons -->
+    <div class="care-controls" role="group" aria-label="Pet Care Actions">
+      <button class="care-btn selected" data-action="feed" id="act-feed">
+        <span class="care-icon">🐟</span>
+        <span>FEED</span>
+      </button>
+      <button class="care-btn" data-action="play" id="act-play">
+        <span class="care-icon">🧶</span>
+        <span>PLAY</span>
+      </button>
+      <button class="care-btn" data-action="clean" id="act-clean">
+        <span class="care-icon">✨</span>
+        <span>CLEAN</span>
+      </button>
+      <button class="care-btn" data-action="sleep" id="act-sleep">
+        <span class="care-icon">💤</span>
+        <span>NAP</span>
+      </button>
+      <button class="care-btn" data-action="heal" id="act-heal">
+        <span class="care-icon">💊</span>
+        <span>HEAL</span>
+      </button>
+      <button class="care-btn" data-action="pet" id="act-pet">
+        <span class="care-icon">❤️</span>
+        <span>PET</span>
+      </button>
+    </div>
+
+    <!-- Power-Ups & Cooldowns -->
+    <div class="powerups-section">
+      <div class="section-title-row">
+        <span>⚡ POWER-UPS &amp; BUFFS</span>
+        <span id="sanctuary-bonus-label">SANCTUARY: +0%</span>
+      </div>
+      <div class="powerups-grid">
+        <button class="pu-btn" id="pu-catnip" data-pu="catnip">
+          <div class="pu-cd-overlay" id="cd-catnip"></div>
+          <div class="pu-top"><span>🌿 CATNIP 2X</span><span id="tm-catnip">READY</span></div>
+          <div class="pu-sub">2x PTS &amp; XP (15s)</div>
+        </button>
+        <button class="pu-btn" id="pu-feeder" data-pu="feeder">
+          <div class="pu-cd-overlay" id="cd-feeder"></div>
+          <div class="pu-top"><span>🤖 AUTO-BOT</span><span id="tm-feeder">READY</span></div>
+          <div class="pu-sub">Auto Feed+Clean (20s)</div>
+        </button>
+        <button class="pu-btn" id="pu-laser" data-pu="laser">
+          <div class="pu-cd-overlay" id="cd-laser"></div>
+          <div class="pu-top"><span>🔴 LASER ZAP</span><span id="tm-laser">READY</span></div>
+          <div class="pu-sub">+XP &amp; Gold Star Drop</div>
+        </button>
+        <button class="pu-btn" id="pu-tuna" data-pu="tuna">
+          <div class="pu-cd-overlay" id="cd-tuna"></div>
+          <div class="pu-top"><span>🍣 ROYAL TUNA</span><span id="tm-tuna">READY</span></div>
+          <div class="pu-sub">Full Restore + Shield</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Classic Hardware A / B / C Buttons -->
+    <div class="hardware-abc-row">
+      <div class="hw-round-wrap">
+        <button class="hw-round-btn" id="hw-btn-a" aria-label="Button A: Cycle Action"></button>
+        <span class="hw-round-label">A:SELECT</span>
+      </div>
+      <div class="hw-round-wrap">
+        <button class="hw-round-btn" id="hw-btn-b" aria-label="Button B: Execute Action"></button>
+        <span class="hw-round-label">B:DO IT</span>
+      </div>
+      <div class="hw-round-wrap">
+        <button class="hw-round-btn" id="hw-btn-c" aria-label="Button C: Adopt & Cats"></button>
+        <span class="hw-round-label">C:CATS</span>
+      </div>
+    </div>
+
+    <div class="credits-footer">
+      <strong>A Game By Head Trauma, inc.</strong><br />
+      Raise kittens to full cats &bull; Adopt more &bull; Tap golden drops!
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       START SCREEN OVERLAY
+       ======================================================================== -->
+  <div class="overlay-backdrop" id="overlay-start">
+    <div class="modal-card">
+      <div class="credits-banner">A Game By Head Trauma, inc.</div>
+      <h1 class="modal-title">🐱 GIGACAT 8-BIT 🐱</h1>
+      <p class="modal-subtitle">
+        Nurture your tiny 8-bit kitten into a majestic Adult Cat!<br />
+        Unlock &amp; adopt more cats for permanent score multipliers, trigger power-ups, and catch bonus stars!
+      </p>
+
+      <!-- Resume Saved Game Box (shown automatically when gigacat_hti_save_v1 exists) -->
+      <div id="resume-save-box" class="adopt-form-box hidden" style="margin-bottom: 12px; border-color: #facc15; background: #172033;">
+        <div style="font-size: 8px; color: #facc15; margin-bottom: 6px;">💾 SAVED SANCTUARY FOUND!</div>
+        <div id="resume-save-summary" style="font-size: 7px; color: #cbd5e1; line-height: 1.6; margin-bottom: 8px;">
+          1 Cat &bull; 0 Adults &bull; 0 Pts
+        </div>
+        <button id="btn-continue-save" class="pixel-btn btn-gold" style="margin-top: 0;">▶ CONTINUE SAVED GAME</button>
+      </div>
+
+      <div class="adopt-form-box" style="margin-bottom: 12px;">
+        <div style="font-size: 8px; color: #34d399; margin-bottom: 6px;">NAME YOUR FIRST KITTEN:</div>
+        <input type="text" id="start-cat-name" class="pixel-input" maxlength="10" value="MOCHI" placeholder="MOCHI" style="width: 100%;" />
+        <div style="font-size: 8px; color: #34d399; margin: 10px 0 4px;">CHOOSE BREED:</div>
+        <div class="breed-selector" id="start-breed-selector">
+          <button type="button" class="breed-chip selected" data-breed="tabby">TABBY</button>
+          <button type="button" class="breed-chip" data-breed="calico">CALICO</button>
+          <button type="button" class="breed-chip" data-breed="tuxedo">TUXEDO</button>
+          <button type="button" class="breed-chip" data-breed="ginger">GINGER</button>
+          <button type="button" class="breed-chip" data-breed="siamese">SIAMESE</button>
+          <button type="button" class="breed-chip" data-breed="void">VOID</button>
+        </div>
+      </div>
+
+      <div id="overwrite-confirm-box" class="adopt-form-box hidden" style="margin-bottom: 10px; border-color: #e11d48; background: #2a121d;">
+        <div style="font-size: 7px; color: #fda4af; line-height: 1.6; margin-bottom: 8px;">
+          ⚠️ START NEW GAME &amp; ERASE EXISTING SAVED CATS?
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button id="btn-confirm-overwrite" class="pixel-btn btn-primary" style="margin-top: 0; background: #e11d48; color: #fff;">YES, NEW</button>
+          <button id="btn-cancel-overwrite" class="pixel-btn btn-dark" style="margin-top: 0;">CANCEL</button>
+        </div>
+      </div>
+
+      <button id="btn-start-game" class="pixel-btn btn-primary">▶ START NEW GAME</button>
+      <button id="btn-start-lb" class="pixel-btn btn-gold">🏆 TOP SCORES</button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       CAT SANCTUARY & ADOPTION MODAL
+       ======================================================================== -->
+  <div class="overlay-backdrop hidden" id="overlay-sanctuary">
+    <div class="modal-card">
+      <h2 class="modal-title">🐾 CAT SANCTUARY</h2>
+      <p class="modal-subtitle">
+        Each Adult Cat gives <strong>+25% Score Bonus</strong> &amp; passive points!
+        Raise a kitten to Adult or spend <strong>150 Coins</strong> to adopt another kitten.
+      </p>
+
+      <div class="cat-roster-list" id="sanctuary-cat-list"></div>
+
+      <div class="adopt-form-box" id="adopt-new-section">
+        <div style="font-size: 8px; color: #facc15; margin-bottom: 6px;" id="adopt-status-header">
+          ADOPT ANOTHER KITTEN (150 COINS OR ADULT UNLOCK)
+        </div>
+        <input type="text" id="adopt-cat-name" class="pixel-input" maxlength="10" placeholder="NEW KITTEN NAME" style="width: 100%;" />
+        <div class="breed-selector" id="adopt-breed-selector">
+          <button type="button" class="breed-chip selected" data-breed="calico">CALICO</button>
+          <button type="button" class="breed-chip" data-breed="tuxedo">TUXEDO</button>
+          <button type="button" class="breed-chip" data-breed="ginger">GINGER</button>
+          <button type="button" class="breed-chip" data-breed="siamese">SIAMESE</button>
+          <button type="button" class="breed-chip" data-breed="void">VOID</button>
+          <button type="button" class="breed-chip" data-breed="tabby">TABBY</button>
+        </div>
+        <button id="btn-adopt-confirm" class="pixel-btn btn-primary">➕ ADOPT KITTEN</button>
+      </div>
+
+      <button id="btn-post-current-score" class="pixel-btn btn-gold">🏆 POST SCORE TO BOARD</button>
+      <button id="btn-reset-save-sanctuary" class="pixel-btn btn-dark" style="background: #7f1d1d; color: #fecaca;">🗑️ RESET SAVE &amp; TITLE</button>
+      <button id="btn-close-sanctuary" class="pixel-btn btn-dark">BACK TO GAME</button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       VICTORY / ADULT EVOLUTION & SCORE SUBMISSION OVERLAY
+       (Contains exact required IDs for HTI_SCOREBOARD_UI)
+       ======================================================================== -->
+  <div class="overlay-backdrop hidden" id="overlay-victory">
+    <div class="modal-card">
+      <div class="credits-banner">A Game By Head Trauma, inc.</div>
+      <h2 class="modal-title" id="victory-headline">🎉 KITTEN MATURED!</h2>
+      <p class="modal-subtitle" id="victory-subtext">
+        Your kitten grew into a full Adult Cat! You unlocked +25% Sanctuary Bonus and can now adopt another kitten!
+      </p>
+
+      <div class="lb-box" style="text-align: center;">
+        <div style="font-size: 8px; color: #94a3b8; margin-bottom: 6px;">CURRENT SCORE</div>
+        <div id="victory-score-val" style="font-size: 18px; color: #facc15; margin-bottom: 10px;">0</div>
+
+        <div style="font-size: 8px; color: #cbd5e1; text-align: left;">CALLSIGN:</div>
+        <div class="score-input-row">
+          <input type="text" id="victory-name-input" class="pixel-input" maxlength="12" placeholder="MEOW" />
+          <button id="victory-submit-btn" class="pixel-btn btn-gold" style="width: auto; margin-top: 0; padding: 10px 12px;">POST SCORE</button>
+        </div>
+        <div id="victory-lb-status" class="status-msg"></div>
+      </div>
+
+      <button id="btn-victory-continue" class="pixel-btn btn-primary">🐾 ADOPT &amp; KEEP PLAYING</button>
+      <button id="btn-victory-newrun" class="pixel-btn btn-dark">↻ NEW GAME</button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       DEFEAT / RUNAWAY OVERLAY
+       (Contains exact required IDs for HTI_SCOREBOARD_UI)
+       ======================================================================== -->
+  <div class="overlay-backdrop hidden" id="overlay-defeat">
+    <div class="modal-card">
+      <div class="credits-banner">A Game By Head Trauma, inc.</div>
+      <h2 class="modal-title" style="color: #fb7185;">😿 KITTY RAN AWAY!</h2>
+      <p class="modal-subtitle">
+        Your cat felt neglected and wandered off to find snacks. Take better care next time!
+      </p>
+
+      <div class="lb-box" style="text-align: center;">
+        <div style="font-size: 8px; color: #94a3b8; margin-bottom: 6px;">FINAL SCORE</div>
+        <div id="defeat-score-val" style="font-size: 18px; color: #fb7185; margin-bottom: 8px;">0</div>
+
+        <div id="defeat-submit-wrap">
+          <div style="font-size: 8px; color: #cbd5e1; text-align: left;">SAVE TO LEADERBOARD:</div>
+          <div class="score-input-row">
+            <input type="text" id="defeat-name-input" class="pixel-input" maxlength="12" placeholder="MEOW" />
+            <button id="defeat-submit-btn" class="pixel-btn btn-primary" style="width: auto; margin-top: 0; padding: 10px 12px;">SAVE SCORE</button>
+          </div>
+        </div>
+        <div id="defeat-lb-status" class="status-msg"></div>
+      </div>
+
+      <div class="lb-box">
+        <div style="font-size: 8px; color: #facc15; margin-bottom: 6px;">🏆 TOP 5 CARETAKERS</div>
+        <div id="defeat-lb-list"></div>
+      </div>
+
+      <button id="btn-defeat-retry" class="pixel-btn btn-secondary">↻ TRY AGAIN</button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       LEADERBOARD MODAL OVERLAY
+       (Contains exact required IDs for HTI_SCOREBOARD_UI)
+       ======================================================================== -->
+  <div class="overlay-backdrop hidden" id="overlay-leaderboard">
+    <div class="modal-card">
+      <div class="credits-banner">A Game By Head Trauma, inc.</div>
+      <h2 class="modal-title">🏆 CAT CARE TOP 10</h2>
+      <div class="lb-box">
+        <div id="modal-lb-list"></div>
+      </div>
+      <button id="btn-close-lb" class="pixel-btn btn-dark">CLOSE</button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       LOCAL FALLBACK SHIM FOR window.HTI_LEADERBOARD
+       (Ensures standalone play works seamlessly if leaderboard.js isn't loaded,
+        while deferring completely if window.HTI_LEADERBOARD already exists!)
+       ======================================================================== -->
+  <script>
+    (function () {
+      if (!window.HTI_LEADERBOARD) {
+        const STORAGE_PREFIX = 'hti_local_lb_';
+        const DEFAULT_SCORES = [
+          { playerName: 'HEADTRAUMA', score: 12500 },
+          { playerName: 'NYANCAT', score: 9400 },
+          { playerName: 'PURRFECT', score: 7200 },
+          { playerName: 'WHISKERS', score: 4800 },
+          { playerName: 'KITTEN8BIT', score: 2500 }
+        ];
+
+        function readBoard(gameId) {
+          try {
+            const raw = localStorage.getItem(STORAGE_PREFIX + gameId);
+            if (!raw) return DEFAULT_SCORES.slice();
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : DEFAULT_SCORES.slice();
+          } catch (e) {
+            return DEFAULT_SCORES.slice();
+          }
+        }
+
+        function writeBoard(gameId, list) {
+          try {
+            localStorage.setItem(STORAGE_PREFIX + gameId, JSON.stringify(list));
+          } catch (e) {}
+        }
+
+        window.HTI_LEADERBOARD = {
+          async getTopScores(gameId, count = 10) {
+            const list = readBoard(gameId);
+            list.sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+            return list.slice(0, count);
+          },
+          async submitScore(gameId, playerName, score) {
+            const cleanName = String(playerName || 'PLAYER').trim().toUpperCase().slice(0, 12) || 'PLAYER';
+            const numScore = Math.max(0, Math.floor(Number(score) || 0));
+            const list = readBoard(gameId);
+            list.push({ playerName: cleanName, score: numScore, ts: Date.now() });
+            list.sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+            writeBoard(gameId, list.slice(0, 25));
+            return { playerName: cleanName, score: numScore };
+          }
+        };
+      }
+    })();
+  </script>
+
+  <!-- ========================================================================
+       HTI Games — Shared Scoreboard UI (Exact Provided Code)
+       ======================================================================== -->
+  <script>
+/*
+ * HTi Games — Shared Scoreboard UI
+ * A Game By Head Trauma, inc.
+ *
+ * Drives the leaderboard modal, the victory "POST SCORE" box and the
+ * defeat "SAVE SCORE" box + Top 5 preview. Talks to window.HTI_LEADERBOARD
+ * (from leaderboard.js) for the actual Firebase reads/writes.
+ */
+(function () {
+    'use strict';
+
+    const NAME_STORAGE_KEY = 'hti_player_callsign';
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (ch) => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        }[ch]));
+    }
+
+    function getSavedCallsign() {
+        try {
+            return localStorage.getItem(NAME_STORAGE_KEY) || '';
+        } catch (e) {
+            return '';
+        }
+    }
+
+    function saveCallsign(name) {
+        try {
+            localStorage.setItem(NAME_STORAGE_KEY, name);
+        } catch (e) {}
+    }
+
+    function create(options) {
+        const cfg = Object.assign({
+            gameId: 'game',
+            boardName: 'Top',
+            defaultName: 'PLAYER',
+            emptyText: 'No scores yet — be the first on the board!',
+            zeroScoreText: 'Score 0 — score some points to rank on the leaderboard!',
+            colors: {
+                muted: '#64748b',
+                error: '#e11d48',
+                success: '#059669'
+            },
+            getScore: () => 0,
+            onOpen: () => {},
+            onPosted: () => {}
+        }, options || {});
+
+        const $ = (id) => document.getElementById(id);
+        let submittedThisRound = false;
+
+        function message(text, color, padding = 12) {
+            return `<div style="text-align: center; color: ${color}; padding: ${padding}px 0; font-size: 12px;">${text}</div>`;
+        }
+
+        function renderRows(containerEl, scores) {
+            if (!scores || scores.length === 0) {
+                containerEl.innerHTML = message(cfg.emptyText, cfg.colors.muted, 14);
+                return;
+            }
+            containerEl.innerHTML = scores.map((entry, idx) => {
+                const rankClass = idx === 0 ? 'top-1' : idx === 1 ? 'top-2' : idx === 2 ? 'top-3' : '';
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                return `
+                    <div class="lb-row ${rankClass}">
+                        <span class="lb-rank">${medal}</span>
+                        <span class="lb-name">${escapeHtml(entry.playerName || 'AAA')}</span>
+                        <span class="lb-score">${Number(entry.score || 0).toLocaleString()}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function loadInto(containerEl, count = 10) {
+            containerEl.innerHTML = message(`Loading ${cfg.boardName} ${count}...`, cfg.colors.muted);
+            if (!window.HTI_LEADERBOARD) {
+                containerEl.innerHTML = message('Leaderboard offline (host via HTTP/GitHub Pages).', cfg.colors.error);
+                return;
+            }
+            try {
+                const scores = await window.HTI_LEADERBOARD.getTopScores(cfg.gameId, count);
+                renderRows(containerEl, scores);
+            } catch (err) {
+                containerEl.innerHTML = message('Could not load leaderboard. Check connection.', cfg.colors.error);
+            }
+        }
+
+        async function submit(inputEl, btnEl, statusEl, refreshListEl = null) {
+            const score = cfg.getScore();
+            if (submittedThisRound || score <= 0) return;
+            if (!window.HTI_LEADERBOARD) {
+                statusEl.textContent = 'Leaderboard module unavailable.';
+                statusEl.style.color = cfg.colors.error;
+                return;
+            }
+
+            const rawName = inputEl.value.trim().toUpperCase() || cfg.defaultName;
+            btnEl.disabled = true;
+            btnEl.textContent = 'SAVING...';
+            statusEl.textContent = '';
+
+            try {
+                const result = await window.HTI_LEADERBOARD.submitScore(cfg.gameId, rawName, score);
+                const savedName = (result && result.playerName) ? result.playerName : rawName;
+                inputEl.value = savedName;
+                saveCallsign(savedName);
+
+                submittedThisRound = true;
+                statusEl.textContent = `Saved ${savedName} (${score.toLocaleString()} pts) to ${cfg.boardName} 10!`;
+                statusEl.style.color = cfg.colors.success;
+                cfg.onPosted();
+
+                ['victory-submit-btn', 'defeat-submit-btn'].forEach((id) => {
+                    const b = $(id);
+                    if (b) {
+                        b.disabled = true;
+                        b.textContent = 'POSTED ✓';
+                    }
+                });
+
+                if (refreshListEl) {
+                    await loadInto(refreshListEl, 5);
+                }
+            } catch (err) {
+                btnEl.disabled = false;
+                btnEl.textContent = 'RETRY';
+                statusEl.textContent = 'Failed to submit score. Try again.';
+                statusEl.style.color = cfg.colors.error;
+            }
+        }
+
+        function open() {
+            cfg.onOpen();
+            $('overlay-leaderboard').classList.remove('hidden');
+            loadInto($('modal-lb-list'), 10);
+        }
+
+        function close() {
+            $('overlay-leaderboard').classList.add('hidden');
+        }
+
+        function resetRound() {
+            submittedThisRound = false;
+        }
+
+        function showVictory(score) {
+            $('victory-score-val').textContent = score.toLocaleString();
+            $('victory-name-input').value = getSavedCallsign();
+            const btn = $('victory-submit-btn');
+            btn.disabled = false;
+            btn.textContent = 'POST SCORE';
+            $('victory-lb-status').textContent = '';
+        }
+
+        function showDefeat(score) {
+            $('defeat-score-val').textContent = score.toLocaleString();
+            $('defeat-name-input').value = getSavedCallsign();
+            const btn = $('defeat-submit-btn');
+            const status = $('defeat-lb-status');
+            const wrap = $('defeat-submit-wrap');
+
+            if (score > 0) {
+                wrap.classList.remove('hidden');
+                btn.disabled = false;
+                btn.textContent = 'SAVE SCORE';
+                status.textContent = '';
+            } else {
+                wrap.classList.add('hidden');
+                status.textContent = cfg.zeroScoreText;
+                status.style.color = cfg.colors.muted;
+            }
+
+            loadInto($('defeat-lb-list'), 5);
+        }
+
+        // Wire up buttons
+        $('btn-leaderboard').addEventListener('click', open);
+        $('btn-start-lb').addEventListener('click', open);
+        $('btn-close-lb').addEventListener('click', close);
+
+        $('victory-submit-btn').addEventListener('click', () => {
+            submit($('victory-name-input'), $('victory-submit-btn'), $('victory-lb-status'));
+        });
+
+        $('defeat-submit-btn').addEventListener('click', () => {
+            submit($('defeat-name-input'), $('defeat-submit-btn'), $('defeat-lb-status'), $('defeat-lb-list'));
+        });
+
+        return {
+            open,
+            close,
+            loadInto,
+            resetRound,
+            showVictory,
+            showDefeat,
+            isSubmitted: () => submittedThisRound
+        };
+    }
+
+    window.HTI_SCOREBOARD_UI = { create };
+})();
+  </script>
+
+  <!-- ========================================================================
+       MAIN 8-BIT GIGACAT GAME ENGINE
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ----------------------------------------------------------------------
+         1. 8-BIT CHIPTUNE SOUND ENGINE (Web Audio API)
+         ---------------------------------------------------------------------- */
+      const sound = {
+        ctx: null,
+        muted: false,
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        },
+        tone(freq, duration = 0.09, type = 'square', vol = 0.08, delay = 0) {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        },
+        playBeep() {
+          this.tone(660, 0.06, 'square', 0.07);
+        },
+        playFeed() {
+          this.tone(330, 0.07, 'square', 0.08, 0);
+          this.tone(440, 0.07, 'square', 0.08, 0.08);
+          this.tone(554, 0.10, 'square', 0.08, 0.16);
+        },
+        playPurr() {
+          for (let i = 0; i < 4; i++) {
+            this.tone(180 + (i % 2) * 30, 0.06, 'triangle', 0.1, i * 0.07);
+          }
+        },
+        playPowerUp() {
+          const notes = [440, 554, 659, 880, 1108];
+          notes.forEach((f, idx) => this.tone(f, 0.08, 'square', 0.08, idx * 0.055));
+        },
+        playBonus() {
+          this.tone(987, 0.07, 'square', 0.09, 0);
+          this.tone(1318, 0.14, 'square', 0.09, 0.07);
+        },
+        playChime() {
+          const notes = [523, 659, 784, 1046];
+          notes.forEach((f, idx) => this.tone(f, 0.11, 'square', 0.09, idx * 0.09));
+        },
+        playEvolve() {
+          const fanfare = [523, 659, 784, 1046, 784, 1046, 1318];
+          fanfare.forEach((f, idx) => this.tone(f, 0.12, 'square', 0.1, idx * 0.11));
+        },
+        playDefeat() {
+          const sad = [440, 392, 349, 293, 220];
+          sad.forEach((f, idx) => this.tone(f, 0.18, 'sawtooth', 0.08, idx * 0.16));
+        }
+      };
+
+      /* ----------------------------------------------------------------------
+         2. SCOREBOARD INITIALIZATION (HTI_SCOREBOARD_UI)
+         ---------------------------------------------------------------------- */
+      const scoreboard = window.HTI_SCOREBOARD_UI.create({
+        gameId: 'gigacat',
+        boardName: 'Cat Care Top',
+        defaultName: 'MEOW',
+        getScore: () => Math.floor(state.score),
+        onOpen: () => sound.init(),
+        onPosted: () => sound.playChime()
+      });
+
+      /* ----------------------------------------------------------------------
+         3. BREEDS, STAGES & GAME STATE
+         ---------------------------------------------------------------------- */
+      const BREEDS = {
+        tabby:   { label: 'TABBY',   trait: '+10% XP',    stripe: true,  spot: false, tuxedo: false, darkBody: false },
+        calico:  { label: 'CALICO',  trait: '+10% COINS', stripe: false, spot: true,  tuxedo: false, darkBody: false },
+        tuxedo:  { label: 'TUXEDO',  trait: '+10% SCORE', stripe: false, spot: false, tuxedo: true,  darkBody: true  },
+        ginger:  { label: 'GINGER',  trait: '+15% HAPPY', stripe: true,  spot: false, tuxedo: false, darkBody: false },
+        siamese: { label: 'SIAMESE', trait: '+15% ENER',  stripe: false, spot: false, tuxedo: false, darkBody: false, points: true },
+        void:    { label: 'VOID',    trait: '2X BONUS',   stripe: false, spot: false, tuxedo: false, darkBody: true  }
+      };
+
+      const STAGES = [
+        { id: 'kitten',   tag: '[KIT]',   label: 'KITTEN',    minXp: 0,   maxXp: 100 },
+        { id: 'juvenile', tag: '[JUV]',   label: 'JUVENILE',  minXp: 100, maxXp: 260 },
+        { id: 'adult',    tag: '[ADULT]', label: 'ADULT CAT', minXp: 260, maxXp: 520 },
+        { id: 'royal',    tag: '[ROYAL]', label: 'ROYAL CAT', minXp: 520, maxXp: 9999 }
+      ];
+
+      const ACTIONS = ['feed', 'play', 'clean', 'sleep', 'heal', 'pet'];
+      const SAVE_STORAGE_KEY = 'gigacat_hti_save_v1';
+
+      const POWERUPS = {
+        catnip: { duration: 15, cooldown: 30 },
+        feeder: { duration: 20, cooldown: 40 },
+        laser:  { duration: 12, cooldown: 25 },
+        tuna:   { duration: 10, cooldown: 45 }
+      };
+
+      const state = {
+        running: false,
+        paused: false,
+        score: 0,
+        coins: 40,
+        combo: 1.0,
+        comboTimer: 0,
+        selectedActionIdx: 0,
+        cats: [],
+        activeCatIndex: 0,
+        freeAdoptionsAvailable: 0,
+        firstAdultCelebrated: false,
+        powerups: {
+          catnip: { active: 0, cd: 0 },
+          feeder: { active: 0, cd: 0 },
+          laser:  { active: 0, cd: 0 },
+          tuna:   { active: 0, cd: 0 }
+        },
+        particles: [],
+        bonusDrops: [],
+        animState: 'idle', // idle, eat, play, sleep, happy, sick
+        animTimer: 0,
+        catX: 160,
+        catDir: 1,
+        tickAccum: 0,
+        autoFeedAccum: 0,
+        dropSpawnTimer: 8,
+        autoSaveAccum: 0,
+        lastSavedScore: 0
+      };
+
+      /* ----------------------------------------------------------------------
+         3B. AUTOMATIC LOCALSTORAGE SAVE / RESTORE / OFFLINE PROGRESSION
+         ---------------------------------------------------------------------- */
+      let saveBadgeTimer = null;
+      function flashSaveBadge(text = 'SAVED ✓') {
+        const badge = document.getElementById('hud-save-status');
+        if (!badge) return;
+        badge.textContent = text;
+        badge.style.opacity = '1';
+        clearTimeout(saveBadgeTimer);
+        saveBadgeTimer = setTimeout(() => {
+          badge.style.opacity = '0.75';
+        }, 1200);
+      }
+
+      function saveGameState(silent = false) {
+        if (!state.running || !state.cats || state.cats.length === 0) return;
+        try {
+          const payload = {
+            version: 1,
+            savedAt: Date.now(),
+            score: Math.floor(state.score),
+            coins: Math.floor(state.coins),
+            combo: state.combo,
+            selectedActionIdx: state.selectedActionIdx,
+            cats: state.cats,
+            activeCatIndex: state.activeCatIndex,
+            freeAdoptionsAvailable: state.freeAdoptionsAvailable,
+            firstAdultCelebrated: state.firstAdultCelebrated,
+            powerups: state.powerups
+          };
+          localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
+          state.lastSavedScore = payload.score;
+          if (!silent) flashSaveBadge('SAVED ✓');
+        } catch (e) {
+          // Ignore quota or private-browsing storage restrictions
+        }
+      }
+
+      function loadSavedGameRaw() {
+        try {
+          const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.cats) || parsed.cats.length === 0) return null;
+          return parsed;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function clearSavedGame() {
+        try {
+          localStorage.removeItem(SAVE_STORAGE_KEY);
+        } catch (e) {}
+        refreshStartScreenSaveUI();
+      }
+
+      function refreshStartScreenSaveUI() {
+        const saved = loadSavedGameRaw();
+        const box = document.getElementById('resume-save-box');
+        const summary = document.getElementById('resume-save-summary');
+        const confirmBox = document.getElementById('overwrite-confirm-box');
+        if (confirmBox) confirmBox.classList.add('hidden');
+
+        if (!saved) {
+          box.classList.add('hidden');
+          return;
+        }
+
+        const totalCats = saved.cats.length;
+        const adultCats = saved.cats.filter(c => (c.stageIndex || 0) >= 2).length;
+        const leadName = (saved.cats[saved.activeCatIndex || 0] || saved.cats[0]).name || 'MOCHI';
+        summary.innerHTML =
+          `LEAD: <strong>${leadName}</strong> &bull; ${totalCats} CAT${totalCats > 1 ? 'S' : ''} (${adultCats} ADULT)<br>` +
+          `SCORE: <strong>${Number(saved.score || 0).toLocaleString()}</strong> &bull; COINS: <strong>${Number(saved.coins || 0)}</strong>`;
+        box.classList.remove('hidden');
+      }
+
+      function resumeSavedGame() {
+        const saved = loadSavedGameRaw();
+        if (!saved) return false;
+
+        sound.init();
+        sound.playChime();
+        scoreboard.resetRound();
+
+        state.running = true;
+        state.paused = false;
+        state.score = Number(saved.score || 0);
+        state.coins = Number(saved.coins || 0);
+        state.combo = Math.max(1.0, Number(saved.combo || 1.0));
+        state.comboTimer = 8;
+        state.selectedActionIdx = Number(saved.selectedActionIdx || 0);
+        state.cats = saved.cats.map((c) => Object.assign(createCat(c.name, c.breed), c));
+        state.activeCatIndex = Math.min(state.cats.length - 1, Math.max(0, Number(saved.activeCatIndex || 0)));
+        state.freeAdoptionsAvailable = Number(saved.freeAdoptionsAvailable || 0);
+        state.firstAdultCelebrated = Boolean(saved.firstAdultCelebrated);
+        state.particles = [];
+        state.bonusDrops = [];
+        state.animState = 'happy';
+        state.animTimer = 1.6;
+        state.autoSaveAccum = 0;
+
+        // Restore power-ups and deduct elapsed offline seconds from active/cooldown timers
+        const now = Date.now();
+        const rawElapsedSec = Math.max(0, (now - Number(saved.savedAt || now)) / 1000);
+        const cappedOfflineSec = Math.min(7200, rawElapsedSec); // Cap at 2 hours
+
+        Object.keys(state.powerups).forEach((k) => {
+          const sp = (saved.powerups && saved.powerups[k]) || { active: 0, cd: 0 };
+          state.powerups[k].active = Math.max(0, Number(sp.active || 0) - rawElapsedSec);
+          state.powerups[k].cd = Math.max(0, Number(sp.cd || 0) - rawElapsedSec);
+        });
+
+        // Apply gentle offline progression so cats never unfairly die while closed
+        const offlineMinutes = Math.floor(cappedOfflineSec / 60);
+        const adultCount = getAdultCount();
+        let welcomeMsg = `WELCOME BACK ${activeCat().name}!`;
+
+        if (offlineMinutes >= 1) {
+          const decayFactor = Math.min(28, offlineMinutes * 0.25);
+          state.cats.forEach((cat) => {
+            cat.hunger = Math.max(30, cat.hunger - decayFactor);
+            cat.happy = Math.max(35, cat.happy - decayFactor * 0.8);
+            cat.clean = Math.max(35, cat.clean - decayFactor * 0.7);
+            cat.energy = cat.isSleeping ? 100 : Math.max(35, cat.energy - decayFactor * 0.5);
+            if (cat.energy >= 99) cat.isSleeping = false;
+            cat.health = Math.max(50, cat.health);
+          });
+          const offlineCoins = Math.min(120, Math.floor(offlineMinutes * (0.5 + adultCount * 0.5)));
+          const offlineScore = Math.min(1500, offlineMinutes * (4 + adultCount * 6));
+          state.coins += offlineCoins;
+          state.score += offlineScore;
+          welcomeMsg = `WELCOME BACK! +${offlineCoins} COINS`;
+        }
+
+        document.getElementById('overlay-start').classList.add('hidden');
+        document.getElementById('overlay-victory').classList.add('hidden');
+        document.getElementById('overlay-defeat').classList.add('hidden');
+        document.getElementById('overlay-sanctuary').classList.add('hidden');
+
+        spawnHearts(6);
+        saveGameState(false);
+        updateUI();
+        showToast(welcomeMsg);
+        return true;
+      }
+
+      function createCat(name, breedKey) {
+        return {
+          id: 'cat_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+          name: (name || 'MOCHI').toUpperCase().slice(0, 10),
+          breed: BREEDS[breedKey] ? breedKey : 'tabby',
+          hunger: 82,
+          happy: 82,
+          energy: 88,
+          clean: 92,
+          health: 100,
+          xp: 0,
+          stageIndex: 0, // 0: kitten, 1: juvenile, 2: adult, 3: royal
+          poopCount: 0,
+          isSick: false,
+          isSleeping: false
+        };
+      }
+
+      function activeCat() {
+        return state.cats[state.activeCatIndex] || state.cats[0];
+      }
+
+      function getAdultCount() {
+        return state.cats.filter(c => c.stageIndex >= 2).length;
+      }
+
+      function getTotalMultiplier() {
+        const sanctuaryBonus = getAdultCount() * 0.25;
+        const catnipMult = state.powerups.catnip.active > 0 ? 2.0 : 1.0;
+        const breedMult = activeCat() && activeCat().breed === 'tuxedo' ? 1.1 : 1.0;
+        return state.combo * (1 + sanctuaryBonus) * catnipMult * breedMult;
+      }
+
+      /* ----------------------------------------------------------------------
+         4. TOAST & SCORE HELPERS
+         ---------------------------------------------------------------------- */
+      let toastTimeout = null;
+      function showToast(msg) {
+        const el = document.getElementById('lcd-toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => el.classList.remove('show'), 1800);
+      }
+
+      function addScore(basePoints, label) {
+        const earned = Math.round(basePoints * getTotalMultiplier());
+        state.score += earned;
+        if (label) {
+          showToast(`${label} +${earned}`);
+        }
+        spawnFloatingText(`+${earned}`, state.catX, 85);
+      }
+
+      function bumpCombo() {
+        state.combo = Math.min(5.0, +(state.combo + 0.25).toFixed(2));
+        state.comboTimer = 10;
+      }
+
+      function spawnFloatingText(text, x, y) {
+        state.particles.push({
+          type: 'text',
+          text,
+          x,
+          y,
+          vy: -18,
+          life: 1.1
+        });
+      }
+
+      function spawnHearts(count = 4) {
+        for (let i = 0; i < count; i++) {
+          state.particles.push({
+            type: 'heart',
+            x: state.catX + (Math.random() * 44 - 22),
+            y: 95 + (Math.random() * 14 - 7),
+            vy: -16 - Math.random() * 10,
+            life: 1.2
+          });
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         5. CARE ACTIONS & POWER-UPS
+         ---------------------------------------------------------------------- */
+      function performCareAction(action) {
+        if (!state.running || state.paused) return;
+        const cat = activeCat();
+        if (!cat) return;
+
+        sound.init();
+
+        if (action === 'sleep') {
+          cat.isSleeping = !cat.isSleeping;
+          sound.playBeep();
+          showToast(cat.isSleeping ? `${cat.name} NAPPING...` : `${cat.name} WOKE UP!`);
+          updateUI();
+          return;
+        }
+
+        // Waking up cat if interacting
+        if (cat.isSleeping) {
+          cat.isSleeping = false;
+        }
+
+        let xpGain = 10;
+        let coinGain = 4;
+
+        switch (action) {
+          case 'feed': {
+            if (cat.hunger >= 98) {
+              showToast('ALREADY FULL!');
+              sound.playBeep();
+              return;
+            }
+            cat.hunger = Math.min(100, cat.hunger + 26);
+            cat.energy = Math.min(100, cat.energy + 6);
+            if (Math.random() < 0.35) cat.poopCount = Math.min(3, cat.poopCount + 1);
+            state.animState = 'eat';
+            state.animTimer = 1.6;
+            sound.playFeed();
+            bumpCombo();
+            addScore(45, 'YUM FISH!');
+            break;
+          }
+          case 'play': {
+            if (cat.energy < 15) {
+              showToast('TOO TIRED! NAP FIRST');
+              sound.playBeep();
+              return;
+            }
+            const happyBoost = cat.breed === 'ginger' ? 32 : 25;
+            cat.happy = Math.min(100, cat.happy + happyBoost);
+            cat.energy = Math.max(0, cat.energy - 12);
+            cat.hunger = Math.max(0, cat.hunger - 7);
+            xpGain = 16;
+            coinGain = 7;
+            state.animState = 'play';
+            state.animTimer = 1.8;
+            sound.playPurr();
+            bumpCombo();
+            addScore(65, 'YARN FUN!');
+            spawnHearts(4);
+            break;
+          }
+          case 'clean': {
+            if (cat.clean >= 96 && cat.poopCount === 0) {
+              showToast('SQUEAKY CLEAN!');
+              sound.playBeep();
+              return;
+            }
+            cat.poopCount = 0;
+            cat.clean = 100;
+            cat.happy = Math.min(100, cat.happy + 10);
+            state.animState = 'happy';
+            state.animTimer = 1.3;
+            sound.playBonus();
+            bumpCombo();
+            addScore(50, 'FRESH LITTER!');
+            break;
+          }
+          case 'heal': {
+            if (!cat.isSick && cat.health >= 96) {
+              showToast('FEELING GREAT!');
+              sound.playBeep();
+              return;
+            }
+            cat.isSick = false;
+            cat.health = Math.min(100, cat.health + 45);
+            cat.happy = Math.max(10, cat.happy - 4);
+            state.animState = 'happy';
+            state.animTimer = 1.4;
+            sound.playChime();
+            bumpCombo();
+            addScore(75, 'ALL BETTER!');
+            break;
+          }
+          case 'pet': {
+            cat.happy = Math.min(100, cat.happy + 14);
+            xpGain = 8;
+            coinGain = 3;
+            state.animState = 'happy';
+            state.animTimer = 1.2;
+            sound.playPurr();
+            bumpCombo();
+            addScore(35, 'PURRRRR!');
+            spawnHearts(5);
+            break;
+          }
+        }
+
+        // Apply Breed & Buff XP/Coin bonuses
+        if (cat.breed === 'tabby') xpGain = Math.round(xpGain * 1.15);
+        if (state.powerups.catnip.active > 0) xpGain *= 2;
+        if (cat.breed === 'calico') coinGain = Math.ceil(coinGain * 1.25);
+
+        state.coins += coinGain;
+        grantXp(cat, xpGain);
+        saveGameState();
+        updateUI();
+      }
+
+      function grantXp(cat, amount) {
+        cat.xp += amount;
+        const nextIdx = cat.stageIndex + 1;
+        if (nextIdx < STAGES.length && cat.xp >= STAGES[nextIdx].minXp) {
+          cat.stageIndex = nextIdx;
+          sound.playEvolve();
+          spawnHearts(10);
+          const stageObj = STAGES[cat.stageIndex];
+          addScore(300 * cat.stageIndex, `EVOLVED: ${stageObj.label}!`);
+
+          // Reaching Adult Cat unlocks free adoption & triggers Victory Milestone once
+          if (cat.stageIndex === 2) {
+            state.freeAdoptionsAvailable += 1;
+            state.coins += 60;
+            saveGameState();
+            if (!state.firstAdultCelebrated) {
+              state.firstAdultCelebrated = true;
+              openVictoryModal(
+                `🎉 ${cat.name} IS AN ADULT CAT!`,
+                `${cat.name} matured into a full Adult Cat! You earned +25% Sanctuary Score Bonus & 1 FREE Kitten Adoption!`
+              );
+            } else {
+              showToast(`${cat.name} MATURED! +1 FREE ADOPT!`);
+            }
+          } else {
+            saveGameState();
+          }
+        }
+      }
+
+      function triggerPowerUp(key) {
+        if (!state.running || state.paused) return;
+        const pu = state.powerups[key];
+        const cfg = POWERUPS[key];
+        const cat = activeCat();
+        if (!pu || !cfg || !cat) return;
+
+        if (pu.cd > 0 || pu.active > 0) {
+          sound.playBeep();
+          showToast('COOLING DOWN!');
+          return;
+        }
+
+        sound.init();
+        sound.playPowerUp();
+        pu.active = cfg.duration;
+        pu.cd = cfg.cooldown;
+        bumpCombo();
+
+        if (key === 'catnip') {
+          cat.happy = 100;
+          state.animState = 'play';
+          state.animTimer = 2.2;
+          spawnHearts(8);
+          addScore(100, 'CATNIP FRENZY 2X!');
+        } else if (key === 'feeder') {
+          cat.hunger = Math.min(100, cat.hunger + 30);
+          cat.clean = 100;
+          cat.poopCount = 0;
+          addScore(90, 'AUTO-BOT ONLINE!');
+        } else if (key === 'laser') {
+          cat.happy = Math.min(100, cat.happy + 35);
+          grantXp(cat, 35);
+          spawnBonusDrop(true);
+          spawnBonusDrop(true);
+          state.animState = 'play';
+          state.animTimer = 2.0;
+          addScore(120, 'LASER BONUS STARS!');
+        } else if (key === 'tuna') {
+          cat.hunger = 100;
+          cat.happy = 100;
+          cat.energy = 100;
+          cat.clean = 100;
+          cat.health = 100;
+          cat.isSick = false;
+          cat.poopCount = 0;
+          grantXp(cat, 25);
+          spawnHearts(10);
+          addScore(180, 'ROYAL TUNA FEAST!');
+        }
+
+        saveGameState();
+        updateUI();
+      }
+
+      /* ----------------------------------------------------------------------
+         6. BONUS DROPS (Click/Tap Golden Stars & Fish on Canvas)
+         ---------------------------------------------------------------------- */
+      function spawnBonusDrop(isGolden = false) {
+        if (state.bonusDrops.length >= 4) return;
+        state.bonusDrops.push({
+          x: 36 + Math.random() * 248,
+          y: 28 + Math.random() * 85,
+          kind: isGolden ? 'star' : (Math.random() < 0.5 ? 'star' : 'fish'),
+          life: 7.5,
+          bobOffset: Math.random() * Math.PI * 2
+        });
+      }
+
+      function handleCanvasTap(clientX, clientY) {
+        if (!state.running || state.paused) return;
+        sound.init();
+        const canvas = document.getElementById('gameCanvas');
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const px = (clientX - rect.left) * scaleX;
+        const py = (clientY - rect.top) * scaleY;
+
+        // Check if player tapped a bonus drop
+        for (let i = state.bonusDrops.length - 1; i >= 0; i--) {
+          const d = state.bonusDrops[i];
+          const dist = Math.hypot(px - d.x, py - d.y);
+          if (dist <= 24) {
+            state.bonusDrops.splice(i, 1);
+            sound.playBonus();
+            bumpCombo();
+            const cat = activeCat();
+            const mult = cat && cat.breed === 'void' ? 2 : 1;
+            const coinReward = (d.kind === 'star' ? 15 : 10) * mult;
+            state.coins += coinReward;
+            addScore(110 * mult, `BONUS +${coinReward} COINS!`);
+            spawnHearts(4);
+            saveGameState();
+            updateUI();
+            return;
+          }
+        }
+
+        // Otherwise tapping the cat pets it!
+        if (Math.hypot(px - state.catX, py - 125) <= 45) {
+          performCareAction('pet');
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         7. SIMULATION LOOP (Decay, Power-Up Timers, Passive Sanctuary Income)
+         ---------------------------------------------------------------------- */
+      function stepSimulation(dt) {
+        if (!state.running || state.paused) return;
+        const cat = activeCat();
+        if (!cat) return;
+
+        // Animation timers
+        if (state.animTimer > 0) {
+          state.animTimer -= dt;
+          if (state.animTimer <= 0) state.animState = 'idle';
+        }
+
+        // Cat horizontal roaming
+        if (!cat.isSleeping) {
+          const speed = state.animState === 'play' ? 42 : 16;
+          state.catX += state.catDir * speed * dt;
+          if (state.catX > 258) { state.catX = 258; state.catDir = -1; }
+          if (state.catX < 62)  { state.catX = 62;  state.catDir = 1; }
+        }
+
+        // Combo decay timer
+        if (state.combo > 1.0) {
+          state.comboTimer -= dt;
+          if (state.comboTimer <= 0) {
+            state.combo = Math.max(1.0, +(state.combo - 0.25).toFixed(2));
+            state.comboTimer = 5;
+          }
+        }
+
+        // Power-up active & cooldown timers
+        Object.keys(state.powerups).forEach((k) => {
+          const p = state.powerups[k];
+          if (p.active > 0) p.active = Math.max(0, p.active - dt);
+          if (p.cd > 0) p.cd = Math.max(0, p.cd - dt);
+        });
+
+        // Auto-Feeder Bot periodic pulse
+        if (state.powerups.feeder.active > 0) {
+          state.autoFeedAccum += dt;
+          if (state.autoFeedAccum >= 3.0) {
+            state.autoFeedAccum = 0;
+            cat.hunger = Math.min(100, cat.hunger + 12);
+            cat.clean = Math.min(100, cat.clean + 15);
+            cat.poopCount = 0;
+            addScore(25, 'AUTO-BOT CARE!');
+          }
+        }
+
+        // Spawn bonus stars/fish periodically
+        state.dropSpawnTimer -= dt;
+        if (state.dropSpawnTimer <= 0) {
+          state.dropSpawnTimer = state.powerups.laser.active > 0 ? 4.5 : 11;
+          spawnBonusDrop(false);
+        }
+
+        // Update bonus drops & particles
+        for (let i = state.bonusDrops.length - 1; i >= 0; i--) {
+          state.bonusDrops[i].life -= dt;
+          if (state.bonusDrops[i].life <= 0) state.bonusDrops.splice(i, 1);
+        }
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) state.particles.splice(i, 1);
+        }
+
+        // 1-second care & passive score tick
+        state.tickAccum += dt;
+        if (state.tickAccum >= 1.0) {
+          state.tickAccum -= 1.0;
+
+          const shielded = state.powerups.tuna.active > 0;
+          const catnipActive = state.powerups.catnip.active > 0;
+
+          if (!shielded) {
+            const hungerRate = cat.isSleeping ? 0.55 : 1.05;
+            const happyRate = catnipActive ? 0 : (cat.poopCount > 0 ? 1.4 : 0.85);
+            const energyRate = cat.isSleeping ? -3.4 : (cat.breed === 'siamese' ? 0.55 : 0.75);
+            const cleanRate = cat.poopCount > 0 ? 1.5 : 0.45;
+
+            cat.hunger = Math.max(0, cat.hunger - hungerRate);
+            cat.happy = Math.max(0, cat.happy - happyRate);
+            cat.energy = Math.min(100, Math.max(0, cat.energy - energyRate));
+            cat.clean = Math.max(0, cat.clean - cleanRate);
+
+            if (cat.energy >= 99 && cat.isSleeping) {
+              cat.isSleeping = false;
+              showToast(`${cat.name} WELL RESTED!`);
+            }
+
+            // Sickness check if dirty or starving
+            if ((cat.clean < 20 || cat.hunger < 15) && !cat.isSick && Math.random() < 0.08) {
+              cat.isSick = true;
+              showToast(`⚠️ ${cat.name} FEELS SICK!`);
+              sound.playBeep();
+            }
+
+            // Health impact
+            if (cat.isSick || cat.hunger === 0 || cat.clean === 0 || cat.happy === 0) {
+              cat.health = Math.max(0, cat.health - (cat.isSick ? 2.4 : 1.5));
+            } else if (cat.hunger > 50 && cat.clean > 50) {
+              cat.health = Math.min(100, cat.health + 0.5);
+            }
+          }
+
+          // Purrfect Care passive XP + Score + Sanctuary Adult Cat passive income
+          const allGood = cat.hunger >= 60 && cat.happy >= 60 && cat.clean >= 60 && !cat.isSick;
+          const adultCats = getAdultCount();
+          const passivePts = (allGood ? 6 : 2) + (adultCats * 8);
+          state.score += Math.round(passivePts * (state.powerups.catnip.active > 0 ? 2 : 1));
+
+          if (allGood) {
+            grantXp(cat, 1.5);
+          }
+
+          // Check Defeat Condition
+          if (cat.health <= 0) {
+            triggerDefeat();
+            return;
+          }
+
+          // Periodic auto-save every 5 seconds or if score jumped significantly
+          state.autoSaveAccum += 1;
+          if (state.autoSaveAccum >= 5 || (state.score - state.lastSavedScore) >= 250) {
+            state.autoSaveAccum = 0;
+            saveGameState();
+          }
+
+          updateUI();
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         8. 8-BIT PIXEL ART CANVAS RENDERER
+         ---------------------------------------------------------------------- */
+      function drawPixelRect(ctx, x, y, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      }
+
+      function renderScene(timeSec) {
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+
+        const DARK = '#0f380f';
+        const MID = '#306230';
+        const LIGHT = '#8bac0f';
+        const BG = '#9bbc0f';
+
+        // Clear LCD background
+        ctx.fillStyle = BG;
+        ctx.fillRect(0, 0, W, H);
+
+        // Background Pixel Wallpaper & Window
+        drawPixelRect(ctx, 22, 22, 54, 42, MID);
+        drawPixelRect(ctx, 26, 26, 46, 34, BG);
+        drawPixelRect(ctx, 48, 26, 2, 34, MID);
+        drawPixelRect(ctx, 26, 42, 46, 2, MID);
+        // Sun / Moon in window
+        drawPixelRect(ctx, 33, 31, 6, 6, DARK);
+
+        // Bookshelf / Cat Tree silhouette on right
+        drawPixelRect(ctx, 264, 54, 8, 96, MID);
+        drawPixelRect(ctx, 248, 54, 40, 6, DARK);
+        drawPixelRect(ctx, 252, 92, 32, 6, DARK);
+        drawPixelRect(ctx, 244, 146, 48, 6, DARK);
+
+        // Floor line & checkered pixel rug
+        drawPixelRect(ctx, 0, 152, W, 3, DARK);
+        for (let rx = 20; rx < 300; rx += 16) {
+          drawPixelRect(ctx, rx, 158, 8, 4, MID);
+          drawPixelRect(ctx, rx + 8, 164, 8, 4, MID);
+        }
+
+        // Sanctuary mini-cats sitting in the background!
+        let bgSlot = 0;
+        state.cats.forEach((c, idx) => {
+          if (idx === state.activeCatIndex) return;
+          const bx = 98 + bgSlot * 34;
+          bgSlot++;
+          if (bx > 235) return;
+          const bob = Math.sin(timeSec * 3 + idx) > 0 ? 0 : 1;
+          drawMiniBackgroundCat(ctx, bx, 140 + bob, DARK, MID);
+        });
+
+        const cat = activeCat();
+        if (!cat) return;
+
+        // Draw Poop piles if dirty
+        for (let p = 0; p < cat.poopCount; p++) {
+          const px = 34 + p * 22;
+          const py = 142;
+          drawPixelRect(ctx, px + 4, py, 4, 3, DARK);
+          drawPixelRect(ctx, px + 2, py + 3, 8, 3, DARK);
+          drawPixelRect(ctx, px, py + 6, 12, 4, DARK);
+          // Stink lines
+          const wave = Math.sin(timeSec * 6 + p) * 2;
+          drawPixelRect(ctx, px + 3 + wave, py - 6, 2, 4, MID);
+          drawPixelRect(ctx, px + 8 - wave, py - 8, 2, 4, MID);
+        }
+
+        // Draw Food Bowl when eating
+        if (state.animState === 'eat') {
+          const bowlX = state.catX + (state.catDir * 28);
+          drawPixelRect(ctx, bowlX - 10, 144, 20, 8, DARK);
+          drawPixelRect(ctx, bowlX - 7, 141, 14, 3, MID);
+        }
+
+        // Draw Yarn Ball when playing
+        if (state.animState === 'play') {
+          const yarnX = state.catX + Math.sin(timeSec * 10) * 32;
+          const yarnY = 140 - Math.abs(Math.cos(timeSec * 10)) * 14;
+          drawPixelRect(ctx, yarnX - 6, yarnY - 6, 12, 12, DARK);
+          drawPixelRect(ctx, yarnX - 3, yarnY - 3, 6, 6, LIGHT);
+        }
+
+        // Draw Main Cat Sprite
+        drawCatSprite(ctx, cat, state.catX, 152, state.catDir, timeSec);
+
+        // Draw Bonus Drops (Stars / Fish)
+        state.bonusDrops.forEach((d) => {
+          const bobY = d.y + Math.sin(timeSec * 5 + d.bobOffset) * 4;
+          drawBonusItem(ctx, d.x, bobY, d.kind, DARK, LIGHT);
+        });
+
+        // Draw Particles (Hearts & Floating Score Popups)
+        ctx.font = '8px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        state.particles.forEach((pt) => {
+          if (pt.type === 'heart') {
+            drawPixelHeart(ctx, pt.x, pt.y, DARK);
+          } else {
+            ctx.fillStyle = DARK;
+            ctx.fillText(pt.text, Math.round(pt.x), Math.round(pt.y));
+          }
+        });
+
+        // Active Buff Indicator Banner on Canvas Bottom
+        const activeBuffs = [];
+        if (state.powerups.catnip.active > 0) activeBuffs.push(`CATNIP:${Math.ceil(state.powerups.catnip.active)}s`);
+        if (state.powerups.feeder.active > 0) activeBuffs.push(`BOT:${Math.ceil(state.powerups.feeder.active)}s`);
+        if (state.powerups.laser.active > 0) activeBuffs.push(`LASER:${Math.ceil(state.powerups.laser.active)}s`);
+        if (state.powerups.tuna.active > 0) activeBuffs.push(`SHIELD:${Math.ceil(state.powerups.tuna.active)}s`);
+
+        if (activeBuffs.length > 0) {
+          ctx.fillStyle = DARK;
+          ctx.font = '7px "Press Start 2P", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(activeBuffs.join(' '), 8, 192);
+        }
+      }
+
+      function drawCatSprite(ctx, cat, cx, groundY, dir, timeSec) {
+        const DARK = '#0f380f';
+        const MID = '#306230';
+        const LIGHT = '#8bac0f';
+        const breed = BREEDS[cat.breed] || BREEDS.tabby;
+
+        // Scale based on life stage: 0=kitten, 1=juvenile, 2=adult, 3=royal
+        const px = cat.stageIndex === 0 ? 3 : (cat.stageIndex === 1 ? 3.5 : 4);
+        const bounce = cat.isSleeping ? 0 : (Math.sin(timeSec * 6) > 0 ? 0 : -px);
+        const baseY = groundY + bounce;
+
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(baseY));
+        if (dir < 0) ctx.scale(-1, 1);
+
+        const bodyColor = breed.darkBody ? DARK : MID;
+        const detailColor = breed.darkBody ? LIGHT : DARK;
+
+        if (cat.isSleeping) {
+          // Curled Sleeping Ball
+          drawPixelRect(ctx, -6 * px, -6 * px, 12 * px, 6 * px, bodyColor);
+          drawPixelRect(ctx, -5 * px, -8 * px, 2 * px, 2 * px, detailColor);
+          drawPixelRect(ctx, 2 * px, -8 * px, 2 * px, 2 * px, detailColor);
+          // Closed eyes
+          drawPixelRect(ctx, -3 * px, -4 * px, 2 * px, 1 * px, detailColor);
+          drawPixelRect(ctx, 1 * px, -4 * px, 2 * px, 1 * px, detailColor);
+          ctx.restore();
+
+          // Floating Zzz
+          ctx.fillStyle = DARK;
+          ctx.font = '8px "Press Start 2P", monospace';
+          const zShift = Math.sin(timeSec * 3) * 3;
+          ctx.fillText('Z', cx + 16, groundY - 26 + zShift);
+          ctx.fillText('z', cx + 25, groundY - 35 - zShift);
+          return;
+        }
+
+        // Tail (animated wag)
+        const tailWag = Math.sin(timeSec * 7) > 0 ? -px : 0;
+        drawPixelRect(ctx, -8 * px, -7 * px + tailWag, 2 * px, 4 * px, detailColor);
+        drawPixelRect(ctx, -9 * px, -9 * px + tailWag, 2 * px, 3 * px, detailColor);
+
+        // Torso
+        drawPixelRect(ctx, -6 * px, -8 * px, 11 * px, 6 * px, bodyColor);
+
+        // Tuxedo white chest or Calico spots
+        if (breed.tuxedo) {
+          drawPixelRect(ctx, 2 * px, -7 * px, 3 * px, 5 * px, LIGHT);
+        } else if (breed.spot) {
+          drawPixelRect(ctx, -4 * px, -7 * px, 3 * px, 3 * px, DARK);
+          drawPixelRect(ctx, 0, -5 * px, 3 * px, 2 * px, LIGHT);
+        } else if (breed.stripe) {
+          drawPixelRect(ctx, -3 * px, -8 * px, 1 * px, 3 * px, DARK);
+          drawPixelRect(ctx, -1 * px, -8 * px, 1 * px, 3 * px, DARK);
+        }
+
+        // Legs / Paws (animated step)
+        const step = Math.sin(timeSec * 8) > 0 ? 0 : px;
+        drawPixelRect(ctx, -5 * px, -2 * px, 2 * px, 2 * px - (step ? 1 : 0), detailColor);
+        drawPixelRect(ctx, 2 * px, -2 * px, 2 * px, 2 * px - (step ? 0 : 1), detailColor);
+
+        // Head
+        drawPixelRect(ctx, -3 * px, -15 * px, 9 * px, 7 * px, breed.points ? DARK : bodyColor);
+
+        // Ears
+        drawPixelRect(ctx, -3 * px, -18 * px, 2 * px, 3 * px, detailColor);
+        drawPixelRect(ctx, 4 * px, -18 * px, 2 * px, 3 * px, detailColor);
+
+        // Royal Crown for Stage 3 (Royal Cat)
+        if (cat.stageIndex >= 3) {
+          drawPixelRect(ctx, -1 * px, -21 * px, 5 * px, 2 * px, DARK);
+          drawPixelRect(ctx, -1 * px, -23 * px, 1 * px, 2 * px, DARK);
+          drawPixelRect(ctx, 1 * px, -23 * px, 1 * px, 2 * px, DARK);
+          drawPixelRect(ctx, 3 * px, -23 * px, 1 * px, 2 * px, DARK);
+        }
+
+        // Eyes
+        const eyeColor = breed.darkBody || breed.points ? LIGHT : DARK;
+        if (cat.isSick) {
+          // Dizzy X eyes
+          drawPixelRect(ctx, -1 * px, -13 * px, 2 * px, 2 * px, eyeColor);
+          drawPixelRect(ctx, 3 * px, -13 * px, 2 * px, 2 * px, eyeColor);
+        } else if (state.animState === 'happy' || state.animState === 'eat') {
+          // Happy arched eyes ^ ^
+          drawPixelRect(ctx, -1 * px, -13 * px, 2 * px, 1 * px, eyeColor);
+          drawPixelRect(ctx, 3 * px, -13 * px, 2 * px, 1 * px, eyeColor);
+        } else {
+          // Cute blinking eyes
+          const blink = Math.sin(timeSec * 2.1) > 0.96;
+          drawPixelRect(ctx, -1 * px, -13 * px, 1.5 * px, blink ? 1 : 2 * px, eyeColor);
+          drawPixelRect(ctx, 3 * px, -13 * px, 1.5 * px, blink ? 1 : 2 * px, eyeColor);
+        }
+
+        // Nose & Mouth
+        drawPixelRect(ctx, 1 * px, -11 * px, 1.5 * px, 1 * px, eyeColor);
+        if (state.animState === 'eat' || state.animState === 'play') {
+          drawPixelRect(ctx, 1 * px, -10 * px, 2 * px, 1.5 * px, eyeColor);
+        }
+
+        // Whiskers
+        drawPixelRect(ctx, 6 * px, -12 * px, 2 * px, 1, DARK);
+        drawPixelRect(ctx, 6 * px, -10 * px, 2 * px, 1, DARK);
+
+        ctx.restore();
+      }
+
+      function drawMiniBackgroundCat(ctx, x, y, dark, mid) {
+        drawPixelRect(ctx, x, y, 14, 10, mid);
+        drawPixelRect(ctx, x + 2, y - 6, 10, 6, mid);
+        drawPixelRect(ctx, x + 2, y - 9, 2, 3, dark);
+        drawPixelRect(ctx, x + 10, y - 9, 2, 3, dark);
+        drawPixelRect(ctx, x + 4, y - 4, 2, 2, dark);
+        drawPixelRect(ctx, x + 8, y - 4, 2, 2, dark);
+      }
+
+      function drawBonusItem(ctx, x, y, kind, dark, light) {
+        if (kind === 'star') {
+          drawPixelRect(ctx, x - 2, y - 8, 4, 16, dark);
+          drawPixelRect(ctx, x - 8, y - 2, 16, 4, dark);
+          drawPixelRect(ctx, x - 5, y - 5, 10, 10, dark);
+          drawPixelRect(ctx, x - 2, y - 2, 4, 4, light);
+        } else {
+          // Pixel Fish
+          drawPixelRect(ctx, x - 6, y - 4, 10, 8, dark);
+          drawPixelRect(ctx, x - 10, y - 6, 4, 12, dark);
+          drawPixelRect(ctx, x + 4, y - 2, 3, 4, dark);
+          drawPixelRect(ctx, x + 1, y - 2, 2, 2, light);
+        }
+      }
+
+      function drawPixelHeart(ctx, x, y, color) {
+        drawPixelRect(ctx, x - 4, y - 2, 3, 3, color);
+        drawPixelRect(ctx, x + 1, y - 2, 3, 3, color);
+        drawPixelRect(ctx, x - 5, y, 10, 3, color);
+        drawPixelRect(ctx, x - 3, y + 3, 6, 2, color);
+        drawPixelRect(ctx, x - 1, y + 5, 2, 2, color);
+      }
+
+      /* ----------------------------------------------------------------------
+         9. HUD & UI SYNCHRONIZATION
+         ---------------------------------------------------------------------- */
+      function updateUI() {
+        const cat = activeCat();
+        if (!cat) return;
+        const stage = STAGES[cat.stageIndex] || STAGES[0];
+
+        document.getElementById('hud-cat-name').textContent = cat.name;
+        document.getElementById('hud-stage-tag').textContent = stage.tag;
+        document.getElementById('stage-indicator').textContent = `STAGE: ${stage.label}`;
+        document.getElementById('hud-score').textContent = Math.floor(state.score).toLocaleString();
+        document.getElementById('hud-combo').textContent = `${getTotalMultiplier().toFixed(2)}x`;
+        document.getElementById('hud-coins').textContent = state.coins;
+        document.getElementById('cat-count-badge').textContent = state.cats.length;
+        document.getElementById('sanctuary-bonus-label').textContent = `SANCTUARY: +${getAdultCount() * 25}%`;
+
+        // Update Care Bars
+        setStatBar('hunger', cat.hunger);
+        setStatBar('happy', cat.happy);
+        setStatBar('energy', cat.energy);
+        setStatBar('clean', cat.clean);
+        setStatBar('health', cat.health);
+
+        // Growth Bar
+        const span = Math.max(1, stage.maxXp - stage.minXp);
+        const pct = cat.stageIndex >= 3 ? 100 : Math.min(100, Math.round(((cat.xp - stage.minXp) / span) * 100));
+        document.getElementById('label-growth').textContent = cat.stageIndex >= 3 ? 'MAX LVL' : 'GROWTH';
+        document.getElementById('val-growth').textContent = `${pct}%`;
+        document.getElementById('bar-growth').style.width = `${pct}%`;
+
+        // Highlight selected action button
+        document.querySelectorAll('.care-btn').forEach((btn, idx) => {
+          btn.classList.toggle('selected', idx === state.selectedActionIdx);
+        });
+
+        // Update Power-Up Cooldowns & Buff Badges
+        Object.keys(state.powerups).forEach((k) => {
+          const p = state.powerups[k];
+          const cfg = POWERUPS[k];
+          const btn = document.getElementById(`pu-${k}`);
+          const tm = document.getElementById(`tm-${k}`);
+          const cdOverlay = document.getElementById(`cd-${k}`);
+
+          if (p.active > 0) {
+            btn.classList.add('active-buff');
+            btn.disabled = true;
+            tm.textContent = `${Math.ceil(p.active)}s ON`;
+            cdOverlay.style.width = `${(p.active / cfg.duration) * 100}%`;
+          } else if (p.cd > 0) {
+            btn.classList.remove('active-buff');
+            btn.disabled = true;
+            tm.textContent = `${Math.ceil(p.cd)}s`;
+            cdOverlay.style.width = `${(p.cd / cfg.cooldown) * 100}%`;
+          } else {
+            btn.classList.remove('active-buff');
+            btn.disabled = false;
+            tm.textContent = 'READY';
+            cdOverlay.style.width = '0%';
+          }
+        });
+      }
+
+      function setStatBar(key, val) {
+        const rounded = Math.round(val);
+        document.getElementById(`val-${key}`).textContent = `${rounded}%`;
+        const fill = document.getElementById(`bar-${key}`);
+        fill.style.width = `${rounded}%`;
+        fill.classList.toggle('danger', rounded <= 25);
+      }
+
+      /* ----------------------------------------------------------------------
+         10. SANCTUARY / MULTI-CAT ADOPTION MODAL
+         ---------------------------------------------------------------------- */
+      function openSanctuary() {
+        sound.init();
+        sound.playBeep();
+        state.paused = true;
+        renderSanctuaryList();
+        document.getElementById('overlay-sanctuary').classList.remove('hidden');
+      }
+
+      function closeSanctuary() {
+        sound.playBeep();
+        state.paused = false;
+        document.getElementById('overlay-sanctuary').classList.add('hidden');
+        updateUI();
+      }
+
+      function renderSanctuaryList() {
+        const listEl = document.getElementById('sanctuary-cat-list');
+        listEl.innerHTML = state.cats.map((c, idx) => {
+          const st = STAGES[c.stageIndex] || STAGES[0];
+          const br = BREEDS[c.breed] || BREEDS.tabby;
+          const isAct = idx === state.activeCatIndex;
+          return `
+            <div class="cat-card ${isAct ? 'active-cat' : ''}">
+              <div class="cat-card-info">
+                <strong>${c.name} (${br.label})</strong>
+                <span class="cat-card-meta">${st.label} &bull; ${br.trait} &bull; HP ${Math.round(c.health)}%</span>
+              </div>
+              <button class="mini-hw-btn" data-switch-cat="${idx}" ${isAct ? 'disabled' : ''}>
+                ${isAct ? 'ACTIVE' : 'CARE'}
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-switch-cat]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-switch-cat'));
+            state.activeCatIndex = idx;
+            sound.playPurr();
+            saveGameState();
+            renderSanctuaryList();
+            updateUI();
+          });
+        });
+
+        // Adoption availability
+        const header = document.getElementById('adopt-status-header');
+        const confirmBtn = document.getElementById('btn-adopt-confirm');
+        if (state.freeAdoptionsAvailable > 0) {
+          header.textContent = `🎁 ${state.freeAdoptionsAvailable} FREE KITTEN ADOPTION AVAILABLE!`;
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = '➕ ADOPT FREE KITTEN';
+        } else if (state.coins >= 150) {
+          header.textContent = `ADOPT ANOTHER KITTEN (COST: 150 COINS | YOU HAVE: ${state.coins})`;
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = '➕ ADOPT (150 COINS)';
+        } else {
+          header.textContent = `NEED 150 COINS OR MATURE A CAT TO ADOPT (COINS: ${state.coins})`;
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = 'LOCKED (150 COINS)';
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         11. VICTORY, DEFEAT & NEW GAME LIFECYCLE
+         ---------------------------------------------------------------------- */
+      function openVictoryModal(headline, subtext) {
+        state.paused = true;
+        document.getElementById('victory-headline').textContent = headline;
+        document.getElementById('victory-subtext').textContent = subtext;
+        scoreboard.showVictory(Math.floor(state.score));
+        document.getElementById('overlay-victory').classList.remove('hidden');
+      }
+
+      function triggerDefeat() {
+        state.running = false;
+        clearSavedGame();
+        sound.playDefeat();
+        scoreboard.showDefeat(Math.floor(state.score));
+        document.getElementById('overlay-defeat').classList.remove('hidden');
+      }
+
+      function startNewGame(initialName, initialBreed) {
+        sound.init();
+        sound.playChime();
+        scoreboard.resetRound();
+
+        state.running = true;
+        state.paused = false;
+        state.score = 0;
+        state.coins = 40;
+        state.combo = 1.0;
+        state.comboTimer = 0;
+        state.selectedActionIdx = 0;
+        state.cats = [createCat(initialName || 'MOCHI', initialBreed || 'tabby')];
+        state.activeCatIndex = 0;
+        state.freeAdoptionsAvailable = 0;
+        state.firstAdultCelebrated = false;
+        state.particles = [];
+        state.bonusDrops = [];
+        state.animState = 'happy';
+        state.animTimer = 1.5;
+        state.autoSaveAccum = 0;
+
+        Object.keys(state.powerups).forEach((k) => {
+          state.powerups[k].active = 0;
+          state.powerups[k].cd = 0;
+        });
+
+        document.getElementById('overlay-start').classList.add('hidden');
+        document.getElementById('overlay-victory').classList.add('hidden');
+        document.getElementById('overlay-defeat').classList.add('hidden');
+        document.getElementById('overlay-sanctuary').classList.add('hidden');
+
+        spawnHearts(6);
+        saveGameState();
+        updateUI();
+        showToast(`WELCOME ${state.cats[0].name}!`);
+      }
+
+      /* ----------------------------------------------------------------------
+         12. EVENT LISTENERS & MAIN ANIMATION LOOP
+         ---------------------------------------------------------------------- */
+      function wireBreedSelector(containerId) {
+        const container = document.getElementById(containerId);
+        container.querySelectorAll('.breed-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            sound.playBeep();
+            container.querySelectorAll('.breed-chip').forEach(c => c.classList.remove('selected'));
+            chip.classList.add('selected');
+          });
+        });
+      }
+
+      function getSelectedBreed(containerId) {
+        const sel = document.querySelector(`#${containerId} .breed-chip.selected`);
+        return sel ? sel.getAttribute('data-breed') : 'tabby';
+      }
+
+      function initBindings() {
+        wireBreedSelector('start-breed-selector');
+        wireBreedSelector('adopt-breed-selector');
+
+        // Continue Saved Game
+        document.getElementById('btn-continue-save').addEventListener('click', () => {
+          resumeSavedGame();
+        });
+
+        // Start New Game (asks inline confirmation if an existing save would be overwritten)
+        document.getElementById('btn-start-game').addEventListener('click', () => {
+          const existing = loadSavedGameRaw();
+          if (existing) {
+            sound.playBeep();
+            document.getElementById('overwrite-confirm-box').classList.remove('hidden');
+            return;
+          }
+          const name = document.getElementById('start-cat-name').value.trim() || 'MOCHI';
+          const breed = getSelectedBreed('start-breed-selector');
+          startNewGame(name, breed);
+        });
+
+        document.getElementById('btn-confirm-overwrite').addEventListener('click', () => {
+          const name = document.getElementById('start-cat-name').value.trim() || 'MOCHI';
+          const breed = getSelectedBreed('start-breed-selector');
+          clearSavedGame();
+          startNewGame(name, breed);
+        });
+
+        document.getElementById('btn-cancel-overwrite').addEventListener('click', () => {
+          sound.playBeep();
+          document.getElementById('overwrite-confirm-box').classList.add('hidden');
+        });
+
+        // Care Buttons
+        document.querySelectorAll('.care-btn').forEach((btn, idx) => {
+          btn.addEventListener('click', () => {
+            state.selectedActionIdx = idx;
+            performCareAction(btn.getAttribute('data-action'));
+          });
+        });
+
+        // Power-Up Buttons
+        document.querySelectorAll('.pu-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            triggerPowerUp(btn.getAttribute('data-pu'));
+          });
+        });
+
+        // Physical A / B / C Buttons
+        document.getElementById('hw-btn-a').addEventListener('click', () => {
+          sound.playBeep();
+          state.selectedActionIdx = (state.selectedActionIdx + 1) % ACTIONS.length;
+          updateUI();
+          showToast(`SELECT: ${ACTIONS[state.selectedActionIdx].toUpperCase()}`);
+        });
+
+        document.getElementById('hw-btn-b').addEventListener('click', () => {
+          performCareAction(ACTIONS[state.selectedActionIdx]);
+        });
+
+        document.getElementById('hw-btn-c').addEventListener('click', () => {
+          if (state.running) openSanctuary();
+        });
+
+        // Sanctuary & Adoption
+        document.getElementById('btn-sanctuary').addEventListener('click', () => {
+          if (state.running) openSanctuary();
+        });
+        document.getElementById('btn-close-sanctuary').addEventListener('click', closeSanctuary);
+
+        document.getElementById('btn-adopt-confirm').addEventListener('click', () => {
+          if (state.freeAdoptionsAvailable > 0) {
+            state.freeAdoptionsAvailable -= 1;
+          } else if (state.coins >= 150) {
+            state.coins -= 150;
+          } else {
+            return;
+          }
+          const rawName = document.getElementById('adopt-cat-name').value.trim() || `KITTY${state.cats.length + 1}`;
+          const breed = getSelectedBreed('adopt-breed-selector');
+          const newCat = createCat(rawName, breed);
+          state.cats.push(newCat);
+          state.activeCatIndex = state.cats.length - 1;
+          document.getElementById('adopt-cat-name').value = '';
+          sound.playEvolve();
+          addScore(150, `ADOPTED ${newCat.name}!`);
+          saveGameState();
+          closeSanctuary();
+        });
+
+        document.getElementById('btn-post-current-score').addEventListener('click', () => {
+          document.getElementById('overlay-sanctuary').classList.add('hidden');
+          openVictoryModal(
+            '🏆 SUBMIT YOUR SCORE!',
+            'Post your current Cat Sanctuary score to the Head Trauma, inc. Top 10 Leaderboard!'
+          );
+        });
+
+        document.getElementById('btn-reset-save-sanctuary').addEventListener('click', () => {
+          sound.playBeep();
+          state.running = false;
+          state.paused = false;
+          clearSavedGame();
+          document.getElementById('overlay-sanctuary').classList.add('hidden');
+          document.getElementById('overlay-start').classList.remove('hidden');
+        });
+
+        // Victory Modal Buttons
+        document.getElementById('btn-victory-continue').addEventListener('click', () => {
+          document.getElementById('overlay-victory').classList.add('hidden');
+          openSanctuary();
+        });
+
+        document.getElementById('btn-victory-newrun').addEventListener('click', () => {
+          state.running = false;
+          clearSavedGame();
+          document.getElementById('overlay-victory').classList.add('hidden');
+          document.getElementById('overlay-start').classList.remove('hidden');
+        });
+
+        // Defeat Retry Button
+        document.getElementById('btn-defeat-retry').addEventListener('click', () => {
+          document.getElementById('overlay-defeat').classList.add('hidden');
+          document.getElementById('overlay-start').classList.remove('hidden');
+        });
+
+        // Auto-save when tab is hidden or browser closes
+        window.addEventListener('beforeunload', () => saveGameState(true));
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') {
+            saveGameState(true);
+          }
+        });
+
+        // Mute Toggle
+        document.getElementById('btn-mute').addEventListener('click', () => {
+          sound.muted = !sound.muted;
+          document.getElementById('btn-mute').textContent = sound.muted ? 'SFX:OFF' : 'SFX:ON';
+          if (!sound.muted) sound.playBeep();
+        });
+
+        // Canvas Click & Touch Interaction
+        const canvas = document.getElementById('gameCanvas');
+        canvas.addEventListener('click', (e) => {
+          handleCanvasTap(e.clientX, e.clientY);
+        });
+
+        // Keyboard Controls (Arrow keys to select, Enter/Space to execute, 1-4 for PowerUps)
+        window.addEventListener('keydown', (e) => {
+          if (!state.running || state.paused) return;
+          if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            sound.playBeep();
+            state.selectedActionIdx = (state.selectedActionIdx + 1) % ACTIONS.length;
+            updateUI();
+          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            sound.playBeep();
+            state.selectedActionIdx = (state.selectedActionIdx - 1 + ACTIONS.length) % ACTIONS.length;
+            updateUI();
+          } else if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            performCareAction(ACTIONS[state.selectedActionIdx]);
+          } else if (e.key === '1') {
+            triggerPowerUp('catnip');
+          } else if (e.key === '2') {
+            triggerPowerUp('feeder');
+          } else if (e.key === '3') {
+            triggerPowerUp('laser');
+          } else if (e.key === '4') {
+            triggerPowerUp('tuna');
+          }
+        });
+      }
+
+      window.onload = function () {
+        initBindings();
+        refreshStartScreenSaveUI();
+
+        // Seed preview kitten on the LCD behind the title screen (or preview saved cat)
+        const saved = loadSavedGameRaw();
+        if (saved && saved.cats && saved.cats.length > 0) {
+          state.cats = saved.cats.map((c) => Object.assign(createCat(c.name, c.breed), c));
+          state.activeCatIndex = Math.min(state.cats.length - 1, Math.max(0, Number(saved.activeCatIndex || 0)));
+          state.score = Number(saved.score || 0);
+          state.coins = Number(saved.coins || 0);
+        } else {
+          state.cats = [createCat('MOCHI', 'tabby')];
+        }
+        updateUI();
+
+        let lastTs = performance.now();
+        function gameLoop(now) {
+          const dt = Math.min(0.1, (now - lastTs) / 1000);
+          lastTs = now;
+          stepSimulation(dt);
+          renderScene(now / 1000);
+          requestAnimationFrame(gameLoop);
+        }
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
