@@ -58,7 +58,22 @@
     #banner.show { opacity: 1; }
 
     /* Bottom bar */
-    #bar { display: flex; gap: 8px; padding: 8px; background: rgba(4, 22, 33, 0.85); border-top: 3px solid var(--ink); align-items: center; }
+    #bar { display: flex; gap: 8px; padding: 8px; background: rgba(4, 22, 33, 0.85); border-top: 3px solid var(--ink); align-items: center; flex-wrap: wrap; }
+    #powers { display: flex; gap: 5px; width: 100%; }
+    #powers:empty { display: none; }
+    .pw { position: relative; flex: 1; min-width: 0; font-family: var(--pfont); font-size: 6px; color: #fff; background: #1d4b61;
+        border: 3px solid var(--ink); box-shadow: inset 0 -4px 0 rgba(0,0,0,.35); padding: 4px 2px 5px; cursor: pointer;
+        display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.2; overflow: hidden; }
+    .pw img { width: 30px; height: 30px; image-rendering: pixelated; }
+    .pw .chg { position: absolute; top: 2px; right: 3px; font-size: 8px; color: var(--gold); text-shadow: 1px 1px 0 var(--ink); }
+    .pw .cdv { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(4, 22, 33, .72); pointer-events: none; }
+    .pw .cdt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 9px; color: #fff; text-shadow: 1px 1px 0 var(--ink); pointer-events: none; }
+    .pw:disabled { cursor: default; }
+    .pw:disabled img { opacity: .45; }
+    .pw.locked { opacity: .5; }
+    .pw.aiming { background: #b45309; animation: pulse .6s ease-in-out infinite alternate; }
+    .pw.active { box-shadow: inset 0 -4px 0 rgba(0,0,0,.35), 0 0 0 2px var(--gold); }
+    @keyframes pulse { to { background: #f59e0b; } }
     #btn-wave { flex: 1; font-family: var(--pfont); font-size: 12px; color: var(--ink); background: var(--gold);
         border: 3px solid var(--ink); box-shadow: inset 0 -5px 0 #c9922c; padding: 12px 8px; cursor: pointer; }
     #btn-wave:disabled { background: #6b7280; box-shadow: inset 0 -5px 0 #4b5563; color: #d1d5db; cursor: default; }
@@ -254,6 +269,7 @@
     </div>
 
     <footer id="bar">
+        <div id="powers"></div>
         <button id="btn-wave">▶ START WAVE 1</button>
         <div id="next-preview"></div>
     </footer>
@@ -280,7 +296,7 @@
         r: '#d93838', R: '#8f1f1f', o: '#f28c28', y: '#f7d038', Y: '#c99a1c',
         g: '#3fa34d', G: '#1f6b35', b: '#3b7dd8', B: '#24427a', c: '#5fd4e6',
         p: '#f27ec2', P: '#b8378a', n: '#8a5a2b', N: '#4f2f14', t: '#e8c88f',
-        l: '#a7b0be', L: '#5d6675', v: '#8e5bd6', V: '#5b3596', d: '#3a3d4d', e: '#6e3f24', E: '#4a2816'
+        l: '#a7b0be', L: '#5d6675', v: '#8e5bd6', V: '#5b3596', d: '#3a3d4d', e: '#6e3f24', E: '#4a2816', m: '#e27a6a', M: '#b5524a'
     };
 
     // =========================================================
@@ -692,6 +708,76 @@
     ];
     CRAB_SPR.cluck = [fromRows(cluckRows(0)), fromRows(cluckRows(1))];
 
+    // power-up icons
+    const PW_SPR = {
+        musubi: fromRows([
+            '................',
+            '................',
+            '...mmmmmmmmmm...',
+            '...mmMmmmmMmm...',
+            '...MMMMMMMMMM...',
+            '..wwwwwwwwwwww..',
+            '..wwwwwwwwwwww..',
+            '..kkkkkkkkkkkk..',
+            '..kkGkkkkkGkkk..',
+            '..kkkkkkkkkkkk..',
+            '..wwwwwwwwwwww..',
+            '..wwwwwwwwwwww..',
+            '..llllllllllll..',
+            '................'
+        ]),
+        pineapple: fromRows([
+            '......g.g.......',
+            '.....gGgGg......',
+            '......GgG.......',
+            '.....gGgGg......',
+            '......yyyy......',
+            '.....yYyyYy.....',
+            '....yyYyyYyy....',
+            '....yYyyYyyY....',
+            '....yyYyyYyy....',
+            '....yYyyYyyY....',
+            '.....yyYyyy.....',
+            '......yyyy......'
+        ]),
+        pot: fromRows([
+            '......tt........',
+            '.....t..t.......',
+            '....t....t......',
+            '...LLLLLLLLLL...',
+            '...LlLlLlLlLL...',
+            '...L.l.l.l.lL...',
+            '...LlLlLlLlLL...',
+            '...L.l.rr..lL...',
+            '...LlLrRrLlLL...',
+            '...LLLLLLLLLL...'
+        ]),
+        poi: fromRows([
+            '.....llll.......',
+            '.....lLLl.......',
+            '......lL........',
+            '......lL........',
+            '......lL........',
+            '.....llLL.......',
+            '....llllLL......',
+            '...lllllLLL.....',
+            '...llllllLL.....',
+            '....LLLLLL......'
+        ]),
+        pele: fromRows([
+            '.......rr.......',
+            '......royr......',
+            '.....r.o.r......',
+            '......dddd......',
+            '.....ddoddd.....',
+            '....dddoodd.....',
+            '...ddddodddd....',
+            '..ddddddoddddd..',
+            '.dddddddoddddd..',
+            'ddddddddddddddd.'
+        ])
+    };
+
     // small projectile sprites
     const PSPR = {
         coconut: fromRows(['.nn.', 'nNnn', 'nnNn', '.nn.']),
@@ -769,6 +855,18 @@
         }
     };
     const TOWER_ORDER = ['eddie', 'kimo', 'tiki', 'kai', 'malia', 'cannon'];
+
+    // Power-ups: earn a charge for each wave cleared, then 60s recharge after each use.
+    // need = islands unlocked (1 = from the start, 2 = beat Island 1, 3 = beat Island 2)
+    const POWERS = {
+        musubi: { name: 'MUSUBI MADNESS', short: 'MUSUBI', need: 1, aim: false, dur: 15, desc: 'Every defender attacks 20% faster for 15s.' },
+        pineapple: { name: 'PINEAPPLE POWER', short: 'PINEAPPLE', need: 1, aim: false, dur: 15, desc: 'All defender damage +20% for 15s.' },
+        pot: { name: 'CRAB POT', short: 'CRAB POT', need: 2, aim: true, dur: 10, radius: 1.5, slow: 0.4, desc: 'Drop a pot that slows crabs nearby 40% for 10s.' },
+        poi: { name: 'POI POUNDER', short: 'POI', need: 2, aim: true, radius: 1.1, dmg: 120, desc: 'Drop a giant poi pounder for big damage in a small area.' },
+        pele: { name: 'BLESSING OF PELE', short: 'PELE', need: 3, aim: true, dur: 8, pct: 0.15, desc: 'Lava rocks on a stretch of path burn 15% of crab health per second for 8s.' }
+    };
+    const POWER_ORDER = ['musubi', 'pineapple', 'pot', 'poi', 'pele'];
+    const POWER_CD = 60, POWER_MAX_CHARGES = 2;
 
     const ENEMIES = {
         sand: { name: 'Sand Crab', hp: 16, spd: 0.95, bounty: 4, lives: 1, desc: 'Plain old crab.' },
@@ -1029,7 +1127,8 @@
         screen: 'title', island: ISLANDS[0], tiles: [], path: null, bg: null, decor: [],
         towers: [], enemies: [], projs: [], fx: [], parts: [], floats: [], queue: [],
         clock: 0, time: 0, wave: 0, waveDone: true, lives: START_LIVES, shells: 0, score: 0, kills: 0,
-        speed: 1, paused: false, over: false, buildTile: null, selTower: null, shake: 0, bossAlive: false
+        speed: 1, paused: false, over: false, buildTile: null, selTower: null, shake: 0, bossAlive: false,
+        pw: {}, buffs: { musubi: 0, pineapple: 0 }, zones: [], drops: [], aiming: null, chargedWave: 0
     };
     let nextId = 1;
 
@@ -1162,6 +1261,10 @@
         S.towers = []; S.enemies = []; S.projs = []; S.fx = []; S.parts = []; S.floats = []; S.queue = [];
         S.clock = 0; S.wave = 0; S.waveDone = true; S.lives = START_LIVES; S.shells = isl.shells; S.score = 0; S.kills = 0;
         S.paused = false; S.over = false; S.buildTile = null; S.selTower = null; S.shake = 0; S.bossAlive = false;
+        S.pw = {}; S.buffs = { musubi: 0, pineapple: 0 }; S.zones = []; S.drops = []; S.aiming = null; S.chargedWave = 0;
+        const unlocked = loadProgress().unlocked;
+        for (const k of POWER_ORDER) S.pw[k] = { charges: 0, cd: 0, unlocked: unlocked >= POWERS[k].need };
+        buildPowerBar();
         audio.intensity = 0;
         closeSheets();
         showScreen(null);
@@ -1227,6 +1330,7 @@
         if (e.dead) return;
         if (opt.proj && e.dodge && Math.random() < e.dodge) { addFloat(e.x, e.y - 14, 'MISS', '#e0f2fe'); return; }
         if (opt.proj && e.block && Math.random() < e.block) { addFloat(e.x, e.y - 12, 'BLOCK', '#bae6fd'); audio.play('hit'); return; }
+        if (!opt.power && S.buffs.pineapple > 0) dmg *= 1.2;
         const d = opt.pierce ? dmg : Math.max(dmg * 0.2, dmg - e.armor);
         e.hp -= d;
         if (!opt.quiet) e.flash = 0.08;
@@ -1347,6 +1451,10 @@
 
         for (const e of S.enemies) e.auraSlow = 0;
 
+        // power-ups: timers, buffs, zones, falling poi pounders
+        updatePowers(dt);
+        const rateMult = S.buffs.musubi > 0 ? 1.2 : 1;
+
         // towers
         for (const t of S.towers) {
             t.anim = Math.max(0, t.anim - dt);
@@ -1358,7 +1466,7 @@
                     if (e.dead || e.air || e.dist < 0 || !inRange(t, e, R)) continue;
                     any = true;
                     e.auraSlow = Math.max(e.auraSlow, e.boss ? L.slow * 0.6 : L.slow);
-                    hurt(e, L.dps * dt, { pierce: true, quiet: true });
+                    hurt(e, L.dps * rateMult * dt, { pierce: true, quiet: true });
                 }
                 t.cd -= dt;
                 if (any && t.cd <= 0) { t.cd = 0.45; t.anim = 0.2; S.fx.push({ kind: 'note', x: t.x + (Math.random() * 10 - 5), y: t.y - 8, life: 1 }); }
@@ -1367,11 +1475,11 @@
                 for (const e of S.enemies) {
                     if (e.dead || e.air || e.dist < 0 || !inRange(t, e, R)) continue;
                     any = true; e.burn = 0.25;
-                    hurt(e, L.dps * dt, { pierce: true, quiet: true });
+                    hurt(e, L.dps * rateMult * dt, { pierce: true, quiet: true });
                 }
                 if (any) { t.anim = 0.3; audio.play('burn'); }
             } else {
-                t.cd -= dt;
+                t.cd -= dt * rateMult;
                 if (t.cd > 0) continue;
                 const tgt = pickTarget(t, R, def.air);
                 if (!tgt) continue;
@@ -1446,6 +1554,7 @@
         if (!S.waveDone && S.queue.length === 0 && S.enemies.length === 0 && !S.over) {
             S.waveDone = true;
             audio.intensity = 0;
+            awardCharges();
             if (S.wave >= 10) { victory(); }
             else {
                 const bonus = 20 + S.wave * 5;
@@ -1456,6 +1565,132 @@
             updateWaveBtn();
         }
         updateHUD();
+    }
+
+    function awardCharges() {
+        const earned = S.wave - S.chargedWave;
+        if (earned <= 0) return;
+        S.chargedWave = S.wave;
+        let any = false;
+        for (const k of POWER_ORDER) {
+            const p = S.pw[k];
+            if (!p || !p.unlocked) continue;
+            const before = p.charges;
+            p.charges = Math.min(POWER_MAX_CHARGES, p.charges + earned);
+            if (p.charges > before) any = true;
+        }
+        if (any && S.wave < 10) setTimeout(() => toast('⚡ POWER-UPS CHARGED!'), 1200);
+        refreshPowerBar();
+    }
+
+    function canUsePower(k) {
+        const p = S.pw[k];
+        return p && p.unlocked && p.charges > 0 && p.cd <= 0 && S.screen === 'play' && !S.over;
+    }
+
+    function tapPower(k) {
+        audio.init();
+        const p = S.pw[k];
+        if (!p) return;
+        if (!p.unlocked) { audio.play('error'); toast(`🔒 Beat Island ${POWERS[k].need - 1} to unlock ${POWERS[k].name}`); return; }
+        if (S.aiming === k) { S.aiming = null; refreshPowerBar(); toast('Cancelled'); return; }
+        if (!canUsePower(k)) {
+            audio.play('error');
+            toast(p.charges <= 0 ? 'No charges. Clear a wave to earn one!' : `Recharging… ${Math.ceil(p.cd)}s`);
+            return;
+        }
+        if (POWERS[k].aim) {
+            S.aiming = k; closeSheets();
+            toast(k === 'pele' ? 'Tap the path to call down lava!' : `Tap the map to drop the ${POWERS[k].name}!`, 2600);
+            refreshPowerBar();
+            return;
+        }
+        spendPower(k);
+        S.buffs[k] = POWERS[k].dur;
+        audio.play('upgrade');
+        showBanner(POWERS[k].name, k === 'musubi' ? 'DEFENDERS ATTACK 20% FASTER!' : 'DEFENDERS HIT 20% HARDER!');
+        for (const t of S.towers) for (let i = 0; i < 4; i++) addPart(t.x, t.y - 4, k === 'musubi' ? '#f4f4f4' : '#f7d038', 40);
+    }
+
+    function spendPower(k) {
+        const p = S.pw[k];
+        p.charges -= 1; p.cd = POWER_CD;
+        refreshPowerBar();
+    }
+
+    function aimPower(x, y) {
+        const k = S.aiming;
+        const c = Math.floor(x / T), r = Math.floor(y / T);
+        if (k === 'pele') {
+            const tiles = pathRun(c, r);
+            if (!tiles) { audio.play('error'); toast('Tap a tile on the path!'); return; }
+            spendPower(k); S.aiming = null;
+            S.zones.push({ kind: 'lava', tiles, set: new Set(tiles.map(([a, b]) => a + ',' + b)), t: POWERS.pele.dur, max: POWERS.pele.dur });
+            audio.play('boom'); S.shake = 6;
+            showBanner('BLESSING OF PELE', 'THE PATH RUNS WITH LAVA!');
+            for (const [a, b] of tiles) for (let i = 0; i < 4; i++) addPart(a * T + 8, b * T + 8, i % 2 ? '#f28c28' : '#d93838', 60);
+        } else if (k === 'pot') {
+            spendPower(k); S.aiming = null;
+            S.zones.push({ kind: 'pot', x, y, r: POWERS.pot.radius * T, t: POWERS.pot.dur, max: POWERS.pot.dur });
+            audio.play('net');
+            addFloat(x, y - 14, 'CRAB POT!', '#bae6fd');
+        } else if (k === 'poi') {
+            spendPower(k); S.aiming = null;
+            S.drops.push({ x, y, t: 0, dur: 0.6 });
+            audio.play('fire');
+        }
+        refreshPowerBar();
+    }
+
+    // contiguous stretch of path through a tile: the horizontal run, or the vertical one if that's longer
+    function pathRun(c, r) {
+        const isPath = (cc, rr) => rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS && (S.tiles[rr][cc] === 'path' || S.tiles[rr][cc] === 'shallows');
+        if (!isPath(c, r)) return null;
+        const run = (dc, dr) => {
+            const out = [[c, r]];
+            for (const sgn of [-1, 1]) { let cc = c + dc * sgn, rr = r + dr * sgn; while (isPath(cc, rr)) { out.push([cc, rr]); cc += dc * sgn; rr += dr * sgn; } }
+            return out;
+        };
+        const h = run(1, 0), v = run(0, 1);
+        return h.length >= v.length ? h : v;
+    }
+
+    function updatePowers(dt) {
+        for (const k of POWER_ORDER) { const p = S.pw[k]; if (p && p.cd > 0) p.cd = Math.max(0, p.cd - dt); }
+        for (const k in S.buffs) if (S.buffs[k] > 0) S.buffs[k] = Math.max(0, S.buffs[k] - dt);
+        for (const z of S.zones) {
+            z.t -= dt;
+            for (const e of S.enemies) {
+                if (e.dead || e.air || e.dist < 0) continue;
+                if (z.kind === 'pot') {
+                    if ((e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= z.r * z.r) e.auraSlow = Math.max(e.auraSlow, e.boss ? POWERS.pot.slow * 0.6 : POWERS.pot.slow);
+                } else if (z.kind === 'lava') {
+                    if (!z.set.has(Math.floor(e.x / T) + ',' + Math.floor(e.y / T))) continue;
+                    const pct = POWERS.pele.pct * (e.boss ? 1 / 3 : e.mini ? 0.5 : 1);
+                    e.burn = 0.25;
+                    hurt(e, e.maxHp * pct * dt, { pierce: true, quiet: true, power: true });
+                }
+            }
+            if (z.kind === 'lava' && Math.random() < 0.5) {
+                const [a, b] = z.tiles[Math.floor(Math.random() * z.tiles.length)];
+                S.fx.push({ kind: 'ember', x: a * T + 2 + Math.random() * 12, y: b * T + 10, life: 0.6 });
+            }
+        }
+        S.zones = S.zones.filter((z) => z.t > 0);
+        for (const d of S.drops) {
+            d.t += dt;
+            if (d.t >= d.dur && !d.done) {
+                d.done = true;
+                const R = POWERS.poi.radius * T, dmg = Math.round(POWERS.poi.dmg * S.island.mult * (1 + 0.09 * Math.max(0, S.wave - 1)));
+                for (const e of S.enemies) if (!e.dead && (e.x - d.x) ** 2 + (e.y - d.y) ** 2 <= R * R) hurt(e, dmg, { power: true });
+                S.fx.push({ kind: 'boom', x: d.x, y: d.y, r: R, life: 0.4 });
+                for (let i = 0; i < 16; i++) addPart(d.x, d.y, i % 2 ? '#a7b0be' : '#e8c88f', 80);
+                addFloat(d.x, d.y - 16, 'POUND!', '#e5e7eb');
+                S.shake = 9; audio.play('boom');
+            }
+        }
+        S.drops = S.drops.filter((d) => d.t < d.dur + 0.35);
+        refreshPowerBarTimers();
     }
 
     function fireTower(t, L, tgt) {
@@ -1731,6 +1966,30 @@
             pxCircle(ctx, t.x, t.y, L.range * T, '#fcd34d', true);
         }
 
+        // power-up zones on the ground
+        for (const z of S.zones) {
+            const fade = Math.min(1, z.t / 1.2);
+            if (z.kind === 'lava') {
+                for (const [a, b] of z.tiles) {
+                    const x = a * T, y = b * T;
+                    ctx.fillStyle = `rgba(120, 30, 10, ${0.55 * fade})`; ctx.fillRect(x, y, T, T);
+                    for (let i = 0; i < 4; i++) {
+                        const rx = x + ((a * 7 + b * 3 + i * 5) % 12) + 1, ry = y + ((a * 5 + b * 11 + i * 7) % 11) + 2;
+                        ctx.fillStyle = OUT; ctx.fillRect(rx - 1, ry - 1, 5, 4);
+                        ctx.fillStyle = '#3a3d4d'; ctx.fillRect(rx, ry, 3, 2);
+                        const glow = (Math.sin(S.time * 6 + i + a) + 1) / 2;
+                        ctx.fillStyle = glow > 0.5 ? '#f7d038' : '#f28c28'; ctx.fillRect(rx + (i % 2), ry + 1, 1, 1);
+                    }
+                }
+            } else if (z.kind === 'pot') {
+                ctx.fillStyle = `rgba(147, 197, 253, ${0.15 * fade})`;
+                ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill();
+                pxCircle(ctx, z.x, z.y, z.r, `rgba(191, 219, 254, ${0.8 * fade})`, true);
+                const spr = PW_SPR.pot;
+                ctx.drawImage(spr, Math.round(z.x - spr.width / 2), Math.round(z.y - spr.height + 4));
+            }
+        }
+
         // tiki / kimo aura shimmer
         for (const t of S.towers) {
             if (t.type === 'kimo' && t.anim > 0) pxCircle(ctx, t.x, t.y, TOWERS.kimo.lv[t.lvl].range * T * (1 - t.anim * 2), 'rgba(147,197,253,0.55)', true);
@@ -1782,7 +2041,30 @@
             }
         }
         for (const p of S.parts) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
+        // falling poi pounders
+        for (const d of S.drops) {
+            const f = Math.min(1, d.t / d.dur);
+            const sw = Math.round(4 + f * 10);
+            ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(Math.round(d.x - sw / 2), Math.round(d.y + 2), sw, 3);
+            if (!d.done) {
+                const spr = PW_SPR.poi;
+                ctx.drawImage(spr, Math.round(d.x - spr.width / 2), Math.round(d.y - spr.height - (1 - f * f) * 90));
+            }
+        }
         for (const f of S.floats) drawText(ctx, f.text, f.x, f.y, f.color);
+        // active buff timers
+        let by = 36;
+        for (const k of ['musubi', 'pineapple']) {
+            if (S.screen === 'play' && S.buffs && S.buffs[k] > 0) {
+                ctx.drawImage(PW_SPR[k], 2, by - 4);
+                drawText(ctx, `${Math.ceil(S.buffs[k])}`, 22, by + 2, '#fcd34d', OUT, 'left');
+                by += 16;
+            }
+        }
+        if (S.aiming && S.screen === 'play') {
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.18)'; ctx.fillRect(0, 32, W, 224);
+            drawText(ctx, S.aiming === 'pele' ? 'TAP THE PATH' : 'TAP TO DROP', W / 2, 40, '#fcd34d');
+        }
 
         if (S.paused && S.screen === 'play') {
             ctx.fillStyle = 'rgba(6,30,44,0.5)'; ctx.fillRect(0, 0, W, H);
@@ -1860,6 +2142,50 @@
         for (const b of $('build-grid').children) b.disabled = S.shells < TOWERS[b.dataset.type].cost;
     }
 
+    const PICONS = {};
+    function buildPowerBar() {
+        const bar = $('powers'); bar.innerHTML = '';
+        for (const k of POWER_ORDER) {
+            const d = POWERS[k];
+            const b = document.createElement('button');
+            b.className = 'pw'; b.dataset.k = k; b.title = `${d.name}: ${d.desc}`;
+            b.innerHTML = `<img src="${PICONS[k]}" alt=""><span>${d.short}</span><span class="chg"></span><span class="cdv"></span><span class="cdt"></span>`;
+            b.addEventListener('click', () => tapPower(k));
+            bar.appendChild(b);
+        }
+        refreshPowerBar();
+    }
+    function refreshPowerBar() {
+        for (const b of $('powers').children) {
+            const k = b.dataset.k, p = S.pw[k];
+            if (!p) continue;
+            b.classList.toggle('locked', !p.unlocked);
+            b.classList.toggle('aiming', S.aiming === k);
+            b.querySelector('.chg').textContent = p.unlocked ? (p.charges > 0 ? `x${p.charges}` : '') : '🔒';
+        }
+        refreshPowerBarTimers(true);
+    }
+    const pwCache = {};
+    function refreshPowerBarTimers(force) {
+        const bar = $('powers');
+        if (!bar.children.length) return;
+        for (const b of bar.children) {
+            const k = b.dataset.k, p = S.pw[k];
+            if (!p) continue;
+            const buff = S.buffs[k] > 0;
+            const key = `${p.unlocked}|${p.charges}|${Math.ceil(p.cd)}|${buff}|${S.aiming === k}`;
+            if (!force && pwCache[k] === key) continue;
+            pwCache[k] = key;
+            b.disabled = !p.unlocked || p.charges <= 0 || p.cd > 0;
+            if (S.aiming === k) b.disabled = false;
+            if (!p.unlocked) b.disabled = false; // tap shows the unlock hint
+            b.classList.toggle('active', buff);
+            b.querySelector('.cdv').style.height = p.cd > 0 ? `${(p.cd / POWER_CD) * 100}%` : '0';
+            b.querySelector('.cdt').textContent = p.cd > 0 ? `${Math.ceil(p.cd)}` : '';
+            b.querySelector('.chg').textContent = p.unlocked ? (p.charges > 0 ? `x${p.charges}` : '') : '🔒';
+        }
+    }
+
     const TARGET_MODES = ['first', 'last', 'strong'];
     function refreshInfo() {
         const t = S.selTower; if (!t) return;
@@ -1895,6 +2221,7 @@
     }
     function openBuild(c, r) {
         dockSheets(r);
+        if (S.aiming) { S.aiming = null; refreshPowerBar(); }
         $('build-desc').textContent = 'Tap a defender to hire them here.';
         S.buildTile = { c, r }; S.selTower = null; S.previewType = null;
         $('sheet-info').classList.add('hidden');
@@ -1943,6 +2270,8 @@
         for (const k of ['sand', 'ghost', 'hermit', 'fiddler', 'coco', 'myna', 'mongoose', 'king', 'cluck', 'kahuna']) {
             const e = ENEMIES[k]; h += `<div class="hrow"><img src="${ICONS[k]}"><div><b>${e.name.toUpperCase()}</b><br>${e.desc}</div></div>`;
         }
+        h += '<h4>POWER-UPS</h4>Clear a wave to earn a charge for each power-up you have unlocked (hold up to 2). After you use one, it recharges for 60 seconds.<br><br>';
+        for (const k of POWER_ORDER) { const d = POWERS[k]; h += `<div class="hrow"><img src="${PICONS[k]}"><div><b>${d.name}</b>${d.need > 1 ? ` · unlocks after Island ${d.need - 1}` : ''}<br>${d.desc}</div></div>`; }
         h += '<h4>MUSIC</h4>Drop a <b>music.ogg</b> or <b>music.mp3</b> into the <b>games/grove/</b> folder and it plays instead of the built-in chiptune.';
         $('help-body').innerHTML = h;
     }
@@ -1999,6 +2328,11 @@
     canvas.addEventListener('pointerdown', (ev) => {
         audio.init();
         if (S.screen !== 'play' || S.over) return;
+        if (S.aiming) {
+            const rr = canvas.getBoundingClientRect();
+            aimPower((ev.clientX - rr.left) / rr.width * W, (ev.clientY - rr.top) / rr.height * H);
+            return;
+        }
         const { c, r } = tileFromEvent(ev);
         if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return;
         const t = towerAt(c, r);
@@ -2086,6 +2420,7 @@
     function boot() {
         for (const k in CRAB_SPR) ICONS[k] = spriteURL(CRAB_SPR[k][0], 3);
         for (const k in SPR) TICONS[k] = spriteURL(SPR[k], 3);
+        for (const k in PW_SPR) PICONS[k] = spriteURL(PW_SPR[k], 3);
         const cast = $('title-cast');
         for (const k of ['eddie', 'kimo', 'kai', 'malia', 'tiki', 'cannon']) { const i = new Image(); i.src = TICONS[k]; cast.appendChild(i); }
         buildBuildGrid();
@@ -2102,7 +2437,7 @@
     }
 
     // test/debug hook
-    window.GROVE = { S, tick: update, buildMap, startIsland, startNextWave, placeTower, upgradeTower, TOWERS, ENEMIES, WAVES, ISLANDS };
+    window.GROVE = { S, tick: update, buildMap, tapPower, aimPower, startIsland, startNextWave, placeTower, upgradeTower, TOWERS, ENEMIES, WAVES, ISLANDS };
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
