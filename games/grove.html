@@ -300,6 +300,7 @@
                     <button class="tab on" data-board="grove">ALL-TIME</button>
                     <button class="tab" data-board="daily">📅 TODAY</button>
                     <button class="tab" data-board="grove-random">🎲 RANDOM</button>
+                    <button class="tab" data-board="grove-survival">♾ SURVIVAL</button>
                 </div>
                 <div class="lb" id="top-lb">Loading…</div>
                 <button class="pbtn" data-back style="width:100%">◀ BACK</button>
@@ -1378,13 +1379,46 @@
         const waves = WAVES[2].map((w) => w.map((g) => g.slice()));
         waves[9] = waves[9].map((g) => (g[0] === 'cluck' ? [boss, g[1], g[2], g[3]] : g));
         return {
-            id: 'gen', kind, seed, tier: 2, name, diff: kind === 'daily' ? `DAILY ${pacificDate().slice(4, 6)}/${pacificDate().slice(6)}` : 'RANDOM',
-            icon: theme.icon, mult: +(1.55 * lenF).toFixed(2), shells: 210, wp, boss, waves,
+            id: 'gen', kind, seed, tier: 2, name, endless: kind === 'survival', diff: kind === 'daily' ? `DAILY ${pacificDate().slice(4, 6)}/${pacificDate().slice(6)}` : kind === 'survival' ? 'SURVIVAL' : 'RANDOM',
+            icon: theme.icon, mult: +((kind === 'survival' ? 1.3 : 1.55) * lenF).toFixed(2), shells: 210, wp, boss, waves,
             sand: theme.sand, path: theme.path, grass: theme.grass, water: theme.water, decor: theme.decor
         };
     }
     const dailySeed = () => hashStr(`grove-daily-${pacificDate()}`);
-    const boardFor = (isl) => (isl.kind === 'daily' ? `grove-d-${pacificDate()}` : isl.kind === 'random' || isl.kind === 'coop' ? 'grove-random' : GAME_ID);
+    const boardFor = (isl) => (isl.kind === 'daily' ? `grove-d-${pacificDate()}` : isl.kind === 'survival' ? 'grove-survival' : isl.kind === 'random' || isl.kind === 'coop' ? 'grove-random' : GAME_ID);
+    const maxWave = () => (S.island && S.island.endless ? Infinity : 10);
+
+    // ---- Survival: endless waves that keep getting harder; bosses every 10 ----
+    const SURVIVAL_UNLOCK = [['sand', 1], ['ghost', 3], ['hermit', 4], ['myna', 5], ['fiddler', 6], ['coco', 9]];
+    const SURVIVAL_BOSSES = ['king', 'cluck', 'kahuna'];
+    function genWave(n) {
+        const R = rng((S.island.seed >>> 0) + n * 7919);
+        const pool = SURVIVAL_UNLOCK.filter(([, w]) => n >= w).map(([t]) => t);
+        const groups = [];
+        const total = Math.round(8 + n * 1.6);
+        const kinds = Math.min(pool.length, 1 + Math.floor(n / 4));
+        const gap = Math.max(0.22, 1.0 - n * 0.02);
+        let delay = 0;
+        // weighted toward the newest crab types as waves go on
+        const picks = [];
+        for (let i = 0; i < kinds; i++) picks.push(pool[Math.max(0, pool.length - 1 - Math.floor(R() * Math.min(pool.length, 4)))]);
+        const uniq = [...new Set(picks)];
+        uniq.forEach((t, i) => {
+            const share = i === uniq.length - 1 ? total - groups.reduce((a, g) => a + g[1], 0) : Math.max(3, Math.round(total / uniq.length));
+            const count = Math.max(2, share);
+            const g = t === 'coco' ? gap * 3 : t === 'hermit' ? gap * 1.3 : t === 'ghost' ? gap * 0.6 : gap;
+            groups.push([t, count, +g.toFixed(2), +delay.toFixed(1)]);
+            delay += Math.min(6, count * g * 0.4);
+        });
+        if (n % 10 === 5) groups.push(['mongoose', 1 + Math.floor(n / 20), 4, 2]);
+        if (n % 10 === 0) {
+            const tier = n / 10;                       // 1, 2, 3, ...
+            const count = 1 + Math.floor((tier - 1) / 3); // more bosses at once after the first three
+            for (let i = 0; i < count; i++) groups.push([SURVIVAL_BOSSES[(tier - 1 + i) % 3], 1, 1, 1 + i * 8]);
+            groups.push(['baby', 10 + tier * 4, 0.3, 3]);
+        }
+        return groups;
+    }
 
     function posAt(dist) {
         const P = S.path;
@@ -1489,7 +1523,8 @@
         S.screen = 'play';
         updateHUD(true);
         updateWaveBtn();
-        showBanner(isl.name, isl.kind ? `${isl.diff} · BOSS: ${ENEMIES[isl.boss].name.toUpperCase()}` : `${isl.diff} · 10 WAVES`);
+        showBanner(isl.name, isl.endless ? 'SURVIVAL · ENDLESS WAVES · BOSSES EVERY 10' : isl.kind ? `${isl.diff} · BOSS: ${ENEMIES[isl.boss].name.toUpperCase()}` : `${isl.diff} · 10 WAVES`);
+        S.autoT = null; S.autoShown = null; S.runId = (S.runId || 0) + 1;
         toast('Tap the sand to place a defender.<br>Then tap START WAVE!', 3500);
     }
 
@@ -1507,12 +1542,13 @@
         else if (C.session && msg) C.session.sendTo(uid, { t: 'toast', html: msg, err: 1 });
     }
 
-    function waveGroups(n) { return (S.island.waves || WAVES[S.island.id])[n - 1] || []; }
+    function waveGroups(n) { return S.island.endless ? genWave(n) : ((S.island.waves || WAVES[S.island.id])[n - 1] || []); }
 
-    function startNextWave() {
+    function startNextWave(auto = false) {
         if (S.over || S.screen !== 'play') return;
-        if (S.queue.length > 0 || S.wave >= 10) return;
-        const early = S.enemies.length > 0;
+        if (S.queue.length > 0 || S.wave >= maxWave()) return;
+        const early = S.enemies.length > 0 && !auto;
+        S.autoT = null;
         S.wave += 1;
         S.waveDone = false;
         const groups = waveGroups(S.wave);
@@ -1528,19 +1564,22 @@
         const hasBoss = groups.some(([t]) => ENEMIES[t].boss);
         audio.intensity = hasBoss ? 2 : 1;
         audio.play('wave');
-        showBanner(`WAVE ${S.wave}`, hasBoss ? 'BOSS INCOMING!' : waveSummary(S.wave));
+        showBanner(`WAVE ${S.wave}`, hasBoss ? (S.island.endless ? 'BOSS WAVE!' : 'BOSS INCOMING!') : waveSummary(S.wave));
         updateHUD(true);
         updateWaveBtn();
     }
 
     function waveSummary(n) {
-        return waveGroups(n).map(([t, c]) => `${c} ${ENEMIES[t].name.toUpperCase()}`).join(' · ');
+        return waveGroups(n).slice(0, 3).map(([t, c]) => `${c} ${ENEMIES[t].name.toUpperCase()}`).join(' · ');
     }
 
     function spawnEnemy(type, dist = -6) {
         const base = ENEMIES[type];
-        const waveF = 1 + 0.09 * Math.max(0, S.wave - 1);
-        const hp = Math.round(base.hp * S.island.mult * waveF * NET.hpMult);
+        const w1 = Math.max(0, S.wave - 1);
+        // survival: steady growth, then compounding after wave 20 so every defense eventually falls
+        const waveF = S.island.endless ? (1 + 0.09 * w1 + 0.004 * w1 * w1) * Math.pow(1.035, Math.max(0, w1 - 20)) : 1 + 0.09 * w1;
+        const bossEase = S.island.endless && (base.boss || base.mini) ? 0.8 : 1;
+        const hp = Math.round(base.hp * S.island.mult * waveF * NET.hpMult * bossEase);
         const e = makeEnemy(type, nextId++, hp, hp, dist);
         S.enemies.push(e);
         if (e.boss || e.mini) {
@@ -1651,7 +1690,7 @@
     }
 
     function recordBest(prog) {
-        const key = S.island.kind === 'daily' ? `daily-${pacificDate()}` : S.island.kind ? null : S.island.id;
+        const key = S.island.kind === 'daily' ? `daily-${pacificDate()}` : S.island.kind === 'survival' ? 'survival' : S.island.kind ? null : S.island.id;
         if (key != null) prog.best[key] = Math.max(prog.best[key] || 0, S.score);
     }
 
@@ -1667,7 +1706,7 @@
         recordBest(prog);
         if (!S.island.kind) prog.unlocked = Math.max(prog.unlocked, Math.min(3, S.island.id + 1));
         saveProgress(prog);
-        setTimeout(() => showEnd(true, bonus), 900);
+        const run = S.runId; setTimeout(() => { if (run === S.runId) showEnd(true, bonus); }, 900);
     }
 
     function defeat() {
@@ -1678,7 +1717,7 @@
         const prog = loadProgress();
         recordBest(prog);
         saveProgress(prog);
-        setTimeout(() => showEnd(false, 0), 900);
+        const run = S.runId; setTimeout(() => { if (run === S.runId) showEnd(false, 0); }, 900);
     }
 
     // =========================================================
@@ -1824,6 +1863,13 @@
         }
         S.enemies = S.enemies.filter((e) => !e.dead);
         S.bossAlive = bossAlive;
+        // survival: the next wave rolls in on its own (8s after a clear, 25s after the last crab appears)
+        if (S.island.endless && !S.over && S.wave > 0 && S.queue.length === 0) {
+            if (S.autoT == null) S.autoT = 25;
+            if (S.enemies.length === 0) S.autoT = Math.min(S.autoT, 8);
+            S.autoT -= dt;
+            if (S.autoT <= 0) startNextWave(true);
+        }
         if (audio.intensity === 2 && !bossAlive && S.queue.length === 0) audio.intensity = 1;
 
         // wave clear
@@ -1831,7 +1877,7 @@
             S.waveDone = true;
             audio.intensity = 0;
             awardCharges();
-            if (S.wave >= 10) { victory(); }
+            if (S.wave >= maxWave()) { victory(); }
             else {
                 const bonus = 20 + S.wave * 5;
                 addAllWal(bonus); S.score += bonus * 5;
@@ -1857,7 +1903,7 @@
                 if (p.charges > before) any = true;
             }
         }
-        if (any && S.wave < 10) { rec(['t', '⚡ POWER-UPS CHARGED!', 2200]); setTimeout(() => toast('⚡ POWER-UPS CHARGED!'), 1200); }
+        if (any && S.wave < maxWave()) { rec(['t', '⚡ POWER-UPS CHARGED!', 2200]); setTimeout(() => toast('⚡ POWER-UPS CHARGED!'), 1200); }
         refreshPowerBar();
     }
 
@@ -2628,7 +2674,7 @@
         if (force) for (const k in hudCache) delete hudCache[k];
         setText('hud-lives', String(S.lives));
         setText('hud-shells', String(S.shells));
-        setText('hud-wave', `${S.wave}/10`);
+        setText('hud-wave', S.island && S.island.endless ? `${S.wave}/∞` : `${S.wave}/10`);
         // keep the open sheets' affordability fresh
         if (!$('sheet-build').classList.contains('hidden')) refreshBuild();
         if (!$('sheet-info').classList.contains('hidden')) refreshInfoButtons();
@@ -2638,14 +2684,19 @@
         const b = $('btn-wave');
         b.classList.remove('early');
         if (S.over) { b.disabled = true; b.textContent = '…'; return; }
-        if (S.wave >= 10) { b.disabled = true; b.textContent = S.waveDone ? 'GROVE SAVED!' : 'FINAL WAVE!'; }
+        const endless = S.island && S.island.endless;
+        if (S.wave >= maxWave()) { b.disabled = true; b.textContent = S.waveDone ? 'GROVE SAVED!' : 'FINAL WAVE!'; }
         else if (S.queue.length > 0) { b.disabled = true; b.textContent = `WAVE ${S.wave} INCOMING…`; }
+        else if (endless && S.wave > 0 && S.autoT != null) {
+            b.disabled = false; if (S.enemies.length > 0) b.classList.add('early');
+            b.textContent = `▶ WAVE ${S.wave + 1} IN ${Math.max(0, Math.ceil(S.autoT))}s${S.enemies.length > 0 ? ' · CALL NOW' : ''}`;
+        }
         else if (S.enemies.length > 0) { b.disabled = false; b.classList.add('early'); b.textContent = `▶ CALL WAVE ${S.wave + 1} EARLY`; }
         else { b.disabled = false; b.textContent = `▶ START WAVE ${S.wave + 1}`; }
         // preview of the next wave
         const prev = $('next-preview');
         prev.innerHTML = '';
-        if (S.wave < 10) {
+        if (S.wave < maxWave()) {
             const seen = new Set();
             for (const [t] of waveGroups(S.wave + 1)) {
                 if (seen.has(t)) continue; seen.add(t);
@@ -2813,7 +2864,8 @@
         const dBest = prog.best[`daily-${today}`];
         const extras = [
             { icon: '📅', nm: `DAILY ISLAND · ${daily.name}`, dt: `SAME MAP FOR EVERYONE TODAY · BOSS: ${ENEMIES[daily.boss].name.toUpperCase()}<br>${dBest ? `YOUR BEST TODAY ${dBest.toLocaleString()}` : 'NEW MAP EVERY DAY · OWN TOP 10'}`, go: () => startIsland(makeIsland('daily', dailySeed())) },
-            { icon: '🎲', nm: 'RANDOM ISLAND', dt: 'A BRAND-NEW MAP EVERY TIME<br>MEDIUM · RANDOM BOSS', go: () => startIsland(makeIsland('random', (Math.random() * 4294967296) >>> 0)) }
+            { icon: '🎲', nm: 'RANDOM ISLAND', dt: 'A BRAND-NEW MAP EVERY TIME<br>MEDIUM · RANDOM BOSS', go: () => startIsland(makeIsland('random', (Math.random() * 4294967296) >>> 0)) },
+            { icon: '♾️', nm: 'SURVIVAL', dt: `NON-STOP WAVES THAT KEEP GETTING HARDER<br>BOSSES EVERY 10 WAVES · ${prog.survivalWave ? `YOUR BEST: WAVE ${prog.survivalWave}` : 'HOW LONG CAN YOU LAST?'}`, go: () => startIsland(makeIsland('survival', (Math.random() * 4294967296) >>> 0)) }
         ];
         for (const x of extras) {
             const b = document.createElement('button');
@@ -2834,6 +2886,7 @@
         }
         h += '<h4>POWER-UPS</h4>Clear a wave to earn a charge for each power-up you have unlocked (hold up to 2). After you use one, it recharges for 60 seconds.<br><br>';
         for (const k of POWER_ORDER) { const d = POWERS[k]; h += `<div class="hrow"><img src="${PICONS[k]}"><div><b>${d.name}</b>${d.need > 1 ? ` · unlocks after Island ${d.need - 1}` : ''}<br>${d.desc}</div></div>`; }
+        h += '<h4>SURVIVAL</h4>Pick ♾ SURVIVAL on the island list (or in a co-op lobby). Waves never stop: the next one rolls in 8s after you clear a wave, or 25s after the last crab appears. Crabs get tougher every wave, bosses arrive every 10 waves, and after wave 30 they come in pairs and trios. How far can you get?';
         h += '<h4>MUSIC</h4>Drop a <b>music.ogg</b> or <b>music.mp3</b> into the <b>games/grove/</b> folder and it plays instead of the built-in chiptune.';
         $('help-body').innerHTML = h;
     }
@@ -2854,7 +2907,10 @@
         S.screen = 'end';
         closeSheets();
         $('end-title').innerHTML = won ? '<span style="color:#fcd34d">GROVE SAVED!</span><br><span style="font-size:10px;color:#99f6e4">MAHALO, DEFENDERS!</span>' : '<span style="color:#fb7185">GROVE RAIDED!</span><br><span style="font-size:10px;color:#fecdd3">THE CRABS GOT EVERY COCONUT</span>';
-        $('end-stats').innerHTML = `ISLAND <b>${S.island.name}</b><br>WAVE <b>${S.wave}/10</b> · CRABS <b>${S.kills}</b><br>` +
+        const prevBest = S.island.endless ? (loadProgress().survivalWave || 0) : 0;
+        if (S.island.endless) { const pg = loadProgress(); pg.survivalWave = Math.max(prevBest, S.wave); saveProgress(pg); }
+        if (S.island.endless) $('end-title').innerHTML = `<span style="color:#fb7185">THE GROVE FELL</span><br><span style="font-size:10px;color:#fcd34d">YOU REACHED WAVE ${S.wave}${S.wave > prevBest ? ' · NEW BEST!' : ''}</span>`;
+        $('end-stats').innerHTML = `ISLAND <b>${S.island.name}</b><br>WAVE <b>${S.island.endless ? S.wave : S.wave + '/10'}</b> · CRABS <b>${S.kills}</b><br>` +
             (won ? `COCONUTS LEFT <b>${S.lives}</b> · BONUS <b>${bonus.toLocaleString()}</b><br>` : '') + `SCORE <b>${S.score.toLocaleString()}</b>`;
         const prog = loadProgress();
         $('btn-next').style.display = won && !S.island.kind && S.island.id < 3 && prog.unlocked > S.island.id ? '' : 'none';
@@ -2889,7 +2945,7 @@
 
     function coopNewGame() {
         if (!C.session || NET.mode !== 'host') return;
-        const mode = S.island.kind === 'daily' ? 'daily' : 'random';
+        const mode = S.island.kind === 'daily' ? 'daily' : S.island.kind === 'survival' ? 'survival' : 'random';
         const payload = { mode, seed: mode === 'daily' ? dailySeed() : (Math.random() * 4294967296) >>> 0 };
         C.session.broadcast({ t: 'newgame', payload });
         S.over = false;
@@ -2985,7 +3041,7 @@
     function setMapMode(mode) {
         if (!C.session || C.session.role !== 'host') return;
         C.mapMode = mode;
-        if (mode === 'random') C.seed = (Math.random() * 4294967296) >>> 0;
+        if (mode === 'random' || mode === 'survival') C.seed = (Math.random() * 4294967296) >>> 0;
         C.session.setSettings({ mode, seed: mode === 'daily' ? dailySeed() : C.seed });
     }
 
@@ -2994,7 +3050,7 @@
     function makeSnap() {
         return {
             v: 1, clk: r1(S.clock), w: S.wave, wd: S.waveDone ? 1 : 0, cw: S.chargedWave, lv: S.lives, sc: S.score, k: S.kills,
-            sp: S.speed, sh: r1(S.shake), it: audio.intensity, ov: S.over ? (S.won ? 1 : 2) : 0, bn: S.endBonus || 0,
+            sp: S.speed, sh: r1(S.shake), au: S.autoT == null ? null : r1(S.autoT), it: audio.intensity, ov: S.over ? (S.won ? 1 : 2) : 0, bn: S.endBonus || 0,
             wl: { ...S.wallets, [NET.me]: S.shells }, pw: S.pwAll, bf: S.buffs,
             q: S.queue.map((q) => [r1(q.at), q.type]),
             e: S.enemies.map((e) => [e.id, e.type, r1(e.dist), r1(e.hp), e.maxHp, r1(e.stunT), r1(e.slowT), e.slowAmt, r1(e.abilT), r1(e.auraSlow), e.burn > 0 ? 1 : 0, e.lastBy || '']),
@@ -3013,7 +3069,7 @@
         const now = performance.now() / 1000;
         NET.lastSnap = now;
         S.clock = sn.clk; S.wave = sn.w; S.waveDone = !!sn.wd; S.chargedWave = sn.cw; S.lives = sn.lv; S.score = sn.sc; S.kills = sn.k;
-        S.speed = sn.sp; S.shake = Math.max(S.shake, sn.sh); audio.intensity = sn.it;
+        S.speed = sn.sp; S.shake = Math.max(S.shake, sn.sh); audio.intensity = sn.it; S.autoT = sn.au;
         S.wallets = sn.wl || {}; S.shells = S.wallets[NET.me] || 0;
         S.pwAll = sn.pw || {}; S.pw = S.pwAll[NET.me] || pwOf(NET.me); S.buffs = sn.bf || { musubi: 0, pineapple: 0 };
         S.queue = (sn.q || []).map(([at, type]) => ({ at, type }));
@@ -3074,7 +3130,7 @@
         }
         if (sn.ov && !S.over) {
             S.over = true; S.won = sn.ov === 1; audio.intensity = 0;
-            setTimeout(() => showEnd(S.won, sn.bn), 900);
+            const run = S.runId; setTimeout(() => { if (run === S.runId) showEnd(S.won, sn.bn); }, 900);
         }
         updateHUD();
         refreshPowerBar();
@@ -3142,7 +3198,7 @@
     function launchCoop(payload) {
         const sess = C.session;
         if (!sess) return;
-        const kind = payload && payload.mode === 'daily' ? 'daily' : 'coop';
+        const kind = payload && payload.mode === 'daily' ? 'daily' : payload && payload.mode === 'survival' ? 'survival' : 'coop';
         NET.mode = sess.role === 'host' ? 'host' : 'guest';
         NET.me = sess.me.uid;
         NET.players = sess.roster.map((p) => ({ uid: p.uid, name: p.name }));
@@ -3186,9 +3242,9 @@
                     `${isHost && !p.host ? `<button class="x" data-kick="${escapeHtml(p.uid)}">✕</button>` : ''}</div>`;
             }
             const mode = (sess.settings && sess.settings.mode) || 'random';
-            const preview = makeIsland(mode === 'daily' ? 'daily' : 'coop', ((sess.settings && sess.settings.seed) || 0) >>> 0);
-            const mapInfo = `<div class="muted">MAP: ${preview.icon} ${preview.name} · BOSS: ${ENEMIES[preview.boss].name.toUpperCase()}</div>`;
-            const mapPick = isHost ? `<div class="mapchoice"><button class="tab ${mode === 'random' ? 'on' : ''}" data-coop="random">🎲 RANDOM${mode === 'random' ? ' ↻' : ''}</button><button class="tab ${mode === 'daily' ? 'on' : ''}" data-coop="daily">📅 DAILY</button></div>` : '';
+            const preview = makeIsland(mode === 'daily' ? 'daily' : mode === 'survival' ? 'survival' : 'coop', ((sess.settings && sess.settings.seed) || 0) >>> 0);
+            const mapInfo = `<div class="muted">MAP: ${preview.icon} ${preview.name} · ${preview.endless ? 'ENDLESS WAVES' : `BOSS: ${ENEMIES[preview.boss].name.toUpperCase()}`}</div>`;
+            const mapPick = isHost ? `<div class="mapchoice"><button class="tab ${mode === 'random' ? 'on' : ''}" data-coop="random">🎲 RANDOM${mode === 'random' ? ' ↻' : ''}</button><button class="tab ${mode === 'daily' ? 'on' : ''}" data-coop="daily">📅 DAILY</button><button class="tab ${mode === 'survival' ? 'on' : ''}" data-coop="survival">♾ SURVIVAL</button></div>` : '';
             const actions = isHost
                 ? `<button class="pbtn gold" data-coop="start" ${sess.canStart() ? '' : 'disabled'}>▶ START (${roster.length}/4)</button>
                    <div class="muted">${roster.length < 2 ? 'Share the code. Up to 3 friends can join.' : (sess.canStart() ? 'Everyone is ready!' : 'Waiting for everyone to tap READY.')}</div>`
@@ -3222,6 +3278,7 @@
             else if (a === 'ready' && C.session) { C.ready = !C.ready; C.session.setReady(C.ready); renderCoop(); }
             else if (a === 'random') { setMapMode('random'); renderCoop(); }
             else if (a === 'daily') { setMapMode('daily'); renderCoop(); }
+            else if (a === 'survival') { setMapMode('survival'); renderCoop(); }
             else if (a === 'start' && C.session && C.session.canStart()) {
                 const st = C.session.settings || {};
                 C.session.start({ mode: st.mode || 'random', seed: (st.seed || C.seed) >>> 0 });
@@ -3385,8 +3442,9 @@
         }
         if (S.screen === 'play' && !S.over) {
             const b = $('btn-wave');
-            const wantEarly = S.queue.length === 0 && S.enemies.length > 0 && S.wave < 10;
-            if (wantEarly !== b.classList.contains('early') || (S.queue.length > 0) !== b.disabled) updateWaveBtn();
+            const wantEarly = S.queue.length === 0 && S.enemies.length > 0 && S.wave < maxWave();
+            const autoShown = S.autoT != null ? Math.ceil(S.autoT) : null;
+            if (wantEarly !== b.classList.contains('early') || (S.queue.length > 0) !== b.disabled || autoShown !== S.autoShown) { S.autoShown = autoShown; updateWaveBtn(); }
         }
         render();
         requestAnimationFrame(loop);
