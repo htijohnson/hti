@@ -1,0 +1,101 @@
+rules_version = '2';
+
+// Firestore security rules for the HTI Browser Arcade (project: hti-arcade).
+// Paste into Firebase console → Firestore Database → Rules, then Publish.
+//
+//   high_scores/{id}              public leaderboard (read by anyone)
+//   usernames/{lowercaseName}     one doc per registered username → { uid }
+//   users/{uid}                   profile → { username }
+//   users/{uid}/saves/{gameId}    cloud save for one game → { data, clientTime, updatedAt, meta }
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // A real (email/password) account, not a guest
+    function registered() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function usernameDoc(name) {
+      return /databases/$(database)/documents/usernames/$(name.lower());
+    }
+
+    // ---- Leaderboard ----
+    match /high_scores/{scoreId} {
+      allow read: if true;
+
+      allow create: if request.resource.data.keys().hasOnly(['gameId', 'playerName', 'score', 'createdAt', 'uid'])
+        && request.resource.data.gameId is string
+        && request.resource.data.gameId.size() > 0
+        && request.resource.data.gameId.size() <= 32
+        && request.resource.data.playerName is string
+        && request.resource.data.playerName.size() > 0
+        && request.resource.data.playerName.size() <= 12
+        && request.resource.data.score is int
+        && request.resource.data.score > 0
+        && request.resource.data.score < 1000000000
+        && request.resource.data.createdAt == request.time
+        && (
+          // Guests: any name that a registered player doesn't own
+          (!('uid' in request.resource.data)
+            && !exists(usernameDoc(request.resource.data.playerName)))
+          ||
+          // Registered players: only their own username, tagged with their uid
+          ('uid' in request.resource.data
+            && registered()
+            && request.resource.data.uid == request.auth.uid
+            && get(usernameDoc(request.resource.data.playerName)).data.uid == request.auth.uid)
+        );
+
+      allow update, delete: if false;
+    }
+
+    // ---- Usernames (unique, permanent) ----
+    match /usernames/{name} {
+      allow read: if true;
+
+      // Claimed together with users/{uid} in one transaction; one name per account
+      allow create: if registered()
+        && name == name.lower()
+        && name.matches('^[a-z0-9_-]{3,12}$')
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username is string
+        && request.resource.data.username.lower() == name
+        && !exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update, delete: if false;
+    }
+
+    // ---- Player profiles & cloud saves ----
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+
+      allow create: if registered()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['username', 'createdAt'])
+        && request.resource.data.username is string
+        && getAfter(usernameDoc(request.resource.data.username)).data.uid == uid;
+
+      allow update, delete: if false;
+
+      match /saves/{gameId} {
+        allow read, delete: if registered() && request.auth.uid == uid;
+
+        allow create, update: if registered()
+          && request.auth.uid == uid
+          && gameId.matches('^[A-Za-z0-9_-]{1,32}$')
+          && request.resource.data.keys().hasOnly(['data', 'clientTime', 'updatedAt', 'meta'])
+          && request.resource.data.data is string
+          && request.resource.data.data.size() < 1000000
+          && request.resource.data.clientTime is int
+          && request.resource.data.updatedAt == request.time
+          && (!('meta' in request.resource.data) || request.resource.data.meta is map);
+      }
+    }
+  }
+}

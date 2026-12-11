@@ -10,6 +10,8 @@ import {
     orderBy,
     limit,
     getDocs,
+    getDoc,
+    doc,
     serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
@@ -90,19 +92,39 @@ window.HTI_LEADERBOARD = {
         return snapshot.docs.map(doc => doc.data());
     },
 
-    // Submit a new score with sanitized username
+    // Submit a new score with sanitized username.
+    // Signed-in players (account.js) always post under their own username;
+    // guests can't post under a name that a registered player owns.
     async submitScore(gameId, playerName, score) {
-        const cleanName = sanitizeName(playerName);
         const cleanScore = Math.floor(Number(score) || 0);
         if (cleanScore <= 0) return null;
 
-        await addDoc(scoresCol, {
+        const acct = window.HTI_ACCOUNT && window.HTI_ACCOUNT.state;
+        const registered = !!(acct && acct.status === 'registered' && acct.uid && acct.username && !acct.needsUsername);
+        const cleanName = sanitizeName(registered ? acct.username : playerName);
+
+        if (!registered) {
+            const owner = await getDoc(doc(db, 'usernames', cleanName.toLowerCase())).catch(() => null);
+            if (owner && owner.exists()) {
+                const err = new Error('That name belongs to a registered player.');
+                err.code = 'hti/name-reserved';
+                throw err;
+            }
+        }
+
+        const entry = {
             gameId,
             playerName: cleanName,
             score: cleanScore,
             createdAt: serverTimestamp()
-        });
+        };
+        if (registered) entry.uid = acct.uid;
+
+        await addDoc(scoresCol, entry);
 
         return { playerName: cleanName, score: cleanScore };
     }
 };
+
+// Shared with account.js so the whole arcade uses one Firebase app
+export { app, db, sanitizeName };
