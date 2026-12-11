@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b3b52">
-<title>Grove Guardians — Coconut Eddie Tower Defense — a game by Head Trauma, inc.</title>
+<title>Coconut Eddie's Grove Defender — a game by Head Trauma, inc.</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -102,12 +102,14 @@
     .screen.hidden { display: none; }
     .card { background: var(--panel); border: 4px solid var(--ink); box-shadow: 0 0 0 4px #1f5f78, 0 20px 40px rgba(0,0,0,.5);
         padding: 18px 16px; width: 100%; max-width: 420px; text-align: center; max-height: 100%; overflow-y: auto; }
-    .logo { font-size: 20px; line-height: 1.4; color: var(--gold); margin: 4px 0 6px;
+    .hero { display: block; width: 100%; max-height: 32vh; object-fit: cover; object-position: 50% 30%;
+        border: 4px solid var(--ink); box-shadow: 0 0 0 3px var(--gold); margin: 0 0 12px; }
+    .logo { font-size: 15px; line-height: 1.4; color: var(--gold); margin: 4px 0 6px;
         text-shadow: 3px 3px 0 #b45309, 6px 6px 0 var(--ink); }
     .sub { font-size: 9px; color: #99f6e4; line-height: 1.7; margin-bottom: 12px; }
     .credit { font-size: 8px; color: #7dd3fc; margin-top: 14px; }
     .cast { display: flex; justify-content: center; gap: 4px; margin: 10px 0 14px; flex-wrap: wrap; }
-    .cast img { width: 48px; height: 48px; image-rendering: pixelated; animation: bob 1.2s ease-in-out infinite; }
+    .cast img { width: 40px; height: 40px; image-rendering: pixelated; animation: bob 1.2s ease-in-out infinite; }
     .cast img:nth-child(2n) { animation-delay: .3s; }
     @keyframes bob { 50% { transform: translateY(-4px); } }
     .menu { display: flex; flex-direction: column; gap: 10px; }
@@ -179,8 +181,9 @@
         <!-- Title -->
         <div id="scr-title" class="screen">
             <div class="card">
-                <div class="logo">GROVE<br>GUARDIANS</div>
-                <div class="sub">A COCONUT EDDIE TOWER DEFENSE<br>Stop the crabs. Save the grove.</div>
+                <img class="hero" src="grove/eddie.jpg" alt="Coconut Eddie holding a coconut on the beach">
+                <div class="logo">COCONUT EDDIE'S<br>GROVE DEFENDER</div>
+                <div class="sub">A 16-BIT TOWER DEFENSE<br>Stop the crabs. Save the grove.</div>
                 <div class="cast" id="title-cast"></div>
                 <div class="menu">
                     <button class="pbtn gold" id="btn-play">▶ PLAY</button>
@@ -277,7 +280,7 @@
         r: '#d93838', R: '#8f1f1f', o: '#f28c28', y: '#f7d038', Y: '#c99a1c',
         g: '#3fa34d', G: '#1f6b35', b: '#3b7dd8', B: '#24427a', c: '#5fd4e6',
         p: '#f27ec2', P: '#b8378a', n: '#8a5a2b', N: '#4f2f14', t: '#e8c88f',
-        l: '#a7b0be', L: '#5d6675', v: '#8e5bd6', V: '#5b3596', d: '#3a3d4d'
+        l: '#a7b0be', L: '#5d6675', v: '#8e5bd6', V: '#5b3596', d: '#3a3d4d', e: '#6e3f24', E: '#4a2816'
     };
 
     // =========================================================
@@ -426,22 +429,22 @@
     // ---- Defenders ----
     const SPR = {};
     SPR.eddie = fromRows([
-        '................',
-        '......tttt......',
-        '.....tYYYYt.....',
-        '...tttttttttt...',
-        '.....hsssssh....',
-        '.....skssks.....',
-        '.....ssSSss.....',
-        '......ssss......',
-        '....rrwrrwrr....',
-        '...srrrrwrrrs...',
-        '...srwrrrrwrsnn.',
-        '...s.rrwrrr.snn.',
-        '.....bbbbbb.....',
-        '.....bb..bb.....',
-        '.....ss..ss.....',
-        '....tt....tt....'
+        '.......hh.......',
+        '......hhhh......',
+        '.......hh.......',
+        '.....hhhhhh.....',
+        '.....eeeeee.....',
+        '....yekeeke.....',
+        '.....eeeeee.....',
+        '.....eeEEee.....',
+        '......eeee......',
+        '....yyyeeyyy....',
+        '...eygyYyygye...',
+        '...eyrygyyryenn.',
+        '...e.yygyry.enn.',
+        '.....tttttt.....',
+        '.....ee..ee.....',
+        '....bb....bb....'
     ]);
     SPR.kimo = fromRows([
         '................',
@@ -452,10 +455,10 @@
         '....ssssssss....',
         '....ssSSSSss....',
         '.....ssssss.....',
-        '...yyyyyyyyyy...',
-        '..syyynnnnyyys..',
-        '..syynNNNnnyys..',
-        '..s.yynnnnyy.s..',
+        '...cccccccccc...',
+        '..scwcnnnnccws..',
+        '..sccnNNNnnccs..',
+        '..s.cwnnnnwc.s..',
         '....GGGGGGGG....',
         '....GGG..GGG....',
         '....sss..sss....',
@@ -516,22 +519,22 @@
         '...tttttttttt...'
     ]);
     SPR.cannon = fromRows([
-        '................',
-        '...........ww...',
-        '..........wsssw.',
-        '.....GG...skssk.',
-        '....GgGG..sssss.',
-        '...GgGGG..wwwww.',
-        '..GgGGGy..rrrrr.',
-        '..gGGGy..srrrrrs',
-        '.GgGGG....rrrrr.',
-        'GgGGG.....bbbbb.',
-        'GGGGnn....bb.bb.',
-        '.nnNNNnn..ss.ss.',
-        'nNNnnnNNn.......',
-        'nNkNnnNkNnnnn...',
-        '.nNNn.nNNnNnNn..',
-        '..nn...nn.nnnn..'
+        '......ww........',
+        '.....wwww.......',
+        '....wwwwww....b.',
+        '...wwssssww..bbb',
+        '...wkkskkw...bwb',
+        '...wssssssw..bbb',
+        '....ssSSss....s.',
+        '.....ssss....s..',
+        '....pppppppp.s..',
+        '...spwppwppps...',
+        '...sppppwpppp...',
+        '....ppwpppwp....',
+        '...pppppppppp...',
+        '...ppwppppwpp...',
+        '.....ss..ss.....',
+        '....bb....bb....'
     ]);
 
     // ---- Crab generator ----
@@ -692,7 +695,7 @@
     // small projectile sprites
     const PSPR = {
         coconut: fromRows(['.nn.', 'nNnn', 'nnNn', '.nn.']),
-        ball: fromRows(['.nnn.', 'nNnnn', 'nnnNn', 'nNnnn', '.nnn.']),
+        ball: fromRows(['.bb.', 'bwwb', 'bwwb', 'bbbb', 'bwbb', 'bbbb', '.bb.']),
         water: fromRows(['.c.', 'cwc', '.c.']),
         net: fromRows(['t.t.t', '.t.t.', 't.t.t', '.t.t.', 't.t.t'])
     };
@@ -756,8 +759,8 @@
             ]
         },
         cannon: {
-            name: "TUTU'S CANNON", short: 'CANNON', role: 'Bamboo Artillery', cost: 150, air: true, up: [130, 220],
-            desc: 'Grandpa lobs giant coconuts. Slow, huge splash. Best against bosses.',
+            name: 'TUTU', short: 'TUTU', role: 'Slipper Lobber', cost: 150, air: true, up: [130, 220],
+            desc: 'Grandma lobs her slippahs! Slow, huge splash. Best against bosses. Hits birds.',
             lv: [
                 { range: 3.6, rate: 2.5, dmg: 30, splash: 0.8 },
                 { range: 4.0, rate: 2.3, dmg: 48, splash: 0.9 },
@@ -773,10 +776,10 @@
         hermit: { name: 'Hermit Crab', hp: 30, armor: 4, spd: 0.7, bounty: 8, lives: 1, desc: 'Shell blocks some damage. Fire ignores it.' },
         fiddler: { name: 'Fiddler Crab', hp: 32, spd: 1.0, block: 0.3, bounty: 7, lives: 1, desc: 'Big claw blocks some tosses.' },
         coco: { name: 'Coconut Crab', hp: 110, armor: 2, spd: 0.55, bounty: 18, lives: 3, desc: 'Big, slow, steals 3 coconuts.' },
-        myna: { name: 'Myna Bird', hp: 14, spd: 1.4, air: true, bounty: 6, lives: 1, desc: 'Flies! Only Eddie, Malia and the Cannon can hit it.' },
+        myna: { name: 'Myna Bird', hp: 14, spd: 1.4, air: true, bounty: 6, lives: 1, desc: 'Flies! Only Eddie, Malia and Tutu can hit it.' },
         baby: { name: 'Baby Crab', hp: 5, spd: 1.35, bounty: 1, lives: 1, desc: 'Tiny and pinchy.' },
         mongoose: { name: 'Sir Mongoose', hp: 260, spd: 1.45, dodge: 0.35, bounty: 60, lives: 5, mini: true, desc: 'Dodges a third of all tosses.' },
-        king: { name: 'King Crab', hp: 700, armor: 6, spd: 0.45, bounty: 150, lives: 10, boss: true, desc: 'Royal armor. Bring fire and cannons.' },
+        king: { name: 'King Crab', hp: 700, armor: 6, spd: 0.45, bounty: 150, lives: 10, boss: true, desc: "Royal armor. Bring fire and Tutu's slippahs." },
         cluck: { name: 'General Cluck', hp: 900, spd: 0.55, bounty: 180, lives: 10, boss: true, abil: 'crow', desc: 'His crow stuns defenders near him.' },
         kahuna: { name: 'The Big Kahuna', hp: 1900, armor: 3, spd: 0.33, bounty: 300, lives: 20, boss: true, abil: 'surge', desc: 'Surfs in and drops baby crabs.' }
     };
@@ -994,7 +997,8 @@
                     case 'net': this.noise(now, 0.25, 0.1, o, 'bandpass', 900, 1); break;
                     case 'burn': this.noise(now, 0.15, 0.04, o, 'bandpass', 600, 0.8); break;
                     case 'boom': this.voice('sine', 160, now, 0.35, 0.3, o, 40); this.noise(now, 0.3, 0.2, o, 'lowpass', 900); break;
-                    case 'fire': this.voice('square', 200, now, 0.12, 0.08, o, 80); break;
+                    case 'fire': this.noise(now, 0.18, 0.08, o, 'bandpass', 1200, 1.2); this.voice(0.5, 300, now, 0.15, 0.04, o, 700); break;
+                    case 'whap': this.noise(now, 0.07, 0.3, o, 'highpass', 1500); this.voice('sine', 140, now, 0.18, 0.22, o, 50); break;
                     case 'leak': this.voice(0.5, 440, now, 0.25, 0.1, o, 110); break;
                     case 'build': [523, 659, 784].forEach((f, i) => this.voice(0.25, f, now + i * 0.05, 0.1, 0.07, o)); break;
                     case 'upgrade': [523, 659, 784, 1046].forEach((f, i) => this.voice(0.25, f, now + i * 0.06, 0.12, 0.07, o)); break;
@@ -1469,9 +1473,8 @@
         } else if (t.type === 'cannon') {
             // lead the target a little
             const lead = posAt(tgt.dist + tgt.spd * T * 0.5 * (tgt.stunT > 0 ? 0 : 1));
-            S.projs.push({ kind: 'ball', lob: true, sx: t.x - 4, sy: t.y - 12, x: t.x, y: t.y - 12, tx: lead.x, ty: lead.y, t: 0, dur: 0.75, h: 28, dmg: L.dmg, splash: L.splash });
+            S.projs.push({ kind: 'ball', lob: true, sx: t.x + 6, sy: t.y - 12, x: t.x + 6, y: t.y - 12, tx: lead.x, ty: lead.y, t: 0, dur: 0.75, h: 28, dmg: L.dmg, splash: L.splash });
             audio.play('fire');
-            S.fx.push({ kind: 'puff', x: t.x - 5, y: t.y - 14, life: 0.3 });
         }
     }
 
@@ -1501,13 +1504,14 @@
         } else if (p.kind === 'ball') {
             const R = p.splash * T;
             S.fx.push({ kind: 'boom', x: p.x, y: p.y, r: R, life: 0.4 });
-            for (let i = 0; i < 12; i++) addPart(p.x, p.y, i % 2 ? '#8a5a2b' : '#f7d038', 70);
+            for (let i = 0; i < 12; i++) addPart(p.x, p.y, i % 2 ? '#3b7dd8' : '#f7d038', 70);
+            if (Math.random() < 0.35) addFloat(p.x, p.y - 10, 'WHAP!', '#bfdbfe');
             for (const e of S.enemies) {
                 if (e.dead || (e.x - p.x) ** 2 + (e.y - p.y) ** 2 > R * R) continue;
                 hurt(e, p.dmg);
             }
             S.shake = Math.max(S.shake, 2);
-            audio.play('boom');
+            audio.play('whap');
         }
     }
 
@@ -1621,7 +1625,7 @@
 
     function drawTower(t) {
         const spr = SPR[t.type];
-        const bob = t.anim > 0 && t.type !== 'tiki' && t.type !== 'cannon' ? -1 : 0;
+        const bob = t.anim > 0 && t.type !== 'tiki' ? -1 : 0;
         // shadow
         ctx.fillStyle = 'rgba(0,0,0,0.22)';
         ctx.fillRect(t.x - 6, t.y + 5, 12, 2); ctx.fillRect(t.x - 4, t.y + 7, 8, 1);
@@ -1745,7 +1749,13 @@
         for (const p of S.projs) {
             const spr = PSPR[p.kind];
             if (p.lob) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(Math.round(p.sx + (p.tx - p.sx) * Math.min(1, p.t / p.dur)) - 2, Math.round(p.sy + (p.ty - p.sy) * Math.min(1, p.t / p.dur)) + 8, 4, 1); }
-            ctx.drawImage(spr, Math.round(p.x - spr.width / 2), Math.round(p.y - spr.height / 2));
+            if (p.kind === 'ball') {
+                ctx.save();
+                ctx.translate(Math.round(p.x), Math.round(p.y));
+                ctx.rotate(Math.floor(p.t * 14) % 4 * Math.PI / 2);
+                ctx.drawImage(spr, -Math.round(spr.width / 2), -Math.round(spr.height / 2));
+                ctx.restore();
+            } else ctx.drawImage(spr, Math.round(p.x - spr.width / 2), Math.round(p.y - spr.height / 2));
         }
 
         // effects
@@ -1952,7 +1962,7 @@
     function showEnd(won, bonus) {
         S.screen = 'end';
         closeSheets();
-        $('end-title').innerHTML = won ? '<span style="color:#fcd34d">GROVE SAVED!</span><br><span style="font-size:10px;color:#99f6e4">MAHALO, GUARDIANS!</span>' : '<span style="color:#fb7185">GROVE RAIDED!</span><br><span style="font-size:10px;color:#fecdd3">THE CRABS GOT EVERY COCONUT</span>';
+        $('end-title').innerHTML = won ? '<span style="color:#fcd34d">GROVE SAVED!</span><br><span style="font-size:10px;color:#99f6e4">MAHALO, DEFENDERS!</span>' : '<span style="color:#fb7185">GROVE RAIDED!</span><br><span style="font-size:10px;color:#fecdd3">THE CRABS GOT EVERY COCONUT</span>';
         $('end-stats').innerHTML = `ISLAND <b>${S.island.name}</b><br>WAVE <b>${S.wave}/10</b> · CRABS <b>${S.kills}</b><br>` +
             (won ? `COCONUTS LEFT <b>${S.lives}</b> · BONUS <b>${bonus.toLocaleString()}</b><br>` : '') + `SCORE <b>${S.score.toLocaleString()}</b>`;
         const prog = loadProgress();
