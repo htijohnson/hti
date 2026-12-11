@@ -48,22 +48,7 @@
                 calc(16px + env(safe-area-inset-left, 0px));
         }
 
-        /* Account bar (filled in by games/account.js) */
-        .account-row {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 6px;
-            margin-top: 16px;
-        }
-
-        .account-hint {
-            margin: 0;
-            font-size: 13px;
-            color: var(--text-muted);
-        }
-
-        /* Header */
+        /* ---------- Header ---------- */
         header {
             text-align: center;
             margin-bottom: 24px;
@@ -95,6 +80,7 @@
             line-height: 1.1;
             background: linear-gradient(135deg, #ffffff 0%, #bae6fd 50%, #f9a8d4 100%);
             -webkit-background-clip: text;
+            background-clip: text;
             -webkit-text-fill-color: transparent;
         }
 
@@ -106,7 +92,103 @@
             font-weight: 500;
         }
 
-        /* Mobile-Friendly Sticky Filter Bar */
+        /* Account bar (filled in by games/account.js) */
+        .account-row {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            margin-top: 16px;
+        }
+
+        .account-hint {
+            margin: 0;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* ---------- Section headings ---------- */
+        .section-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0 0 12px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .section-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border-subtle);
+        }
+
+        section[hidden] { display: none; }
+
+        /* ---------- Featured ---------- */
+        .featured-wrap { margin-bottom: 28px; }
+
+        .featured {
+            position: relative;
+            display: grid;
+            grid-template-columns: 1fr;
+            border-radius: 24px;
+            overflow: hidden;
+            text-decoration: none;
+            color: inherit;
+            border: 2px solid var(--accent);
+            background: linear-gradient(135deg, rgba(20, 83, 45, 0.55) 0%, rgba(15, 23, 42, 0.95) 70%);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 32px var(--glow);
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        @media (min-width: 760px) {
+            .featured { grid-template-columns: 300px 1fr; }
+        }
+
+        @media (hover: hover) {
+            .featured:hover { transform: translateY(-4px); }
+            .featured:hover .play-btn { filter: brightness(1.1); }
+        }
+
+        .featured:active { transform: scale(0.99); }
+
+        .featured-art {
+            position: relative;
+            min-height: 180px;
+            background: var(--icon-bg) center / cover no-repeat;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 72px;
+        }
+
+        .featured-art img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 25%;
+        }
+
+        .featured-body {
+            padding: 20px 22px 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .featured-body .game-title { font-size: clamp(22px, 4vw, 30px); margin: 0; }
+        .featured-body .game-desc { margin: 0; font-size: 14.5px; }
+        .featured-body .card-footer { border-top: none; padding-top: 4px; }
+
+        /* ---------- Filter bar ---------- */
         .filter-bar {
             position: sticky;
             top: 0;
@@ -124,18 +206,26 @@
             -ms-overflow-style: none;
         }
 
-        .filter-bar::-webkit-scrollbar {
-            display: none;
-        }
+        .filter-bar::-webkit-scrollbar { display: none; }
 
         @media (min-width: 640px) {
             .filter-bar {
+                flex-wrap: wrap;
                 justify-content: center;
                 position: static;
                 background: none;
                 backdrop-filter: none;
+                -webkit-backdrop-filter: none;
                 padding: 0 0 24px;
             }
+        }
+
+        .filter-divider {
+            flex-shrink: 0;
+            width: 1px;
+            height: 24px;
+            background: rgba(148, 163, 184, 0.3);
+            margin: 0 4px;
         }
 
         .filter-pill {
@@ -154,22 +244,48 @@
             transition: all 0.15s ease;
         }
 
-        .filter-pill.active {
+        .filter-pill .count {
+            opacity: 0.6;
+            margin-left: 4px;
+        }
+
+        .filter-pill.collection {
+            border-style: dashed;
+        }
+
+        .filter-pill[aria-pressed="true"] {
             background: #38bdf8;
             border-color: #bae6fd;
+            border-style: solid;
             color: #090d16;
             box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
         }
 
-        .filter-pill:active {
-            transform: scale(0.96);
+        .filter-pill[aria-pressed="true"] .count { opacity: 0.75; }
+
+        .filter-pill:active { transform: scale(0.96); }
+
+        .filter-pill:focus-visible,
+        .game-card:focus-visible,
+        .featured:focus-visible {
+            outline: 3px solid #fde047;
+            outline-offset: 3px;
         }
 
-        /* Responsive Game Cards Grid */
+        .filter-blurb {
+            margin: -6px 0 18px;
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .filter-blurb:empty { display: none; }
+
+        /* ---------- Card grid ---------- */
         .games-grid {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 16px;
+            gap: 12px;
         }
 
         @media (min-width: 640px) {
@@ -186,6 +302,8 @@
             }
         }
 
+        .recent-wrap { margin-bottom: 28px; }
+
         .game-card {
             position: relative;
             display: flex;
@@ -194,24 +312,13 @@
             background: linear-gradient(180deg, rgba(30, 41, 59, 0.78) 0%, rgba(15, 23, 42, 0.94) 100%);
             border: 2px solid var(--border-subtle);
             border-radius: 22px;
-            padding: 18px;
+            padding: 22px;
             text-decoration: none;
             color: inherit;
             box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
             transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
             overflow: hidden;
             touch-action: manipulation;
-        }
-
-        .game-card.hidden {
-            display: none;
-        }
-
-        @media (min-width: 640px) {
-            .game-card {
-                padding: 22px;
-                border-radius: 24px;
-            }
         }
 
         .game-card::before {
@@ -230,9 +337,7 @@
                 border-color: var(--accent, #38bdf8);
                 box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55), 0 0 24px var(--glow, rgba(56, 189, 248, 0.25));
             }
-            .game-card:hover .play-btn {
-                filter: brightness(1.1);
-            }
+            .game-card:hover .play-btn { filter: brightness(1.1); }
         }
 
         .game-card:active {
@@ -246,6 +351,13 @@
             justify-content: space-between;
             gap: 10px;
             margin-bottom: 12px;
+        }
+
+        .card-labels {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 6px;
         }
 
         .icon-box {
@@ -262,16 +374,31 @@
             box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
         }
 
-        .tag-pill {
+        .tag-pill,
+        .flag-pill {
             font-size: 10px;
             font-weight: 800;
             letter-spacing: 0.05em;
             text-transform: uppercase;
             padding: 4px 10px;
             border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .tag-pill {
             background: rgba(15, 23, 42, 0.88);
             border: 1px solid rgba(148, 163, 184, 0.3);
             color: var(--accent-light, #bae6fd);
+        }
+
+        .flag-pill.new {
+            background: #facc15;
+            color: #1a1405;
+        }
+
+        .flag-pill.coop {
+            background: #38bdf8;
+            color: #06121f;
         }
 
         .game-title {
@@ -300,11 +427,23 @@
             border-top: 1px solid rgba(148, 163, 184, 0.14);
         }
 
-        .file-slug {
-            font-size: 12px;
+        .features {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .features li {
+            font-size: 11px;
             font-weight: 700;
             color: var(--text-muted);
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            background: rgba(148, 163, 184, 0.1);
+            border-radius: 8px;
+            padding: 3px 8px;
+            white-space: nowrap;
         }
 
         .play-btn {
@@ -312,6 +451,7 @@
             align-items: center;
             justify-content: center;
             gap: 6px;
+            flex-shrink: 0;
             min-height: 40px;
             background: var(--accent, #38bdf8);
             color: #090d16;
@@ -325,7 +465,77 @@
             transition: filter 0.15s ease;
         }
 
-        /* Footer */
+        /* ---------- Compact cards on phones ---------- */
+        @media (max-width: 639px) {
+            .game-card {
+                display: grid;
+                grid-template-columns: 48px 1fr;
+                column-gap: 14px;
+                row-gap: 2px;
+                align-items: center;
+                padding: 14px 14px 14px 12px;
+                border-radius: 18px;
+            }
+
+            .game-card::before {
+                top: 0;
+                bottom: 0;
+                right: auto;
+                width: 4px;
+                height: auto;
+            }
+
+            .game-card .card-top {
+                display: contents;
+            }
+
+            .game-card .icon-box {
+                grid-row: 1 / span 3;
+                width: 48px;
+                height: 48px;
+                border-radius: 14px;
+                font-size: 26px;
+                align-self: start;
+            }
+
+            .game-card .card-labels {
+                grid-column: 2;
+                grid-row: 1;
+                justify-content: flex-start;
+            }
+
+            .game-card .card-main {
+                grid-column: 2;
+                grid-row: 2;
+            }
+
+            .game-card .game-title {
+                font-size: 18px;
+                margin: 4px 0 2px;
+            }
+
+            .game-card .game-desc {
+                margin: 0;
+                font-size: 13px;
+                display: -webkit-box;
+                -webkit-line-clamp: 2;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+            }
+
+            .game-card .card-footer {
+                display: none;
+            }
+        }
+
+        .empty-note {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: var(--text-muted);
+            padding: 30px 0;
+        }
+
+        /* ---------- Footer ---------- */
         footer {
             margin-top: 44px;
             text-align: center;
@@ -337,8 +547,10 @@
             line-height: 1.7;
         }
 
-        footer span {
-            color: #fde047;
+        footer span { color: #fde047; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition: none !important; }
         }
     </style>
 </head>
@@ -356,329 +568,25 @@
             </div>
         </header>
 
-        <!-- Category Filter Bar -->
-        <nav class="filter-bar" aria-label="Game categories">
-            <button type="button" class="filter-pill active" data-filter="all">All Games (15)</button>
-            <button type="button" class="filter-pill" data-filter="runner">Crowd Runners</button>
-            <button type="button" class="filter-pill" data-filter="retro">8-Bit Arcade</button>
-            <button type="button" class="filter-pill" data-filter="strategy">Strategy &amp; Sim</button>
-        </nav>
+        <!-- Featured game (filled from FEATURED below) -->
+        <section class="featured-wrap" id="featured-wrap" aria-labelledby="featured-label">
+            <h2 class="section-label" id="featured-label">⭐ Featured</h2>
+            <div id="featured"></div>
+        </section>
 
-        <main class="games-grid" id="games-grid">
-            <!-- 1. Firebreak Rush -->
-            <a class="game-card"
-               data-category="runner"
-               href="https://htijohnson.github.io/hti/games/fire.html"
-               style="--accent: #f97316; --accent-light: #fed7aa; --icon-bg: rgba(249, 115, 22, 0.16); --glow: rgba(249, 115, 22, 0.25);">
-                <div>
-                    <div class="card-top">
-                        <div class="icon-box">🚒</div>
-                        <span class="tag-pill">Crowd Runner</span>
-                    </div>
-                    <h2 class="game-title">Firebreak Rush</h2>
-                    <p class="game-desc">
-                        Command a Fire Truck water cannon up a winding canyon! Multiply your firefighter squad through gates, blast burning log barricades, and extinguish advancing Wildfire Bosses.
-                    </p>
-                </div>
-                <div class="card-footer">
-                    <span class="file-slug">fire.html</span>
-                    <span class="play-btn">Play Now ➔</span>
-                </div>
-            </a>
+        <!-- Recently played on this device (filled from localStorage) -->
+        <section class="recent-wrap" id="recent-wrap" aria-labelledby="recent-label" hidden>
+            <h2 class="section-label" id="recent-label">↩︎ Jump back in</h2>
+            <div class="games-grid" id="recent-grid"></div>
+        </section>
 
-            <!-- 2. Precinct Rush -->
-            <a class="game-card"
-               data-category="runner"
-               href="https://htijohnson.github.io/hti/games/cops.html"
-               style="--accent: #38bdf8; --accent-light: #bae6fd; --icon-bg: rgba(56, 189, 248, 0.16); --glow: rgba(56, 189, 248, 0.25);">
-                <div>
-                    <div class="card-top">
-                        <div class="icon-box">🚓</div>
-                        <span class="tag-pill">Tactical Runner</span>
-                    </div>
-                    <h2 class="game-title">Precinct Rush</h2>
-                    <p class="game-desc">
-                        Deploy armed SWAT officers from your interceptor cruiser down a city highway! Thread multiplier gates, breach gang barricades, and bust Crime Bosses with 120 BPM metalcore riffs.
-                    </p>
-                </div>
-                <div class="card-footer">
-                    <span class="file-slug">cops.html</span>
-                    <span class="play-btn">Play Now ➔</span>
-                </div>
-            </a>
+        <!-- Filters (built from CATEGORIES and COLLECTIONS below) -->
+        <nav class="filter-bar" id="filter-bar" aria-label="Filter games"></nav>
+        <p class="filter-blurb" id="filter-blurb" aria-live="polite"></p>
 
-            <!-- 3. Borderline Rush -->
-            <a class="game-card"
-               data-category="runner"
-               href="https://htijohnson.github.io/hti/games/ice.html"
-               style="--accent: #60a5fa; --accent-light: #dbeafe; --icon-bg: rgba(96, 165, 250, 0.16); --glow: rgba(96, 165, 250, 0.25);">
-                <div>
-                    <div class="card-top">
-                        <div class="icon-box">🛡️</div>
-                        <span class="tag-pill">Crowd Runner</span>
-                    </div>
-                    <h2 class="game-title">Borderline Rush</h2>
-                    <p class="game-desc">
-                        Lead ICE Tactical Agents and HSI Heavy Captains down the avenue to clear barricades, unlock loop-charged cruiser buffs, and push back waves of rioters and ringleaders.
-                    </p>
-                </div>
-                <div class="card-footer">
-                    <span class="file-slug">ice.html</span>
-                    <span class="play-btn">Play Now ➔</span>
-                </div>
-            </a>
-
-            <!-- 4. Klezmer Rush -->
-            <a class="game-card"
-               data-category="runner"
-               href="https://htijohnson.github.io/hti/games/jrush.html"
-               style="--accent: #facc15; --accent-light: #fef08a; --icon-bg: rgba(250, 204, 21, 0.16); --glow: rgba(250, 204, 21, 0.25);">
-                <div>
-                    <div class="card-top">
-                        <div class="icon-box">✡️</div>
-                        <span class="tag-pill">Klezmer Arcade</span>
-                    </div>
-                    <h2 class="game-title">Klezmer Rush</h2>
-                    <p class="game-desc">
-                        Drive the Mitzvah Tank up a Jerusalem stone promenade to an upbeat Freygish klezmer clarinet soundtrack, multiplying heroes and unleashing the Great Shofar Blast.
-                    </p>
-                </div>
-                <div class="card-footer">
-                    <span class="file-slug">jrush.html</span>
-                    <span class="play-btn">Play Now ➔</span>
-                </div>
-            </a>
-
-            <!-- 5. Unicorn Rush -->
-            <a class="game-card"
-               data-category="runner"
-               href="https://htijohnson.github.io/hti/games/uni.html"
-               style="--accent: #f472b6; --accent-light: #fbcfe8; --icon-bg: rgba(244, 114, 182, 0.16); --glow: rgba(244, 114, 182, 0.28);">
-                <div>
-                    <div class="card-top">
-                        <div class="icon-box">🦄</div>
-                        <span class="tag-pill">Pastel Fantasy</span>
-                    </div>
-                    <h2 class="game-title">Unicorn Rush</h2>
-                    <p class="game-desc">
-                        Gallop across a bright pastel cloud kingdom in a Rainbow Chariot! Summon magical unicorns, trigger loop-synced Rainbow Power-Ups, and banish Shadow Goblins to harp melodies.
-                    </p>
-                </div>
-                <div class="card-footer">
-                    <span class="file-slug">uni.html</span>
-                    <span class="play-btn">Play Now ➔</span>
-                </div>
-            </a>
-
-            <!-- Coconut Eddie -->
-            <a class="game-card"
-               data-category="runner"
-               href="https://htijohnson.github.io/hti/games/coconut.html"
-               style="--accent: #2dd4bf; --accent-light: #ccfbf1; --icon-bg: rgba(45, 212, 191, 0.16); --glow: rgba(45, 212, 191, 0.25);">
-                <div>
-                    <div class="card-top">
-                        <div class="icon-box">🥥</div>
-                        <span class="tag-pill">Island Runner</span>
-                    </div>
-                    <h2 class="game-title">Coconut Eddie</h2>
-                    <p class="game-desc">
-                        Hurl coconuts down the beach to save Eddie's palm grove from coconut crabs! Multiply through gates, ride the Tidal Wave, and outwit a sneaky mongoose, a gate-flipping myna bird, General Cluck, and The Big Kahuna—all to mellow island ukulele.
-                    </p>
-                </div>
-                <div class="card-footer">
-                    <span class="file-slug">coconut.html</span>
-                    <span class="play-btn">Play Now ➔</span>
-                </div>
-            </a>
-
-            <!-- Coconut Eddie's Grove Defender -->
-            <a class="game-card"
-               data-category="strategy"
-               href="https://htijohnson.github.io/hti/games/grove.html"
-               style="--accent: #4ade80; --accent-light: #dcfce7; --icon-bg: rgba(74, 222, 128, 0.16); --glow: rgba(74, 222, 128, 0.25);">
-                <div>
-                    <div class="card-top">
-                        <div class="icon-box">🌴</div>
-                        <span class="tag-pill">16-Bit Tower Defense</span>
-                    </div>
-                    <h2 class="game-title">Coconut Eddie's Grove Defender</h2>
-                    <p class="game-desc">
-                        Coconut Eddie calls in the ohana! Hire Uncle Kimo, Kai the Surfer, Auntie Malia, tiki torches and slipper-lobbing Tutu to stop waves of crabs, General Cluck, and The Big Kahuna across 3 islands.
-                    </p>
-                </div>
-                <div class="card-footer">
-                    <span class="file-slug">grove.html</span>
-                    <span class="play-btn">Play Now ➔</span>
-                </div>
-            </a>
-
-            <!-- 6. Metro Dispatch: Fighters for Life -->
-            <a class="game-card"
-               data-category="strategy"
-               href="https://htijohnson.github.io/hti/games/dispatch.html"
-               style="--accent: #fb7185; --accent-light: #fecdd3; --icon-bg: rgba(251, 113, 133, 0.16); --glow: rgba(251, 113, 133, 0.25);">
-                <div>
-                    <div class="card-top">
-                        <div class="icon-box">🚨</div>
-                        <span class="tag-pill">911 Tactical RTS</span>
-                    </div>
-                    <h2 class="game-title">Metro Dispatch</h2>
-                    <p class="game-desc">
-                        Command Fire Engines, Ambulances, Police Cruisers, and Heavy Tow rigs across a live city map! Extinguish blazes, extract crash victims, and protect city reputation.
-                    </p>
-                </div>
-                <div class="card-footer">
-                    <span class="file-slug">dispatch.html</span>
-                    <span class="play-btn">Play Now ➔</span>
-                </div>
-            </a>
-
-            <!-- Pump Panel -->
-            <a class="game-card"
-               data-category="strategy"
-               href="https://htijohnson.github.io/hti/games/pump.html"
-               style="--accent: #ef4444; --accent-light: #fecaca; --icon-bg: rgba(239, 68, 68, 0.16); --glow: rgba(239, 68, 68, 0.28);">
-                <div>
-                    <div class="card-top">
-                        <div class="icon-box">🧯</div>
-                        <span class="tag-pill">32-Bit Pump Sim</span>
-                    </div>
-                    <h2 class="game-title">Pump Panel</h2>
-                    <p class="game-desc">
-                        You're the engineer on Engine 1. Shift to pump, charge lines as crews call for water, work the throttle to hit the right pressures, and switch to the hydrant before the tank runs dry—without cavitating, water-hammering, or cooking the pump.
-                    </p>
-                </div>
-                <div class="card-footer">
-                    <span class="file-slug">pump.html</span>
-                    <span class="play-btn">Play Now ➔</span>
-                </div>
-            </a>
-
-            <!-- 7. Harvest Valley 8-Bit -->
-            <a class="game-card"
-               data-category="strategy"
-               href="https://htijohnson.github.io/hti/games/farm.html"
-               style="--accent: #a3e635; --accent-light: #ecfccb; --icon-bg: rgba(163, 230, 53, 0.16); --glow: rgba(163, 230, 53, 0.25);">
-                <div>
-                    <div class="card-top">
-                        <div class="icon-box">🌻</div>
-                        <span class="tag-pill">8-Bit Farm Sim</span>
-                    </div>
-                    <h2 class="game-title">Harvest Valley 8-Bit</h2>
-                    <p class="game-desc">
-                        Plow fields, sow heirloom crops, raise livestock, unlock Tractors &amp; Combine Harvesters, and ship town market orders to an 8-bit chiptune country soundtrack.
-                    </p>
-                </div>
-                <div class="card-footer">
-                    <span class="file-slug">farm.html</span>
-                    <span class="play-btn">Play Now ➔</span>
-                </div>
-            </a>
-
-            <!-- 8. Morning Route '85 -->
-            <a class="game-card"
-               data-category="retro"
-               href="https://htijohnson.github.io/hti/games/paper.html"
-               style="--accent: #f43f5e; --accent-light: #ffe4e6; --icon-bg: rgba(244, 63, 94, 0.16); --glow: rgba(244, 63, 94, 0.25);">
-                <div>
-                    <div class="card-top">
-                        <div class="icon-box">📰</div>
-                        <span class="tag-pill">8-Bit Delivery</span>
-                    </div>
-                    <h2 class="game-title">Morning Route '85</h2>
-                    <p class="game-desc">
-                        Pedal your BMX down an angled NES-style suburban street! Nail subscriber porches and mailboxes, dodge cars and lawnmowers, and conquer the BMX Training Course.
-                    </p>
-                </div>
-                <div class="card-footer">
-                    <span class="file-slug">paper.html</span>
-                    <span class="play-btn">Play Now ➔</span>
-                </div>
-            </a>
-
-            <!-- 9. Peak Shredder 8-Bit -->
-            <a class="game-card"
-               data-category="retro"
-               href="https://htijohnson.github.io/hti/games/peakshred.html"
-               style="--accent: #c084fc; --accent-light: #f3e8ff; --icon-bg: rgba(192, 132, 252, 0.16); --glow: rgba(192, 132, 252, 0.25);">
-                <div>
-                    <div class="card-top">
-                        <div class="icon-box">🚵</div>
-                        <span class="tag-pill">8-Bit Hill Climb</span>
-                    </div>
-                    <h2 class="game-title">Peak Shredder 8-Bit</h2>
-                    <p class="game-desc">
-                        Shred steep alpine ridges on a physics-driven mountain bike! Balance your pitch, land 360° backflips and frontflips, grab Turbo &amp; Gyro boosts, and pick your 8-bit soundtrack.
-                    </p>
-                </div>
-                <div class="card-footer">
-                    <span class="file-slug">peakshred.html</span>
-                    <span class="play-btn">Play Now ➔</span>
-                </div>
-            </a>
-
-            <!-- 10. Ultimate Tic-Tac-Toe -->
-            <a class="game-card"
-               data-category="strategy"
-               href="https://htijohnson.github.io/hti/games/tictactoe.html"
-               style="--accent: #34d399; --accent-light: #a7f3d0; --icon-bg: rgba(52, 211, 153, 0.16); --glow: rgba(52, 211, 153, 0.25);">
-                <div>
-                    <div class="card-top">
-                        <div class="icon-box">🧩</div>
-                        <span class="tag-pill">Meta Strategy</span>
-                    </div>
-                    <h2 class="game-title">Ultimate Tic-Tac-Toe</h2>
-                    <p class="game-desc">
-                        Nine mini-boards nested inside one 9×9 grid—every square you claim steers your opponent into the matching board next. Challenge Smart AI or play 2-Player locally.
-                    </p>
-                </div>
-                <div class="card-footer">
-                    <span class="file-slug">tictactoe.html</span>
-                    <span class="play-btn">Play Now ➔</span>
-                </div>
-            </a>
-
-            <!-- GIGACAT 8-Bit -->
-            <a class="game-card"
-               data-category="retro"
-               href="https://htijohnson.github.io/hti/games/kitty.html"
-               style="--accent: #fbbf24; --accent-light: #fef3c7; --icon-bg: rgba(251, 191, 36, 0.16); --glow: rgba(251, 191, 36, 0.25);">
-                <div>
-                    <div class="card-top">
-                        <div class="icon-box">🐱</div>
-                        <span class="tag-pill">8-Bit Pet Sim</span>
-                    </div>
-                    <h2 class="game-title">GIGACAT 8-Bit</h2>
-                    <p class="game-desc">
-                        Adopt a kitten, pick its breed, and raise it into a GIGACAT! Keep the feeder full, break out the catnip, watch your cats grow up, and adopt even more for a whole 8-bit cat crew.
-                    </p>
-                </div>
-                <div class="card-footer">
-                    <span class="file-slug">kitty.html</span>
-                    <span class="play-btn">Play Now ➔</span>
-                </div>
-            </a>
-
-            <!-- Whisker Manor -->
-            <a class="game-card"
-               data-category="strategy"
-               href="https://htijohnson.github.io/hti/games/whisker.html"
-               style="--accent: #a78bfa; --accent-light: #ede9fe; --icon-bg: rgba(167, 139, 250, 0.16); --glow: rgba(167, 139, 250, 0.25);">
-                <div>
-                    <div class="card-top">
-                        <div class="icon-box">🏚️</div>
-                        <span class="tag-pill">Cozy Sim</span>
-                    </div>
-                    <h2 class="game-title">Whisker Manor</h2>
-                    <p class="game-desc">
-                        You're Millie Purrkins, a retired librarian who just inherited a house full of cats. Keep them fed, brushed, and happy, hit each week's Purr Point goal, and survive 5 weeks of grumpy neighbor Gerald.
-                    </p>
-                </div>
-                <div class="card-footer">
-                    <span class="file-slug">whisker.html</span>
-                    <span class="play-btn">Play Now ➔</span>
-                </div>
-            </a>
+        <main>
+            <h2 class="section-label" id="grid-label">All games</h2>
+            <div class="games-grid" id="games-grid"></div>
         </main>
 
         <footer>
@@ -691,23 +599,311 @@
     <script type="module" src="games/account.js"></script>
 
     <script>
-        (function () {
-            const pills = document.querySelectorAll('.filter-pill');
-            const cards = document.querySelectorAll('.game-card');
+    /* =====================================================================
+       GAME LIST — the only place you need to edit to add or change a game.
 
-            pills.forEach(pill => {
-                pill.addEventListener('click', () => {
-                    pills.forEach(p => p.classList.remove('active'));
-                    pill.classList.add('active');
+       file      path from this page, e.g. 'games/fire.html'
+       category  one of the CATEGORIES ids below
+       tag       short label on the card (art style + type)
+       color     accent color (hex); the card's tint and glow are made from it
+       features  any of: 'leaderboard', 'saves', 'coop'
+       isNew     true shows a NEW label (remove it once it's not new)
+       ===================================================================== */
+    const GAMES = [
+        // ---- Runners ----
+        {
+            id: 'fire', file: 'games/fire.html', title: 'Firebreak Rush', icon: '🚒',
+            category: 'runner', tag: 'Crowd Runner', color: '#f97316',
+            features: ['leaderboard'],
+            desc: 'Command a Fire Truck water cannon up a winding canyon! Multiply your firefighter squad through gates, blast burning log barricades, and extinguish advancing Wildfire Bosses.'
+        },
+        {
+            id: 'cops', file: 'games/cops.html', title: 'Precinct Rush', icon: '🚓',
+            category: 'runner', tag: 'Tactical Runner', color: '#38bdf8',
+            features: ['leaderboard'],
+            desc: 'Deploy armed SWAT officers from your interceptor cruiser down a city highway! Thread multiplier gates, breach gang barricades, and bust Crime Bosses with 120 BPM metalcore riffs.'
+        },
+        {
+            id: 'ice', file: 'games/ice.html', title: 'Borderline Rush', icon: '🛡️',
+            category: 'runner', tag: 'Crowd Runner', color: '#60a5fa',
+            features: ['leaderboard'],
+            desc: 'Lead ICE Tactical Agents and HSI Heavy Captains down the avenue to clear barricades, unlock loop-charged cruiser buffs, and push back waves of rioters and ringleaders.'
+        },
+        {
+            id: 'jrush', file: 'games/jrush.html', title: 'Klezmer Rush', icon: '✡️',
+            category: 'runner', tag: 'Klezmer Arcade', color: '#facc15',
+            features: ['leaderboard'],
+            desc: 'Drive the Mitzvah Tank up a Jerusalem stone promenade to an upbeat Freygish klezmer clarinet soundtrack, multiplying heroes and unleashing the Great Shofar Blast.'
+        },
+        {
+            id: 'uni', file: 'games/uni.html', title: 'Unicorn Rush', icon: '🦄',
+            category: 'runner', tag: 'Pastel Fantasy', color: '#f472b6',
+            features: ['leaderboard'],
+            desc: 'Gallop across a bright pastel cloud kingdom in a Rainbow Chariot! Summon magical unicorns, trigger loop-synced Rainbow Power-Ups, and banish Shadow Goblins to harp melodies.'
+        },
+        {
+            id: 'coconut', file: 'games/coconut.html', title: 'Coconut Eddie', icon: '🥥',
+            category: 'runner', tag: 'Island Runner', color: '#2dd4bf',
+            features: ['leaderboard'],
+            desc: "Hurl coconuts down the beach to save Eddie's palm grove from coconut crabs! Multiply through gates, ride the Tidal Wave, and outwit a sneaky mongoose, a gate-flipping myna bird, General Cluck, and The Big Kahuna—all to mellow island ukulele."
+        },
 
-                    const filter = pill.dataset.filter;
-                    cards.forEach(card => {
-                        const match = filter === 'all' || card.dataset.category === filter;
-                        card.classList.toggle('hidden', !match);
-                    });
-                });
-            });
-        })();
+        // ---- Strategy ----
+        {
+            id: 'grove', file: 'games/grove.html', title: "Coconut Eddie's Grove Defender", icon: '🌴',
+            category: 'strategy', tag: '16-Bit Tower Defense', color: '#4ade80',
+            features: ['leaderboard', 'saves', 'coop'], isNew: true,
+            art: 'games/grove/eddie.jpg',
+            desc: 'Coconut Eddie calls in the ohana! Hire Uncle Kimo, Kai the Surfer, Auntie Malia, tiki torches and slipper-lobbing Tutu to stop waves of crabs, General Cluck, and The Big Kahuna across 3 islands.'
+        },
+        {
+            id: 'dispatch', file: 'games/dispatch.html', title: 'Metro Dispatch', icon: '🚨',
+            category: 'strategy', tag: '911 Tactical RTS', color: '#fb7185',
+            features: ['leaderboard', 'saves'],
+            desc: 'Command Fire Engines, Ambulances, Police Cruisers, and Heavy Tow rigs across a live city map! Extinguish blazes, extract crash victims, and protect city reputation.'
+        },
+        {
+            id: 'tictactoe', file: 'games/tictactoe.html', title: 'Ultimate Tic-Tac-Toe', icon: '🧩',
+            category: 'strategy', tag: 'Meta Strategy', color: '#34d399',
+            features: [],
+            desc: 'Nine mini-boards nested inside one 9×9 grid—every square you claim steers your opponent into the matching board next. Challenge Smart AI or play 2-Player locally.'
+        },
+
+        // ---- Sims & Cozy ----
+        {
+            id: 'pump', file: 'games/pump.html', title: 'Pump Panel', icon: '🧯',
+            category: 'sim', tag: '32-Bit Pump Sim', color: '#ef4444',
+            features: [], isNew: true,
+            desc: "You're the engineer on Engine 1. Shift to pump, charge lines as crews call for water, work the throttle to hit the right pressures, and switch to the hydrant before the tank runs dry—without cavitating, water-hammering, or cooking the pump."
+        },
+        {
+            id: 'farm', file: 'games/farm.html', title: 'Harvest Valley 8-Bit', icon: '🌻',
+            category: 'sim', tag: '8-Bit Farm Sim', color: '#a3e635',
+            features: ['leaderboard', 'saves'],
+            desc: 'Plow fields, sow heirloom crops, raise livestock, unlock Tractors &amp; Combine Harvesters, and ship town market orders to an 8-bit chiptune country soundtrack.'
+        },
+        {
+            id: 'kitty', file: 'games/kitty.html', title: 'GIGACAT 8-Bit', icon: '🐱',
+            category: 'sim', tag: '8-Bit Pet Sim', color: '#fbbf24',
+            features: ['leaderboard'],
+            desc: 'Adopt a kitten, pick its breed, and raise it into a GIGACAT! Keep the feeder full, break out the catnip, watch your cats grow up, and adopt even more for a whole 8-bit cat crew.'
+        },
+        {
+            id: 'whisker', file: 'games/whisker.html', title: 'Whisker Manor', icon: '🏚️',
+            category: 'sim', tag: 'Cozy Sim', color: '#a78bfa',
+            features: ['leaderboard'],
+            desc: "You're Millie Purrkins, a retired librarian who just inherited a house full of cats. Keep them fed, brushed, and happy, hit each week's Purr Point goal, and survive 5 weeks of grumpy neighbor Gerald."
+        },
+
+        // ---- Arcade ----
+        {
+            id: 'paper', file: 'games/paper.html', title: "Morning Route '85", icon: '📰',
+            category: 'arcade', tag: '8-Bit Delivery', color: '#f43f5e',
+            features: ['leaderboard'],
+            desc: 'Pedal your BMX down an angled NES-style suburban street! Nail subscriber porches and mailboxes, dodge cars and lawnmowers, and conquer the BMX Training Course.'
+        },
+        {
+            id: 'peakshred', file: 'games/peakshred.html', title: 'Peak Shredder 8-Bit', icon: '🚵',
+            category: 'arcade', tag: '8-Bit Hill Climb', color: '#c084fc',
+            features: ['leaderboard'],
+            desc: 'Shred steep alpine ridges on a physics-driven mountain bike! Balance your pitch, land 360° backflips and frontflips, grab Turbo &amp; Gyro boosts, and pick your 8-bit soundtrack.'
+        }
+    ];
+
+    /* Genre filters: every game belongs to exactly one. */
+    const CATEGORIES = [
+        { id: 'runner',   label: 'Runners' },
+        { id: 'strategy', label: 'Strategy' },
+        { id: 'sim',      label: 'Sims & Cozy' },
+        { id: 'arcade',   label: 'Arcade' }
+    ];
+
+    /* Collections: hand-picked sets that can cross genres. */
+    const COLLECTIONS = [
+        {
+            id: 'responders', label: '🚒 First Responders',
+            blurb: 'Fire, EMS and police games, from the canyon to the pump panel.',
+            games: ['fire', 'dispatch', 'pump', 'cops']
+        },
+        {
+            id: 'eddie', label: '🥥 Coconut Eddie',
+            blurb: "Everything set in Eddie's coconut grove.",
+            games: ['coconut', 'grove']
+        }
+    ];
+
+    /* The big card at the top. */
+    const FEATURED = 'grove';
+
+    const FEATURE_LABELS = {
+        leaderboard: '🏆 Leaderboard',
+        saves: '💾 Saves to account',
+        coop: '👥 Online co-op'
+    };
+
+    /* ===================================================================== */
+
+    (function () {
+        const byId = Object.fromEntries(GAMES.map(g => [g.id, g]));
+        const RECENT_KEY = 'hti.recentGames';
+
+        function hexToRgba(hex, a) {
+            const n = parseInt(hex.slice(1), 16);
+            return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+        }
+
+        // Light tint of the accent color for tag text.
+        function lighten(hex, amt) {
+            const n = parseInt(hex.slice(1), 16);
+            const mix = c => Math.round(c + (255 - c) * amt);
+            return `rgb(${mix((n >> 16) & 255)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
+        }
+
+        function accentStyle(g) {
+            return `--accent:${g.color};--accent-light:${lighten(g.color, 0.65)};` +
+                   `--icon-bg:${hexToRgba(g.color, 0.16)};--glow:${hexToRgba(g.color, 0.27)};`;
+        }
+
+        function flags(g) {
+            let html = '';
+            if (g.isNew) html += '<span class="flag-pill new">New</span>';
+            if ((g.features || []).includes('coop')) html += '<span class="flag-pill coop">Co-op</span>';
+            return html;
+        }
+
+        function featureList(g) {
+            const items = (g.features || []).map(f => `<li>${FEATURE_LABELS[f]}</li>`).join('');
+            return `<ul class="features" aria-label="Features">${items}</ul>`;
+        }
+
+        function cardHTML(g) {
+            return `
+                <a class="game-card" href="${g.file}" data-game="${g.id}" style="${accentStyle(g)}">
+                    <div class="card-top">
+                        <div class="icon-box" aria-hidden="true">${g.icon}</div>
+                        <div class="card-labels">${flags(g)}<span class="tag-pill">${g.tag}</span></div>
+                    </div>
+                    <div class="card-main">
+                        <h3 class="game-title">${g.title}</h3>
+                        <p class="game-desc">${g.desc}</p>
+                    </div>
+                    <div class="card-footer">
+                        ${featureList(g)}
+                        <span class="play-btn">Play ➔</span>
+                    </div>
+                </a>`;
+        }
+
+        function featuredHTML(g) {
+            const art = g.art
+                ? `<img src="${g.art}" alt="" loading="eager" onerror="this.remove()">`
+                : '';
+            return `
+                <a class="featured" href="${g.file}" data-game="${g.id}" style="${accentStyle(g)}">
+                    <div class="featured-art" aria-hidden="true">${g.icon}${art}</div>
+                    <div class="featured-body">
+                        <div class="card-labels" style="justify-content:flex-start">${flags(g)}<span class="tag-pill">${g.tag}</span></div>
+                        <h3 class="game-title">${g.title}</h3>
+                        <p class="game-desc">${g.desc}</p>
+                        <div class="card-footer">
+                            ${featureList(g)}
+                            <span class="play-btn">Play Now ➔</span>
+                        </div>
+                    </div>
+                </a>`;
+        }
+
+        /* ---- Filters ---- */
+        const bar = document.getElementById('filter-bar');
+        const grid = document.getElementById('games-grid');
+        const gridLabel = document.getElementById('grid-label');
+        const blurb = document.getElementById('filter-blurb');
+        const featuredWrap = document.getElementById('featured-wrap');
+        const recentWrap = document.getElementById('recent-wrap');
+
+        const filters = [
+            { id: 'all', label: 'All Games', match: () => true, heading: 'All games' },
+            ...CATEGORIES.map(c => ({
+                id: c.id, label: c.label, heading: c.label,
+                match: g => g.category === c.id
+            })),
+            'divider',
+            ...COLLECTIONS.map(c => ({
+                id: c.id, label: c.label, heading: c.label.replace(/^\S+\s/, ''),
+                blurb: c.blurb, collection: true, order: c.games,
+                match: g => c.games.includes(g.id)
+            }))
+        ];
+
+        bar.innerHTML = filters.map(f => {
+            if (f === 'divider') return '<span class="filter-divider" aria-hidden="true"></span>';
+            const n = GAMES.filter(f.match).length;
+            return `<button type="button" class="filter-pill${f.collection ? ' collection' : ''}"
+                        data-filter="${f.id}" aria-pressed="false">
+                        ${f.label}<span class="count">${n}</span>
+                    </button>`;
+        }).join('');
+
+        function applyFilter(id) {
+            const f = filters.find(x => x !== 'divider' && x.id === id) || filters[0];
+            bar.querySelectorAll('.filter-pill').forEach(p =>
+                p.setAttribute('aria-pressed', String(p.dataset.filter === f.id)));
+
+            let list = GAMES.filter(f.match);
+            if (f.order) list = f.order.map(gid => byId[gid]).filter(Boolean);
+
+            grid.innerHTML = list.length
+                ? list.map(cardHTML).join('')
+                : '<p class="empty-note">No games here yet.</p>';
+            gridLabel.textContent = f.heading;
+            blurb.textContent = f.blurb || '';
+
+            // Featured and recent rows only on the "All" view.
+            const isAll = f.id === 'all';
+            featuredWrap.hidden = !isAll;
+            if (!isAll) recentWrap.hidden = true; else renderRecent();
+
+            // Remember the filter in the URL so it can be linked (#eddie, #runner…).
+            const hash = isAll ? '' : '#' + f.id;
+            if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
+        }
+
+        bar.addEventListener('click', e => {
+            const pill = e.target.closest('.filter-pill');
+            if (pill) applyFilter(pill.dataset.filter);
+        });
+
+        /* ---- Recently played (this browser only) ---- */
+        function readRecent() {
+            try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; }
+            catch (_) { return []; }
+        }
+
+        function rememberGame(id) {
+            try {
+                const list = [id, ...readRecent().filter(x => x !== id)].slice(0, 3);
+                localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+            } catch (_) { /* storage blocked: skip */ }
+        }
+
+        function renderRecent() {
+            const list = readRecent().map(id => byId[id]).filter(Boolean);
+            recentWrap.hidden = list.length === 0;
+            document.getElementById('recent-grid').innerHTML = list.map(cardHTML).join('');
+        }
+
+        document.addEventListener('click', e => {
+            const link = e.target.closest('[data-game]');
+            if (link) rememberGame(link.dataset.game);
+        });
+
+        /* ---- Start ---- */
+        const featured = byId[FEATURED];
+        if (featured) document.getElementById('featured').innerHTML = featuredHTML(featured);
+        else featuredWrap.remove();
+
+        applyFilter(location.hash.slice(1) || 'all');
+    })();
     </script>
 </body>
 </html>
