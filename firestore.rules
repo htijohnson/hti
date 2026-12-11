@@ -5,6 +5,7 @@ rules_version = '2';
 //
 //   high_scores/{id}              public leaderboard (read by anyone)
 //   usernames/{lowercaseName}     one doc per registered username → { uid }
+//   loginNames/{lowercaseName}    username sign-in lookup → { uid, email }
 //   users/{uid}                   profile → { username }
 //   users/{uid}/saves/{gameId}    cloud save for one game → { data, clientTime, updatedAt, meta }
 
@@ -73,6 +74,23 @@ service cloud.firestore {
                     && !exists(/databases/$(database)/documents/users/$(request.auth.uid));
 
       allow update, delete: if false;
+    }
+
+    // ---- Username sign-in lookup: loginNames/{lowercaseName} → { uid, email } ----
+    // Lets "username + password" sign-in find the account's email. Readable one
+    // name at a time by anyone on the site (guests included), never listable.
+    // Each account can only point its own username at its own sign-in email.
+    match /loginNames/{name} {
+      allow get: if signedIn();
+      allow list: if false;
+
+      allow create, update: if registered()
+                            && request.resource.data.keys().hasOnly(['uid', 'email'])
+                            && request.resource.data.uid == request.auth.uid
+                            && request.resource.data.email == request.auth.token.email
+                            && getAfter(/databases/$(database)/documents/usernames/$(name)).data.uid == request.auth.uid;
+
+      allow delete: if false;
     }
 
     // ---- Player profiles & cloud saves ----

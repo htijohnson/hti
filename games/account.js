@@ -110,6 +110,7 @@ async function refreshFromUser(user) {
         needsUsername,
         offline: false
     };
+    if (!needsUsername) syncLoginName(user, username);
 }
 
 onAuthStateChanged(auth, async (user) => {
@@ -158,8 +159,47 @@ async function reserveUsername(user, name) {
         }
         tx.set(nameRef, { uid: user.uid, username: name, createdAt: serverTimestamp() });
         tx.set(userRef, { username: name, createdAt: serverTimestamp() });
+        if (user.email) tx.set(doc(db, 'loginNames', key), { uid: user.uid, email: user.email });
     });
     try { await updateProfile(user, { displayName: name }); } catch (e) { /* cosmetic */ }
+}
+
+// loginNames/{lowercaseName} → { uid, email } lets players sign in with their
+// username. Accounts made before this existed get their entry the next time
+// they sign in (with their email), and it follows email changes.
+async function syncLoginName(user, username) {
+    if (!user || user.isAnonymous || !user.email || !username) return;
+    try {
+        const ref = doc(db, 'loginNames', username.toLowerCase());
+        const snap = await getDoc(ref);
+        if (snap.exists() && snap.data().email === user.email && snap.data().uid === user.uid) return;
+        await setDoc(ref, { uid: user.uid, email: user.email });
+    } catch (e) {
+        console.warn('[HTI_ACCOUNT] Could not save username sign-in:', e && e.code);
+    }
+}
+
+async function emailForLogin(id) {
+    const s = String(id || '').trim();
+    if (s.includes('@')) return s;
+    if (!/^[A-Za-z0-9_-]{3,12}$/.test(s)) {
+        throw Object.assign(new Error('Enter your username or email.'), { code: 'hti/bad-login' });
+    }
+    let snap;
+    try {
+        snap = await getDoc(doc(db, 'loginNames', s.toLowerCase()));
+    } catch (e) {
+        if (e && e.code === 'permission-denied') {
+            throw Object.assign(new Error('Username sign-in isn\'t available right now. Please use your email.'), { code: 'hti/no-username-login' });
+        }
+        throw e;
+    }
+    if (!snap.exists() || !snap.data().email) {
+        throw Object.assign(new Error(
+            'No account found for that username. If you made your account a while ago, sign in once with your email and your username will work after that.'
+        ), { code: 'hti/unknown-username' });
+    }
+    return snap.data().email;
 }
 
 // ---------------------------------------------------------------------------
@@ -174,10 +214,10 @@ function friendlyError(e) {
         'auth/missing-email': 'Enter your email address.',
         'auth/weak-password': 'Passwords need at least 6 characters.',
         'auth/missing-password': 'Enter your password.',
-        'auth/invalid-credential': 'Email or password is incorrect.',
-        'auth/invalid-login-credentials': 'Email or password is incorrect.',
-        'auth/wrong-password': 'Email or password is incorrect.',
-        'auth/user-not-found': 'Email or password is incorrect.',
+        'auth/invalid-credential': 'Username/email or password is incorrect.',
+        'auth/invalid-login-credentials': 'Username/email or password is incorrect.',
+        'auth/wrong-password': 'Username/email or password is incorrect.',
+        'auth/user-not-found': 'Username/email or password is incorrect.',
         'auth/too-many-requests': 'Too many tries. Please wait a few minutes and try again.',
         'auth/network-request-failed': 'Can\'t reach the server. Check your connection.',
         'auth/operation-not-allowed': 'Accounts aren\'t switched on yet for this arcade.',
@@ -230,8 +270,10 @@ async function chooseUsername(username) {
     return snapshot();
 }
 
-async function signIn(email, password) {
-    await signInWithEmailAndPassword(auth, String(email).trim(), password);
+// login: a username or an email address
+async function signIn(login, password) {
+    const email = await emailForLogin(login);
+    await signInWithEmailAndPassword(auth, email, password);
     return ready;
 }
 
@@ -247,8 +289,9 @@ async function signOut() {
     await fbSignOut(auth);
 }
 
-async function resetPassword(email) {
-    await sendPasswordResetEmail(auth, String(email).trim());
+// login: a username or an email address
+async function resetPassword(login) {
+    await sendPasswordResetEmail(auth, await emailForLogin(login));
 }
 
 async function resendVerification() {
@@ -393,7 +436,7 @@ function renderPanel() {
                 ? field('hti-u', 'Username', 'text', 'maxlength="12" autocomplete="username" placeholder="3–12 letters or numbers"') +
                   field('hti-e', 'Email', 'email', 'autocomplete="email" placeholder="for password resets"') +
                   field('hti-p', 'Password', 'password', 'autocomplete="new-password" placeholder="at least 6 characters"')
-                : field('hti-e', 'Email', 'email', 'autocomplete="email"') +
+                : field('hti-e', 'Username or Email', 'text', 'autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"') +
                   field('hti-p', 'Password', 'password', 'autocomplete="current-password"')}
             ${msg}
             <button type="button" class="hti-acct-btn" id="hti-go" ${panelBusy || account.offline ? 'disabled' : ''}>${panelBusy ? 'Please wait…' : panelView === 'register' ? 'Create Account' : 'Sign In'}</button>
@@ -402,8 +445,8 @@ function renderPanel() {
         `;
     } else if (panelView === 'reset') {
         body = `
-            <div class="hti-acct-note">Enter your account email and we'll send you a link to set a new password.</div>
-            ${field('hti-e', 'Email', 'email', 'autocomplete="email"')}
+            <div class="hti-acct-note">Enter your username or account email and we'll email you a link to set a new password.</div>
+            ${field('hti-e', 'Username or Email', 'text', 'autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"')}
             ${msg}
             <button type="button" class="hti-acct-btn" id="hti-go" ${panelBusy ? 'disabled' : ''}>${panelBusy ? 'Sending…' : 'Send Reset Link'}</button>
             <button type="button" class="hti-acct-link" data-view="signin">← Back to sign in</button>
