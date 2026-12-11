@@ -206,6 +206,11 @@
                 <img id="info-img" alt="">
                 <div class="info-stats" id="info-stats"></div>
             </div>
+            <div class="info-btns" id="maui-btns" style="display:none;margin-bottom:6px">
+                <button class="pbtn" id="btn-guard">🛡 GUARD</button>
+                <button class="pbtn" id="btn-patrol">🚶 PATROL</button>
+                <button class="pbtn gold" id="btn-charge">👊 CHARGE</button>
+            </div>
             <div class="info-btns">
                 <button class="pbtn blue" id="btn-target">FIRST</button>
                 <button class="pbtn gold" id="btn-upgrade">UPGRADE</button>
@@ -595,6 +600,75 @@
         '....bb....bb....'
     ]);
 
+    // Maui's hut (hale) and Maui himself (original design)
+    SPR.maui = fromRows([
+        '................',
+        '.......tt.......',
+        '......tYYt......',
+        '.....tYttYt.....',
+        '....tYttttYt....',
+        '...tYttYYttYt...',
+        '..tYttttttttYt..',
+        '.tttttttttttttt.',
+        '..nnnnnnnnnnnn..',
+        '..nNnnnhhnnnNn..',
+        '..nNnnnhhnnnNn..',
+        '..nNnnnhhnnnNn..',
+        '..nnnnnhhnnnnn..',
+        '..NNNNNNNNNNNN..',
+        '................',
+        '................'
+    ]);
+    const HERO_SPR = fromRows([
+        '................',
+        '......hhhh......',
+        '.....hhhhhh.....',
+        '.....rrrrrr.....',
+        '.....skssks.....',
+        '.....ssssss.....',
+        '.ss...sSSs...ss.',
+        '.sss.ssssss.sss.',
+        '..sssggggggsss..',
+        '...sssssssssss..',
+        '....sSssssSs....',
+        '.....ssssss.....',
+        '....RRRRRRRR....',
+        '....RRR..RRR....',
+        '....sss..sss....',
+        '....ss....ss....'
+    ]);
+    SPR.plantation = fromRows([
+        '................',
+        '...g.g.....g.g..',
+        '..gGgGg...gGgGg.',
+        '...GgG.....GgG..',
+        '...yyy.....yyy..',
+        '..yYyYy...yYyYy.',
+        '..yyYyy...yyYyy.',
+        '...yyy.....yyy..',
+        '..GGgGG...GGgGG.',
+        '................',
+        'nnnnnnnnnnnnnnnn',
+        'NnNnNnNnNnNnNnNn',
+        'nnnnnnnnnnnnnnnn'
+    ]);
+    SPR.volcano = fromRows([
+        '................',
+        '.......rr.......',
+        '......royr......',
+        '.......oo.......',
+        '......dddd......',
+        '.....ddoddd.....',
+        '.....dddodd.....',
+        '....ddddoddd....',
+        '....dddddoddd...',
+        '...ddddddoddd...',
+        '...dddddddoddd..',
+        '..ddddddddddddd.',
+        '.dddddddddddddd.',
+        'tttttttttttttttt'
+    ]);
+
     // ---- Crab generator ----
     function makeCrab(o, frame) {
         const G = makeGrid(o.w, o.h);
@@ -825,7 +899,8 @@
         coconut: fromRows(['.nn.', 'nNnn', 'nnNn', '.nn.']),
         ball: fromRows(['.bb.', 'bwwb', 'bwwb', 'bbbb', 'bwbb', 'bbbb', '.bb.']),
         water: fromRows(['.c.', 'cwc', '.c.']),
-        net: fromRows(['t.t.t', '.t.t.', 't.t.t', '.t.t.', 't.t.t'])
+        net: fromRows(['t.t.t', '.t.t.', 't.t.t', '.t.t.', 't.t.t']),
+        lavab: fromRows(['.o.', 'oyo', '.r.'])
     };
 
     function spriteURL(spr, scale = 3) {
@@ -894,9 +969,35 @@
                 { range: 4.0, rate: 2.3, dmg: 48, splash: 0.9 },
                 { range: 4.5, rate: 2.1, dmg: 80, splash: 1.1 }
             ]
+        },
+        plantation: {
+            name: 'DOLL PLANTATION', short: 'PLANTATION', role: 'Pineapple Farm', cost: 250, air: false, special: true, up: [150, 220],
+            desc: 'Grows a pineapple during waves. Tap it within 15s to claim 200 shells!',
+            lv: [{ range: 0.8, every: 30 }, { range: 0.8, every: 24 }, { range: 0.8, every: 18 }]
+        },
+        maui: {
+            name: 'MAUI', short: 'MAUI', role: 'Strongman', cost: 200, air: false, special: true, up: [160, 240],
+            desc: 'Your own fighter (1 per player). Tap his hut to guard, patrol or charge a crab. He holds his foe in place. At 0 HP he naps 45s.',
+            lv: [
+                { range: 1.6, hp: 220, dmg: 14, rate: 0.6, spd: 2.0 },
+                { range: 1.8, hp: 320, dmg: 22, rate: 0.55, spd: 2.2 },
+                { range: 2.0, hp: 450, dmg: 34, rate: 0.5, spd: 2.4 }
+            ]
+        },
+        volcano: {
+            name: 'VOLCANO', short: 'VOLCANO', role: 'Lava Dropper', cost: 120, air: false, special: true, up: [100, 170],
+            desc: 'Lobs lava that leaves burning puddles on the path. Burns right through shells.',
+            lv: [
+                { range: 2.6, rate: 4, dps: 6, r: 0.6, dur: 5 },
+                { range: 2.8, rate: 3.5, dps: 10, r: 0.65, dur: 5 },
+                { range: 3.0, rate: 3, dps: 16, r: 0.75, dur: 5.5 }
+            ]
         }
     };
-    const TOWER_ORDER = ['eddie', 'kimo', 'tiki', 'kai', 'malia', 'cannon'];
+    const TOWER_ORDER = ['eddie', 'kimo', 'tiki', 'kai', 'malia', 'cannon', 'volcano', 'maui', 'plantation'];
+    const PINE_VALUE = 200, PINE_LIFE = 15, MAUI_NAP = 45;
+    // how hard each crab hits Maui (per second, before island difficulty)
+    const MELEE = { sand: 3, ghost: 2, hermit: 5, fiddler: 4, coco: 10, myna: 0, baby: 1.5, mongoose: 12, king: 28, cluck: 22, kahuna: 38 };
 
     // Power-ups: earn a charge for each wave cleared, then 60s recharge after each use.
     // need = islands unlocked (1 = from the start, 2 = beat Island 1, 3 = beat Island 2)
@@ -1172,7 +1273,7 @@
         towers: [], enemies: [], projs: [], fx: [], parts: [], floats: [], queue: [],
         clock: 0, time: 0, wave: 0, waveDone: true, lives: START_LIVES, shells: 0, score: 0, kills: 0,
         speed: 1, paused: false, over: false, buildTile: null, selTower: null, shake: 0, bossAlive: false,
-        pw: {}, buffs: { musubi: 0, pineapple: 0 }, zones: [], drops: [], aiming: null, chargedWave: 0
+        pw: {}, buffs: { musubi: 0, pineapple: 0 }, zones: [], drops: [], aiming: null, chargedWave: 0, pines: [], aimMaui: null
     };
     let nextId = 1;
 
@@ -1365,7 +1466,7 @@
         const m = buildMap(isl);
         S.tiles = m.tiles; S.path = m.path; S.decor = m.decor;
         S.bg = renderBackground(isl);
-        S.towers = []; S.enemies = []; S.projs = []; S.fx = []; S.parts = []; S.floats = []; S.queue = [];
+        S.towers = []; S.enemies = []; S.projs = []; S.fx = []; S.parts = []; S.floats = []; S.queue = []; S.pines = []; S.aimMaui = null;
         S.clock = 0; S.wave = 0; S.waveDone = true; S.lives = START_LIVES; S.score = 0; S.kills = 0; S.won = false; S.endBonus = 0;
         S.paused = false; S.over = false; S.buildTile = null; S.selTower = null; S.shake = 0; S.bossAlive = false;
         S.buffs = { musubi: 0, pineapple: 0 }; S.zones = []; S.drops = []; S.aiming = null; S.chargedWave = 0;
@@ -1505,8 +1606,14 @@
         if (!def || !S.tiles[r] || S.tiles[r][c] === undefined) return;
         if (wal(uid) < def.cost) { fail(uid, 'Not enough shells 🐚'); return; }
         if (S.tiles[r][c] !== 'sand' || towerAt(c, r)) { fail(uid, 'That spot is taken.'); return; }
+        if (type === 'maui' && S.towers.some((x) => x.type === 'maui' && (x.owner || NET.me) === uid)) { fail(uid, 'You already have Maui!'); return; }
         addWal(uid, -def.cost);
         const t = { id: nextId++, type, c, r, x: c * T + 8, y: r * T + 8, lvl: 0, cd: 0.2, spent: def.cost, target: 'first', stun: 0, anim: 0, aimDx: 1, owner: uid };
+        if (type === 'maui') {
+            const g = nearestPathPoint(t.x, t.y);
+            t.hero = { x: t.x, y: t.y + 10, hp: def.lv[0].hp, maxHp: def.lv[0].hp, state: 'idle', mode: 'guard', gx: g.x, gy: g.y, napT: 0, tgt: 0, charge: false, hitCd: 0, face: 1, punch: 0 };
+        }
+        if (type === 'plantation') t.grow = 0;
         S.towers.push(t);
         audio.play('build');
         for (let i = 0; i < 10; i++) addPart(t.x, t.y + 6, '#f3dca3', 30);
@@ -1525,6 +1632,7 @@
         const cost = def.up[t.lvl];
         if (wal(uid) < cost) { fail(uid, 'Not enough shells 🐚'); return; }
         addWal(uid, -cost); t.spent += cost; t.lvl += 1;
+        if (t.hero) { const nh = def.lv[t.lvl].hp; t.hero.hp += nh - t.hero.maxHp; t.hero.maxHp = nh; }
         audio.play('upgrade');
         addFloat(t.x, t.y - 12, 'LEVEL UP', '#99f6e4');
         for (let i = 0; i < 14; i++) addPart(t.x, t.y, '#fcd34d', 50);
@@ -1599,7 +1707,11 @@
         // spawning
         while (S.queue.length && S.queue[0].at <= S.clock) spawnEnemy(S.queue.shift().type);
 
-        for (const e of S.enemies) e.auraSlow = 0;
+        for (const e of S.enemies) { e.auraSlow = 0; e.held = false; }
+
+        // pineapples go bad
+        for (const p of S.pines) p.t -= dt;
+        S.pines = S.pines.filter((p) => p.t > 0);
 
         // power-ups: timers, buffs, zones, falling poi pounders
         updatePowers(dt);
@@ -1610,6 +1722,20 @@
             t.anim = Math.max(0, t.anim - dt);
             if (t.stun > 0) { t.stun -= dt; continue; }
             const def = TOWERS[t.type], L = def.lv[t.lvl], R = L.range * T;
+            if (t.type === 'plantation') { plantUpdate(t, L, dt); continue; }
+            if (t.type === 'maui') { heroUpdate(t, L, dt, rateMult); continue; }
+            if (t.type === 'volcano') {
+                t.cd -= dt * rateMult;
+                if (t.cd > 0) continue;
+                const tgt = pickTarget(t, R, false);
+                if (!tgt) continue;
+                t.cd = L.rate; t.anim = 0.3;
+                const lead = posAt(tgt.dist + (tgt.stunT > 0 || tgt.held ? 0 : tgt.spd * T * 0.6));
+                addProj({ kind: 'lavab', lob: true, sx: t.x, sy: t.y - 12, x: t.x, y: t.y - 12, tx: lead.x, ty: lead.y, t: 0, dur: 0.6, h: 26, dps: L.dps, r: L.r, life: L.dur, by: t.owner });
+                audio.play('fire');
+                for (let i = 0; i < 5; i++) addPart(t.x, t.y - 12, i % 2 ? '#f28c28' : '#f7d038', 40);
+                continue;
+            }
             if (t.type === 'kimo') {
                 let any = false;
                 for (const e of S.enemies) {
@@ -1668,7 +1794,7 @@
             if (e.stunT > 0) e.stunT -= dt;
             if (e.slowT > 0) e.slowT -= dt;
             const slow = Math.max(e.auraSlow, e.slowT > 0 ? e.slowAmt : 0);
-            const spd = e.stunT > 0 ? 0 : e.spd * (1 - slow);
+            const spd = e.stunT > 0 || e.held ? 0 : e.spd * (1 - slow);
             e.dist += spd * T * dt;
             const p = posAt(e.dist);
             e.x = p.x; e.y = p.y;
@@ -1831,6 +1957,8 @@
                 else if (ownsTower(t, uid) && TARGET_MODES.includes(d.v)) t.target = d.v;
             } else if (a === 'wave') startNextWave();
             else if (a === 'power') usePower(uid, String(d.k), d.x, d.y);
+            else if (a === 'claim') claimPine(uid, d.id);
+            else if (a === 'maui') commandMaui(uid, d);
             else if (a === 'unlocks') { const p = pwOf(uid); for (const k of POWER_ORDER) p[k].unlocked = (d.n | 0) >= POWERS[k].need; }
         } finally { NET.inSim = was; }
     }
@@ -1855,7 +1983,9 @@
             z.t -= dt;
             for (const e of S.enemies) {
                 if (e.dead || e.air || e.dist < 0) continue;
-                if (z.kind === 'pot') {
+                if (z.kind === 'puddle') {
+                    if ((e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= z.r * z.r) { e.burn = 0.25; hurt(e, z.dps * dt, { pierce: true, quiet: true, by: z.by }); }
+                } else if (z.kind === 'pot') {
                     if ((e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= z.r * z.r) e.auraSlow = Math.max(e.auraSlow, e.boss ? POWERS.pot.slow * 0.6 : POWERS.pot.slow);
                 } else if (z.kind === 'lava') {
                     if (!z.set.has(Math.floor(e.x / T) + ',' + Math.floor(e.y / T))) continue;
@@ -1890,6 +2020,130 @@
         S.projs.push(p);
         rec(['j', { kind: p.kind, x: Math.round(p.x), y: Math.round(p.y), tx: Math.round(p.tx), ty: Math.round(p.ty), tid: p.target ? p.target.id : 0,
             speed: p.speed, lob: p.lob ? 1 : 0, sx: p.sx, sy: p.sy, dur: p.dur, h: p.h }]);
+    }
+
+    function nearestPathPoint(x, y) {
+        let best = null, bd = Infinity;
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+            if (S.tiles[r][c] !== 'path') continue;
+            const px = c * T + 8, py = r * T + 8, d = (px - x) ** 2 + (py - y) ** 2;
+            if (d < bd) { bd = d; best = { x: px, y: py }; }
+        }
+        return best || { x, y: y + 16 };
+    }
+
+    // ---- Doll Plantation: a pineapple grows during waves ----
+    function plantUpdate(t, L, dt) {
+        const waveOn = S.queue.length > 0 || S.enemies.length > 0;
+        if (!waveOn || S.pines.some((p) => p.from === t.id)) return;
+        t.grow = (t.grow || 0) + dt;
+        if (t.grow >= L.every) {
+            t.grow = 0; t.anim = 0.4;
+            S.pines.push({ id: nextId++, x: t.x + Math.round(Math.random() * 8 - 4), y: t.y - 8, t: PINE_LIFE, from: t.id });
+            audio.play('coin');
+            addFloat(t.x, t.y - 18, 'PINEAPPLE!', '#fcd34d');
+        }
+    }
+
+    function claimPine(uid, id) {
+        const p = S.pines.find((x) => x.id === id);
+        if (!p) { fail(uid, 'Too slow! Someone got it.'); return; }
+        S.pines = S.pines.filter((x) => x !== p);
+        addWal(uid, PINE_VALUE);
+        audio.play('coin');
+        addFloat(p.x, p.y - 10, NET.mode === 'solo' ? `+${PINE_VALUE}` : `${(NET.names[uid] || '').slice(0, 8)} +${PINE_VALUE}`, '#fcd34d');
+        for (let i = 0; i < 10; i++) addPart(p.x, p.y, i % 2 ? '#f7d038' : '#3fa34d', 50);
+        updateHUD(true);
+    }
+
+    // ---- Maui: guards, patrols or charges; holds one crab at a time ----
+    function heroUpdate(t, L, dt, rateMult) {
+        const h = t.hero;
+        if (!h) return;
+        h.hitCd = Math.max(0, (h.hitCd || 0) - dt);
+        h.punch = Math.max(0, (h.punch || 0) - dt);
+        if (h.state === 'nap') {
+            h.napT -= dt; h.x = t.x + 7; h.y = t.y + 7;
+            if (h.napT <= 0) { h.state = 'idle'; h.hp = h.maxHp; h.napT = 0; addFloat(t.x, t.y - 14, 'MAUI IS UP!', '#fcd34d'); audio.play('upgrade'); }
+            return;
+        }
+        const spd = L.spd * T;
+        const moveTo = (x, y) => {
+            const dx = x - h.x, dy = y - h.y, d = Math.hypot(dx, dy);
+            if (d < 1) return true;
+            const st = Math.min(d, spd * dt);
+            h.x += dx / d * st; h.y += dy / d * st;
+            if (Math.abs(dx) > 0.5) h.face = dx < 0 ? -1 : 1;
+            return d < 2;
+        };
+        const areaR = (h.mode === 'patrol' ? 2.5 : L.range) * T;
+        let e = h.tgt ? S.enemies.find((x) => x.id === h.tgt && !x.dead) : null;
+        if (e && (e.air || e.dist < 0)) e = null;
+        // don't chase crabs out of his area (unless he was told to charge)
+        if (e && !h.charge && (e.x - h.gx) ** 2 + (e.y - h.gy) ** 2 > (areaR + T) ** 2) e = null;
+        if (!e) {
+            h.tgt = 0; h.charge = false;
+            let best = null, bd = Infinity;
+            for (const x of S.enemies) {
+                if (x.dead || x.air || x.dist < 0) continue;
+                if ((x.x - h.gx) ** 2 + (x.y - h.gy) ** 2 > areaR * areaR) continue;
+                const d = (x.x - h.x) ** 2 + (x.y - h.y) ** 2;
+                if (d < bd) { bd = d; best = x; }
+            }
+            if (best) { e = best; h.tgt = best.id; }
+        }
+        if (e) {
+            const dx = e.x - h.x, dy = e.y + 1 - h.y, d = Math.hypot(dx, dy);
+            if (d > 9) { h.state = 'walk'; moveTo(e.x - Math.sign(dx || 1) * 6, e.y + 1); }
+            else {
+                h.state = 'fight'; e.held = true;
+                h.face = dx < 0 ? -1 : 1;
+                if (h.hitCd <= 0) {
+                    h.hitCd = L.rate / rateMult; h.punch = 0.15;
+                    hurt(e, L.dmg, { by: t.owner });
+                    audio.play('hit');
+                    addPart(e.x, e.y - 4, '#fff3b0', 40);
+                }
+                h.hp -= (MELEE[e.type] || 3) * S.island.mult * dt;
+                if (h.hp <= 0) {
+                    h.hp = 0; h.state = 'nap'; h.napT = MAUI_NAP; h.tgt = 0; h.charge = false;
+                    h.x = t.x + 7; h.y = t.y + 7;
+                    addFloat(t.x, t.y - 14, 'MAUI NAPS 45s', '#bae6fd');
+                    audio.play('leak');
+                }
+            }
+            return;
+        }
+        // nothing to fight: head back to his post (or wander his patrol area) and catch his breath
+        if (h.mode === 'patrol') {
+            if (h.wx == null || moveTo(h.wx, h.wy)) {
+                const a = Math.random() * Math.PI * 2, r = Math.random() * 2 * T;
+                h.wx = Math.max(4, Math.min(W - 4, h.gx + Math.cos(a) * r)); h.wy = Math.max(36, Math.min(250, h.gy + Math.sin(a) * r));
+            }
+            h.state = 'walk';
+        } else {
+            h.state = moveTo(h.gx, h.gy) ? 'idle' : 'walk';
+        }
+        if (h.state === 'idle') h.hp = Math.min(h.maxHp, h.hp + 3 * dt);
+    }
+
+    function commandMaui(uid, d) {
+        const t = S.towers.find((x) => x.id === d.id && x.type === 'maui');
+        if (!t || !t.hero) return;
+        if (!ownsTower(t, uid)) { fail(uid, 'That is not your Maui.'); return; }
+        const h = t.hero;
+        if (h.state === 'nap') { fail(uid, `Maui is napping (${Math.ceil(h.napT)}s)`); return; }
+        const x = Math.max(4, Math.min(W - 4, +d.x || 0)), y = Math.max(36, Math.min(252, +d.y || 0));
+        if (d.cmd === 'guard' || d.cmd === 'patrol') {
+            h.mode = d.cmd; h.gx = x; h.gy = y; h.tgt = 0; h.charge = false; h.wx = null;
+            addFloat(x, y - 8, d.cmd === 'guard' ? 'GUARD!' : 'PATROL!', '#fcd34d');
+        } else if (d.cmd === 'charge') {
+            const e = S.enemies.find((q) => q.id === d.eid && !q.dead && !q.air);
+            if (!e) { fail(uid, 'Tap right on a crab (not a bird).'); return; }
+            h.tgt = e.id; h.charge = true;
+            addFloat(e.x, e.y - 14, 'CHARGE!', '#fca5a5');
+        }
+        audio.play('click');
     }
 
     function fireTower(t, L, tgt) {
@@ -1935,6 +2189,10 @@
                 if (e.boss) { e.slowT = p.stun; e.slowAmt = 0.5; }
                 else e.stunT = Math.max(e.stunT, p.stun);
             }
+        } else if (p.kind === 'lavab') {
+            S.zones.push({ kind: 'puddle', x: p.tx, y: p.ty, r: p.r * T, dps: p.dps, t: p.life, max: p.life, by: p.by });
+            for (let i = 0; i < 8; i++) addPart(p.x, p.y, i % 2 ? '#f28c28' : '#d93838', 45);
+            audio.play('burn');
         } else if (p.kind === 'ball') {
             const R = p.splash * T;
             fx({ kind: 'boom', x: p.x, y: p.y, r: R, life: 0.4 });
@@ -2059,6 +2317,37 @@
         }
     }
 
+    function drawHero(t) {
+        const h = t.hero;
+        if (h.state === 'nap') {
+            // asleep beside his hut
+            ctx.save();
+            ctx.translate(Math.round(h.x), Math.round(h.y));
+            ctx.rotate(-Math.PI / 2);
+            ctx.drawImage(HERO_SPR, -HERO_SPR.width / 2, -HERO_SPR.height / 2);
+            ctx.restore();
+            const zz = Math.floor(S.time * 2) % 3;
+            drawText(ctx, 'Z', h.x + 6 + zz * 2, h.y - 12 - zz * 3, '#bae6fd');
+            drawText(ctx, `${Math.ceil(h.napT)}`, h.x, h.y + 10, '#bae6fd');
+            return;
+        }
+        const img = h.face < 0 ? flipOf(HERO_SPR) : HERO_SPR;
+        const step = h.state === 'walk' ? Math.round(Math.abs(Math.sin(S.time * 12)) * 1) : 0;
+        const lunge = h.punch > 0 ? 2 * h.face : 0;
+        ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(Math.round(h.x - 5), Math.round(h.y + 6), 10, 2);
+        ctx.drawImage(img, Math.round(h.x - img.width / 2 + lunge), Math.round(h.y + 7 - img.height - step));
+        if (h.punch > 0) {
+            const px = Math.round(h.x + h.face * 9), py = Math.round(h.y - 6);
+            ctx.fillStyle = '#fff3b0'; ctx.fillRect(px - 1, py, 3, 1); ctx.fillRect(px, py - 1, 1, 3);
+        }
+        if (NET.mode !== 'solo' && t.owner) { ctx.fillStyle = OUT; ctx.fillRect(Math.round(h.x - 1), Math.round(h.y - 14), 3, 3); ctx.fillStyle = NET.colors[t.owner] || '#fff'; ctx.fillRect(Math.round(h.x), Math.round(h.y - 13), 1, 1); }
+        // health bar
+        const bw = 12, bx = Math.round(h.x - bw / 2), by = Math.round(h.y - 12);
+        ctx.fillStyle = OUT; ctx.fillRect(bx - 1, by - 1, bw + 2, 3);
+        ctx.fillStyle = '#7f1d1d'; ctx.fillRect(bx, by, bw, 1);
+        ctx.fillStyle = '#60a5fa'; ctx.fillRect(bx, by, Math.max(1, Math.round(bw * h.hp / h.maxHp)), 1);
+    }
+
     function drawTower(t) {
         const spr = SPR[t.type];
         const bob = t.anim > 0 && t.type !== 'tiki' ? -1 : 0;
@@ -2078,6 +2367,14 @@
             if (Math.random() < 0.3) S.fx.push({ kind: 'ember', x: fx + Math.random() * 6 - 3, y: fy - 5, life: 0.6 });
         }
         if (t.type === 'kimo' && t.anim > 0) { ctx.fillStyle = '#fff3b0'; ctx.fillRect(t.x - 1, t.y + 1, 3, 1); }
+        if (t.type === 'plantation' && t.grow > 0) {
+            const L = TOWERS.plantation.lv[t.lvl], f = Math.min(1, t.grow / L.every);
+            ctx.fillStyle = OUT; ctx.fillRect(t.x - 7, t.y - 10, 14, 3);
+            ctx.fillStyle = '#f7d038'; ctx.fillRect(t.x - 6, t.y - 9, Math.round(12 * f), 1);
+        }
+        if (t.type === 'volcano' && t.anim > 0) {
+            for (let i = 0; i < 3; i++) { ctx.fillStyle = i % 2 ? '#f7d038' : '#f28c28'; ctx.fillRect(t.x - 1 + i, dy + 1 - Math.floor(Math.random() * 4), 1, 2); }
+        }
         // owner badge (co-op)
         if (NET.mode !== 'solo' && t.owner) {
             ctx.fillStyle = OUT; ctx.fillRect(t.x + 4, t.y + 6, 5, 4);
@@ -2165,7 +2462,15 @@
                 pxCircle(ctx, c * T + 8, r * T + 8, L.range * T, '#ffffff', true);
             }
         }
-        if (S.selTower) {
+        if (S.selTower && S.selTower.hero) {
+            const h = S.selTower.hero, L = TOWERS.maui.lv[S.selTower.lvl];
+            const R = (h.mode === 'patrol' ? 2.5 : L.range) * T;
+            ctx.fillStyle = 'rgba(96, 165, 250, 0.14)';
+            ctx.beginPath(); ctx.arc(h.gx, h.gy, R, 0, Math.PI * 2); ctx.fill();
+            pxCircle(ctx, h.gx, h.gy, R, '#93c5fd', true);
+            ctx.fillStyle = OUT; ctx.fillRect(Math.round(h.gx), Math.round(h.gy) - 9, 1, 10);
+            ctx.fillStyle = '#d93838'; ctx.fillRect(Math.round(h.gx) + 1, Math.round(h.gy) - 9, 4, 3);
+        } else if (S.selTower) {
             const t = S.selTower, L = TOWERS[t.type].lv[t.lvl];
             ctx.fillStyle = 'rgba(253, 224, 71, 0.12)';
             ctx.beginPath(); ctx.arc(t.x, t.y, L.range * T, 0, Math.PI * 2); ctx.fill();
@@ -2187,6 +2492,13 @@
                         ctx.fillStyle = glow > 0.5 ? '#f7d038' : '#f28c28'; ctx.fillRect(rx + (i % 2), ry + 1, 1, 1);
                     }
                 }
+            } else if (z.kind === 'puddle') {
+                const r = Math.round(z.r * (0.7 + 0.3 * fade));
+                ctx.fillStyle = `rgba(217, 56, 56, ${0.75 * fade})`;
+                ctx.beginPath(); ctx.ellipse(z.x, z.y + 2, r, r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = `rgba(242, 140, 40, ${0.9 * fade})`;
+                ctx.beginPath(); ctx.ellipse(z.x, z.y + 2, r * 0.6, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+                if (Math.floor(S.time * 6 + z.x) % 3 === 0) { ctx.fillStyle = '#f7d038'; ctx.fillRect(Math.round(z.x - r / 2 + ((S.time * 37 + z.y) % r)), Math.round(z.y + 1), 1, 1); }
             } else if (z.kind === 'pot') {
                 ctx.fillStyle = `rgba(147, 197, 253, ${0.15 * fade})`;
                 ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill();
@@ -2205,8 +2517,19 @@
         const list = [];
         for (const t of S.towers) list.push({ y: t.y + 8, k: 0, o: t });
         for (const e of S.enemies) list.push({ y: e.y + 4 + (e.air ? 30 : 0), k: 1, o: e });
+        for (const t of S.towers) if (t.hero) list.push({ y: t.hero.y + 6, k: 2, o: t });
         list.sort((a, b) => a.y - b.y);
-        for (const it of list) { if (it.k === 0) drawTower(it.o); else drawEnemy(it.o); }
+        for (const it of list) { if (it.k === 0) drawTower(it.o); else if (it.k === 1) drawEnemy(it.o); else drawHero(it.o); }
+
+        // pineapples waiting to be tapped
+        for (const p of S.pines) {
+            if (p.t < 4 && Math.floor(S.time * 8) % 2) continue; // blink before they go bad
+            const spr = PW_SPR.pineapple, bob = Math.round(Math.sin(S.time * 5 + p.id) * 1.5);
+            ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(Math.round(p.x - 4), Math.round(p.y + 6), 8, 2);
+            ctx.drawImage(spr, Math.round(p.x - spr.width / 2), Math.round(p.y - spr.height + 6 + bob));
+            if (Math.floor(S.time * 3) % 2) { ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(p.x + 5), Math.round(p.y - 10 + bob), 1, 1); }
+            drawText(ctx, `${Math.ceil(p.t)}`, p.x, p.y - 18 + bob, p.t < 4 ? '#fca5a5' : '#fcd34d');
+        }
 
         drawGrove();
 
@@ -2266,6 +2589,10 @@
                 drawText(ctx, `${Math.ceil(S.buffs[k])}`, 22, by + 2, '#fcd34d', OUT, 'left');
                 by += 16;
             }
+        }
+        if (S.aimMaui && S.screen === 'play') {
+            ctx.fillStyle = 'rgba(96, 165, 250, 0.16)'; ctx.fillRect(0, 32, W, 224);
+            drawText(ctx, S.aimMaui.cmd === 'charge' ? 'TAP A CRAB' : S.aimMaui.cmd === 'guard' ? 'TAP A SPOT TO GUARD' : 'TAP AN AREA TO PATROL', W / 2, 40, '#bfdbfe');
         }
         if (S.aiming && S.screen === 'play') {
             ctx.fillStyle = 'rgba(245, 158, 11, 0.18)'; ctx.fillRect(0, 32, W, 224);
@@ -2406,14 +2733,20 @@
         const stars = '★'.repeat(t.lvl + 1) + '☆'.repeat(2 - t.lvl);
         const lines = [`<span class="stars">${stars}</span> ${d.role.toUpperCase()}`];
         if (L.dmg) lines.push(`DMG ${L.dmg}${L.multi > 1 ? ' x2' : ''} · EVERY ${L.rate}s`);
-        if (L.dps) lines.push(`${t.type === 'tiki' ? 'BURN' : 'STING'} ${L.dps}/s${t.type === 'tiki' ? ' · PIERCES SHELLS' : ''}`);
+        if (L.dps) lines.push(`${t.type === 'kimo' ? 'STING' : 'BURN'} ${L.dps}/s${t.type !== 'kimo' ? ' · PIERCES SHELLS' : ''}`);
+        if (t.type === 'plantation') lines.push(`🍍 EVERY ${L.every}s DURING WAVES · ${PINE_VALUE} SHELLS`);
+        if (t.hero) {
+            const h = t.hero;
+            lines.push(`HP ${Math.ceil(h.hp)}/${h.maxHp} · ${h.state === 'nap' ? `NAPPING ${Math.ceil(h.napT)}s` : h.charge ? 'CHARGING' : h.mode.toUpperCase()}`);
+        }
         if (L.slow) lines.push(`SLOW ${Math.round(L.slow * 100)}%`);
         if (L.stun) lines.push(`FREEZE ${L.stun}s`);
         if (L.knock) lines.push(`PUSHBACK ${L.knock} TILE`);
-        lines.push(`RANGE ${L.range} · ${d.air ? 'HITS BIRDS' : 'GROUND ONLY'}`);
+        if (t.type !== 'plantation') lines.push(`RANGE ${L.range} · ${d.air ? 'HITS BIRDS' : 'GROUND ONLY'}`);
         if (NET.mode !== 'solo' && t.owner) lines.push(`<span style="color:${NET.colors[t.owner] || '#fff'}">■</span> OWNER: ${escapeHtml(NET.names[t.owner] || 'PLAYER')}${t.owner === NET.me ? ' (YOU)' : ''}`);
         $('info-stats').innerHTML = lines.join('<br>');
-        $('btn-target').style.visibility = TOWERS[t.type].aura ? 'hidden' : 'visible';
+        $('btn-target').style.visibility = TOWERS[t.type].aura || TOWERS[t.type].special ? 'hidden' : 'visible';
+        $('maui-btns').style.display = t.type === 'maui' && ownsTower(t, NET.me) ? '' : 'none';
         $('btn-target').textContent = t.target.toUpperCase();
         refreshInfoButtons();
     }
@@ -2588,7 +2921,10 @@
             if (NET.mode === 'guest') {
                 for (const e of S.enemies) { e.dist = e.tdist != null ? e.tdist : e.dist; const p = posAt(e.dist); e.x = p.x; e.y = p.y; }
                 S.projs = []; NET.outbox = [];
-                for (const t of S.towers) { t.cd = t.cd || 0.3; t.stun = t.stun || 0; t.target = t.target || 'first'; t.aimDx = t.aimDx || 1; }
+                for (const t of S.towers) {
+                    t.cd = t.cd || 0.3; t.stun = t.stun || 0; t.target = t.target || 'first'; t.aimDx = t.aimDx || 1;
+                    if (t.hero) { t.hero.x = t.hero.tx != null ? t.hero.tx : t.hero.x; t.hero.y = t.hero.ty != null ? t.hero.ty : t.hero.y; t.hero.hitCd = 0; }
+                }
                 NET.mode = 'host'; $('btn-speed').disabled = false;
             }
             toast("👑 You're the new host! Everyone is reconnecting to you.", 4000);
@@ -2662,8 +2998,10 @@
             wl: { ...S.wallets, [NET.me]: S.shells }, pw: S.pwAll, bf: S.buffs,
             q: S.queue.map((q) => [r1(q.at), q.type]),
             e: S.enemies.map((e) => [e.id, e.type, r1(e.dist), r1(e.hp), e.maxHp, r1(e.stunT), r1(e.slowT), e.slowAmt, r1(e.abilT), r1(e.auraSlow), e.burn > 0 ? 1 : 0, e.lastBy || '']),
-            t: S.towers.map((t) => [t.id, t.type, t.c, t.r, t.lvl, t.owner || '', r1(t.cd), r1(t.stun), t.spent, t.target, t.aimDx, r1(t.anim)]),
-            z: S.zones.map((z) => ({ kind: z.kind, tiles: z.tiles, x: z.x, y: z.y, r: z.r, t: r1(z.t), max: z.max, by: z.by })),
+            t: S.towers.map((t) => [t.id, t.type, t.c, t.r, t.lvl, t.owner || '', r1(t.cd), r1(t.stun), t.spent, t.target, t.aimDx, r1(t.anim), r1(t.grow),
+                t.hero ? [r1(t.hero.x), r1(t.hero.y), Math.ceil(t.hero.hp), t.hero.maxHp, t.hero.state, t.hero.mode, r1(t.hero.gx), r1(t.hero.gy), r1(t.hero.napT), t.hero.tgt || 0, t.hero.face, t.hero.charge ? 1 : 0, r1(t.hero.punch)] : 0]),
+            pn: S.pines.map((p) => [p.id, p.x, p.y, r1(p.t), p.from]),
+            z: S.zones.map((z) => ({ kind: z.kind, tiles: z.tiles, x: z.x, y: z.y, r: z.r, dps: z.dps, t: r1(z.t), max: z.max, by: z.by })),
             d: S.drops.map((d) => ({ x: d.x, y: d.y, t: r1(d.t), dur: d.dur, done: !!d.done, by: d.by })),
             nx: nextId,
             ev: NET.outbox.splice(0)
@@ -2699,10 +3037,16 @@
         // defenders
         const tseen = new Set();
         for (const a of sn.t || []) {
-            const [id, type, c, r, lvl, owner, cd, stun, spent, target, aimDx, anim] = a;
+            const [id, type, c, r, lvl, owner, cd, stun, spent, target, aimDx, anim, grow, hero] = a;
             let t = NET.tmap.get(id);
             if (!t) { t = { id, type, c, r, x: c * T + 8, y: r * T + 8 }; NET.tmap.set(id, t); }
-            Object.assign(t, { lvl, owner: owner || undefined, cd, stun, spent, target, aimDx, anim: Math.max(t.anim || 0, anim) });
+            Object.assign(t, { lvl, owner: owner || undefined, cd, stun, spent, target, aimDx, anim: Math.max(t.anim || 0, anim), grow });
+            if (hero) {
+                const [hx, hy, hp, maxHp, state, mode, gx, gy, napT, tgt, face, charge, punch] = hero;
+                if (!t.hero) t.hero = { x: hx, y: hy };
+                Object.assign(t.hero, { tx: hx, ty: hy, hp, maxHp, state, mode, gx, gy, napT, tgt, face, charge: !!charge, punch: Math.max(t.hero.punch || 0, punch) });
+                if (state === 'nap') { t.hero.x = hx; t.hero.y = hy; }
+            }
             tseen.add(id);
         }
         for (const id of [...NET.tmap.keys()]) if (!tseen.has(id)) NET.tmap.delete(id);
@@ -2711,6 +3055,7 @@
         if (S.buildTile && towerAt(S.buildTile.c, S.buildTile.r)) closeSheets();
         S.zones = (sn.z || []).map((z) => (z.kind === 'lava' ? { ...z, set: new Set(z.tiles.map(([a, b]) => a + ',' + b)) } : z));
         S.drops = sn.d || [];
+        S.pines = (sn.pn || []).map(([id, x, y, t, from]) => ({ id, x, y, t, from }));
         // sounds, effects, banners from the host
         for (const ev of sn.ev || []) {
             switch (ev[0]) {
@@ -2751,7 +3096,16 @@
             if (Math.abs(p.dx) > 0.1) e.dx = p.dx;
             e.flash = Math.max(0, e.flash - dt);
         }
-        for (const t of S.towers) t.anim = Math.max(0, (t.anim || 0) - dt);
+        for (const t of S.towers) {
+            t.anim = Math.max(0, (t.anim || 0) - dt);
+            const h = t.hero;
+            if (h && h.tx != null) {
+                h.x += (h.tx - h.x) * Math.min(1, dt * 10); h.y += (h.ty - h.y) * Math.min(1, dt * 10);
+                h.punch = Math.max(0, (h.punch || 0) - dt);
+                if (h.state === 'nap') h.napT = Math.max(0, h.napT - dt);
+            }
+        }
+        for (const p of S.pines) p.t -= dt;
         for (const p of S.projs) {
             if (p.lob) {
                 p.t += dt;
@@ -2916,11 +3270,23 @@
     canvas.addEventListener('pointerdown', (ev) => {
         audio.init();
         if (S.screen !== 'play' || S.over) return;
-        if (S.aiming) {
-            const rr = canvas.getBoundingClientRect();
-            aimPower((ev.clientX - rr.left) / rr.width * W, (ev.clientY - rr.top) / rr.height * H);
+        const rr = canvas.getBoundingClientRect();
+        const mx = (ev.clientX - rr.left) / rr.width * W, my = (ev.clientY - rr.top) / rr.height * H;
+        if (S.aimMaui) {
+            const am = S.aimMaui;
+            if (am.cmd === 'charge') {
+                let best = null, bd = 16 * 16;
+                for (const e of S.enemies) { if (e.air) continue; const d = (e.x - mx) ** 2 + (e.y - 4 - my) ** 2; if (d < bd) { bd = d; best = e; } }
+                if (!best) { audio.play('error'); toast('Tap right on a crab (not a bird).'); return; }
+                act('maui', { id: am.id, cmd: 'charge', eid: best.id });
+            } else act('maui', { id: am.id, cmd: am.cmd, x: Math.round(mx), y: Math.round(my) });
+            S.aimMaui = null;
             return;
         }
+        if (S.aiming) { aimPower(mx, my); return; }
+        // tap a pineapple to claim it
+        const pine = S.pines.find((p) => (p.x - mx) ** 2 + (p.y - 4 - my) ** 2 <= 12 * 12);
+        if (pine) { act('claim', { id: pine.id }); return; }
         const { c, r } = tileFromEvent(ev);
         if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return;
         const t = towerAt(c, r);
@@ -2972,6 +3338,18 @@
             act('target', { id: t.id, v });
             audio.play('click'); refreshInfo();
         });
+        const mauiCmd = (cmd) => {
+            const t = S.selTower;
+            if (!t || !t.hero) return;
+            if (t.hero.state === 'nap') { audio.play('error'); toast(`Maui is napping (${Math.ceil(t.hero.napT)}s)`); return; }
+            S.aimMaui = { id: t.id, cmd };
+            closeSheets();
+            audio.play('click');
+            toast(cmd === 'charge' ? 'Tap the crab Maui should beat up!' : cmd === 'guard' ? 'Tap where Maui should stand guard.' : 'Tap the middle of the area to patrol.', 2600);
+        };
+        $('btn-guard').addEventListener('click', () => mauiCmd('guard'));
+        $('btn-patrol').addEventListener('click', () => mauiCmd('patrol'));
+        $('btn-charge').addEventListener('click', () => mauiCmd('charge'));
         $('btn-upgrade').addEventListener('click', () => { if (S.selTower) act('upgrade', { id: S.selTower.id }); });
         $('btn-sell').addEventListener('click', () => { if (S.selTower) { act('sell', { id: S.selTower.id }); if (NET.mode === 'guest') closeSheets(); } });
         $('btn-submit').addEventListener('click', submitScore);
@@ -2983,7 +3361,7 @@
             if (e.code === 'Space') { e.preventDefault(); act('wave'); }
             if (e.key === 'Escape') closeSheets();
             const n = parseInt(e.key, 10);
-            if (S.buildTile && n >= 1 && n <= 6) { act('place', { type: TOWER_ORDER[n - 1], c: S.buildTile.c, r: S.buildTile.r }); if (NET.mode === 'guest') closeSheets(); }
+            if (S.buildTile && n >= 1 && n <= 9) { act('place', { type: TOWER_ORDER[n - 1], c: S.buildTile.c, r: S.buildTile.r }); if (NET.mode === 'guest') closeSheets(); }
             if (S.selTower && e.key.toLowerCase() === 'u') act('upgrade', { id: S.selTower.id });
         });
         document.addEventListener('visibilitychange', () => {
@@ -3017,6 +3395,7 @@
     function boot() {
         for (const k in CRAB_SPR) ICONS[k] = spriteURL(CRAB_SPR[k][0], 3);
         for (const k in SPR) TICONS[k] = spriteURL(SPR[k], 3);
+        TICONS.maui = spriteURL(HERO_SPR, 3);
         for (const k in PW_SPR) PICONS[k] = spriteURL(PW_SPR[k], 3);
         const cast = $('title-cast');
         for (const k of ['eddie', 'kimo', 'kai', 'malia', 'tiki', 'cannon']) { const i = new Image(); i.src = TICONS[k]; cast.appendChild(i); }
