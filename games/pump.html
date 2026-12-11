@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pump panel</title>
+<meta name="claude:search" content="A retro 32-bit style fire engine pump operator simulator game. You engage the pump, open discharge valves and work the throttle to hit the right pressures as crews radio for water, switch from tank water to a hydrant, and avoid cavitation, water hammer and overheating. Pixel-art gauges, a night fireground scene and radio chatter, with a score and grade at the end of the call.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0e14;--red:#b5121b;--red2:#6e0a10;--ink:#eef0f2;--dim:#a9b0ba;--lcd:#9dff6a;--amb:#ffb020;--hot:#ff3b30;--card:#1a1d23}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.2 VT323,monospace;overflow-x:clip}
+h1,h2,.px{font-family:"Press Start 2P",monospace;font-weight:400;margin:0}
+button{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 14px;background:#2b2f37;border:3px solid #000;box-shadow:3px 3px 0 #000,inset 2px 2px 0 #4a505b;cursor:pointer;font-size:20px}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.btn.on{background:#1f7a35}.btn.warn{background:#8a1c12}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.lcd{display:inline-block;font:24px VT323,monospace;color:var(--lcd);background:#071407;border:2px solid #000;padding:0 6px;min-width:4.5ch;text-align:right;text-shadow:0 0 6px rgba(157,255,106,.5)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#rig{max-width:1100px;margin:0 auto;border:10px solid var(--red);border-top-width:14px;box-shadow:inset 0 0 0 3px var(--red2),0 0 0 3px #000;background:var(--red2)}
+header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 14px;background:linear-gradient(var(--red),#8e0e16);border-bottom:4px solid #000}
+header h1{font-size:clamp(16px,3vw,24px);color:#fff;text-shadow:3px 3px 0 #000;line-height:1.3}
+header .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#clock{font-size:26px}
+</style>
+<div id="rig">
+<header>
+  <h1>PUMP PANEL <span style="color:#ffd21f">E-1</span></h1>
+  <div class="r"><span class="lcd" id="clock">00:00</span><button class="btn" id="calcBtn">Calc card</button><button class="btn" id="muteBtn">Sound: on</button></div>
+</header>
+
+<style>
+#ground{position:relative;background:#000;border-bottom:4px solid #000}
+#map{display:block;width:100%;aspect-ratio:320/120;image-rendering:pixelated}
+#radio{padding:8px 12px;background:#0a0c10;border-top:3px solid #2b2f37;min-height:110px;font-size:20px}
+#radio p{margin:2px 0;color:var(--dim)}
+#radio p:last-child{color:#fff}
+#radio b{color:var(--amb);font-weight:400}
+#radio b.pn{color:#7ec8ff}
+</style>
+<section id="ground">
+  <canvas id="map" width="320" height="120" aria-label="Fireground view"></canvas>
+  <div id="radio" aria-live="polite"><p><b>Radio</b> standing by…</p></div>
+</section>
+
+<style>
+#panel{padding:12px;display:grid;gap:12px;background:#5a5f68 repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 3px,transparent 3px 12px),repeating-linear-gradient(-45deg,rgba(0,0,0,.12) 0 3px,transparent 3px 12px)}
+.card{background:var(--card);border:3px solid #000;box-shadow:inset 0 0 0 2px #59606b,4px 4px 0 rgba(0,0,0,.5);padding:10px}
+.card h2{font-size:12px;color:#ffd21f;margin-bottom:8px;line-height:1.4}
+#top{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.g{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.g canvas{width:100%;max-width:128px;aspect-ratio:1;image-rendering:pixelated}
+.g.big canvas{max-width:150px}
+.lab{font-size:19px;color:var(--dim);letter-spacing:.04em}
+#lights{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:center}
+.lt{border:3px solid #000;padding:4px 2px;text-align:center;font-size:16px;line-height:1;overflow-wrap:anywhere;background:#25282e;color:#5d636c;min-height:40px;display:flex;align-items:center;justify-content:center}
+.lt.g1{background:#27d34a;color:#012;box-shadow:0 0 12px #27d34a}
+.lt.r1{background:var(--hot);color:#fff;box-shadow:0 0 12px var(--hot);animation:bl .5s steps(2) infinite}
+.lt.a1{background:var(--amb);color:#210;box-shadow:0 0 10px var(--amb)}
+.lt.wide{grid-column:1/-1;flex-direction:column;gap:2px;color:var(--dim)}
+@keyframes bl{50%{opacity:.45}}
+</style>
+<main id="panel">
+  <div class="card"><h2>MASTER GAUGES</h2>
+    <div id="top">
+      <div class="g"><canvas id="gIn" width="64" height="64"></canvas><span class="lab">INTAKE psi</span><span class="lcd" id="dIn">0</span></div>
+      <div class="g big"><canvas id="gOut" width="64" height="64"></canvas><span class="lab">DISCHARGE psi</span><span class="lcd" id="dOut">0</span></div>
+      <div class="g"><canvas id="gTach" width="64" height="64"></canvas><span class="lab">ENGINE rpm</span><span class="lcd" id="dTach">700</span></div>
+      <div id="lights">
+        <div class="lt" id="lOk">OK TO PUMP</div><div class="lt" id="lCav">CAVITATION</div>
+        <div class="lt" id="lHeat">PUMP HOT</div><div class="lt" id="lTank">LOW TANK</div>
+        <div class="lt wide"><span>FLOWING</span><span class="lcd" id="dQ">0 gpm</span></div>
+      </div>
+    </div>
+  </div>
+
+<style>
+#lines{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.ln{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px 10px;align-items:start}
+.ln canvas{width:96px;aspect-ratio:1;image-rendering:pixelated}
+.ln .tag{display:inline-block;background:var(--c);color:#000;border:2px solid #000;padding:0 6px;font-size:20px}
+.ln .spec{display:block;font-size:17px;color:var(--dim);margin:4px 0}
+.ln .spec em{font-style:normal;color:#ffd21f}
+.st{font-size:18px;color:#6c727c}
+.st.req,.st.shutreq,.st.kd{color:var(--amb);animation:bl .6s steps(2) infinite}
+.st.flow{color:var(--lcd)}
+.ro{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;font-size:18px;color:var(--dim)}
+.vl{grid-column:1/-1;display:flex;justify-content:space-between;font-size:18px;color:var(--dim)}
+input[type=range]{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:46px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:12px;background:linear-gradient(#f4f6f8,#9aa1aa 55%,#50555e);border:2px solid #000}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:42px;margin-top:-17px;background:var(--c,#ddd);border:3px solid #000;box-shadow:3px 3px 0 #000,inset -4px -4px 0 rgba(0,0,0,.3)}
+input[type=range]::-moz-range-track{height:10px;background:linear-gradient(#f4f6f8,#9aa1aa 55%,#50555e);border:2px solid #000}
+input[type=range]::-moz-range-thumb{width:20px;height:38px;border-radius:0;background:var(--c,#ddd);border:3px solid #000;box-shadow:3px 3px 0 #000}
+input:disabled{opacity:.45;cursor:not-allowed}
+</style>
+  <div id="lines"></div>
+
+<style>
+#bottom{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+#sup,#eng{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+.row{display:flex;justify-content:space-between;font-size:18px;color:var(--dim)}
+.bar{height:18px;background:#0a0c10;border:2px solid #000;margin:2px 0 8px}
+.bar i{display:block;height:100%;width:0;background:#3b8cff}
+#eng .btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+#eng .btns .btn{flex:1 1 150px}
+.thr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.thr input{grid-column:auto}
+.hint{font-size:17px;color:var(--dim);margin:6px 0 0}
+</style>
+  <div id="bottom">
+    <div class="card" id="sup"><h2>WATER SUPPLY</h2>
+      <label class="vl" for="iv">5" hydrant intake <span id="ivp">closed</span></label>
+      <input type="range" id="iv" min="0" max="100" value="0" style="--c:#f2f2f2">
+      <label class="vl" for="ttp">Tank to pump <span id="ttpp">closed</span></label>
+      <input type="range" id="ttp" min="0" max="100" value="0" style="--c:#2fbf71">
+      <label class="vl" for="fill">Tank fill / recirculate <span id="fillp">closed</span></label>
+      <input type="range" id="fill" min="0" max="100" value="0" style="--c:#3b8cff">
+      <div class="row" style="margin-top:6px"><span>Booster tank</span><span id="dTank">500 gal</span></div><div class="bar"><i id="bTank"></i></div>
+      <div class="row"><span>Pump temp</span><span id="dTemp">100°F</span></div><div class="bar"><i id="bTemp"></i></div>
+      <div class="row"><span>Pump damage</span><span id="dDmg">0%</span></div><div class="bar"><i id="bDmg"></i></div>
+    </div>
+    <div class="card" id="eng"><h2>ENGINE</h2>
+      <div class="btns"><button class="btn" id="brake">Parking brake: OFF</button><button class="btn" id="shift">Pump shift: ROAD</button></div>
+      <label class="vl" for="thr">Throttle <span id="thrp">idle</span></label>
+      <div class="thr"><button class="btn" id="thrDn" aria-label="Throttle down">−</button><input type="range" id="thr" min="0" max="100" value="0" style="--c:#222"><button class="btn" id="thrUp" aria-label="Throttle up">+</button></div>
+      <p class="hint">Up / down arrow keys also work the throttle. Brake on, throttle at idle, then shift to pump.</p>
+    </div>
+  </div>
+</main>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(5,6,10,.88);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px;z-index:5}
+.ov[hidden]{display:none}
+.box{max-width:620px;width:100%;background:var(--card);border:4px solid #000;box-shadow:0 0 0 4px var(--red),8px 8px 0 #000;padding:22px}
+.box h1{font-size:clamp(22px,5vw,34px);line-height:1.15;color:#fff;text-shadow:4px 4px 0 var(--red)}
+.box .by{color:#ffd21f;margin:10px 0 14px}
+.box ol,.box ul{padding-left:1.3em;margin:10px 0;color:#d7dbe0}
+.box li{margin:4px 0}
+.box .go{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.box .go .btn{flex:1 1 220px;text-align:left;padding:8px 12px}
+.box .go small{display:block;color:var(--dim);font-size:17px}
+.res{width:100%;border-collapse:collapse;margin:12px 0;font-size:20px}
+.res td{padding:4px 0;border-bottom:2px solid #2b2f37}
+.res td:last-child{text-align:right}
+.neg{color:#ff7b70}
+.grade{font:400 64px "Press Start 2P",monospace;color:#ffd21f;text-shadow:4px 4px 0 var(--red);float:right;margin:0 0 6px 12px}
+#calc .box{max-width:520px}
+#calc li{margin:8px 0}
+</style>
+<div class="ov" id="title">
+  <div class="box">
+    <h1>PUMP PANEL</h1>
+    <p class="by">A game by Head Trauma, inc.</p>
+    <p><b style="color:var(--amb);font-weight:400">CALL 1</b> · Residential structure fire · 1240 Maple St. Night shift. You're the engineer on Engine 1.</p>
+    <ol>
+      <li>On scene: set the parking brake, keep the throttle at idle, shift to PUMP and wait for OK TO PUMP.</li>
+      <li>Open tank to pump. When a crew calls for a line, open that discharge and throttle up to the right pump pressure.</li>
+      <li>One pump feeds every line: pump to the line that needs the most, then gate the others down with their valves.</li>
+      <li>Get onto the hydrant before the 500-gallon tank runs dry.</li>
+      <li>Close valves slowly, don't let the intake drop below zero, and don't spin the pump with nothing flowing.</li>
+    </ol>
+    <div class="go">
+      <button class="btn on" data-mode="probie">Probie<small>Target pump pressure shown on each line</small></button>
+      <button class="btn warn" data-mode="engineer">Engineer<small>Do the math yourself · score ×1.5</small></button>
+    </div>
+    <p class="hint" id="bestT"></p>
+  </div>
+</div>
+<div class="ov" id="calc" hidden>
+  <div class="box">
+    <h1 style="font-size:20px">CALC CARD</h1>
+    <ul>
+      <li><b>PDP</b> = nozzle pressure + friction loss + elevation</li>
+      <li><b>Friction loss</b> = C × (gpm ÷ 100)² × (feet ÷ 100)</li>
+      <li><b>C</b>: 1¾" = 15.5 · 2½" = 2 · 5" = 0.08</li>
+      <li><b>Nozzle pressure</b>: fog 100 psi · smooth-bore handline 50 psi</li>
+      <li><b>Elevation</b>: 5 psi per floor above the first</li>
+      <li>Watch the line gauges, not just the master: a gated line reads lower than the pump.</li>
+      <li>On a hydrant keep the intake above ~20 psi. Below 0 the pump cavitates.</li>
+    </ul>
+    <button class="btn" id="calcClose">Close</button>
+  </div>
+</div>
+<div class="ov" id="over" hidden><div class="box" id="overBox"></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const LINES=[
+ {name:'Line 1',crew:'Capt. Ruiz',col:'#ff7a1a',dia:'1¾"',noz:'fog',C:15.5,L0:200,NPr:100,Qr:150,band:[88,112],knock:150},
+ {name:'Line 2',crew:'FF Ortiz',col:'#e8283a',dia:'1¾"',noz:'fog',C:15.5,L0:200,NPr:100,Qr:150,band:[88,112],knock:150},
+ {name:'2½ line',crew:'Lt. Hale',col:'#ffd21f',dia:'2½"',noz:'1⅛" smooth bore',C:2,L0:200,NPr:50,Qr:265,band:[44,56],knock:80}
+];
+LINES.forEach((l,i)=>l.id=i);
+const RN=l=>l.NPr/(l.Qr*l.Qr), RH=l=>l.C*l.L/1e6;
+const kv=v=>v<0.02?1e9:0.0006*(1/(v*v)-1);
+const target=l=>Math.round(l.NPr+l.C*(l.Qr/100)**2*(l.L/100)+l.elev);
+let S,mode='probie',best=0,muted=false;
+try{best=+localStorage.getItem('pumpPanelBest')||0}catch(e){}
+
+$('lines').innerHTML=LINES.map((l,i)=>`<div class="card ln" style="--c:${l.col}">
+ <canvas id="g${i}" width="64" height="64"></canvas>
+ <div><span class="tag">${l.name}</span><span class="spec" id="sp${i}"></span><span class="st" id="st${i}">IN BED</span>
+ <div class="ro"><span class="lcd" id="p${i}">0</span>psi <span class="lcd" id="q${i}">0</span>gpm</div></div>
+ <label class="vl" for="v${i}">Discharge valve <span id="vp${i}">closed</span></label>
+ <input type="range" id="v${i}" min="0" max="100" value="0">
+</div>`).join('');
+
+function spec(i){const l=LINES[i];$('sp'+i).innerHTML=`${l.L}' ${l.dia} · ${l.noz} · ${l.Qr} gpm @ ${l.NPr}${l.elev?` · ${l.elev/5+1}nd floor`:''}`+(mode==='probie'?` · <em>pump ≈ ${target(l)}</em>`:'')}
+
+function reset(){
+ S={phase:'title',t:0,drive:0,rpm:700,thr:0,brake:false,engaged:false,shifting:0,tank:500,temp:100,dmg:0,intake:0,P:0,Qt:0,
+  iv:0,ttp:0,fill:0,hyd:false,laid:false,fire:45,cav:false,shake:0,ev:0,ttw:null,onHydT:null,knocked:false,endT:null,
+  pen:{grind:0,hammer:0,cav:0,heat:0,dry:0,knock:0,bed:0,late:0},dry:false,log:[],puffs:[],drops:[],beepT:0};
+ LINES.forEach(l=>Object.assign(l,{L:l.L0,elev:0,v:0,q:0,gp:0,np:0,st:'stowed',stT:0,chg:0,hist:[],evalT:0,hamT:-9,knockT:-99,bed:false,nagT:-99,good:0,flowT:0,ok:false}));
+ ['iv','ttp','fill','thr','v0','v1','v2'].forEach(id=>$(id).value=0);
+ LINES.forEach((l,i)=>spec(i));
+ $('radio').innerHTML='<p><b>Radio</b> standing by…</p>';
+}
+
+/* ---------- audio ---------- */
+let AC,master,eng,engG,whine,whineG,noiseG,siren,sirenG,NB;
+function initAudio(){
+ if(AC)return;
+ try{
+  AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain();master.gain.value=muted?0:0.45;master.connect(AC.destination);
+  eng=AC.createOscillator();eng.type='sawtooth';const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;
+  engG=AC.createGain();engG.gain.value=0;eng.connect(lp).connect(engG).connect(master);eng.start();
+  whine=AC.createOscillator();whine.type='triangle';whineG=AC.createGain();whineG.gain.value=0;whine.connect(whineG).connect(master);whine.start();
+  siren=AC.createOscillator();siren.type='sine';sirenG=AC.createGain();sirenG.gain.value=0;siren.connect(sirenG).connect(master);siren.start();
+  NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const ns=AC.createBufferSource();ns.buffer=NB;ns.loop=true;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1600;
+  noiseG=AC.createGain();noiseG.gain.value=0;ns.connect(bp).connect(noiseG).connect(master);ns.start();
+ }catch(e){AC=null}
+}
+function sfx(k){
+ if(!AC)return;const t=AC.currentTime;
+ const env=(node,g0,dur)=>{const g=AC.createGain();g.gain.setValueAtTime(g0,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);node.connect(g).connect(master)};
+ const noise=(dur,f,type,g0)=>{const s=AC.createBufferSource();s.buffer=NB;const b=AC.createBiquadFilter();b.type=type;b.frequency.value=f;s.connect(b);env(b,g0,dur);s.start(t);s.stop(t+dur)};
+ const tone=(f,type,dur,g0)=>{const o=AC.createOscillator();o.type=type;o.frequency.value=f;env(o,g0,dur);o.start(t);o.stop(t+dur)};
+ if(k==='sq'){noise(.14,2600,'highpass',.1);tone(1300,'square',.04,.03)}
+ if(k==='thunk'){tone(48,'sine',.6,.7);noise(.3,280,'lowpass',.6)}
+ if(k==='grind'){tone(70,'sawtooth',.7,.3);noise(.7,900,'bandpass',.4)}
+ if(k==='clunk'){tone(95,'square',.16,.25);noise(.12,500,'lowpass',.3)}
+ if(k==='beep'){tone(880,'square',.12,.07)}
+}
+function audio(){
+ if(!AC)return;const t=AC.currentTime,on=S.phase!=='title';
+ eng.frequency.setTargetAtTime(S.rpm/22,t,.05);
+ engG.gain.setTargetAtTime(on?0.05+S.thr/100*0.06:0,t,.15);
+ whine.frequency.setTargetAtTime(S.rpm/2.4,t,.05);
+ whineG.gain.setTargetAtTime(S.engaged?0.01+Math.min(S.Qt,600)/40000:0,t,.1);
+ const en=S.phase==='enroute';
+ sirenG.gain.setTargetAtTime(en?0.05:0,t,.1);
+ if(en)siren.frequency.setTargetAtTime(850+350*Math.sin(t*2.2),t,.03);
+ noiseG.gain.setTargetAtTime(S.cav?0.06+Math.random()*0.12:0,t,.02);
+}
+
+/* ---------- radio ---------- */
+function radio(who,msg){
+ S.log.push([who,msg]);if(S.log.length>4)S.log.shift();
+ $('radio').innerHTML=S.log.map(([w,m])=>`<p><b class="${w==='Panel'?'pn':''}">${w}:</b> ${m}</p>`).join('');
+ sfx(who==='Panel'?'beep':'sq');
+}
+const req=i=>{const l=LINES[i];l.st='req';l.stT=0;l.chg=0};
+const shutReq=i=>{const l=LINES[i];if(['req','flow','kd'].includes(l.st)){l.st='shutreq';l.stT=0}};
+
+const EV=[
+ [0,()=>{req(0);radio('Capt. Ruiz','Engine 1 on scene, two-story residential, fire showing side Bravo. Stretching line 1. Get us water, engineer.')}],
+ [5,()=>{S.laid=true;radio('FF Lee','Laying 5-inch from the hydrant at Maple and 3rd. Stand by for supply.')}],
+ [35,()=>{req(1);radio('FF Ortiz','Backup crew on line 2. Charge it when you can.')}],
+ [62,()=>{S.hyd=true;radio('FF Lee','Hydrant is open, supply line is charged. Open your 5-inch intake.')}],
+ [95,()=>{const l=LINES[0];l.L=250;l.elev=5;spec(0);radio('Capt. Ruiz','Line 1 pushing up to the second floor. We added a 50-foot length.')}],
+ [118,()=>{req(2);radio('Chief 1','Engine 1, charge the 2½ for exposure protection, side Delta.')}],
+ [160,()=>{shutReq(1);radio('FF Ortiz','Backup crew rotating out. Shutting our nozzle, shut down line 2.')}]
+];
+
+/* ---------- controls ---------- */
+function valve(l,v){
+ const now=performance.now()/1000;
+ l.hist.push([now,l.v]);l.hist=l.hist.filter(h=>now-h[0]<0.4);
+ const mx=Math.max(l.v,...l.hist.map(h=>h[1]));
+ if(S.phase==='scene'&&mx-v>0.45&&l.q>60&&now-l.hamT>1.5){
+  l.hamT=now;S.pen.hammer+=200;S.dmg+=8;S.shake=.6;sfx('thunk');
+  radio(l.crew,`WATER HAMMER on ${l.name}! Close it slow, engineer!`);
+ }
+ l.v=v;
+}
+LINES.forEach((l,i)=>$('v'+i).addEventListener('input',e=>valve(l,e.target.value/100)));
+$('iv').addEventListener('input',e=>S.iv=e.target.value/100);
+$('ttp').addEventListener('input',e=>S.ttp=e.target.value/100);
+$('fill').addEventListener('input',e=>S.fill=e.target.value/100);
+$('thr').addEventListener('input',e=>S.thr=+e.target.value);
+const nudge=d=>{S.thr=clamp(S.thr+d,0,100);$('thr').value=S.thr};
+$('thrUp').onclick=()=>nudge(4);$('thrDn').onclick=()=>nudge(-4);
+document.addEventListener('keydown',e=>{
+ if(e.target.tagName==='INPUT'||S.phase!=='scene')return;
+ if(e.key==='ArrowUp'){nudge(3);e.preventDefault()}
+ if(e.key==='ArrowDown'){nudge(-3);e.preventDefault()}
+});
+$('brake').onclick=()=>{
+ if(S.phase!=='scene')return;
+ if(S.engaged&&S.brake){radio('Panel','Brake is interlocked while pumping. Shift back to ROAD first.');return}
+ S.brake=!S.brake;sfx('clunk');
+};
+$('shift').onclick=()=>{
+ if(S.phase!=='scene'||S.shifting>0)return;
+ if(!S.brake){radio('Panel','Set the parking brake before you shift.');return}
+ if(S.thr>8){S.pen.grind+=150;S.shake=.35;sfx('grind');radio('Panel','GRIND! Bring the throttle to idle before shifting.');return}
+ if(S.engaged){S.engaged=false;sfx('clunk');return}
+ S.shifting=1.5;sfx('clunk');
+};
+$('calcBtn').onclick=()=>$('calc').hidden=false;
+$('calcClose').onclick=()=>$('calc').hidden=true;
+$('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').textContent='Sound: '+(muted?'off':'on');if(master)master.gain.value=muted?0:0.45};
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>start(b.dataset.mode));
+
+function setDisabled(d){document.querySelectorAll('#panel input,#panel button').forEach(el=>el.disabled=d)}
+function start(m){
+ mode=m;initAudio();if(AC&&AC.state==='suspended')AC.resume();
+ reset();$('title').hidden=true;$('over').hidden=true;S.phase='enroute';setDisabled(true);
+ radio('Dispatch','Engine 1, Chief 1: residential structure fire, 1240 Maple St. Caller reports flames from a second-floor window.');
+}
+
+/* ---------- simulation ---------- */
+function physics(dt){
+ S.rpm+=(700+S.thr*15-S.rpm)*Math.min(1,dt*2.5);
+ if(S.shifting>0){S.shifting-=dt;if(S.shifting<=0){S.engaged=true;radio('Panel','Pump engaged. OK TO PUMP.')}}
+ const Q=S.Qt;
+ const hydI=S.hyd&&S.iv>0.05?65-(0.00002+0.00008*(1/(S.iv*S.iv)-1))*Q*Q:-999;
+ const tankI=S.ttp>0.08&&S.tank>0?4-0.00003/(S.ttp*S.ttp)*Q*Q:-999;
+ const primed=hydI>-999||tankI>-999, onTank=primed&&tankI>=hydI;
+ const intake=primed?Math.max(hydI,tankI):0;
+ S.cav=S.engaged&&primed&&intake<-3&&Q>20;
+ let Pn=S.engaged&&primed?70*(S.rpm/1000)**2-0.0003*Q*Q:0;
+ if(S.cav)Pn*=0.65+Math.random()*0.3;
+ S.intake=intake;S.P=Math.max(0,intake+Pn);
+ const f=S.cav?clamp(1+(intake+3)/30,0.3,1):1;
+ let sum=0;
+ LINES.forEach(l=>{
+  const K=kv(l.v);let q=0,gp=l.v>0.02?S.P:0;
+  if(l.st==='flow'){const a=S.P-l.elev,R=RN(l)+RH(l)+K;q=a>0?Math.sqrt(a/R)*f:0;gp=S.P-K*q*q}
+  l.q+=(q-l.q)*Math.min(1,dt*5);l.gp+=(gp-l.gp)*Math.min(1,dt*8);l.np=l.q*l.q*RN(l);sum+=l.q;
+ });
+ const qf=S.engaged&&primed&&Pn>5?90*S.fill:0;
+ S.Qt=sum+qf;
+ if(onTank&&S.tank>0)S.tank-=sum*dt/60;
+ else if(hydI>10&&S.fill>0)S.tank+=110*S.fill*dt/60;
+ S.tank=clamp(S.tank,0,500);
+ if(hydI>-999&&!onTank&&S.onHydT==null)S.onHydT=S.t;
+ if(S.tank<=0&&!S.dry&&!(hydI>-999)&&LINES.some(l=>l.st==='flow')){S.dry=true;S.pen.dry+=300;radio('Capt. Ruiz','We lost our water! Engineer, what happened?!')}
+ const heat=S.engaged?(S.rpm/1000)**2*2.2*(primed?1:2.5):0;
+ S.temp=Math.max(100,S.temp+(heat-S.Qt/12)*dt);
+ if(S.temp>180){S.pen.heat+=10*dt;S.beepT-=dt;if(S.beepT<=0){S.beepT=.7;sfx('beep')}}
+ if(S.temp>195)S.dmg+=6*dt;
+ if(S.cav){S.pen.cav+=15*dt;S.dmg+=3.5*dt}
+ if(S.dmg>=100&&S.phase==='scene')end('pump');
+}
+
+function crews(dt){
+ LINES.forEach(l=>{
+  l.stT+=dt;
+  if(l.st==='stowed'){
+   if(l.v>0.25&&!l.bed){l.bed=true;S.pen.bed+=150;S.shake=.3;radio('Capt. Ruiz',`Engineer! You just charged ${l.name} in the hose bed. Close it!`)}
+   if(l.v<0.05)l.bed=false;
+  }else if(l.st==='req'){
+   if(l.gp>40){l.chg+=dt;if(l.chg>1.2){l.st='flow';l.stT=0;l.evalT=0;if(S.ttw==null)S.ttw=S.t;radio(l.crew,`Water on ${l.name}. Bleeding air, opening up.`)}}else l.chg=0;
+   if(l.stT>25&&S.t-l.nagT>15){l.nagT=S.t;S.pen.late+=50;radio(l.crew,`Engineer, where's my water on ${l.name}?!`)}
+  }else if(l.st==='flow'){
+   l.flowT+=dt;if(l.np>=l.band[0]&&l.np<=l.band[1])l.good+=dt;
+   if(l.np>l.knock&&S.t-l.knockT>8){l.knockT=S.t;S.pen.knock+=300;l.st='kd';l.stT=0;S.shake=.3;radio(l.crew,`Whoa! The nozzle got away from us on ${l.name}! Back it down!`);return}
+   l.evalT+=dt;
+   if(l.evalT>7&&l.stT>3){l.evalT=0;
+    if(l.np<l.band[0]*0.94){l.ok=false;radio(l.crew,`Need more pressure on ${l.name}!`)}
+    else if(l.np>l.band[1]*1.05){l.ok=false;radio(l.crew,`Too much pressure on ${l.name}, back it down!`)}
+    else if(!l.ok){l.ok=true;radio(l.crew,`Good water on ${l.name}.`)}}
+  }else if(l.st==='kd'){
+   if(l.stT>4){l.st='flow';l.stT=0;l.evalT=0}
+  }else if(l.st==='shutreq'){
+   if(l.v<0.03){l.st='done';radio(l.crew,`${l.name} shut down.`)}
+   else if(l.stT>20&&S.t-l.nagT>15){l.nagT=S.t;S.pen.late+=50;radio(l.crew,`Engineer, shut down ${l.name}!`)}
+  }
+ });
+}
+
+function fire(dt){
+ let k=0;
+ LINES.forEach(l=>{if(l.st==='flow'){const e=clamp(1-Math.abs(l.np/l.NPr-1)*2,0.15,1);k+=e*l.q*(l.id===2?0.6:1)}});
+ S.knock=k;
+ S.fire+=(0.3-k/150*0.5)*dt;
+ if(S.t<168)S.fire=Math.max(S.fire,12);
+ S.fire=Math.max(0,S.fire);
+ if(S.fire>=100)end('lost');
+ if(!S.knocked&&S.t>170&&S.fire<=0.5){S.knocked=true;LINES.forEach((l,i)=>shutReq(i));radio('Chief 1','Fire is knocked down. All crews shut down your lines.')}
+ if(S.knocked&&S.endT==null&&LINES.every(l=>(l.st==='stowed'||l.st==='done')&&l.v<0.03))S.endT=S.t+2.5;
+ if(S.endT!=null&&S.t>=S.endT)end('ok');
+}
+
+function end(kind){
+ if(S.phase!=='scene')return;
+ S.phase='over';setDisabled(true);
+ const flowT=LINES.reduce((a,l)=>a+l.flowT,0),good=LINES.reduce((a,l)=>a+l.good,0),acc=flowT?good/flowT:0;
+ const ttw=S.ttw==null?0:Math.round(clamp(1000-Math.max(0,S.ttw-25)*12,0,1000));
+ const ap=Math.round(2000*acc);
+ const sp=S.onHydT==null?0:Math.round(clamp(500-Math.max(0,S.onHydT-70)*6,0,500));
+ const P=S.pen,pens=Object.values(P).reduce((a,b)=>a+b,0);
+ const raw=Math.max(0,Math.round(ttw+ap+sp-pens));
+ const fail=kind!=='ok';
+ const mult=mode==='engineer'?1.5:1,total=fail?0:Math.round(raw*mult);
+ const grade=fail?'F':raw>=3200?'S':raw>=2600?'A':raw>=2000?'B':raw>=1300?'C':'D';
+ let nb=false;if(total>best){best=total;nb=true;try{localStorage.setItem('pumpPanelBest',best)}catch(e){}}
+ const PL=[['Grinding the pump shift','grind'],['Water hammer','hammer'],['Cavitation','cav'],['Overheating the pump','heat'],['Running the tank dry','dry'],['Nozzle crews knocked around','knock'],['Charging a line in the bed','bed'],['Slow to answer the radio','late']];
+ const head={ok:'FIRE KNOCKED DOWN',lost:'BUILDING LOST',pump:'PUMP FAILURE'}[kind];
+ const why={ok:'All lines shut down, crews safe. Here is your report card.',lost:'The fire grew faster than the water you put on it. Get lines flowing at the right pressure sooner.',pump:'Cavitation, overheating and hammer chewed up the pump. Watch the intake and keep water moving.'}[kind];
+ $('overBox').innerHTML=`<div class="grade">${grade}</div><h1 style="font-size:clamp(18px,4vw,26px)">${head}</h1><p>${why}</p>
+ <table class="res"><tr><td>Time to first water${S.ttw!=null?` (${Math.round(S.ttw)} s)`:''}</td><td>${ttw}</td></tr>
+ <tr><td>Nozzle pressure on target (${Math.round(acc*100)}% of flow time)</td><td>${ap}</td></tr>
+ <tr><td>Switch to hydrant${S.onHydT!=null?` (at ${Math.round(S.onHydT)} s)`:' (never)'}</td><td>${sp}</td></tr>
+ ${PL.filter(([,k])=>P[k]>=1).map(([n,k])=>`<tr><td>${n}</td><td class="neg">−${Math.round(P[k])}</td></tr>`).join('')}
+ ${mode==='engineer'?'<tr><td>Engineer mode</td><td>×1.5</td></tr>':''}
+ <tr><td><b style="font-weight:400;color:#ffd21f">TOTAL</b></td><td><b style="font-weight:400;color:#ffd21f">${total}</b></td></tr></table>
+ <p class="hint">${nb&&total>0?'New best score!':'Best: '+best}</p>
+ <div class="go"><button class="btn on" data-m="probie">Run it again · Probie</button><button class="btn warn" data-m="engineer">Run it again · Engineer</button></div>`;
+ $('overBox').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
+ setTimeout(()=>{$('over').hidden=false},kind==='ok'?400:1500);
+}
+
+/* ---------- drawing ---------- */
+const mc=$('map').getContext('2d');
+const STARS=Array.from({length:40},()=>[Math.random()*320|0,Math.random()*60|0]);
+const WIN=[[174,48],[204,48],[236,48],[174,70],[236,70]];
+const NOZ=[()=>LINES[0].elev?[214,62]:[208,90],()=>[252,90],()=>[284,90]];
+function fig(x,y,c){mc.fillStyle=c;mc.fillRect(x,y,4,2);mc.fillStyle='#c9a43a';mc.fillRect(x,y+2,4,4);mc.fillStyle='#2a2a2a';mc.fillRect(x,y+6,1,2);mc.fillRect(x+3,y+6,1,2)}
+function draw(){
+ const c=mc,tm=performance.now();
+ c.save();
+ if(S.shake>0)c.translate((Math.random()-.5)*5|0,(Math.random()-.5)*3|0);
+ c.fillStyle='#0a1330';c.fillRect(-6,-6,332,132);
+ c.fillStyle='#16224a';c.fillRect(-6,40,332,60);
+ c.fillStyle='#cfd8ff';STARS.forEach(([x,y])=>c.fillRect(x,y,1,1));
+ if(S.fire>0){c.fillStyle=`rgba(255,90,20,${Math.min(.35,S.fire/250)})`;c.fillRect(140,0,180,100)}
+ c.fillStyle='#0d1424';c.fillRect(0,60,40,32);c.fillRect(120,66,40,26);c.fillRect(270,70,26,22);
+ c.fillStyle='#1c2b1c';c.fillRect(-6,92,332,8);
+ c.fillStyle='#2a2d33';c.fillRect(-6,100,332,26);
+ c.fillStyle='#d9b63a';for(let x=0;x<320;x+=20)c.fillRect(x,111,10,1);
+ // exposure house
+ c.fillStyle='#45566e';c.fillRect(298,50,30,42);c.fillStyle='#2c3444';c.beginPath();c.moveTo(294,50);c.lineTo(320,32);c.lineTo(330,50);c.fill();
+ c.fillStyle='#ffe08a';c.fillRect(306,62,8,8);
+ // main house
+ c.fillStyle='#7d5a44';c.fillRect(166,40,100,52);
+ c.fillStyle='#3b2a24';c.beginPath();c.moveTo(160,41);c.lineTo(216,20);c.lineTo(272,41);c.fill();
+ c.fillStyle='#4a3326';c.fillRect(204,74,12,18);
+ const burn=Math.ceil(S.fire/20);
+ WIN.forEach(([x,y],i)=>{
+  const lit=i<burn;
+  c.fillStyle=lit?(Math.random()<.5?'#ff8a1a':'#ffb347'):'#20283a';c.fillRect(x,y,14,12);
+  c.fillStyle='#2b1d17';c.fillRect(x+6,y,2,12);c.fillRect(x,y+5,14,2);
+  if(lit)for(let k=0;k<4;k++){c.fillStyle=Math.random()<.5?'#ffcc33':'#ff5a14';const h=2+Math.random()*S.fire/12|0;c.fillRect(x+1+Math.random()*12|0,y-h,2,h)}
+ });
+ if(S.fire>65)for(let k=0;k<8;k++){c.fillStyle=Math.random()<.5?'#ffcc33':'#ff5a14';const h=3+Math.random()*10|0;c.fillRect(186+Math.random()*60|0,34-h,3,h)}
+ // smoke & steam
+ if(S.fire>2&&Math.random()<S.fire/45){const st=S.knock>120;S.puffs.push({x:180+Math.random()*70,y:32,r:2,a:.6,st})}
+ S.puffs.forEach(p=>{p.y-=.28;p.x+=.18;p.r+=.05;p.a-=.004});S.puffs=S.puffs.filter(p=>p.a>0);
+ S.puffs.forEach(p=>{c.fillStyle=p.st?`rgba(210,220,230,${p.a})`:`rgba(70,70,78,${p.a})`;c.fillRect(p.x-p.r|0,p.y-p.r|0,p.r*2|0,p.r*2|0)});
+ // hydrant
+ c.fillStyle='#d62828';c.fillRect(14,84,6,10);c.fillRect(12,87,10,2);c.fillStyle='#ffd21f';c.fillRect(14,82,6,2);
+ if(S.laid){fig(24,84,'#111')}
+ // engine
+ const ex=-70+Math.min(1,S.drive)*140|0;
+ if(S.laid){c.fillStyle='#e8e0c0';c.fillRect(20,S.hyd?93:94,Math.max(0,ex-18),S.hyd?3:1)}
+ c.fillStyle='#b5121b';c.fillRect(ex,72,52,22);c.fillRect(ex+50,66,18,28);
+ c.fillStyle='#7d0c12';c.fillRect(ex,90,68,2);
+ c.fillStyle='#9ad0ff';c.fillRect(ex+58,69,8,8);
+ c.fillStyle='#c8ccd2';c.fillRect(ex+28,76,16,12);c.fillStyle='#ffd21f';c.fillRect(ex+2,74,46,1);
+ const fl=(tm/160|0)%2;c.fillStyle=fl?'#ff2a2a':'#ffffff';c.fillRect(ex+50,63,8,3);c.fillStyle=fl?'#ffffff':'#ff2a2a';c.fillRect(ex+58,63,8,3);
+ c.fillStyle='#111';c.fillRect(ex+6,92,10,6);c.fillRect(ex+46,92,10,6);
+ // attack lines
+ LINES.forEach((l,i)=>{
+  if(l.st==='stowed'&&!l.bed)return;
+  const [nx,ny]=NOZ[i](),sx=ex+44,y=95+i*2,th=l.gp>30?2:1;
+  c.fillStyle=l.col;
+  if(l.st==='stowed'){for(let k=0;k<10;k++)c.fillRect(sx+Math.random()*20|0,84+Math.random()*10|0,3,1);return}
+  c.fillRect(sx,y,nx-sx,th);c.fillRect(nx,Math.min(ny+6,y),th,Math.abs(y-ny-6)+th);
+  if(l.st!=='done')fig(nx-1,ny-2,i===0?'#111':i===1?'#b5121b':'#e8e8e8');
+  if(l.st==='flow'&&l.q>10){
+   if(i===2){for(let k=0;k<3;k++)S.drops.push({x:nx+3,y:ny+1,vx:.6+l.np/45+Math.random()*.4,vy:-.7-Math.random()*.4})}
+   else if(S.fire>0&&Math.random()<.4){const [wx,wy]=WIN[Math.random()*WIN.length|0];S.puffs.push({x:wx+7,y:wy,r:1,a:.5,st:true})}
+  }
+ });
+ S.drops.forEach(d=>{d.x+=d.vx;d.y+=d.vy;d.vy+=.05});S.drops=S.drops.filter(d=>d.y<100&&d.x<330);
+ c.fillStyle='#bfe6ff';S.drops.forEach(d=>c.fillRect(d.x|0,d.y|0,1,1));
+ if(S.phase==='enroute'){c.fillStyle='#000';c.fillRect(110,6,100,14);c.fillStyle='#ffd21f';c.font='8px monospace';c.fillText('RESPONDING…',126,16)}
+ c.restore();
+}
+
+function gauge(id,val,min,max,red){
+ const c=$(id).getContext('2d'),cx=32,cy=32,a0=.75*Math.PI,sw=1.5*Math.PI,ang=v=>a0+sw*(clamp(v,min,max)-min)/(max-min);
+ c.clearRect(0,0,64,64);
+ const circ=(r,col)=>{c.fillStyle=col;c.beginPath();c.arc(cx,cy,r,0,7);c.fill()};
+ circ(31,'#000');circ(30,'#c3c8cf');circ(27,'#6b7079');circ(25,'#f4f0e2');
+ if(red!=null){c.strokeStyle='#d62828';c.lineWidth=3;c.beginPath();c.arc(cx,cy,21,ang(red),ang(max));c.stroke()}
+ if(min<0){c.strokeStyle='#3b8cff';c.lineWidth=3;c.beginPath();c.arc(cx,cy,21,ang(min),ang(0));c.stroke()}
+ c.strokeStyle='#111';c.lineWidth=1;
+ for(let i=0;i<=10;i++){const a=a0+sw*i/10,r1=i%5?20:16;c.beginPath();c.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);c.lineTo(cx+Math.cos(a)*24,cy+Math.sin(a)*24);c.stroke()}
+ const a=ang(val);c.strokeStyle='#c1121f';c.lineWidth=2;c.beginPath();c.moveTo(cx-Math.cos(a)*4,cy-Math.sin(a)*4);c.lineTo(cx+Math.cos(a)*22,cy+Math.sin(a)*22);c.stroke();
+ circ(3,'#111');
+}
+
+const STL={stowed:'IN BED',req:'CALLING FOR WATER',flow:'FLOWING',kd:'NOZZLE GOT AWAY!',shutreq:'SHUT DOWN REQUESTED',done:'SHUT DOWN'};
+const pct=v=>v<0.02?'closed':v>0.98?'open':Math.round(v*100)+'%';
+function ui(){
+ const j=S.engaged?(Math.random()-.5)*S.rpm/900:0,cj=S.cav?(Math.random()-.5)*18:0;
+ gauge('gIn',S.intake+cj,-30,200,null);gauge('gOut',S.P+j+cj,0,400,300);gauge('gTach',S.rpm+j*20,0,3000,2400);
+ $('dIn').textContent=Math.round(clamp(S.intake,-30,200));$('dOut').textContent=Math.round(S.P);$('dTach').textContent=Math.round(S.rpm);
+ $('dQ').textContent=Math.round(S.Qt)+' gpm';
+ LINES.forEach((l,i)=>{
+  gauge('g'+i,l.gp+j+cj,0,400,300);
+  $('p'+i).textContent=Math.round(l.gp);$('q'+i).textContent=Math.round(l.q);
+  const st=$('st'+i);st.textContent=l.bed?'CHARGED IN THE BED!':STL[l.st];st.className='st '+(l.bed?'kd':l.st);
+  $('vp'+i).textContent=pct(l.v);
+ });
+ $('ivp').textContent=S.hyd?pct(S.iv):(S.laid?'supply not charged':'no supply');
+ $('ttpp').textContent=pct(S.ttp);$('fillp').textContent=pct(S.fill);
+ $('thrp').textContent=S.thr<2?'idle':Math.round(S.thr)+'%';
+ $('dTank').textContent=Math.round(S.tank)+' gal';$('bTank').style.width=S.tank/5+'%';
+ $('dTemp').textContent=Math.round(S.temp)+'°F';const tb=$('bTemp');tb.style.width=clamp((S.temp-100)/120*100,0,100)+'%';tb.style.background=S.temp>180?'#ff3b30':'#ffb020';
+ $('dDmg').textContent=Math.round(S.dmg)+'%';const db=$('bDmg');db.style.width=Math.min(100,S.dmg)+'%';db.style.background='#ff3b30';
+ $('lOk').className='lt'+(S.engaged?' g1':S.shifting>0?' a1':'');
+ $('lCav').className='lt'+(S.cav?' r1':'');
+ $('lHeat').className='lt'+(S.temp>180?' r1':'');
+ $('lTank').className='lt'+(S.tank<100?' a1':'');
+ const b=$('brake');b.textContent='Parking brake: '+(S.brake?'SET':'OFF');b.classList.toggle('on',S.brake);
+ const sh=$('shift');sh.textContent='Pump shift: '+(S.engaged?'PUMP':S.shifting>0?'SHIFTING…':'ROAD');sh.classList.toggle('on',S.engaged);
+ const t=Math.max(0,S.t|0);$('clock').textContent=String(t/60|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+}
+
+let last=performance.now();
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(S.phase==='enroute'){S.drive+=dt/5;if(S.drive>=1){S.drive=1;S.phase='scene';S.t=0;setDisabled(false)}}
+ if(S.phase==='scene'){
+  S.t+=dt;
+  while(S.ev<EV.length&&S.t>=EV[S.ev][0]){EV[S.ev][1]();S.ev++}
+  physics(dt);crews(dt);fire(dt);
+ }else if(S.phase==='over')physics(dt);
+ S.shake=Math.max(0,S.shake-dt);
+ draw();ui();audio();
+ requestAnimationFrame(loop);
+}
+reset();setDisabled(true);
+$('bestT').textContent=best?'Best score on this device: '+best:'';
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
