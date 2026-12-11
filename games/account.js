@@ -159,7 +159,6 @@ async function reserveUsername(user, name) {
         }
         tx.set(nameRef, { uid: user.uid, username: name, createdAt: serverTimestamp() });
         tx.set(userRef, { username: name, createdAt: serverTimestamp() });
-        if (user.email) tx.set(doc(db, 'loginNames', key), { uid: user.uid, email: user.email });
     });
     try { await updateProfile(user, { displayName: name }); } catch (e) { /* cosmetic */ }
 }
@@ -167,15 +166,30 @@ async function reserveUsername(user, name) {
 // loginNames/{lowercaseName} → { uid, email } lets players sign in with their
 // username. Accounts made before this existed get their entry the next time
 // they sign in (with their email), and it follows email changes.
+// Kept separate from the sign-up transaction so a problem here can never
+// block account creation. Failures are shown in the account panel.
+let loginSyncError = null;
+
 async function syncLoginName(user, username) {
-    if (!user || user.isAnonymous || !user.email || !username) return;
+    if (!user || user.isAnonymous || !username) return false;
     try {
+        // Use the email exactly as the security rules see it (from the ID token)
+        const token = await user.getIdTokenResult();
+        const email = token.claims.email || user.email;
+        if (!email) return false;
         const ref = doc(db, 'loginNames', username.toLowerCase());
         const snap = await getDoc(ref);
-        if (snap.exists() && snap.data().email === user.email && snap.data().uid === user.uid) return;
-        await setDoc(ref, { uid: user.uid, email: user.email });
+        if (!(snap.exists() && snap.data().email === email && snap.data().uid === user.uid)) {
+            await setDoc(ref, { uid: user.uid, email });
+        }
+        loginSyncError = null;
+        return true;
     } catch (e) {
-        console.warn('[HTI_ACCOUNT] Could not save username sign-in:', e && e.code);
+        loginSyncError = (e && e.code) || (e && e.message) || 'unknown';
+        console.warn('[HTI_ACCOUNT] Could not save username sign-in:', loginSyncError);
+        return false;
+    } finally {
+        if (panelOpen) renderPanel();
     }
 }
 
@@ -252,6 +266,7 @@ async function register(username, email, password) {
         emit();
         throw e;
     }
+    await syncLoginName(user, name);
     sendEmailVerification(user).catch(() => {});
     await refreshFromUser(user);
     emit();
@@ -265,6 +280,7 @@ async function chooseUsername(username) {
     const problem = validateUsername(name);
     if (problem) throw Object.assign(new Error(problem), { code: 'hti/bad-username' });
     await reserveUsername(user, name);
+    await syncLoginName(user, name);
     await refreshFromUser(user);
     emit();
     return snapshot();
@@ -464,6 +480,7 @@ function renderPanel() {
             <div class="hti-acct-who">Signed in as<b>${esc(account.username || 'Player')}</b><span class="hti-acct-note">${esc(account.email || '')}</span></div>
             <div class="hti-acct-note">☁️ Your progress in supported games saves to the cloud and follows you to any device. Your name is reserved on every leaderboard.</div>
             ${account.emailVerified ? '' : '<div class="hti-acct-note">📧 We sent a confirmation email. <button type="button" class="hti-acct-link" id="hti-verify">Resend it</button></div>'}
+            ${loginSyncError ? `<div class="hti-acct-msg err">Signing in with your username isn't set up yet, so use your email for now. (Error: ${esc(loginSyncError)}) <button type="button" class="hti-acct-link" id="hti-loginfix">Try again</button></div>` : ''}
             ${msg}
             <button type="button" class="hti-acct-btn warn" id="hti-out" ${panelBusy ? 'disabled' : ''}>${panelBusy ? 'Saving & signing out…' : 'Sign Out'}</button>
         `;
@@ -528,6 +545,10 @@ function renderPanel() {
     });
     const out = overlayEl.querySelector('#hti-out');
     if (out) out.addEventListener('click', () => run(() => signOut(), 'Signed out. You\'re playing as a guest.'));
+    const fix = overlayEl.querySelector('#hti-loginfix');
+    if (fix) fix.addEventListener('click', () => run(async () => {
+        if (!(await syncLoginName(auth.currentUser, account.username))) throw new Error('Still couldn\'t set it up (' + loginSyncError + ').');
+    }, 'Done! You can now sign in with your username.'));
     const ver = overlayEl.querySelector('#hti-verify');
     if (ver) ver.addEventListener('click', () => run(() => resendVerification(), 'Confirmation email sent.'));
 }
