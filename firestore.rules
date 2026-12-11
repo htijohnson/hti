@@ -24,32 +24,35 @@ service cloud.firestore {
       return /databases/$(database)/documents/usernames/$(name.lower());
     }
 
+    function cleanName(name) {
+      return !name.matches('(?i).*(FUCK|SHIT|BITCH|CUNT|DICK|COCK|PUSSY|WHORE|SLUT|NIGGA|NIGGER|FAG|FAGGOT|RETARD|SPIC|CHINK|KIKE|NAZI|HITLER|RAPE|PORN|PENIS|VAGINA|CUM|JIZZ|ASSHOLE|ADMIN|MODERATOR|STAFF).*');
+    }
+
     // ---- Leaderboard ----
     match /high_scores/{scoreId} {
       allow read: if true;
 
       allow create: if request.resource.data.keys().hasOnly(['gameId', 'playerName', 'score', 'createdAt', 'uid'])
-        && request.resource.data.gameId is string
-        && request.resource.data.gameId.size() > 0
-        && request.resource.data.gameId.size() <= 32
-        && request.resource.data.playerName is string
-        && request.resource.data.playerName.size() > 0
-        && request.resource.data.playerName.size() <= 12
-        && request.resource.data.score is int
-        && request.resource.data.score > 0
-        && request.resource.data.score < 1000000000
-        && request.resource.data.createdAt == request.time
-        && (
-          // Guests: any name that a registered player doesn't own
-          (!('uid' in request.resource.data)
-            && !exists(usernameDoc(request.resource.data.playerName)))
-          ||
-          // Registered players: only their own username, tagged with their uid
-          ('uid' in request.resource.data
-            && registered()
-            && request.resource.data.uid == request.auth.uid
-            && get(usernameDoc(request.resource.data.playerName)).data.uid == request.auth.uid)
-        );
+                    && request.resource.data.gameId is string
+                    && request.resource.data.gameId.size() >= 2
+                    && request.resource.data.gameId.size() <= 24
+                    && request.resource.data.playerName is string
+                    && request.resource.data.playerName.matches('^[A-Z0-9 _-]{1,12}$')
+                    && cleanName(request.resource.data.playerName)
+                    && request.resource.data.score is number
+                    && request.resource.data.score > 0
+                    && request.resource.data.score <= 10000000
+                    && (
+                      // Guests: any name a registered player doesn't own
+                      (!('uid' in request.resource.data)
+                        && !exists(usernameDoc(request.resource.data.playerName)))
+                      ||
+                      // Signed-in players: only their own username, tagged with their uid
+                      ('uid' in request.resource.data
+                        && registered()
+                        && request.resource.data.uid == request.auth.uid
+                        && get(usernameDoc(request.resource.data.playerName)).data.uid == request.auth.uid)
+                    );
 
       allow update, delete: if false;
     }
@@ -60,13 +63,14 @@ service cloud.firestore {
 
       // Claimed together with users/{uid} in one transaction; one name per account
       allow create: if registered()
-        && name == name.lower()
-        && name.matches('^[a-z0-9_-]{3,12}$')
-        && request.resource.data.keys().hasOnly(['uid', 'username', 'createdAt'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.username is string
-        && request.resource.data.username.lower() == name
-        && !exists(/databases/$(database)/documents/users/$(request.auth.uid));
+                    && name == name.lower()
+                    && name.matches('^[a-z0-9_-]{3,12}$')
+                    && cleanName(name)
+                    && request.resource.data.keys().hasOnly(['uid', 'username', 'createdAt'])
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.username is string
+                    && request.resource.data.username.lower() == name
+                    && !exists(/databases/$(database)/documents/users/$(request.auth.uid));
 
       allow update, delete: if false;
     }
@@ -76,10 +80,10 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.uid == uid;
 
       allow create: if registered()
-        && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['username', 'createdAt'])
-        && request.resource.data.username is string
-        && getAfter(usernameDoc(request.resource.data.username)).data.uid == uid;
+                    && request.auth.uid == uid
+                    && request.resource.data.keys().hasOnly(['username', 'createdAt'])
+                    && request.resource.data.username is string
+                    && getAfter(usernameDoc(request.resource.data.username)).data.uid == uid;
 
       allow update, delete: if false;
 
@@ -87,14 +91,14 @@ service cloud.firestore {
         allow read, delete: if registered() && request.auth.uid == uid;
 
         allow create, update: if registered()
-          && request.auth.uid == uid
-          && gameId.matches('^[A-Za-z0-9_-]{1,32}$')
-          && request.resource.data.keys().hasOnly(['data', 'clientTime', 'updatedAt', 'meta'])
-          && request.resource.data.data is string
-          && request.resource.data.data.size() < 1000000
-          && request.resource.data.clientTime is int
-          && request.resource.data.updatedAt == request.time
-          && (!('meta' in request.resource.data) || request.resource.data.meta is map);
+                              && request.auth.uid == uid
+                              && gameId.matches('^[A-Za-z0-9_-]{1,32}$')
+                              && request.resource.data.keys().hasOnly(['data', 'clientTime', 'updatedAt', 'meta'])
+                              && request.resource.data.data is string
+                              && request.resource.data.data.size() < 1000000
+                              && request.resource.data.clientTime is int
+                              && request.resource.data.updatedAt == request.time
+                              && (!('meta' in request.resource.data) || request.resource.data.meta is map);
       }
     }
   }

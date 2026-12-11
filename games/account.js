@@ -132,9 +132,13 @@ onAuthStateChanged(auth, async (user) => {
 // ---------------------------------------------------------------------------
 // Usernames
 // ---------------------------------------------------------------------------
+// Same word list as the Firestore rules (cleanName)
+const BLOCKED_NAME = /(FUCK|SHIT|BITCH|CUNT|DICK|COCK|PUSSY|WHORE|SLUT|NIGGA|NIGGER|FAG|FAGGOT|RETARD|SPIC|CHINK|KIKE|NAZI|HITLER|RAPE|PORN|PENIS|VAGINA|CUM|JIZZ|ASSHOLE|ADMIN|MODERATOR|STAFF)/i;
+
 function validateUsername(name) {
     const n = String(name || '').trim();
     if (!/^[A-Za-z0-9_-]{3,12}$/.test(n)) return 'Usernames are 3–12 letters, numbers, _ or -.';
+    if (BLOCKED_NAME.test(n)) return 'Please pick a different username.';
     if (sanitizeName(n) !== n.toUpperCase()) return 'Please pick a different username.';
     if (n.toUpperCase() === 'PLAYER' || n.toUpperCase() === 'GUEST') return 'Please pick a different username.';
     return null;
