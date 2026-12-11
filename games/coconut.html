@@ -817,7 +817,7 @@
                 </h1>
                 <div class="studio-credit text-stroke-sm">A Game By Head Trauma, inc.</div>
                 <p style="margin: 0 0 14px 0; color: #ccfbf1; font-size: 13.5px; line-height: 1.45; font-weight: 500;">
-                    Hordes of <strong style="color: #f87171;">coconut crabs</strong> are scuttling up the beach to raid Eddie's palm grove! Hurl coconuts through <strong style="color: #5eead4;">Multiplier Gates</strong>, crack giant <strong style="color: #fb923c;">Crab Bosses</strong>, and unlock <strong style="color: #fde047;">Island Power-Ups</strong> every 3 steel-drum loops!
+                    Hordes of <strong style="color: #f87171;">coconut crabs</strong> are scuttling up the beach to raid Eddie's palm grove! Hurl coconuts through <strong style="color: #5eead4;">Multiplier Gates</strong>, crack giant <strong style="color: #fb923c;">Crab Bosses</strong>, and unlock <strong style="color: #fde047;">Island Power-Ups</strong> every 2 ukulele loops!
                 </p>
                 <button id="btn-start" class="btn-primary">DEFEND THE GROVE</button>
                 <button id="btn-start-lb" class="btn-secondary">🏆 GLOBAL TOP 10</button>
@@ -959,7 +959,7 @@
         const MUSIC_TEMPO = 112;
 
         // ==========================================
-        // 1. PROCEDURAL ISLAND STEEL-DRUM CALYPSO ENGINE
+        // 1. PROCEDURAL ISLAND UKULELE BALLAD ENGINE
         // ==========================================
         class SoundEngine {
             constructor() {
@@ -977,21 +977,45 @@
                 this.noiseBuffer = null;
                 this.tempo = MUSIC_TEMPO;
 
-                // 32 sixteenths = 2 bars; one chord per 2 beats: C - F - G7 - C
-                this.chords = [
-                    { root: 65.41, fifth: 98.00, notes: [261.63, 329.63, 392.00] },
-                    { root: 87.31, fifth: 130.81, notes: [261.63, 349.23, 440.00] },
-                    { root: 98.00, fifth: 146.83, notes: [293.66, 349.23, 493.88] },
-                    { root: 65.41, fifth: 98.00, notes: [261.63, 329.63, 392.00] }
+                // Mellow island ukulele ballad (original tune).
+                // Swung-triplet feel: 1 beat = 6 steps (~75 BPM), 1 bar = 24 steps.
+                // 8-bar song = 192 steps; a "loop" (for power-ups) = 2 bars = 48 steps.
+                this.LOOP_STEPS = 48;
+                this.SONG_STEPS = 192;
+                const n = (m) => 440 * Math.pow(2, (m - 69) / 12);
+                const N = { D4: 62, E4: 64, F4: 65, G4: 67, Gs4: 68, A4: 69, B4: 71,
+                            C4: 60, C5: 72, D5: 74, E5: 76 };
+                // Reentrant G-C-E-A ukulele voicings
+                const UKE = {
+                    C:  [67, 60, 64, 72],
+                    Am: [69, 60, 64, 69],
+                    F:  [69, 60, 65, 69],
+                    G:  [67, 62, 67, 71],
+                    E7: [68, 62, 64, 71],
+                    G7: [67, 62, 65, 71]
+                };
+                const BASS = { C: [36, 43], Am: [45, 40], F: [41, 36], G: [43, 38], E7: [40, 47], G7: [43, 38] };
+                // One entry per bar: [chord for beats 1-2, chord for beats 3-4]
+                const bars = [['C','C'], ['Am','Am'], ['F','F'], ['G','G'],
+                              ['C','C'], ['E7','E7'], ['Am','G7'], ['C','C']];
+                this.songChords = bars.map(([c1, c2]) => [c1, c2].map((c) => ({
+                    uke: UKE[c].map(n), root: n(BASS[c][0]), fifth: n(BASS[c][1])
+                })));
+                // Melody: [bar, stepInBar, note, lengthInSteps]
+                const mel = [
+                    [0, 0, 'G4', 4], [0, 4, 'E4', 2], [0, 6, 'G4', 6], [0, 12, 'A4', 4], [0, 16, 'G4', 8],
+                    [1, 0, 'E4', 6], [1, 6, 'C4', 4], [1, 10, 'D4', 2], [1, 12, 'E4', 12],
+                    [2, 0, 'F4', 4], [2, 4, 'A4', 2], [2, 6, 'C5', 6], [2, 12, 'A4', 4], [2, 16, 'G4', 2], [2, 18, 'F4', 6],
+                    [3, 0, 'D4', 6], [3, 6, 'G4', 6], [3, 12, 'B4', 4], [3, 16, 'A4', 2], [3, 18, 'G4', 6],
+                    [4, 0, 'E5', 4], [4, 4, 'D5', 2], [4, 6, 'C5', 6], [4, 12, 'G4', 12],
+                    [5, 0, 'Gs4', 6], [5, 6, 'B4', 4], [5, 10, 'D5', 2], [5, 12, 'B4', 12],
+                    [6, 0, 'A4', 4], [6, 4, 'C5', 2], [6, 6, 'E5', 6], [6, 12, 'D5', 4], [6, 16, 'B4', 2], [6, 18, 'G4', 6],
+                    [7, 0, 'C5', 12], [7, 12, 'E4', 6], [7, 18, 'D4', 6]
                 ];
-
-                // Steel pan melody (C major pentatonic flavor)
-                this.leadPattern = [
-                    659.25, 0, 783.99, 0, 1046.50, 0, 783.99, 0,
-                    880.00, 0, 0, 698.46, 880.00, 0, 1046.50, 0,
-                    587.33, 0, 783.99, 0, 987.77, 0, 880.00, 783.99,
-                    659.25, 0, 587.33, 0, 523.25, 0, 0, 0
-                ];
+                this.melody = {};
+                mel.forEach(([bar, st, note, len]) => {
+                    this.melody[bar * 24 + st] = { freq: n(N[note]), len };
+                });
             }
 
             init() {
@@ -1043,9 +1067,9 @@
                             this.scheduleIslandStep(this.step, this.nextNoteTime, sixteenth);
                         }
                         this.nextNoteTime += sixteenth;
-                        this.step = (this.step + 1) % 32;
+                        this.step = (this.step + 1) % this.SONG_STEPS;
 
-                        if (this.step === 0) {
+                        if (this.step % this.LOOP_STEPS === 0) {
                             this.loopCount += 1;
                             if (typeof this.onLoopComplete === 'function') {
                                 this.onLoopComplete(this.loopCount);
@@ -1089,9 +1113,9 @@
                 osc.frequency.setValueAtTime(freq, time);
                 osc2.frequency.setValueAtTime(freq * 2, time);
                 filter.type = 'lowpass';
-                filter.frequency.value = 520;
+                filter.frequency.value = 380;
                 gain.gain.setValueAtTime(0.0001, time);
-                gain.gain.exponentialRampToValueAtTime(0.13, time + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.09, time + 0.02);
                 gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
                 osc.connect(filter);
                 osc2.connect(filter);
@@ -1170,29 +1194,125 @@
                 osc.stop(time + 0.15);
             }
 
+            // Plucked nylon-string ukulele note
+            ukePluck(freq, time, vol, dur = 0.9) {
+                const osc = this.ctx.createOscillator();
+                const osc2 = this.ctx.createOscillator();
+                const filter = this.ctx.createBiquadFilter();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc2.type = 'sine';
+                osc.frequency.setValueAtTime(freq, time);
+                osc2.frequency.setValueAtTime(freq * 2.003, time);
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(3200, time);
+                filter.frequency.exponentialRampToValueAtTime(700, time + 0.25);
+                gain.gain.setValueAtTime(0.0001, time);
+                gain.gain.exponentialRampToValueAtTime(vol, time + 0.004);
+                gain.gain.exponentialRampToValueAtTime(vol * 0.35, time + 0.12);
+                gain.gain.exponentialRampToValueAtTime(0.0005, time + dur);
+                const g2 = this.ctx.createGain();
+                g2.gain.value = 0.25;
+                osc.connect(filter);
+                osc2.connect(g2);
+                g2.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(time); osc2.start(time);
+                osc.stop(time + dur + 0.02); osc2.stop(time + dur + 0.02);
+            }
+
+            // Island strum: down strums go G->A, up strums A->G (lighter)
+            islandStrum(notes, time, down, vol) {
+                const order = down ? notes : [...notes].reverse();
+                const gap = down ? 0.016 : 0.011;
+                order.forEach((f, i) => this.ukePluck(f, time + i * gap, vol, down ? 0.75 : 0.45));
+                this.noiseHit(time, 'highpass', 4200, 0.8, vol * 0.25, 0.03);
+            }
+
+            // Soft hummed lead voice with gentle vibrato
+            hummedLead(freq, time, dur) {
+                const osc = this.ctx.createOscillator();
+                const osc2 = this.ctx.createOscillator();
+                const lfo = this.ctx.createOscillator();
+                const lfoGain = this.ctx.createGain();
+                const filter = this.ctx.createBiquadFilter();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc2.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, time);
+                osc2.frequency.setValueAtTime(freq, time);
+                lfo.frequency.value = 5.2;
+                lfoGain.gain.setValueAtTime(0, time);
+                lfoGain.gain.linearRampToValueAtTime(freq * 0.007, time + Math.min(0.35, dur * 0.6));
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc.frequency);
+                lfoGain.connect(osc2.frequency);
+                filter.type = 'lowpass';
+                filter.frequency.value = 1500;
+                const peak = 0.055;
+                gain.gain.setValueAtTime(0.0001, time);
+                gain.gain.exponentialRampToValueAtTime(peak, time + 0.06);
+                gain.gain.setValueAtTime(peak, time + Math.max(0.07, dur - 0.12));
+                gain.gain.exponentialRampToValueAtTime(0.0005, time + dur + 0.25);
+                const g2 = this.ctx.createGain();
+                g2.gain.value = 0.35;
+                osc.connect(filter);
+                osc2.connect(g2);
+                g2.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                const end = time + dur + 0.3;
+                [osc, osc2, lfo].forEach((o) => { o.start(time); o.stop(end); });
+            }
+
+            // Gentle surf swell
+            surf(time, dur) {
+                if (!this.noiseBuffer) return;
+                const src = this.ctx.createBufferSource();
+                src.buffer = this.noiseBuffer;
+                src.loop = true;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(350, time);
+                filter.frequency.linearRampToValueAtTime(900, time + dur * 0.45);
+                filter.frequency.linearRampToValueAtTime(300, time + dur);
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.0001, time);
+                gain.gain.exponentialRampToValueAtTime(0.03, time + dur * 0.45);
+                gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+                src.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                src.start(time);
+                src.stop(time + dur + 0.05);
+            }
+
             scheduleIslandStep(step, time, sixteenth) {
                 try {
-                    const chord = this.chords[Math.floor(step / 8)];
-                    const pos = step % 8;
+                    const bar = Math.floor(step / 24);
+                    const pos = step % 24;
+                    const chord = this.songChords[bar][pos < 12 ? 0 : 1];
 
-                    // Calypso bass: 1, "a" of 1, "and" of 2
-                    if (pos === 0) this.bass(chord.root, time, sixteenth * 2.8);
-                    else if (pos === 3) this.bass(chord.fifth, time, sixteenth * 1.8);
-                    else if (pos === 6) this.bass(chord.root * 2, time, sixteenth * 1.6);
+                    // Classic island strum (swung): D . D U . U D U
+                    if (pos === 0) this.islandStrum(chord.uke, time, true, 0.032);
+                    else if (pos === 6 || pos === 18) this.islandStrum(chord.uke, time, true, 0.024);
+                    else if (pos === 10 || pos === 16 || pos === 22) this.islandStrum(chord.uke, time, false, 0.016);
 
-                    // Ukulele off-beat skank
-                    if (pos === 2 || pos === 6) this.ukeStrum(chord.notes, time);
+                    // Soft bass on beats 1 and 3
+                    if (pos === 0) this.bass(chord.root, time, sixteenth * 10);
+                    else if (pos === 12) this.bass(chord.fifth, time, sixteenth * 8);
 
-                    // Steel pan lead
-                    const leadFreq = this.leadPattern[step];
-                    if (leadFreq > 0) this.steelPan(leadFreq, time, 0.05, 0.55);
+                    // Hummed melody
+                    const note = this.melody[step];
+                    if (note) this.hummedLead(note.freq, time, note.len * sixteenth);
 
-                    // Percussion
-                    if (pos === 0) this.softKick(time);
-                    if (pos === 0 || pos === 3) this.conga(time, false);
-                    if (pos === 5 || pos === 7) this.conga(time, true);
-                    if (pos === 4) this.noiseHit(time, 'bandpass', 2600, 6, 0.06, 0.035);
-                    this.noiseHit(time, 'highpass', 6500, 0.7, step % 2 === 1 ? 0.028 : 0.014, 0.05);
+                    // Light shaker on the swung eighths
+                    if (pos % 6 === 0) this.noiseHit(time, 'highpass', 7000, 0.7, 0.012, 0.05);
+                    else if (pos % 6 === 4) this.noiseHit(time, 'highpass', 7500, 0.7, 0.007, 0.04);
+
+                    // Ocean swell every 2 bars
+                    if (step % 48 === 0) this.surf(time, sixteenth * 44);
                 } catch (e) {}
             }
 
@@ -1325,6 +1445,82 @@
                 } catch (e) {}
             }
 
+            // Squawky bird call
+            playSquawk() {
+                if (this.sfxMuted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    for (let k = 0; k < 2; k++) {
+                        const t = now + k * 0.13;
+                        const osc = this.ctx.createOscillator();
+                        const filter = this.ctx.createBiquadFilter();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(1400 - k * 250, t);
+                        osc.frequency.exponentialRampToValueAtTime(700 - k * 120, t + 0.1);
+                        filter.type = 'bandpass';
+                        filter.frequency.value = 1800;
+                        filter.Q.value = 3;
+                        gain.gain.setValueAtTime(0.0001, t);
+                        gain.gain.exponentialRampToValueAtTime(0.09, t + 0.01);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+                        osc.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+                        osc.start(t); osc.stop(t + 0.12);
+                    }
+                } catch (e) {}
+            }
+
+            // Sneaky slide-whistle "yoink"
+            playYoink() {
+                if (this.sfxMuted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(500, now);
+                    osc.frequency.exponentialRampToValueAtTime(1700, now + 0.22);
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.connect(gain); gain.connect(this.ctx.destination);
+                    osc.start(now); osc.stop(now + 0.26);
+                } catch (e) {}
+            }
+
+            // Cock-a-doodle-doo!
+            playCrow() {
+                if (this.sfxMuted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const segs = [[0, 0.12, 620, 780], [0.13, 0.12, 700, 820], [0.27, 0.12, 760, 900], [0.41, 0.42, 950, 620]];
+                    segs.forEach(([off, dur, f1, f2]) => {
+                        const t = now + off;
+                        const osc = this.ctx.createOscillator();
+                        const lfo = this.ctx.createOscillator();
+                        const lfoG = this.ctx.createGain();
+                        const filter = this.ctx.createBiquadFilter();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(f1, t);
+                        osc.frequency.linearRampToValueAtTime(f2, t + dur);
+                        lfo.frequency.value = 28;
+                        lfoG.gain.value = 25;
+                        lfo.connect(lfoG); lfoG.connect(osc.frequency);
+                        filter.type = 'bandpass';
+                        filter.frequency.value = 1300;
+                        filter.Q.value = 1.5;
+                        gain.gain.setValueAtTime(0.0001, t);
+                        gain.gain.exponentialRampToValueAtTime(0.11, t + 0.02);
+                        gain.gain.setValueAtTime(0.11, t + dur - 0.03);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+                        osc.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+                        osc.start(t); lfo.start(t);
+                        osc.stop(t + dur + 0.01); lfo.stop(t + dur + 0.01);
+                    });
+                } catch (e) {}
+            }
+
             playVictory() {
                 if (this.sfxMuted || !this.ctx) return;
                 try {
@@ -1347,8 +1543,8 @@
         let viewW = window.innerWidth || 390;
         let viewH = window.innerHeight || 844;
 
-        const LOOPS_PER_POWERUP = 3;
-        const LOOP_DURATION_SEC = (60 / MUSIC_TEMPO / 4) * 32;
+        const LOOPS_PER_POWERUP = 2;
+        const LOOP_DURATION_SEC = (60 / MUSIC_TEMPO / 4) * 48; // 2 bars; 2 loops = same ~12.9s as before
 
         const ISLAND_POWERUPS = [
             {
@@ -1395,6 +1591,7 @@
             levelElapsed: 0,
             time: 0,
             shake: 0,
+            stunTimer: 0,
 
             loopsCompleted: 0,
             loopProgressTimer: 0,
@@ -1560,18 +1757,31 @@
         };
 
         const BOSS_ARCHETYPES = [
-            { name: '👑 KING CRAB', shell: '#b91c1c', claw: '#ef4444', accent: '#fde047', deco: 'crown', speed: 0.017, hpMult: 1.0 },
-            { name: '🐚 HERMIT TYRANT', shell: '#c2410c', claw: '#fb923c', accent: '#f5d0fe', deco: 'shell', speed: 0.023, hpMult: 0.92 },
-            { name: '🥥 ROBBER CRAB COLOSSUS', shell: '#4c1d95', claw: '#7c3aed', accent: '#f97316', deco: 'coconut', speed: 0.015, hpMult: 1.25 }
+            { kind: 'crab', name: '👑 KING CRAB', shell: '#b91c1c', claw: '#ef4444', accent: '#fde047', deco: 'crown', speed: 0.017, hpMult: 1.0 },
+            { kind: 'myna', name: '🐦 MEGA MYNA BIRD', shell: '#3f3f46', claw: '#facc15', accent: '#fde047', deco: '', speed: 0.020, hpMult: 0.9 },
+            { kind: 'crab', name: '🐚 HERMIT TYRANT', shell: '#c2410c', claw: '#fb923c', accent: '#f5d0fe', deco: 'shell', speed: 0.023, hpMult: 0.92 },
+            { kind: 'mongoose', name: '🕶️ SIR MONGOOSE McSNEAKY', shell: '#a16207', claw: '#78350f', accent: '#1f2937', deco: '', speed: 0.024, hpMult: 0.85 },
+            { kind: 'crab', name: '🥥 ROBBER CRAB COLOSSUS', shell: '#4c1d95', claw: '#7c3aed', accent: '#f97316', deco: 'coconut', speed: 0.015, hpMult: 1.25 },
+            { kind: 'rooster', name: '🐓 GENERAL CLUCK', shell: '#b91c1c', claw: '#f59e0b', accent: '#16a34a', deco: '', speed: 0.019, hpMult: 1.0 }
         ];
 
+        // Final boss: 2nd boss of every 4th island
+        const BIG_KAHUNA = { kind: 'kahuna', name: '🌊 THE BIG KAHUNA', shell: '#0f766e', claw: '#14b8a6', accent: '#fde047', deco: '', speed: 0.013, hpMult: 2.3 };
+
+        const MYNA_TAUNTS = ['BRAWK! NICE AIM!', 'SQUAWK! MATH IS HARD!', 'HEH HEH! FLIPPED IT!', 'BRAWK! MINE NOW!'];
+        const MONGOOSE_TAUNTS = ['YOINK!', 'FINDERS KEEPERS!', 'NOTHING TO SEE HERE…', 'MMM, COCONUTS!'];
+
         function spawnCrabBoss() {
-            const arch = BOSS_ARCHETYPES[(state.level + state.bossSpawnedCount - 1) % BOSS_ARCHETYPES.length];
+            const isKahuna = state.level % 4 === 0 && state.bossSpawnedCount === 1;
+            const arch = isKahuna
+                ? BIG_KAHUNA
+                : BOSS_ARCHETYPES[(state.level + state.bossSpawnedCount - 1) % BOSS_ARCHETYPES.length];
             const baseHP = 240 + state.level * 125 + state.bossSpawnedCount * 95;
             const maxHp = Math.round(baseHP * arch.hpMult);
 
             const boss = {
                 id: nextEntityId++,
+                kind: arch.kind,
                 name: arch.name,
                 shell: arch.shell,
                 claw: arch.claw,
@@ -1584,14 +1794,89 @@
                 maxHp,
                 hitFlash: 0,
                 stompTimer: 3.5,
+                specialTimer: arch.kind === 'kahuna' ? 5.5 : 3.0,
+                actionFlash: 0,
+                laneTarget: 0,
                 phase: Math.random() * Math.PI * 2
             };
 
             state.bosses.push(boss);
             state.bossSpawnedCount += 1;
-            state.shake = 9;
+            state.shake = isKahuna ? 14 : 9;
+            if (boss.kind === 'rooster') sound.playCrow();
+            else if (boss.kind === 'myna') sound.playSquawk();
+            else if (boss.kind === 'kahuna') sound.playTidalWave();
             sound.playBossRoar();
             addParticle(0.84, 0, 'text', `BOSS: ${boss.name}!`, '#fb923c');
+            if (isKahuna) addParticle(0.7, 0, 'text', 'TIP: TIDAL WAVE HITS HIM 3×!', '#5eead4');
+        }
+
+        // ---- Special boss moves ----
+        function mynaFlipGate(boss) {
+            const targets = state.gates.filter((g) => g.t < boss.t && g.op !== 'sub' && !g.flipTimer);
+            sound.playSquawk();
+            boss.actionFlash = 1;
+            if (targets.length === 0) {
+                addParticle(boss.t, boss.u, 'text', MYNA_TAUNTS[0], '#fde047');
+                return;
+            }
+            const g = targets[Math.floor(Math.random() * targets.length)];
+            g.origOp = g.op;
+            g.origVal = g.val;
+            g.op = 'sub';
+            g.flipTimer = 7.0;
+            g.pulse = 1;
+            addParticle(g.t, g.u, 'text', MYNA_TAUNTS[Math.floor(Math.random() * MYNA_TAUNTS.length)], '#fde047');
+        }
+
+        function mongooseSteal(boss) {
+            let stolen = 0;
+            for (let i = state.blueUnits.length - 1; i >= 0 && stolen < 14; i--) {
+                const b = state.blueUnits[i];
+                if (!b.isChief && b.t < boss.t && b.t > boss.t - 0.3 && Math.abs(b.u - boss.u) < 0.6) {
+                    state.blueUnits.splice(i, 1);
+                    stolen++;
+                }
+            }
+            boss.actionFlash = 1;
+            sound.playYoink();
+            const taunt = MONGOOSE_TAUNTS[Math.floor(Math.random() * MONGOOSE_TAUNTS.length)];
+            addParticle(boss.t, boss.u, 'text', stolen > 0 ? `${taunt} −${stolen} 🥥` : taunt, '#fbbf24');
+            // dart to a new lane
+            boss.laneTarget = (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.4);
+        }
+
+        function roosterCrow(boss) {
+            sound.playCrow();
+            boss.actionFlash = 1;
+            state.stunTimer = 0.9;
+            state.isFiring = false;
+            state.shake = 6;
+            addParticle(boss.t, boss.u, 'text', 'COCK-A-DOODLE-DOO!', '#f97316');
+            addParticle(0.12, state.playerX, 'text', 'EDDIE STUNNED! 💫', '#fde047');
+            const chicks = Math.min(18, 8 + state.level * 2);
+            for (let k = 0; k < chicks; k++) {
+                spawnCrab(Math.min(0.95, boss.t + 0.02), boss.u + (Math.random() - 0.5) * 0.7, 'chick');
+            }
+        }
+
+        function kahunaSurge(boss) {
+            sound.playTidalWave();
+            boss.actionFlash = 1;
+            state.shake = 10;
+            const reach = boss.t - 0.22;
+            let washed = 0;
+            for (let i = state.blueUnits.length - 1; i >= 0; i--) {
+                const b = state.blueUnits[i];
+                if (b.t < boss.t && b.t > reach) {
+                    state.blueUnits.splice(i, 1);
+                    washed++;
+                }
+            }
+            boss.t = Math.max(0.3, boss.t - 0.05);
+            addParticle(boss.t, boss.u, 'text', `COWABUNGA! ${washed ? '−' + washed + ' 🥥' : ''}`, '#5eead4');
+            for (let k = 0; k < 18; k++) addParticle(boss.t - Math.random() * 0.12, (Math.random() - 0.5) * 1.6, 'foam');
+            for (let k = 0; k < 8; k++) spawnCrab(Math.min(0.95, boss.t + 0.02), boss.u + (Math.random() - 0.5) * 0.9);
         }
 
         function buildLevel(levelNum) {
@@ -1607,6 +1892,7 @@
             state.scenery = [];
             state.superCharge = 0;
             state.fireTimer = 0;
+            state.stunTimer = 0;
             state.levelElapsed = 0;
             state.loopsCompleted = 0;
             state.loopProgressTimer = 0;
@@ -1753,17 +2039,19 @@
             addParticle(0.11, state.playerX, 'text', 'TIDAL WAVE!', '#5eead4');
         }
 
-        function spawnCrab(t = 0.96, u = null) {
+        function spawnCrab(t = 0.96, u = null, kind = 'crab') {
             if (state.redUnits.length >= MAX_VISUAL_RED) return;
-            const laneU = u !== null ? u : (Math.random() * 1.75 - 0.875);
-            const power = 1 + Math.floor(state.level / 3);
+            const laneU = Math.max(-0.88, Math.min(0.88, u !== null ? u : (Math.random() * 1.75 - 0.875)));
+            const isChick = kind === 'chick';
+            const power = isChick ? 1 : 1 + Math.floor(state.level / 3);
 
             state.redUnits.push({
                 t,
                 u: laneU,
                 vu: (Math.random() - 0.5) * 0.15,
-                speed: 0.034 + Math.random() * 0.011 + Math.min(0.024, state.level * 0.003),
+                speed: (0.034 + Math.random() * 0.011 + Math.min(0.024, state.level * 0.003)) * (isChick ? 1.35 : 1),
                 power,
+                kind,
                 phase: Math.random() * Math.PI * 2
             });
         }
@@ -1792,7 +2080,9 @@
             }
 
             state.levelElapsed += dt;
-            state.playerX += (state.targetPlayerX - state.playerX) * Math.min(1, dt * 19);
+            const stunned = state.stunTimer > 0;
+            if (stunned) state.stunTimer = Math.max(0, state.stunTimer - dt);
+            else state.playerX += (state.targetPlayerX - state.playerX) * Math.min(1, dt * 19);
 
             if (!sound.ctx || sound.ctx.state !== 'running') {
                 state.loopProgressTimer += dt;
@@ -1815,7 +2105,7 @@
             }
 
             const isFever = state.activePowerup && state.activePowerup.id === 'ISLAND_FEVER';
-            const activeFiring = state.isFiring || state.autoDeploy || isFever;
+            const activeFiring = !stunned && (state.isFiring || state.autoDeploy || isFever);
             const baseInterval = Math.max(0.048, 0.135 - (state.upgrades.rate - 1) * 0.015);
             const fireInterval = isFever ? baseInterval * 0.55 : baseInterval;
 
@@ -1874,7 +2164,7 @@
                     const boss = state.bosses[bossIdx];
                     if (!wave.damagedBosses.has(boss.id) && Math.abs(boss.t - wave.t) < 0.05) {
                         wave.damagedBosses.add(boss.id);
-                        const bossDmg = 65 + state.upgrades.chief * 22;
+                        const bossDmg = (65 + state.upgrades.chief * 22) * (boss.kind === 'kahuna' ? 3 : 1);
                         boss.hp -= bossDmg;
                         boss.hitFlash = 1.0;
                         boss.t = Math.min(0.92, boss.t + 0.045);
@@ -1905,6 +2195,16 @@
                     gate.u = Math.max(-0.58, Math.min(0.58, gate.u));
                 }
                 if (gate.pulse > 0) gate.pulse = Math.max(0, gate.pulse - dt * 4);
+                if (gate.flipTimer > 0) {
+                    gate.flipTimer -= dt;
+                    if (gate.flipTimer <= 0) {
+                        gate.flipTimer = 0;
+                        gate.op = gate.origOp;
+                        gate.val = gate.origVal;
+                        gate.pulse = 1;
+                        addParticle(gate.t, gate.u, 'text', 'GATE FIXED!', '#99f6e4');
+                    }
+                }
             }
 
             for (const bar of state.barricades) {
@@ -1914,10 +2214,32 @@
             for (let i = state.bosses.length - 1; i >= 0; i--) {
                 const boss = state.bosses[i];
                 boss.t -= boss.speed * dt;
-                boss.u = Math.sin(state.time * 0.95 + boss.phase) * 0.44;
+                if (boss.kind === 'mongoose') {
+                    // quick zigzag dashes between lanes
+                    boss.u += (boss.laneTarget - boss.u) * Math.min(1, dt * 6);
+                    if (Math.abs(boss.laneTarget - boss.u) < 0.03 && Math.random() < dt * 1.4) {
+                        boss.laneTarget = (Math.random() - 0.5) * 1.3;
+                    }
+                } else if (boss.kind === 'myna') {
+                    boss.u = Math.sin(state.time * 1.6 + boss.phase) * 0.62;
+                } else {
+                    boss.u = Math.sin(state.time * 0.95 + boss.phase) * 0.44;
+                }
                 if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt * 6);
+                if (boss.actionFlash > 0) boss.actionFlash = Math.max(0, boss.actionFlash - dt * 2.5);
+
+                if (boss.kind !== 'crab') {
+                    boss.specialTimer -= dt;
+                    if (boss.specialTimer <= 0) {
+                        if (boss.kind === 'myna') { mynaFlipGate(boss); boss.specialTimer = 5.0; }
+                        else if (boss.kind === 'mongoose') { mongooseSteal(boss); boss.specialTimer = 3.6; }
+                        else if (boss.kind === 'rooster') { roosterCrow(boss); boss.specialTimer = 5.5; }
+                        else if (boss.kind === 'kahuna') { kahunaSurge(boss); boss.specialTimer = 6.5; }
+                    }
+                }
 
                 boss.stompTimer -= dt;
+                if (boss.kind !== 'crab' && boss.kind !== 'kahuna') boss.stompTimer = Math.max(boss.stompTimer, 1);
                 if (boss.stompTimer <= 0) {
                     boss.stompTimer = 4.2;
                     state.shake = 5;
@@ -1949,7 +2271,7 @@
                     if (Math.abs(b.t - boss.t) < 0.045 && Math.abs(b.u - boss.u) < 0.44) {
                         hitBoss = true;
                         boss.hitFlash = 1.0;
-                        const dmg = b.isChief ? b.power * 2.2 : b.power * 1.15;
+                        const dmg = (b.isChief ? b.power * 2.2 : b.power * 1.15) * (boss.kind === 'kahuna' ? 0.6 : 1);
                         boss.hp -= dmg;
                         boss.t = Math.min(0.93, boss.t + (b.isChief ? 0.015 : 0.0005));
                         addParticle(boss.t, b.u, 'husk');
@@ -2182,10 +2504,15 @@
             const scoreBonus = 400 + state.level * 150;
             state.coins += reward;
             state.score += scoreBonus;
-            addParticle(boss.t, boss.u, 'text', `BOSS CRACKED! +${scoreBonus} PTS`, '#fde047');
+            const defeatWord = { myna: 'BIRD BONKED!', mongoose: 'MONGOOSE BUSTED!', rooster: 'GENERAL PLUCKED!', kahuna: 'KAHUNA WIPED OUT!' }[boss.kind] || 'BOSS CRACKED!';
+            addParticle(boss.t, boss.u, 'text', `${defeatWord} +${scoreBonus} PTS`, '#fde047');
             for (let k = 0; k < 24; k++) {
                 addParticle(boss.t + (Math.random() - 0.5) * 0.05, boss.u + (Math.random() - 0.5) * 0.6, k % 2 ? 'shard' : 'foam');
             }
+            if (boss.kind === 'myna') {
+                for (const g of state.gates) if (g.flipTimer > 0) g.flipTimer = 0.01;
+            }
+            if (boss.kind === 'kahuna') { state.coins += reward; addParticle(0.6, 0, 'text', 'DOUBLE COINS! 🐚', '#5eead4'); }
             state.bosses.splice(bossIdx, 1);
         }
 
@@ -2337,6 +2664,17 @@
                 const [l, r] = cousinPositions();
                 drawEddie(l, 0.8, '#22c55e');
                 drawEddie(r, 0.8, '#ec4899');
+            }
+
+            if (state.stunTimer > 0) {
+                const ep = roadToScreen(0.032, state.playerX);
+                ctx.font = `${Math.round(16 * ep.scale)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                for (let k = 0; k < 3; k++) {
+                    const a = state.time * 6 + k * (Math.PI * 2 / 3);
+                    ctx.fillText(k % 2 ? '⭐' : '💫', ep.x + Math.cos(a) * 22 * ep.scale, ep.y - 62 * ep.scale + Math.sin(a) * 7 * ep.scale);
+                }
             }
 
             drawTidalWaves();
@@ -2491,7 +2829,23 @@
             }
         }
 
+        function drawBossHP(boss, s, top = -42) {
+            const hpPct = Math.max(0, boss.hp / Math.max(1, boss.maxHp));
+            const bw = 38 * s;
+            const bh = 6 * s;
+            ctx.fillStyle = 'rgba(8, 47, 73, 0.9)';
+            roundRect(ctx, -bw / 2, top * s, bw, bh, 3 * s);
+            ctx.fill();
+            ctx.fillStyle = boss.kind === 'kahuna' ? '#22d3ee' : '#f97316';
+            roundRect(ctx, -bw / 2 + 1, top * s + 1, (bw - 2) * hpPct, bh - 2, 2 * s);
+            ctx.fill();
+        }
+
         function drawBoss(boss) {
+            if (boss.kind === 'myna') return drawMyna(boss);
+            if (boss.kind === 'mongoose') return drawMongoose(boss);
+            if (boss.kind === 'rooster') return drawRooster(boss);
+            if (boss.kind === 'kahuna') return drawKahuna(boss);
             const pos = roadToScreen(boss.t, boss.u);
             const scuttle = Math.sin(state.time * 9 + boss.phase) * 3 * pos.scale;
             const s = pos.scale * 2.85;
@@ -2625,6 +2979,432 @@
             ctx.restore();
         }
 
+        function bossAura(s, rgb) {
+            const aura = ctx.createRadialGradient(0, -6 * s, 4 * s, 0, -6 * s, 24 * s);
+            aura.addColorStop(0, `rgba(${rgb}, 0.45)`);
+            aura.addColorStop(1, `rgba(${rgb}, 0)`);
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 24 * s, 11 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function cartoonEye(x, y, r, s, lookX = 0, lookY = 0.3) {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(x, y, r * s, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#111827';
+            ctx.beginPath();
+            ctx.arc(x + lookX * r * 0.4 * s, y + lookY * r * 0.4 * s, r * 0.5 * s, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 🐦 Mega Myna Bird: flapping, beak open when it squawks
+        function drawMyna(boss) {
+            const pos = roadToScreen(boss.t, boss.u);
+            const s = pos.scale * 2.85;
+            const flash = boss.hitFlash > 0.1;
+            const bob = Math.sin(state.time * 6 + boss.phase) * 3 * s;
+            const flap = Math.sin(state.time * 14 + boss.phase);
+            ctx.save();
+            ctx.translate(pos.x, pos.y);
+
+            // shadow on sand (it's flying)
+            ctx.fillStyle = 'rgba(0,0,0,0.22)';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 13 * s, 4 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.translate(0, -14 * s + bob);
+
+            const body = flash ? '#fde68a' : '#3f3f46';
+            // wings
+            for (const side of [-1, 1]) {
+                ctx.save();
+                ctx.translate(side * 8 * s, -10 * s);
+                ctx.rotate(side * (0.3 + flap * 0.6));
+                ctx.fillStyle = flash ? '#fef3c7' : '#27272a';
+                ctx.beginPath();
+                ctx.ellipse(side * 10 * s, 0, 12 * s, 5 * s, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#f4f4f5';
+                ctx.beginPath();
+                ctx.ellipse(side * 16 * s, 1 * s, 4 * s, 2.5 * s, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+            // tail
+            ctx.fillStyle = '#18181b';
+            ctx.beginPath();
+            ctx.moveTo(-4 * s, -2 * s);
+            ctx.lineTo(0, 8 * s);
+            ctx.lineTo(4 * s, -2 * s);
+            ctx.fill();
+            // body + head
+            ctx.fillStyle = body;
+            ctx.beginPath();
+            ctx.ellipse(0, -8 * s, 10 * s, 9 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = flash ? '#fde68a' : '#18181b';
+            ctx.beginPath();
+            ctx.arc(0, -20 * s, 7.5 * s, 0, Math.PI * 2);
+            ctx.fill();
+            // yellow eye patches
+            ctx.fillStyle = '#facc15';
+            for (const side of [-1, 1]) {
+                ctx.beginPath();
+                ctx.ellipse(side * 3.5 * s, -20 * s, 3.4 * s, 2.6 * s, 0, 0, Math.PI * 2);
+                ctx.fill();
+                cartoonEye(side * 3.5 * s, -20.5 * s, 1.8, s, -side * 0.5, 0.2);
+            }
+            // beak (opens to squawk)
+            const open = boss.actionFlash * 3 * s + Math.abs(Math.sin(state.time * 3)) * 0.8 * s;
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.moveTo(-2.5 * s, -16.5 * s);
+            ctx.lineTo(0, -11 * s);
+            ctx.lineTo(2.5 * s, -16.5 * s);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(-2 * s, -15.5 * s + open);
+            ctx.lineTo(0, -12 * s + open);
+            ctx.lineTo(2 * s, -15.5 * s + open);
+            ctx.fill();
+            // feet
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 1.2 * s;
+            for (const side of [-1, 1]) {
+                ctx.beginPath();
+                ctx.moveTo(side * 3 * s, 0);
+                ctx.lineTo(side * 3 * s, 3 * s);
+                ctx.stroke();
+            }
+            if (boss.actionFlash > 0.2) {
+                ctx.font = `900 ${Math.round(9 * s)}px Fredoka, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#fde047';
+                ctx.fillText('BRAWK!', 15 * s, -30 * s);
+            }
+            drawBossHP(boss, s, -40);
+            ctx.restore();
+        }
+
+        // 🕶️ Sir Mongoose McSneaky: sunglasses + tiny trench coat
+        function drawMongoose(boss) {
+            const pos = roadToScreen(boss.t, boss.u);
+            const s = pos.scale * 2.85;
+            const flash = boss.hitFlash > 0.1;
+            const dashing = Math.abs(boss.laneTarget - boss.u) > 0.05;
+            const lean = dashing ? Math.sign(boss.laneTarget - boss.u) * 0.25 : 0;
+            const step = Math.sin(state.time * 16 + boss.phase);
+            ctx.save();
+            ctx.translate(pos.x, pos.y);
+            bossAura(s, '251, 191, 36');
+            ctx.rotate(lean);
+            const fur = flash ? '#fde68a' : '#a16207';
+            // bushy tail
+            ctx.fillStyle = fur;
+            ctx.beginPath();
+            ctx.ellipse(-12 * s, -4 * s + step * s, 9 * s, 3.5 * s, 0.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#422006';
+            ctx.beginPath();
+            ctx.ellipse(-19 * s, -7 * s + step * s, 3 * s, 2.5 * s, 0.4, 0, Math.PI * 2);
+            ctx.fill();
+            // legs
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 2.4 * s;
+            ctx.lineCap = 'round';
+            for (const side of [-1, 1]) {
+                ctx.beginPath();
+                ctx.moveTo(side * 3.5 * s, -4 * s);
+                ctx.lineTo(side * 4 * s + side * step * side * 1.5 * s, 0);
+                ctx.stroke();
+            }
+            // trench coat body
+            ctx.fillStyle = flash ? '#fef3c7' : '#a8a29e';
+            ctx.beginPath();
+            ctx.moveTo(-7 * s, -22 * s);
+            ctx.lineTo(7 * s, -22 * s);
+            ctx.lineTo(9 * s, -3 * s);
+            ctx.lineTo(-9 * s, -3 * s);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#57534e';
+            ctx.lineWidth = 1 * s;
+            ctx.beginPath();
+            ctx.moveTo(0, -22 * s); ctx.lineTo(0, -3 * s);
+            ctx.moveTo(-8.5 * s, -10 * s); ctx.lineTo(8.5 * s, -10 * s);
+            ctx.stroke();
+            ctx.fillStyle = '#44403c';
+            for (const yy of [-18, -14]) {
+                ctx.beginPath();
+                ctx.arc(-2.2 * s, yy * s, 0.8 * s, 0, Math.PI * 2);
+                ctx.arc(2.2 * s, yy * s, 0.8 * s, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            // popped collar
+            ctx.fillStyle = flash ? '#fef3c7' : '#d6d3d1';
+            ctx.beginPath();
+            ctx.moveTo(-7 * s, -22 * s); ctx.lineTo(-3 * s, -19 * s); ctx.lineTo(-5 * s, -25 * s); ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(7 * s, -22 * s); ctx.lineTo(3 * s, -19 * s); ctx.lineTo(5 * s, -25 * s); ctx.fill();
+            // pointy head
+            ctx.fillStyle = fur;
+            ctx.beginPath();
+            ctx.ellipse(0, -28 * s, 6.5 * s, 5.5 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(-3 * s, -26 * s);
+            ctx.lineTo(0, -19.5 * s);
+            ctx.lineTo(3 * s, -26 * s);
+            ctx.fill();
+            ctx.fillStyle = '#1c1917';
+            ctx.beginPath();
+            ctx.arc(0, -19.8 * s, 1.1 * s, 0, Math.PI * 2);
+            ctx.fill();
+            // ears
+            ctx.fillStyle = '#78350f';
+            ctx.beginPath();
+            ctx.arc(-5 * s, -32 * s, 1.8 * s, 0, Math.PI * 2);
+            ctx.arc(5 * s, -32 * s, 1.8 * s, 0, Math.PI * 2);
+            ctx.fill();
+            // sunglasses
+            ctx.fillStyle = '#111827';
+            roundRect(ctx, -6 * s, -30 * s, 5 * s, 3.2 * s, 1.2 * s); ctx.fill();
+            roundRect(ctx, 1 * s, -30 * s, 5 * s, 3.2 * s, 1.2 * s); ctx.fill();
+            ctx.fillRect(-1 * s, -29 * s, 2 * s, 0.8 * s);
+            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+            ctx.fillRect(-5 * s, -29.5 * s, 1.5 * s, 0.7 * s);
+            ctx.fillRect(2 * s, -29.5 * s, 1.5 * s, 0.7 * s);
+            // sneaky grin
+            ctx.strokeStyle = '#1c1917';
+            ctx.lineWidth = 0.8 * s;
+            ctx.beginPath();
+            ctx.arc(1 * s, -24 * s, 2 * s, 0.2, Math.PI - 0.8);
+            ctx.stroke();
+            // stolen coconut sack
+            if (boss.actionFlash > 0.1) {
+                ctx.fillStyle = '#5b3416';
+                ctx.beginPath();
+                ctx.arc(10 * s, -14 * s, 3.5 * s, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.rotate(-lean);
+            drawBossHP(boss, s, -44);
+            ctx.restore();
+        }
+
+        // 🐓 General Cluck: medal, tiny military cap, crows to stun Eddie
+        function drawRooster(boss) {
+            const pos = roadToScreen(boss.t, boss.u);
+            const s = pos.scale * 2.85;
+            const flash = boss.hitFlash > 0.1;
+            const strut = Math.sin(state.time * 7 + boss.phase);
+            const crowing = boss.actionFlash > 0.15;
+            ctx.save();
+            ctx.translate(pos.x, pos.y);
+            bossAura(s, '249, 115, 22');
+            // legs
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 1.6 * s;
+            ctx.lineCap = 'round';
+            for (const side of [-1, 1]) {
+                const lift = side === 1 ? Math.max(0, strut) * 2 * s : Math.max(0, -strut) * 2 * s;
+                ctx.beginPath();
+                ctx.moveTo(side * 3 * s, -6 * s);
+                ctx.lineTo(side * 3.5 * s, -lift);
+                ctx.lineTo(side * 6 * s, -lift);
+                ctx.stroke();
+            }
+            // tail feathers
+            const tails = ['#065f46', '#047857', '#1e3a8a', '#065f46'];
+            tails.forEach((c, i) => {
+                ctx.fillStyle = flash ? '#fde68a' : c;
+                ctx.save();
+                ctx.translate(-8 * s, -14 * s);
+                ctx.rotate(-1.9 + i * 0.35 + Math.sin(state.time * 3 + i) * 0.05);
+                ctx.beginPath();
+                ctx.ellipse(0, -8 * s, 2.6 * s, 9 * s, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+            // body
+            ctx.fillStyle = flash ? '#fde68a' : '#b45309';
+            ctx.beginPath();
+            ctx.ellipse(0, -13 * s, 10 * s, 8 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = flash ? '#fef3c7' : '#d97706';
+            ctx.beginPath();
+            ctx.ellipse(-2 * s, -12 * s, 6 * s, 4 * s, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            // medal
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(3.2 * s, -17 * s, 2.2 * s, 3 * s);
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(4.3 * s, -12.8 * s, 1.8 * s, 0, Math.PI * 2);
+            ctx.fill();
+            // neck + head (tilts back when crowing)
+            ctx.save();
+            ctx.translate(4 * s, -20 * s);
+            ctx.rotate(crowing ? -0.5 : Math.sin(state.time * 7 + boss.phase) * 0.12);
+            ctx.fillStyle = flash ? '#fde68a' : '#c2410c';
+            ctx.beginPath();
+            ctx.ellipse(0, -4 * s, 4.5 * s, 6 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // comb
+            ctx.fillStyle = '#ef4444';
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath();
+                ctx.arc((-2 + k * 2) * s, -10.5 * s, 1.6 * s, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            // army cap
+            ctx.fillStyle = '#3f6212';
+            roundRect(ctx, -4.5 * s, -11 * s, 8 * s, 3 * s, 1 * s);
+            ctx.fill();
+            ctx.fillRect(1.5 * s, -9 * s, 4.5 * s, 1.2 * s);
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(-0.5 * s, -9.5 * s, 0.8 * s, 0, Math.PI * 2);
+            ctx.fill();
+            // eye (stern)
+            cartoonEye(1.5 * s, -5.5 * s, 1.5, s, 0.4, 0);
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 0.8 * s;
+            ctx.beginPath();
+            ctx.moveTo(-0.5 * s, -7.8 * s); ctx.lineTo(3 * s, -7 * s);
+            ctx.stroke();
+            // beak
+            ctx.fillStyle = '#facc15';
+            const gap = crowing ? 1.8 * s : 0.2 * s;
+            ctx.beginPath();
+            ctx.moveTo(3.5 * s, -5 * s); ctx.lineTo(7.5 * s, -4 * s - gap); ctx.lineTo(3.5 * s, -3.4 * s); ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(3.5 * s, -3.2 * s); ctx.lineTo(7 * s, -2.6 * s + gap); ctx.lineTo(3.5 * s, -2.2 * s); ctx.fill();
+            // wattle
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.ellipse(4 * s, -0.5 * s, 1.2 * s, 2 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            if (crowing) {
+                ctx.strokeStyle = 'rgba(253, 224, 71, 0.8)';
+                ctx.lineWidth = 1.2 * s;
+                for (let k = 1; k <= 3; k++) {
+                    ctx.beginPath();
+                    ctx.arc(10 * s, -26 * s, (3 + k * 3 + (1 - boss.actionFlash) * 8) * s, -0.6, 0.6);
+                    ctx.stroke();
+                }
+            }
+            drawBossHP(boss, s, -44);
+            ctx.restore();
+        }
+
+        // 🌊 The Big Kahuna: giant crab in a lei and shades, surfing a wave
+        function drawKahuna(boss) {
+            const pos = roadToScreen(boss.t, boss.u);
+            const s = pos.scale * 3.6;
+            const flash = boss.hitFlash > 0.1;
+            const rock = Math.sin(state.time * 2.2 + boss.phase) * 0.08;
+            ctx.save();
+            ctx.translate(pos.x, pos.y);
+            // the wave behind him
+            const surge = boss.actionFlash;
+            ctx.fillStyle = 'rgba(14, 165, 233, 0.85)';
+            ctx.beginPath();
+            ctx.moveTo(-30 * s, 2 * s);
+            ctx.quadraticCurveTo(-26 * s, -(22 + surge * 10) * s, 0, -(30 + surge * 12) * s);
+            ctx.quadraticCurveTo(24 * s, -(34 + surge * 12) * s, 30 * s, -(20 + surge * 8) * s);
+            ctx.quadraticCurveTo(22 * s, -(24 + surge * 8) * s, 20 * s, -10 * s);
+            ctx.lineTo(30 * s, 2 * s);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#f0fdfa';
+            ctx.lineWidth = 2.2 * s;
+            ctx.beginPath();
+            ctx.moveTo(-6 * s, -(30 + surge * 12) * s);
+            ctx.quadraticCurveTo(22 * s, -(34 + surge * 12) * s, 30 * s, -(20 + surge * 8) * s);
+            ctx.stroke();
+            ctx.rotate(rock);
+            // surfboard
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.ellipse(0, -2 * s, 22 * s, 3.6 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fde047';
+            ctx.fillRect(-20 * s, -2.6 * s, 40 * s, 1.2 * s);
+            // legs
+            ctx.strokeStyle = flash ? '#ccfbf1' : boss.shell;
+            ctx.lineWidth = 2.2 * s;
+            ctx.lineCap = 'round';
+            for (const side of [-1, 1]) {
+                for (let k = 0; k < 3; k++) {
+                    ctx.beginPath();
+                    ctx.moveTo(side * 8 * s, (-9 + k * 2) * s);
+                    ctx.lineTo(side * (14 + k * 2) * s, (-10 + k * 2) * s);
+                    ctx.lineTo(side * (15 + k * 2) * s, -4 * s);
+                    ctx.stroke();
+                }
+            }
+            // body
+            ctx.fillStyle = flash ? '#ccfbf1' : boss.shell;
+            ctx.beginPath();
+            ctx.ellipse(0, -13 * s, 14 * s, 9 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // lei
+            const leiCols = ['#f472b6', '#fde047', '#fb923c', '#f9a8d4', '#ffffff'];
+            for (let k = 0; k < 11; k++) {
+                const a = Math.PI * 0.12 + (k / 10) * Math.PI * 0.76;
+                ctx.fillStyle = leiCols[k % leiCols.length];
+                ctx.beginPath();
+                ctx.arc(Math.cos(a) * 11 * s, -15 * s + Math.sin(a) * 6 * s, 1.9 * s, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            // big hang-loose claws raised
+            for (const side of [-1, 1]) {
+                ctx.save();
+                ctx.translate(side * 15 * s, -20 * s);
+                ctx.rotate(side * (0.5 + Math.sin(state.time * 4 + side) * 0.15));
+                ctx.fillStyle = flash ? '#f0fdfa' : boss.claw;
+                ctx.beginPath();
+                ctx.ellipse(0, -4 * s, 5 * s, 7 * s, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#134e4a';
+                ctx.lineWidth = 1.2 * s;
+                ctx.beginPath();
+                ctx.moveTo(0, -11 * s); ctx.lineTo(0, -5 * s);
+                ctx.stroke();
+                ctx.restore();
+            }
+            // eyes with shades
+            for (const side of [-1, 1]) {
+                ctx.strokeStyle = boss.shell;
+                ctx.lineWidth = 1.6 * s;
+                ctx.beginPath();
+                ctx.moveTo(side * 4 * s, -20 * s);
+                ctx.lineTo(side * 5 * s, -25 * s);
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#111827';
+            roundRect(ctx, -9 * s, -28.5 * s, 7.5 * s, 4 * s, 1.5 * s); ctx.fill();
+            roundRect(ctx, 1.5 * s, -28.5 * s, 7.5 * s, 4 * s, 1.5 * s); ctx.fill();
+            ctx.fillRect(-1.5 * s, -27.5 * s, 3 * s, 1 * s);
+            ctx.fillStyle = 'rgba(94,234,212,0.7)';
+            ctx.fillRect(-8 * s, -28 * s, 2 * s, 0.9 * s);
+            ctx.fillRect(2.5 * s, -28 * s, 2 * s, 0.9 * s);
+            // grin
+            ctx.strokeStyle = '#042f2e';
+            ctx.lineWidth = 1.2 * s;
+            ctx.beginPath();
+            ctx.arc(0, -15 * s, 4 * s, 0.25, Math.PI - 0.25);
+            ctx.stroke();
+            ctx.rotate(-rock);
+            drawBossHP(boss, s, -50);
+            ctx.restore();
+        }
+
         function drawScenery(sc) {
             const pos = roadToScreen(sc.t, sc.u);
             const s = pos.scale * sc.size;
@@ -2712,6 +3492,11 @@
             ctx.strokeText(label, center.x, center.y - h * 0.48);
             ctx.fillStyle = '#ffffff';
             ctx.fillText(label, center.x, center.y - h * 0.48);
+
+            if (gate.flipTimer > 0) {
+                ctx.font = `${Math.max(12, Math.round(16 * s))}px sans-serif`;
+                ctx.fillText('🪶', center.x + w / 2 - 4 * s, center.y - h - 6 * s + Math.sin(state.time * 6) * 2 * s);
+            }
 
             ctx.restore();
         }
@@ -2817,7 +3602,34 @@
             ctx.restore();
         }
 
+        function drawChick(r) {
+            const pos = roadToScreen(r.t, r.u);
+            const hop = Math.abs(Math.sin(state.time * 14 + r.phase)) * 3 * pos.scale;
+            const s = pos.scale;
+            ctx.save();
+            ctx.translate(pos.x, pos.y - 4 * s - hop);
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(0, 0, 5 * s, 0, Math.PI * 2);
+            ctx.arc(0, -5 * s, 3.4 * s, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.ellipse(-3.5 * s, 0, 2 * s, 3 * s, -0.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.moveTo(-1.2 * s, -4.5 * s); ctx.lineTo(0, -2.6 * s); ctx.lineTo(1.2 * s, -4.5 * s); ctx.fill();
+            ctx.fillStyle = '#111827';
+            ctx.beginPath();
+            ctx.arc(-1.4 * s, -6 * s, 0.6 * s, 0, Math.PI * 2);
+            ctx.arc(1.4 * s, -6 * s, 0.6 * s, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
         function drawCrab(r) {
+            if (r.kind === 'chick') return drawChick(r);
             const pos = roadToScreen(r.t, r.u);
             const scuttle = Math.sin(state.time * 20 + r.phase) * 1.4 * pos.scale;
             const s = pos.scale * (1 + (r.power - 1) * 0.14);
