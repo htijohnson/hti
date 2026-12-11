@@ -326,6 +326,13 @@
     const START_LIVES = 20;
     const OUT = '#1a1c2c';
 
+    // Co-op networking. mode: 'solo' | 'host' (runs the battle) | 'guest' (shows the host's battle)
+    const NET = { mode: 'solo', me: 'me', players: [], colors: {}, names: {}, outbox: [], inSim: false, hpMult: 1,
+        sendAcc: 0, emap: new Map(), tmap: new Map(), lastSnap: 0 };
+    const OWNER_COLORS = ['#fcd34d', '#f472b6', '#5fd4e6', '#a3e635'];
+    // while the host simulates, sounds/effects are also queued for the other players
+    function rec(ev) { if (NET.mode === 'host' && NET.inSim && NET.outbox.length < 400) NET.outbox.push(ev); }
+
     const PAL = {
         k: '#1a1c2c', w: '#f4f4f4', s: '#b5754a', S: '#8d5232', h: '#2b1d14',
         r: '#d93838', R: '#8f1f1f', o: '#f28c28', y: '#f7d038', Y: '#c99a1c',
@@ -1114,11 +1121,13 @@
         }
         // ---- sfx ----
         play(name) {
+            const wall = performance.now() / 1000;
+            const gap = { toss: 0.05, pop: 0.04, burn: 0.25, coin: 0.05, hit: 0.05, splash: 0.08 }[name] || 0;
+            if (this.last[name] && wall - this.last[name] < gap) return;
+            this.last[name] = wall;
+            rec(['s', name]);
             if (!this.ctx || !this.sfxOn) return;
             const now = this.ctx.currentTime;
-            const gap = { toss: 0.05, pop: 0.04, burn: 0.25, coin: 0.05, hit: 0.05, splash: 0.08 }[name] || 0;
-            if (this.last[name] && now - this.last[name] < gap) return;
-            this.last[name] = now;
             const o = this.sfx;
             try {
                 switch (name) {
@@ -1357,11 +1366,21 @@
         S.tiles = m.tiles; S.path = m.path; S.decor = m.decor;
         S.bg = renderBackground(isl);
         S.towers = []; S.enemies = []; S.projs = []; S.fx = []; S.parts = []; S.floats = []; S.queue = [];
-        S.clock = 0; S.wave = 0; S.waveDone = true; S.lives = START_LIVES; S.shells = isl.shells; S.score = 0; S.kills = 0;
+        S.clock = 0; S.wave = 0; S.waveDone = true; S.lives = START_LIVES; S.score = 0; S.kills = 0; S.won = false; S.endBonus = 0;
         S.paused = false; S.over = false; S.buildTile = null; S.selTower = null; S.shake = 0; S.bossAlive = false;
-        S.pw = {}; S.buffs = { musubi: 0, pineapple: 0 }; S.zones = []; S.drops = []; S.aiming = null; S.chargedWave = 0;
+        S.buffs = { musubi: 0, pineapple: 0 }; S.zones = []; S.drops = []; S.aiming = null; S.chargedWave = 0;
+        // every player has their own shells and power-ups
+        const ids = NET.mode === 'solo' ? [NET.me] : NET.players.map((p) => p.uid);
+        const startShells = NET.mode === 'solo' ? isl.shells : Math.round(isl.shells * 0.65);
         const unlocked = loadProgress().unlocked;
-        for (const k of POWER_ORDER) S.pw[k] = { charges: 0, cd: 0, unlocked: unlocked >= POWERS[k].need };
+        S.wallets = {}; S.pwAll = {};
+        for (const uid of ids) {
+            S.wallets[uid] = startShells;
+            S.pwAll[uid] = {};
+            for (const k of POWER_ORDER) S.pwAll[uid][k] = { charges: 0, cd: 0, unlocked: (uid === NET.me ? unlocked : 1) >= POWERS[k].need };
+        }
+        S.shells = startShells; S.pw = S.pwAll[NET.me];
+        NET.emap = new Map(); NET.tmap = new Map(); NET.outbox = [];
         buildPowerBar();
         audio.intensity = 0;
         closeSheets();
@@ -1371,6 +1390,20 @@
         updateWaveBtn();
         showBanner(isl.name, isl.kind ? `${isl.diff} · BOSS: ${ENEMIES[isl.boss].name.toUpperCase()}` : `${isl.diff} · 10 WAVES`);
         toast('Tap the sand to place a defender.<br>Then tap START WAVE!', 3500);
+    }
+
+    // wallets: S.shells is always *my* shells; other players' live in S.wallets
+    function wal(uid) { return uid === NET.me ? S.shells : (S.wallets[uid] || 0); }
+    function addWal(uid, n) { if (uid === NET.me) S.shells += n; else S.wallets[uid] = (S.wallets[uid] || 0) + n; }
+    function addAllWal(n) { for (const u of new Set([NET.me, ...Object.keys(S.wallets)])) addWal(u, n); }
+    function pwOf(uid) {
+        if (!S.pwAll[uid]) { S.pwAll[uid] = {}; for (const k of POWER_ORDER) S.pwAll[uid][k] = { charges: 0, cd: 0, unlocked: POWERS[k].need <= 1 }; }
+        return S.pwAll[uid];
+    }
+    // tell one player something went wrong (locally, or over the network)
+    function fail(uid, msg) {
+        if (uid === NET.me) { const was = NET.inSim; NET.inSim = false; audio.play('error'); if (msg) toast(msg); NET.inSim = was; }
+        else if (C.session && msg) C.session.sendTo(uid, { t: 'toast', html: msg, err: 1 });
     }
 
     function waveGroups(n) { return (S.island.waves || WAVES[S.island.id])[n - 1] || []; }
@@ -1388,7 +1421,7 @@
         S.queue.sort((a, b) => a.at - b.at);
         if (early) {
             const bonus = 10 + S.wave * 2;
-            S.shells += bonus;
+            addAllWal(bonus);
             toast(`EARLY CALL +${bonus} 🐚`);
         }
         const hasBoss = groups.some(([t]) => ENEMIES[t].boss);
@@ -1406,15 +1439,8 @@
     function spawnEnemy(type, dist = -6) {
         const base = ENEMIES[type];
         const waveF = 1 + 0.09 * Math.max(0, S.wave - 1);
-        const hp = Math.round(base.hp * S.island.mult * waveF);
-        const e = {
-            id: nextId++, type, hp, maxHp: hp, dist, x: 0, y: 0, dx: 1,
-            spd: base.spd, armor: base.armor || 0, air: !!base.air, boss: !!base.boss, mini: !!base.mini,
-            block: base.block || 0, dodge: base.dodge || 0, bounty: base.bounty, lives: base.lives,
-            slowT: 0, slowAmt: 0, stunT: 0, auraSlow: 0, burn: 0, flash: 0, abilT: base.abil === 'surge' ? 6 : 4.5,
-            phase: Math.random() * 6.28, dead: false
-        };
-        const p = posAt(dist); e.x = p.x; e.y = p.y;
+        const hp = Math.round(base.hp * S.island.mult * waveF * NET.hpMult);
+        const e = makeEnemy(type, nextId++, hp, hp, dist);
         S.enemies.push(e);
         if (e.boss || e.mini) {
             audio.play(type === 'cluck' ? 'crow' : 'roar');
@@ -1424,8 +1450,22 @@
         return e;
     }
 
+    function makeEnemy(type, id, hp, maxHp, dist) {
+        const base = ENEMIES[type];
+        const e = {
+            id, type, hp, maxHp, dist, x: 0, y: 0, dx: 1,
+            spd: base.spd, armor: base.armor || 0, air: !!base.air, boss: !!base.boss, mini: !!base.mini,
+            block: base.block || 0, dodge: base.dodge || 0, bounty: base.bounty, lives: base.lives,
+            slowT: 0, slowAmt: 0, stunT: 0, auraSlow: 0, burn: 0, flash: 0, abilT: base.abil === 'surge' ? 6 : 4.5,
+            phase: Math.random() * 6.28, dead: false
+        };
+        const p = posAt(dist); e.x = p.x; e.y = p.y;
+        return e;
+    }
+
     function hurt(e, dmg, opt = {}) {
         if (e.dead) return;
+        if (opt.by) e.lastBy = opt.by;
         if (opt.proj && e.dodge && Math.random() < e.dodge) { addFloat(e.x, e.y - 14, 'MISS', '#e0f2fe'); return; }
         if (opt.proj && e.block && Math.random() < e.block) { addFloat(e.x, e.y - 12, 'BLOCK', '#bae6fd'); audio.play('hit'); return; }
         if (!opt.power && S.buffs.pineapple > 0) dmg *= 1.2;
@@ -1438,7 +1478,7 @@
     function kill(e) {
         if (e.dead) return;
         e.dead = true;
-        S.shells += e.bounty;
+        addWal(e.lastBy || NET.me, e.bounty);
         S.score += e.bounty * 10;
         S.kills += 1;
         addFloat(e.x, e.y - 10, `+${e.bounty}`, '#fcd34d');
@@ -1460,40 +1500,46 @@
         if (S.lives <= 0) defeat();
     }
 
-    function placeTower(type, c, r) {
+    function placeTower(type, c, r, uid = NET.me) {
         const def = TOWERS[type];
-        if (S.shells < def.cost) { audio.play('error'); toast('Not enough shells 🐚'); return; }
-        if (S.tiles[r][c] !== 'sand' || towerAt(c, r)) { audio.play('error'); return; }
-        S.shells -= def.cost;
-        const t = { id: nextId++, type, c, r, x: c * T + 8, y: r * T + 8, lvl: 0, cd: 0.2, spent: def.cost, target: 'first', stun: 0, anim: 0, aimDx: 1 };
+        if (!def || !S.tiles[r] || S.tiles[r][c] === undefined) return;
+        if (wal(uid) < def.cost) { fail(uid, 'Not enough shells 🐚'); return; }
+        if (S.tiles[r][c] !== 'sand' || towerAt(c, r)) { fail(uid, 'That spot is taken.'); return; }
+        addWal(uid, -def.cost);
+        const t = { id: nextId++, type, c, r, x: c * T + 8, y: r * T + 8, lvl: 0, cd: 0.2, spent: def.cost, target: 'first', stun: 0, anim: 0, aimDx: 1, owner: uid };
         S.towers.push(t);
         audio.play('build');
         for (let i = 0; i < 10; i++) addPart(t.x, t.y + 6, '#f3dca3', 30);
-        closeSheets();
+        if (uid === NET.me || (S.buildTile && S.buildTile.c === c && S.buildTile.r === r)) closeSheets();
         updateHUD(true);
     }
 
+    function ownsTower(t, uid) { return NET.mode === 'solo' || !t.owner || t.owner === uid; }
+
     function towerAt(c, r) { return S.towers.find((t) => t.c === c && t.r === r); }
 
-    function upgradeTower(t) {
+    function upgradeTower(t, uid = NET.me) {
         const def = TOWERS[t.type];
         if (t.lvl >= 2) return;
+        if (!ownsTower(t, uid)) { fail(uid, 'Only the owner can upgrade that one.'); return; }
         const cost = def.up[t.lvl];
-        if (S.shells < cost) { audio.play('error'); toast('Not enough shells 🐚'); return; }
-        S.shells -= cost; t.spent += cost; t.lvl += 1;
+        if (wal(uid) < cost) { fail(uid, 'Not enough shells 🐚'); return; }
+        addWal(uid, -cost); t.spent += cost; t.lvl += 1;
         audio.play('upgrade');
         addFloat(t.x, t.y - 12, 'LEVEL UP', '#99f6e4');
         for (let i = 0; i < 14; i++) addPart(t.x, t.y, '#fcd34d', 50);
-        updateHUD(true); refreshInfo();
+        updateHUD(true); if (S.selTower === t) refreshInfo();
     }
 
-    function sellTower(t) {
+    function sellTower(t, uid = NET.me) {
+        if (!ownsTower(t, uid)) { fail(uid, 'Only the owner can sell that one.'); return; }
         const refund = Math.floor(t.spent * 0.7);
-        S.shells += refund;
+        addWal(uid, refund);
         S.towers = S.towers.filter((x) => x !== t);
         audio.play('sell');
         addFloat(t.x, t.y - 8, `+${refund}`, '#fcd34d');
-        closeSheets(); updateHUD(true);
+        if (S.selTower === t) closeSheets();
+        updateHUD(true);
     }
 
     function recordBest(prog) {
@@ -1505,6 +1551,7 @@
         if (S.over) return;
         S.over = true;
         const bonus = S.lives * 100 + S.island.tier * 1000;
+        S.won = true; S.endBonus = bonus;
         S.score += bonus;
         audio.intensity = 0;
         audio.play('win');
@@ -1569,16 +1616,16 @@
                     if (e.dead || e.air || e.dist < 0 || !inRange(t, e, R)) continue;
                     any = true;
                     e.auraSlow = Math.max(e.auraSlow, e.boss ? L.slow * 0.6 : L.slow);
-                    hurt(e, L.dps * rateMult * dt, { pierce: true, quiet: true });
+                    hurt(e, L.dps * rateMult * dt, { pierce: true, quiet: true, by: t.owner });
                 }
                 t.cd -= dt;
-                if (any && t.cd <= 0) { t.cd = 0.45; t.anim = 0.2; S.fx.push({ kind: 'note', x: t.x + (Math.random() * 10 - 5), y: t.y - 8, life: 1 }); }
+                if (any && t.cd <= 0) { t.cd = 0.45; t.anim = 0.2; fx({ kind: 'note', x: t.x + (Math.random() * 10 - 5), y: t.y - 8, life: 1 }); }
             } else if (t.type === 'tiki') {
                 let any = false;
                 for (const e of S.enemies) {
                     if (e.dead || e.air || e.dist < 0 || !inRange(t, e, R)) continue;
                     any = true; e.burn = 0.25;
-                    hurt(e, L.dps * rateMult * dt, { pierce: true, quiet: true });
+                    hurt(e, L.dps * rateMult * dt, { pierce: true, quiet: true, by: t.owner });
                 }
                 if (any) { t.anim = 0.3; audio.play('burn'); }
             } else {
@@ -1634,14 +1681,14 @@
                     if (ab === 'crow') {
                         e.abilT = 6;
                         audio.play('crow');
-                        S.fx.push({ kind: 'ring', x: e.x, y: e.y - 8, r: 4, max: 2.5 * T, color: '#fcd34d', life: 1 });
+                        fx({ kind: 'ring', x: e.x, y: e.y - 8, r: 4, max: 2.5 * T, color: '#fcd34d', life: 1 });
                         let n = 0;
                         for (const t of S.towers) if ((t.x - e.x) ** 2 + (t.y - e.y) ** 2 <= (2.5 * T) ** 2) { t.stun = 2.5; n++; }
                         addFloat(e.x, e.y - 22, 'COCKADOODLE!', '#fcd34d');
                     } else if (ab === 'surge') {
                         e.abilT = 7;
                         audio.play('splash');
-                        S.fx.push({ kind: 'ring', x: e.x, y: e.y - 4, r: 4, max: 2 * T, color: '#5fd4e6', life: 1 });
+                        fx({ kind: 'ring', x: e.x, y: e.y - 4, r: 4, max: 2 * T, color: '#5fd4e6', life: 1 });
                         for (let i = 0; i < 5; i++) spawnEnemy('baby', Math.max(-4, e.dist - 4 - Math.random() * 14));
                         addFloat(e.x, e.y - 26, 'COWABUNGA!', '#5fd4e6');
                     }
@@ -1661,7 +1708,7 @@
             if (S.wave >= 10) { victory(); }
             else {
                 const bonus = 20 + S.wave * 5;
-                S.shells += bonus; S.score += bonus * 5;
+                addAllWal(bonus); S.score += bonus * 5;
                 audio.play('clear');
                 toast(`WAVE ${S.wave} CLEARED! +${bonus} 🐚`);
             }
@@ -1675,29 +1722,32 @@
         if (earned <= 0) return;
         S.chargedWave = S.wave;
         let any = false;
-        for (const k of POWER_ORDER) {
-            const p = S.pw[k];
-            if (!p || !p.unlocked) continue;
-            const before = p.charges;
-            p.charges = Math.min(POWER_MAX_CHARGES, p.charges + earned);
-            if (p.charges > before) any = true;
+        for (const uid in S.pwAll) {
+            for (const k of POWER_ORDER) {
+                const p = S.pwAll[uid][k];
+                if (!p || !p.unlocked) continue;
+                const before = p.charges;
+                p.charges = Math.min(POWER_MAX_CHARGES, p.charges + earned);
+                if (p.charges > before) any = true;
+            }
         }
-        if (any && S.wave < 10) setTimeout(() => toast('⚡ POWER-UPS CHARGED!'), 1200);
+        if (any && S.wave < 10) { rec(['t', '⚡ POWER-UPS CHARGED!', 2200]); setTimeout(() => toast('⚡ POWER-UPS CHARGED!'), 1200); }
         refreshPowerBar();
     }
 
-    function canUsePower(k) {
-        const p = S.pw[k];
-        return p && p.unlocked && p.charges > 0 && p.cd <= 0 && S.screen === 'play' && !S.over;
+    function canUsePower(k, uid = NET.me) {
+        const p = (uid === NET.me ? S.pw : pwOf(uid))[k];
+        return p && p.unlocked && p.charges > 0 && p.cd <= 0 && !S.over;
     }
 
+    // UI: the power-up buttons
     function tapPower(k) {
         audio.init();
-        const p = S.pw[k];
+        const p = S.pw && S.pw[k];
         if (!p) return;
         if (!p.unlocked) { audio.play('error'); toast(`🔒 Beat Island ${POWERS[k].need - 1} to unlock ${POWERS[k].name}`); return; }
         if (S.aiming === k) { S.aiming = null; refreshPowerBar(); toast('Cancelled'); return; }
-        if (!canUsePower(k)) {
+        if (!canUsePower(k) || S.screen !== 'play') {
             audio.play('error');
             toast(p.charges <= 0 ? 'No charges. Clear a wave to earn one!' : `Recharging… ${Math.ceil(p.cd)}s`);
             return;
@@ -1708,41 +1758,81 @@
             refreshPowerBar();
             return;
         }
-        spendPower(k);
-        S.buffs[k] = POWERS[k].dur;
-        audio.play('upgrade');
-        showBanner(POWERS[k].name, k === 'musubi' ? 'DEFENDERS ATTACK 20% FASTER!' : 'DEFENDERS HIT 20% HARDER!');
-        for (const t of S.towers) for (let i = 0; i < 4; i++) addPart(t.x, t.y - 4, k === 'musubi' ? '#f4f4f4' : '#f7d038', 40);
+        act('power', { k });
     }
 
-    function spendPower(k) {
-        const p = S.pw[k];
-        p.charges -= 1; p.cd = POWER_CD;
+    // UI: tapping the map while aiming a power-up
+    function aimPower(x, y) {
+        const k = S.aiming;
+        if (k === 'pele' && !pathRun(Math.floor(x / T), Math.floor(y / T))) { audio.play('error'); toast('Tap a tile on the path!'); return; }
+        S.aiming = null;
+        act('power', { k, x: Math.round(x), y: Math.round(y) });
         refreshPowerBar();
     }
 
-    function aimPower(x, y) {
-        const k = S.aiming;
+    // the actual effect (runs on the host / in solo play)
+    function usePower(uid, k, x, y) {
+        if (!POWERS[k]) return false;
+        if (!canUsePower(k, uid)) { fail(uid, 'That power-up is not ready.'); return false; }
+        if (k === 'musubi' || k === 'pineapple') {
+            spendPower(uid, k);
+            S.buffs[k] = POWERS[k].dur;
+            audio.play('upgrade');
+            const who = NET.mode === 'solo' ? '' : `${NET.names[uid] || ''}: `;
+            showBanner(POWERS[k].name, who + (k === 'musubi' ? 'DEFENDERS ATTACK 20% FASTER!' : 'DEFENDERS HIT 20% HARDER!'));
+            for (const t of S.towers) for (let i = 0; i < 4; i++) addPart(t.x, t.y - 4, k === 'musubi' ? '#f4f4f4' : '#f7d038', 40);
+            return true;
+        }
+        x = +x || 0; y = +y || 0;
         const c = Math.floor(x / T), r = Math.floor(y / T);
         if (k === 'pele') {
             const tiles = pathRun(c, r);
-            if (!tiles) { audio.play('error'); toast('Tap a tile on the path!'); return; }
-            spendPower(k); S.aiming = null;
-            S.zones.push({ kind: 'lava', tiles, set: new Set(tiles.map(([a, b]) => a + ',' + b)), t: POWERS.pele.dur, max: POWERS.pele.dur });
+            if (!tiles) { fail(uid, 'Tap a tile on the path!'); return false; }
+            spendPower(uid, k);
+            S.zones.push({ kind: 'lava', tiles, set: new Set(tiles.map(([a, b]) => a + ',' + b)), t: POWERS.pele.dur, max: POWERS.pele.dur, by: uid });
             audio.play('boom'); S.shake = 6;
             showBanner('BLESSING OF PELE', 'THE PATH RUNS WITH LAVA!');
             for (const [a, b] of tiles) for (let i = 0; i < 4; i++) addPart(a * T + 8, b * T + 8, i % 2 ? '#f28c28' : '#d93838', 60);
         } else if (k === 'pot') {
-            spendPower(k); S.aiming = null;
-            S.zones.push({ kind: 'pot', x, y, r: POWERS.pot.radius * T, t: POWERS.pot.dur, max: POWERS.pot.dur });
+            spendPower(uid, k);
+            S.zones.push({ kind: 'pot', x, y, r: POWERS.pot.radius * T, t: POWERS.pot.dur, max: POWERS.pot.dur, by: uid });
             audio.play('net');
             addFloat(x, y - 14, 'CRAB POT!', '#bae6fd');
         } else if (k === 'poi') {
-            spendPower(k); S.aiming = null;
-            S.drops.push({ x, y, t: 0, dur: 0.6 });
+            spendPower(uid, k);
+            S.drops.push({ x, y, t: 0, dur: 0.6, by: uid });
             audio.play('fire');
         }
         refreshPowerBar();
+        return true;
+    }
+
+    function spendPower(uid, k) {
+        const p = (uid === NET.me ? S.pw : pwOf(uid))[k];
+        p.charges -= 1; p.cd = POWER_CD;
+        refreshPowerBar();
+    }
+
+    // ---- actions: every tap goes through here so co-op guests can send it to the host ----
+    function act(a, d = {}) {
+        if (NET.mode === 'guest') { if (C.session) C.session.sendToHost({ t: 'act', a, ...d }); return; }
+        doAction(NET.me, a, d);
+    }
+    function doAction(uid, a, d) {
+        if (S.screen !== 'play' && S.screen !== 'coop' && a !== 'unlocks') return;
+        const was = NET.inSim; NET.inSim = true;
+        try {
+            if (a === 'place') placeTower(String(d.type), d.c | 0, d.r | 0, uid);
+            else if (a === 'upgrade' || a === 'sell' || a === 'target') {
+                const t = S.towers.find((x) => x.id === d.id);
+                if (!t) return;
+                if (a === 'upgrade') upgradeTower(t, uid);
+                else if (a === 'sell') sellTower(t, uid);
+                else if (ownsTower(t, uid) && TARGET_MODES.includes(d.v)) t.target = d.v;
+            } else if (a === 'wave') startNextWave();
+            else if (a === 'power') usePower(uid, String(d.k), d.x, d.y);
+            else if (a === 'unlocks') { const p = pwOf(uid); for (const k of POWER_ORDER) p[k].unlocked = (d.n | 0) >= POWERS[k].need; }
+        } finally { NET.inSim = was; }
     }
 
     // contiguous stretch of path through a tile: the horizontal run, or the vertical one if that's longer
@@ -1759,7 +1849,7 @@
     }
 
     function updatePowers(dt) {
-        for (const k of POWER_ORDER) { const p = S.pw[k]; if (p && p.cd > 0) p.cd = Math.max(0, p.cd - dt); }
+        for (const uid in S.pwAll) for (const k of POWER_ORDER) { const p = S.pwAll[uid][k]; if (p && p.cd > 0) p.cd = Math.max(0, p.cd - dt); }
         for (const k in S.buffs) if (S.buffs[k] > 0) S.buffs[k] = Math.max(0, S.buffs[k] - dt);
         for (const z of S.zones) {
             z.t -= dt;
@@ -1771,12 +1861,12 @@
                     if (!z.set.has(Math.floor(e.x / T) + ',' + Math.floor(e.y / T))) continue;
                     const pct = POWERS.pele.pct * (e.boss ? 1 / 3 : e.mini ? 0.5 : 1);
                     e.burn = 0.25;
-                    hurt(e, e.maxHp * pct * dt, { pierce: true, quiet: true, power: true });
+                    hurt(e, e.maxHp * pct * dt, { pierce: true, quiet: true, power: true, by: z.by });
                 }
             }
             if (z.kind === 'lava' && Math.random() < 0.5) {
                 const [a, b] = z.tiles[Math.floor(Math.random() * z.tiles.length)];
-                S.fx.push({ kind: 'ember', x: a * T + 2 + Math.random() * 12, y: b * T + 10, life: 0.6 });
+                fx({ kind: 'ember', x: a * T + 2 + Math.random() * 12, y: b * T + 10, life: 0.6 });
             }
         }
         S.zones = S.zones.filter((z) => z.t > 0);
@@ -1785,8 +1875,8 @@
             if (d.t >= d.dur && !d.done) {
                 d.done = true;
                 const R = POWERS.poi.radius * T, dmg = Math.round(POWERS.poi.dmg * S.island.mult * (1 + 0.09 * Math.max(0, S.wave - 1)));
-                for (const e of S.enemies) if (!e.dead && (e.x - d.x) ** 2 + (e.y - d.y) ** 2 <= R * R) hurt(e, dmg, { power: true });
-                S.fx.push({ kind: 'boom', x: d.x, y: d.y, r: R, life: 0.4 });
+                for (const e of S.enemies) if (!e.dead && (e.x - d.x) ** 2 + (e.y - d.y) ** 2 <= R * R) hurt(e, dmg, { power: true, by: d.by });
+                fx({ kind: 'boom', x: d.x, y: d.y, r: R, life: 0.4 });
                 for (let i = 0; i < 16; i++) addPart(d.x, d.y, i % 2 ? '#a7b0be' : '#e8c88f', 80);
                 addFloat(d.x, d.y - 16, 'POUND!', '#e5e7eb');
                 S.shake = 9; audio.play('boom');
@@ -1796,22 +1886,28 @@
         refreshPowerBarTimers();
     }
 
+    function addProj(p) {
+        S.projs.push(p);
+        rec(['j', { kind: p.kind, x: Math.round(p.x), y: Math.round(p.y), tx: Math.round(p.tx), ty: Math.round(p.ty), tid: p.target ? p.target.id : 0,
+            speed: p.speed, lob: p.lob ? 1 : 0, sx: p.sx, sy: p.sy, dur: p.dur, h: p.h }]);
+    }
+
     function fireTower(t, L, tgt) {
         if (t.type === 'eddie') {
             const targets = [tgt];
             if (L.multi > 1) { const t2 = pickTarget(t, L.range * T, true, tgt); if (t2) targets.push(t2); }
-            for (const e of targets) S.projs.push({ kind: 'coconut', x: t.x, y: t.y - 8, tx: e.x, ty: e.y, target: e, speed: 170, dmg: L.dmg });
+            for (const e of targets) addProj({ kind: 'coconut', x: t.x, y: t.y - 8, tx: e.x, ty: e.y, target: e, speed: 170, dmg: L.dmg, by: t.owner });
             audio.play('toss');
         } else if (t.type === 'kai') {
-            S.projs.push({ kind: 'water', x: t.x, y: t.y - 6, tx: tgt.x, ty: tgt.y, target: tgt, speed: 140, dmg: L.dmg, splash: L.splash, knock: L.knock });
+            addProj({ kind: 'water', x: t.x, y: t.y - 6, tx: tgt.x, ty: tgt.y, target: tgt, speed: 140, dmg: L.dmg, splash: L.splash, knock: L.knock, by: t.owner });
             audio.play('toss');
         } else if (t.type === 'malia') {
-            S.projs.push({ kind: 'net', lob: true, sx: t.x, sy: t.y - 8, x: t.x, y: t.y - 8, tx: tgt.x, ty: tgt.y, t: 0, dur: 0.55, h: 14, dmg: L.dmg, stun: L.stun, radius: L.radius });
+            addProj({ kind: 'net', lob: true, sx: t.x, sy: t.y - 8, x: t.x, y: t.y - 8, tx: tgt.x, ty: tgt.y, t: 0, dur: 0.55, h: 14, dmg: L.dmg, stun: L.stun, radius: L.radius, by: t.owner });
             audio.play('net');
         } else if (t.type === 'cannon') {
             // lead the target a little
             const lead = posAt(tgt.dist + tgt.spd * T * 0.5 * (tgt.stunT > 0 ? 0 : 1));
-            S.projs.push({ kind: 'ball', lob: true, sx: t.x + 6, sy: t.y - 12, x: t.x + 6, y: t.y - 12, tx: lead.x, ty: lead.y, t: 0, dur: 0.75, h: 28, dmg: L.dmg, splash: L.splash });
+            addProj({ kind: 'ball', lob: true, sx: t.x + 6, sy: t.y - 12, x: t.x + 6, y: t.y - 12, tx: lead.x, ty: lead.y, t: 0, dur: 0.75, h: 28, dmg: L.dmg, splash: L.splash, by: t.owner });
             audio.play('fire');
         }
     }
@@ -1819,34 +1915,34 @@
     function land(p) {
         p.done = true;
         if (p.kind === 'coconut') {
-            if (p.target && !p.target.dead) { hurt(p.target, p.dmg, { proj: true }); audio.play('hit'); addPart(p.x, p.y, '#8a5a2b', 30); }
+            if (p.target && !p.target.dead) { hurt(p.target, p.dmg, { proj: true, by: p.by }); audio.play('hit'); addPart(p.x, p.y, '#8a5a2b', 30); }
         } else if (p.kind === 'water') {
             const R = p.splash * T;
-            S.fx.push({ kind: 'ring', x: p.x, y: p.y, r: 2, max: R, color: '#bdf3ff', life: 0.5 });
+            fx({ kind: 'ring', x: p.x, y: p.y, r: 2, max: R, color: '#bdf3ff', life: 0.5 });
             for (let i = 0; i < 8; i++) addPart(p.x, p.y, '#5fd4e6', 50);
             for (const e of S.enemies) {
                 if (e.dead || e.air || (e.x - p.x) ** 2 + (e.y - p.y) ** 2 > R * R) continue;
-                hurt(e, p.dmg);
+                hurt(e, p.dmg, { by: p.by });
                 e.dist = Math.max(-4, e.dist - p.knock * T * (e.boss ? 0.25 : 1));
             }
             audio.play('splash');
         } else if (p.kind === 'net') {
             const R = p.radius * T;
-            S.fx.push({ kind: 'netfx', x: p.x, y: p.y, r: R, life: 0.6 });
+            fx({ kind: 'netfx', x: p.x, y: p.y, r: R, life: 0.6 });
             for (const e of S.enemies) {
                 if (e.dead || (e.x - p.x) ** 2 + (e.y - p.y) ** 2 > R * R) continue;
-                hurt(e, p.dmg);
+                hurt(e, p.dmg, { by: p.by });
                 if (e.boss) { e.slowT = p.stun; e.slowAmt = 0.5; }
                 else e.stunT = Math.max(e.stunT, p.stun);
             }
         } else if (p.kind === 'ball') {
             const R = p.splash * T;
-            S.fx.push({ kind: 'boom', x: p.x, y: p.y, r: R, life: 0.4 });
+            fx({ kind: 'boom', x: p.x, y: p.y, r: R, life: 0.4 });
             for (let i = 0; i < 12; i++) addPart(p.x, p.y, i % 2 ? '#3b7dd8' : '#f7d038', 70);
             if (Math.random() < 0.35) addFloat(p.x, p.y - 10, 'WHAP!', '#bfdbfe');
             for (const e of S.enemies) {
                 if (e.dead || (e.x - p.x) ** 2 + (e.y - p.y) ** 2 > R * R) continue;
-                hurt(e, p.dmg);
+                hurt(e, p.dmg, { by: p.by });
             }
             S.shake = Math.max(S.shake, 2);
             audio.play('whap');
@@ -1855,10 +1951,12 @@
 
     function addPart(x, y, color, spd) {
         if (S.parts.length > 300) return;
+        rec(['p', Math.round(x), Math.round(y), color, spd]);
         const a = Math.random() * Math.PI * 2, v = spd * (0.4 + Math.random() * 0.6);
         S.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - spd * 0.4, color, life: 0.4 + Math.random() * 0.3 });
     }
-    function addFloat(x, y, text, color) { S.floats.push({ x, y, text, color, life: 1 }); }
+    function addFloat(x, y, text, color) { rec(['f', Math.round(x), Math.round(y), text, color]); S.floats.push({ x, y, text, color, life: 1 }); }
+    function fx(o) { rec(['x', o]); S.fx.push(o); }
 
     function updateFx(dt) {
         for (const p of S.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt; p.life -= dt; }
@@ -1980,6 +2078,11 @@
             if (Math.random() < 0.3) S.fx.push({ kind: 'ember', x: fx + Math.random() * 6 - 3, y: fy - 5, life: 0.6 });
         }
         if (t.type === 'kimo' && t.anim > 0) { ctx.fillStyle = '#fff3b0'; ctx.fillRect(t.x - 1, t.y + 1, 3, 1); }
+        // owner badge (co-op)
+        if (NET.mode !== 'solo' && t.owner) {
+            ctx.fillStyle = OUT; ctx.fillRect(t.x + 4, t.y + 6, 5, 4);
+            ctx.fillStyle = NET.colors[t.owner] || '#ffffff'; ctx.fillRect(t.x + 5, t.y + 7, 3, 2);
+        }
         // level pips
         for (let i = 0; i <= t.lvl; i++) {
             ctx.fillStyle = OUT; ctx.fillRect(t.x - 5 + i * 4, t.y + 9 - 2, 3, 3);
@@ -2182,10 +2285,12 @@
     const $ = (id) => document.getElementById(id);
     let toastTimer = null, bannerTimer = null;
     function toast(html, ms = 2200) {
+        rec(['t', html, ms]);
         const el = $('toast'); el.innerHTML = html; el.classList.add('show');
         clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), ms);
     }
     function showBanner(title, sub) {
+        rec(['b', title, sub]);
         const el = $('banner'); el.innerHTML = `${title}<small>${sub || ''}</small>`; el.classList.add('show');
         clearTimeout(bannerTimer); bannerTimer = setTimeout(() => el.classList.remove('show'), 2200);
     }
@@ -2236,7 +2341,10 @@
             b.addEventListener('pointerleave', () => { S.previewType = null; });
             b.addEventListener('click', () => {
                 if (!S.buildTile) return;
-                placeTower(type, S.buildTile.c, S.buildTile.r);
+                const { c, r } = S.buildTile;
+                if (S.shells < TOWERS[type].cost) { audio.play('error'); toast('Not enough shells 🐚'); return; }
+                act('place', { type, c, r });
+                if (NET.mode === 'guest') closeSheets();
             });
             grid.appendChild(b);
         }
@@ -2303,6 +2411,7 @@
         if (L.stun) lines.push(`FREEZE ${L.stun}s`);
         if (L.knock) lines.push(`PUSHBACK ${L.knock} TILE`);
         lines.push(`RANGE ${L.range} · ${d.air ? 'HITS BIRDS' : 'GROUND ONLY'}`);
+        if (NET.mode !== 'solo' && t.owner) lines.push(`<span style="color:${NET.colors[t.owner] || '#fff'}">■</span> OWNER: ${escapeHtml(NET.names[t.owner] || 'PLAYER')}${t.owner === NET.me ? ' (YOU)' : ''}`);
         $('info-stats').innerHTML = lines.join('<br>');
         $('btn-target').style.visibility = TOWERS[t.type].aura ? 'hidden' : 'visible';
         $('btn-target').textContent = t.target.toUpperCase();
@@ -2312,7 +2421,10 @@
         const t = S.selTower; if (!t) return;
         const d = TOWERS[t.type];
         const up = $('btn-upgrade');
-        if (t.lvl >= 2) { up.disabled = true; up.innerHTML = 'MAX<br>LEVEL'; }
+        const mine = ownsTower(t, NET.me);
+        $('btn-sell').disabled = !mine; $('btn-target').disabled = !mine;
+        if (!mine) { up.disabled = true; up.innerHTML = 'NOT<br>YOURS'; }
+        else if (t.lvl >= 2) { up.disabled = true; up.innerHTML = 'MAX<br>LEVEL'; }
         else { up.disabled = S.shells < d.up[t.lvl]; up.innerHTML = `UPGRADE<br>🐚${d.up[t.lvl]}`; }
         $('btn-sell').innerHTML = `SELL<br>+${Math.floor(t.spent * 0.7)}`;
     }
@@ -2413,6 +2525,10 @@
             (won ? `COCONUTS LEFT <b>${S.lives}</b> · BONUS <b>${bonus.toLocaleString()}</b><br>` : '') + `SCORE <b>${S.score.toLocaleString()}</b>`;
         const prog = loadProgress();
         $('btn-next').style.display = won && !S.island.kind && S.island.id < 3 && prog.unlocked > S.island.id ? '' : 'none';
+        if (NET.mode === 'host') $('btn-again').textContent = '▶ NEW CO-OP MAP';
+        else if (NET.mode === 'guest') $('btn-again').textContent = 'WAITING FOR HOST…';
+        else $('btn-again').textContent = '↻ PLAY AGAIN';
+        $('btn-again').disabled = NET.mode === 'guest';
         $('end-name').value = (localStorage.getItem(NAME_KEY) || '');
         $('btn-submit').disabled = S.score <= 0;
         $('btn-submit').textContent = 'POST';
@@ -2438,8 +2554,18 @@
         renderCoop();
     }
 
+    function coopNewGame() {
+        if (!C.session || NET.mode !== 'host') return;
+        const mode = S.island.kind === 'daily' ? 'daily' : 'random';
+        const payload = { mode, seed: mode === 'daily' ? dailySeed() : (Math.random() * 4294967296) >>> 0 };
+        C.session.broadcast({ t: 'newgame', payload });
+        S.over = false;
+        launchCoop(payload);
+    }
+
     function leaveCoop(toTitle = true) {
         if (C.session) C.session.leave();
+        resetNet();
         C.session = null; C.view = 'menu'; C.ready = false; C.busy = false;
         if (toTitle) { S.screen = 'title'; showScreen('scr-title'); }
     }
@@ -2449,15 +2575,33 @@
         else if (type === 'host-left') { C.view = 'menu'; C.err = 'The host left the room.'; C.session = null; if (S.screen === 'coop') renderCoop(); else toast('Co-op: the host disconnected. You can keep playing solo.'); }
         else if (type === 'kicked') { C.view = 'menu'; C.err = 'You were removed from the room.'; C.session = null; renderCoop(); }
         else if (type === 'message' && data.msg && data.msg.t === '_left') { if (S.screen === 'play') toast(`${escapeHtml(data.msg.name)} left co-op`); }
+        else if (type === 'message' && data.msg && data.msg.t === 'act' && NET.mode === 'host') doAction(data.from, data.msg.a, data.msg);
+        else if (type === 'message' && data.msg && data.msg.t === 'toast') { audio.play('error'); toast(escapeHtml(data.msg.html)); }
+        else if (type === 'message' && data.msg && data.msg.t === 'newgame' && NET.mode === 'guest') { S.over = false; launchCoop(data.msg.payload); }
+        else if (type === 'state-update') applySnap(data);
         else if (type === 'start') launchCoop(data);
         else if (type === 'migrating') {
             const nh = (C.session && C.session.roster.find((p) => p.uid === data.newHost)) || {};
             toast(`🔌 The host left. Handing off to ${escapeHtml(nh.name || 'the next player')}…`, 4000);
-        } else if (type === 'became-host') toast("👑 You're the new host! Everyone is reconnecting to you.", 4000);
+        } else if (type === 'became-host') {
+            // take over the battle from the last update we got
+            if (NET.mode === 'guest') {
+                for (const e of S.enemies) { e.dist = e.tdist != null ? e.tdist : e.dist; const p = posAt(e.dist); e.x = p.x; e.y = p.y; }
+                S.projs = []; NET.outbox = [];
+                for (const t of S.towers) { t.cd = t.cd || 0.3; t.stun = t.stun || 0; t.target = t.target || 'first'; t.aimDx = t.aimDx || 1; }
+                NET.mode = 'host'; $('btn-speed').disabled = false;
+            }
+            toast("👑 You're the new host! Everyone is reconnecting to you.", 4000);
+        }
         else if (type === 'host-migrated') {
             const nh = (C.session && C.session.roster.find((p) => p.uid === data.host)) || {};
             toast(`✅ Reconnected. ${escapeHtml(nh.name || 'The new host')} is hosting now.`, 3500);
-        } else if (type === 'migrate-failed') { C.session = null; toast("Couldn't reconnect to the group. You can keep playing solo.", 4500); }
+        } else if (type === 'migrate-failed') {
+            C.session = null;
+            if (NET.mode === 'guest') { for (const e of S.enemies) { e.dist = e.tdist != null ? e.tdist : e.dist; } S.projs = []; }
+            NET.mode = 'solo'; $('btn-speed').disabled = false;
+            toast("Couldn't reconnect to the group. You can keep playing solo.", 4500);
+        }
     }
 
     async function hostRoom() {
@@ -2509,11 +2653,154 @@
         C.session.setSettings({ mode, seed: mode === 'daily' ? dailySeed() : C.seed });
     }
 
+    // ---- shared battle: the host sends the whole game ~10x a second; guests draw it ----
+    const r1 = (v) => Math.round((+v || 0) * 10) / 10;
+    function makeSnap() {
+        return {
+            v: 1, clk: r1(S.clock), w: S.wave, wd: S.waveDone ? 1 : 0, cw: S.chargedWave, lv: S.lives, sc: S.score, k: S.kills,
+            sp: S.speed, sh: r1(S.shake), it: audio.intensity, ov: S.over ? (S.won ? 1 : 2) : 0, bn: S.endBonus || 0,
+            wl: { ...S.wallets, [NET.me]: S.shells }, pw: S.pwAll, bf: S.buffs,
+            q: S.queue.map((q) => [r1(q.at), q.type]),
+            e: S.enemies.map((e) => [e.id, e.type, r1(e.dist), r1(e.hp), e.maxHp, r1(e.stunT), r1(e.slowT), e.slowAmt, r1(e.abilT), r1(e.auraSlow), e.burn > 0 ? 1 : 0, e.lastBy || '']),
+            t: S.towers.map((t) => [t.id, t.type, t.c, t.r, t.lvl, t.owner || '', r1(t.cd), r1(t.stun), t.spent, t.target, t.aimDx, r1(t.anim)]),
+            z: S.zones.map((z) => ({ kind: z.kind, tiles: z.tiles, x: z.x, y: z.y, r: z.r, t: r1(z.t), max: z.max, by: z.by })),
+            d: S.drops.map((d) => ({ x: d.x, y: d.y, t: r1(d.t), dur: d.dur, done: !!d.done, by: d.by })),
+            nx: nextId,
+            ev: NET.outbox.splice(0)
+        };
+    }
+
+    function applySnap(sn) {
+        if (!sn || NET.mode !== 'guest' || (S.screen !== 'play' && S.screen !== 'end')) return;
+        const now = performance.now() / 1000;
+        NET.lastSnap = now;
+        S.clock = sn.clk; S.wave = sn.w; S.waveDone = !!sn.wd; S.chargedWave = sn.cw; S.lives = sn.lv; S.score = sn.sc; S.kills = sn.k;
+        S.speed = sn.sp; S.shake = Math.max(S.shake, sn.sh); audio.intensity = sn.it;
+        S.wallets = sn.wl || {}; S.shells = S.wallets[NET.me] || 0;
+        S.pwAll = sn.pw || {}; S.pw = S.pwAll[NET.me] || pwOf(NET.me); S.buffs = sn.bf || { musubi: 0, pineapple: 0 };
+        S.queue = (sn.q || []).map(([at, type]) => ({ at, type }));
+        if (sn.nx) nextId = Math.max(nextId, sn.nx);
+        // crabs: keep the same objects so they glide smoothly between updates
+        const seen = new Set();
+        for (const a of sn.e || []) {
+            const [id, type, dist, hp, maxHp, stunT, slowT, slowAmt, abilT, aura, burn, lastBy] = a;
+            let e = NET.emap.get(id);
+            if (!e) { e = makeEnemy(type, id, hp, maxHp, dist); e.tdist = dist; e.v = 0; e.tAt = now; NET.emap.set(id, e); }
+            else {
+                const dtS = Math.max(0.05, now - e.tAt);
+                e.v = Math.max(-40, Math.min(e.spd * T * 2, (dist - e.tdist) / dtS));
+                if (hp < e.hp - 0.5) e.flash = 0.08;
+            }
+            Object.assign(e, { tdist: dist, tAt: now, hp, maxHp, stunT, slowT, slowAmt, abilT, auraSlow: aura, burn: burn ? 0.25 : 0, lastBy: lastBy || undefined });
+            seen.add(id);
+        }
+        for (const id of [...NET.emap.keys()]) if (!seen.has(id)) NET.emap.delete(id);
+        S.enemies = [...NET.emap.values()];
+        // defenders
+        const tseen = new Set();
+        for (const a of sn.t || []) {
+            const [id, type, c, r, lvl, owner, cd, stun, spent, target, aimDx, anim] = a;
+            let t = NET.tmap.get(id);
+            if (!t) { t = { id, type, c, r, x: c * T + 8, y: r * T + 8 }; NET.tmap.set(id, t); }
+            Object.assign(t, { lvl, owner: owner || undefined, cd, stun, spent, target, aimDx, anim: Math.max(t.anim || 0, anim) });
+            tseen.add(id);
+        }
+        for (const id of [...NET.tmap.keys()]) if (!tseen.has(id)) NET.tmap.delete(id);
+        S.towers = [...NET.tmap.values()];
+        if (S.selTower && !NET.tmap.has(S.selTower.id)) closeSheets();
+        if (S.buildTile && towerAt(S.buildTile.c, S.buildTile.r)) closeSheets();
+        S.zones = (sn.z || []).map((z) => (z.kind === 'lava' ? { ...z, set: new Set(z.tiles.map(([a, b]) => a + ',' + b)) } : z));
+        S.drops = sn.d || [];
+        // sounds, effects, banners from the host
+        for (const ev of sn.ev || []) {
+            switch (ev[0]) {
+                case 's': audio.play(ev[1]); break;
+                case 'p': addPart(ev[1], ev[2], ev[3], ev[4]); break;
+                case 'f': addFloat(ev[1], ev[2], ev[3], ev[4]); break;
+                case 'x': S.fx.push(ev[1]); break;
+                case 'b': showBanner(ev[1], ev[2]); break;
+                case 't': toast(ev[1], ev[2]); break;
+                case 'j': {
+                    const j = ev[1];
+                    S.projs.push({ ...j, lob: !!j.lob, target: j.tid ? NET.emap.get(j.tid) : null, t: 0, visual: true });
+                    break;
+                }
+            }
+        }
+        if (sn.ov && !S.over) {
+            S.over = true; S.won = sn.ov === 1; audio.intensity = 0;
+            setTimeout(() => showEnd(S.won, sn.bn), 900);
+        }
+        updateHUD();
+        refreshPowerBar();
+        if (S.selTower && !$('sheet-info').classList.contains('hidden')) refreshInfo();
+        $('btn-speed').textContent = `▶${S.speed}`;
+    }
+
+    // guests don't simulate: they glide crabs toward the host's positions and animate visuals
+    function guestUpdate(dt) {
+        S.time += dt;
+        if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 20);
+        updateFx(dt);
+        if (S.screen !== 'play') return;
+        const now = performance.now() / 1000;
+        for (const e of S.enemies) {
+            const target = e.tdist + e.v * Math.min(0.25, now - e.tAt);
+            e.dist += (target - e.dist) * Math.min(1, dt * 12);
+            const p = posAt(e.dist); e.x = p.x; e.y = p.y;
+            if (Math.abs(p.dx) > 0.1) e.dx = p.dx;
+            e.flash = Math.max(0, e.flash - dt);
+        }
+        for (const t of S.towers) t.anim = Math.max(0, (t.anim || 0) - dt);
+        for (const p of S.projs) {
+            if (p.lob) {
+                p.t += dt;
+                const f = Math.min(1, p.t / p.dur);
+                p.x = p.sx + (p.tx - p.sx) * f; p.y = p.sy + (p.ty - p.sy) * f - Math.sin(f * Math.PI) * p.h;
+                if (f >= 1) p.done = true;
+            } else {
+                if (p.target && NET.emap.has(p.target.id)) { p.tx = p.target.x; p.ty = p.target.y - 4; }
+                const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), step = p.speed * dt;
+                if (d <= step + 1) p.done = true; else { p.x += dx / d * step; p.y += dy / d * step; }
+            }
+        }
+        S.projs = S.projs.filter((p) => !p.done);
+        for (const d of S.drops) d.t += dt;
+        for (const z of S.zones) z.t -= dt;
+        refreshPowerBarTimers();
+        // no word from the host for a while (their screen may be off)
+        if (NET.lastSnap && now - NET.lastSnap > 3 && !S.over && !(C.session && C.session.migrating)) {
+            if (!NET.stallWarned) { NET.stallWarned = true; toast('Waiting for the host… (their screen may be off)', 3000); }
+        } else NET.stallWarned = false;
+    }
+
+    function step(dt) {
+        if (NET.mode === 'guest') return guestUpdate(dt);
+        NET.inSim = true;
+        try { update(dt); } finally { NET.inSim = false; }
+    }
+
+    function resetNet() {
+        NET.mode = 'solo'; NET.me = 'me'; NET.players = []; NET.colors = {}; NET.names = {}; NET.hpMult = 1; NET.outbox = [];
+        $('btn-speed').disabled = false;
+    }
+
     function launchCoop(payload) {
+        const sess = C.session;
+        if (!sess) return;
         const kind = payload && payload.mode === 'daily' ? 'daily' : 'coop';
+        NET.mode = sess.role === 'host' ? 'host' : 'guest';
+        NET.me = sess.me.uid;
+        NET.players = sess.roster.map((p) => ({ uid: p.uid, name: p.name }));
+        NET.colors = {}; NET.names = {};
+        NET.players.forEach((p, i) => { NET.colors[p.uid] = OWNER_COLORS[i % OWNER_COLORS.length]; NET.names[p.uid] = p.name; });
+        NET.hpMult = 1 + 0.4 * (NET.players.length - 1);
+        NET.sendAcc = 0; NET.lastSnap = 0;
+        S.speed = 1; $('btn-speed').textContent = '▶1'; $('btn-speed').disabled = NET.mode === 'guest';
         startIsland(makeIsland(kind, payload.seed >>> 0));
-        const names = (C.session ? C.session.roster : []).map((p) => p.name).join(', ');
-        setTimeout(() => toast(`🤝 Co-op island with ${escapeHtml(names)}!<br><span style="color:#99f6e4">Shared battles are coming next: for now everyone defends this same island on their own screen.</span>`, 6000), 600);
+        if (NET.mode === 'guest') sess.sendToHost({ t: 'act', a: 'unlocks', n: loadProgress().unlocked });
+        const others = NET.players.filter((p) => p.uid !== NET.me).map((p) => `<span style="color:${NET.colors[p.uid]}">${escapeHtml(p.name)}</span>`).join(', ');
+        setTimeout(() => toast(`🤝 Co-op with ${others}!<br><span style="color:#99f6e4">Shells are yours; coconuts are shared. Your defenders have your color.</span>`, 5000), 600);
     }
 
     function renderCoop() {
@@ -2655,8 +2942,9 @@
     window.addEventListener('resize', fitCanvas);
 
     function wireUI() {
-        $('btn-wave').addEventListener('click', () => { audio.init(); startNextWave(); });
+        $('btn-wave').addEventListener('click', () => { audio.init(); act('wave'); });
         $('btn-speed').addEventListener('click', () => {
+            if (NET.mode === 'guest') return;
             S.speed = S.speed === 1 ? 2 : S.speed === 2 ? 3 : 1;
             $('btn-speed').textContent = `▶${S.speed}`; audio.play('click');
         });
@@ -2664,11 +2952,11 @@
         $('btn-sfx').addEventListener('click', () => { audio.init(); audio.setSfx(!audio.sfxOn); $('btn-sfx').classList.toggle('off', !audio.sfxOn); $('btn-sfx').textContent = audio.sfxOn ? '🔊' : '🔈'; });
         $('btn-menu').addEventListener('click', () => {
             audio.play('click');
-            if (S.screen === 'play' && !S.over) { S.paused = true; showScreen('scr-pause'); }
+            if (S.screen === 'play' && !S.over) { if (NET.mode === 'solo') S.paused = true; $('btn-restart').style.display = NET.mode === 'guest' ? 'none' : ''; showScreen('scr-pause'); }
             else { showScreen('scr-title'); S.screen = 'title'; }
         });
         $('btn-resume').addEventListener('click', () => { S.paused = false; showScreen(null); });
-        $('btn-restart').addEventListener('click', () => { S.restart && S.restart(); });
+        $('btn-restart').addEventListener('click', () => { if (NET.mode === 'host') coopNewGame(); else if (NET.mode === 'solo') S.restart && S.restart(); });
         $('btn-quit').addEventListener('click', () => { S.screen = 'title'; S.paused = false; audio.intensity = 0; leaveCoop(false); showScreen('scr-title'); });
         $('btn-play').addEventListener('click', () => { audio.init(); audio.play('click'); islandList(); showScreen('scr-islands'); });
         $('btn-help').addEventListener('click', () => { audio.init(); audio.play('click'); showScreen('scr-help'); });
@@ -2679,25 +2967,27 @@
         for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => { audio.play('click'); closeSheets(); });
         $('btn-target').addEventListener('click', () => {
             const t = S.selTower; if (!t) return;
-            t.target = TARGET_MODES[(TARGET_MODES.indexOf(t.target) + 1) % TARGET_MODES.length];
+            const v = TARGET_MODES[(TARGET_MODES.indexOf(t.target) + 1) % TARGET_MODES.length];
+            if (NET.mode === 'guest') t.target = v; // shown right away; the host confirms
+            act('target', { id: t.id, v });
             audio.play('click'); refreshInfo();
         });
-        $('btn-upgrade').addEventListener('click', () => { if (S.selTower) upgradeTower(S.selTower); });
-        $('btn-sell').addEventListener('click', () => { if (S.selTower) sellTower(S.selTower); });
+        $('btn-upgrade').addEventListener('click', () => { if (S.selTower) act('upgrade', { id: S.selTower.id }); });
+        $('btn-sell').addEventListener('click', () => { if (S.selTower) { act('sell', { id: S.selTower.id }); if (NET.mode === 'guest') closeSheets(); } });
         $('btn-submit').addEventListener('click', submitScore);
-        $('btn-again').addEventListener('click', () => { S.restart && S.restart(); });
+        $('btn-again').addEventListener('click', () => { if (NET.mode === 'host') coopNewGame(); else if (NET.mode === 'solo') S.restart && S.restart(); });
         $('btn-next').addEventListener('click', () => startIsland(Math.min(2, ISLANDS.indexOf(S.island) + 1)));
-        $('btn-end-title').addEventListener('click', () => { S.screen = 'title'; showScreen('scr-title'); });
+        $('btn-end-title').addEventListener('click', () => { if (NET.mode !== 'solo') leaveCoop(false); S.screen = 'title'; showScreen('scr-title'); });
         document.addEventListener('keydown', (e) => {
             if (S.screen !== 'play' || e.target.tagName === 'INPUT') return;
-            if (e.code === 'Space') { e.preventDefault(); startNextWave(); }
+            if (e.code === 'Space') { e.preventDefault(); act('wave'); }
             if (e.key === 'Escape') closeSheets();
             const n = parseInt(e.key, 10);
-            if (S.buildTile && n >= 1 && n <= 6) placeTower(TOWER_ORDER[n - 1], S.buildTile.c, S.buildTile.r);
-            if (S.selTower && e.key.toLowerCase() === 'u') upgradeTower(S.selTower);
+            if (S.buildTile && n >= 1 && n <= 6) { act('place', { type: TOWER_ORDER[n - 1], c: S.buildTile.c, r: S.buildTile.r }); if (NET.mode === 'guest') closeSheets(); }
+            if (S.selTower && e.key.toLowerCase() === 'u') act('upgrade', { id: S.selTower.id });
         });
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden && S.screen === 'play' && !S.over) { S.paused = true; showScreen('scr-pause'); }
+            if (document.hidden && S.screen === 'play' && !S.over && NET.mode === 'solo') { S.paused = true; showScreen('scr-pause'); }
         });
     }
 
@@ -2710,7 +3000,11 @@
         lastT = now;
         const total = dt * (S.screen === 'play' ? S.speed : 1);
         const steps = Math.ceil(total / (1 / 60));
-        for (let i = 0; i < steps; i++) update(total / steps);
+        for (let i = 0; i < steps; i++) step(total / steps);
+        if (NET.mode === 'host' && C.session && (S.screen === 'play' || S.screen === 'end')) {
+            NET.sendAcc += dt;
+            if (NET.sendAcc >= 0.1) { NET.sendAcc = 0; C.session.sendState(makeSnap()); }
+        }
         if (S.screen === 'play' && !S.over) {
             const b = $('btn-wave');
             const wantEarly = S.queue.length === 0 && S.enemies.length > 0 && S.wave < 10;
@@ -2741,7 +3035,7 @@
     }
 
     // test/debug hook
-    window.GROVE = { S, C, makeIsland, pacificDate, tick: update, buildMap, tapPower, aimPower, startIsland, startNextWave, placeTower, upgradeTower, TOWERS, ENEMIES, WAVES, ISLANDS };
+    window.GROVE = { S, C, NET, act, makeIsland, pacificDate, tick: update, buildMap, tapPower, aimPower, startIsland, startNextWave, placeTower, upgradeTower, TOWERS, ENEMIES, WAVES, ISLANDS };
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
