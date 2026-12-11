@@ -16,8 +16,16 @@
 //   s.setReady(true);  s.setSettings({ mode: 'daily' });  s.start({ seed: 123 });
 //   s.broadcast({ t: 'hello' });  s.sendToHost({ t: 'place', ... });
 //   s.leave();
+//   s.sendState(obj);            // host → everyone; also kept as the hand-off backup
 // Events: 'roster' (players[]), 'message' ({ from, msg }), 'start' (payload),
-//         'host-left', 'kicked', 'error' (text), 'state' (status string)
+//         'state-update' (obj from sendState), 'host-left' (lobby only), 'kicked',
+//         'state' (status string)
+// Host hand-off (after the match has started): if the host drops, the next player
+// in join order becomes host and everyone else reconnects to them automatically.
+//         'migrating' ({ oldHost, newHost })   → pause / show "reconnecting…"
+//         'became-host' ({ state, roster })     → you are host now; resume from state
+//         'host-migrated' ({ host })           → reconnected to the new host
+//         'migrate-failed'                     → couldn't reconnect; continue solo
 //
 // Test mode: add ?cooptest=1&name=ALICE to the page URL to use localStorage
 // instead of Firestore (two tabs in one browser can then join each other).
@@ -33,6 +41,19 @@ async function fs() {
         FS = { db: lb.db, ...m };
     }
     return FS;
+}
+async function retry(fn, tries = 4) {
+    let last;
+    for (let i = 0; i < tries; i++) {
+        try { return await fn(); } catch (e) {
+            last = e;
+            const code = (e && (e.code || e.message)) || '';
+            if (!/unavailable|offline|deadline|network|Failed to fetch|Importing a module/i.test(code)) throw e;
+            if (i === 0) FS = null; // re-import Firebase if the first load failed
+            await new Promise((r) => setTimeout(r, 1200 * (i + 1)));
+        }
+    }
+    throw last;
 }
 function lazyWatch(start) {
     let un = null, dead = false;
@@ -54,15 +75,13 @@ const TEST_MODE = params.get('cooptest') === '1';
 // ---------------------------------------------------------------------------
 const firestoreSignal = {
     async getRoom(code) {
-        const F = await fs();
-        const snap = await F.getDoc(F.doc(F.db, 'rooms', code));
+        const snap = await retry(async () => { const F = await fs(); return F.getDoc(F.doc(F.db, 'rooms', code)); });
         if (!snap.exists()) return null;
         const d = snap.data();
         return { ...d, createdAtMs: d.createdAt && d.createdAt.toMillis ? d.createdAt.toMillis() : Date.now() };
     },
     async createRoom(code, data) {
-        const F = await fs();
-        await F.setDoc(F.doc(F.db, 'rooms', code), { ...data, createdAt: F.serverTimestamp() });
+        await retry(async () => { const F = await fs(); return F.setDoc(F.doc(F.db, 'rooms', code), { ...data, createdAt: F.serverTimestamp() }); });
     },
     watchPeers(code, cb) {
         return lazyWatch((F) => F.onSnapshot(F.collection(F.db, 'rooms', code, 'peers'),
@@ -70,8 +89,7 @@ const firestoreSignal = {
             (err) => console.warn('[HTI_COOP] peers watch', err)));
     },
     async writeOffer(code, uid, name, offer) {
-        const F = await fs();
-        await F.setDoc(F.doc(F.db, 'rooms', code, 'peers', uid), { name, offer, createdAt: F.serverTimestamp() });
+        await retry(async () => { const F = await fs(); return F.setDoc(F.doc(F.db, 'rooms', code, 'peers', uid), { name, offer, createdAt: F.serverTimestamp() }); });
     },
     watchPeer(code, uid, cb) {
         return lazyWatch((F) => F.onSnapshot(F.doc(F.db, 'rooms', code, 'peers', uid),
@@ -79,8 +97,7 @@ const firestoreSignal = {
             (err) => console.warn('[HTI_COOP] peer watch', err)));
     },
     async writeAnswer(code, uid, answer) {
-        const F = await fs();
-        await F.updateDoc(F.doc(F.db, 'rooms', code, 'peers', uid), { answer });
+        await retry(async () => { const F = await fs(); return F.updateDoc(F.doc(F.db, 'rooms', code, 'peers', uid), { answer }); });
     },
     async deletePeer(code, uid) {
         try { const F = await fs(); await F.deleteDoc(F.doc(F.db, 'rooms', code, 'peers', uid)); } catch (e) {}
@@ -158,6 +175,14 @@ function newCode() {
     return s;
 }
 
+function backupCode(code, epoch) {
+    let h = 2166136261;
+    for (const ch of `${code}:${epoch}`) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    let s = '';
+    for (let i = 0; i < 5; i++) { s += CODE_CHARS[(h >>> 0) % CODE_CHARS.length]; h = Math.imul(h ^ (h >>> 13), 0x5bd1e995); }
+    return s;
+}
+
 function waitIce(pc, ms = 2500) {
     if (pc.iceGatheringState === 'complete') return Promise.resolve();
     return new Promise((resolve) => {
@@ -177,7 +202,8 @@ function create({ game, onEvent }) {
         role: null, code: null, status: 'idle', me: me(),
         peers: new Map(),           // host: uid → { pc, dc, name, ready, ping }
         hostLink: null,             // guest: { pc, dc }
-        roster: [], settings: {}, started: false, unsubs: [], pingTimer: null, handled: new Set()
+        roster: [], settings: {}, started: false, unsubs: [], pingTimer: null, handled: new Set(),
+        epoch: 0, baseCode: null, lastState: null, expected: null, migrating: false, discTimer: null
     };
     const setStatus = (s) => { S.status = s; emit('state', s); };
 
@@ -207,18 +233,25 @@ function create({ game, onEvent }) {
             code = c;
         }
         if (!code) throw new Error('Could not create a room. Try again.');
-        S.code = code;
-        S.unsubs.push(signal.watchPeers(code, (list) => list.forEach(handleOffer)));
-        S.pingTimer = setInterval(() => {
-            for (const p of S.peers.values()) safeSend(p.dc, { t: '_ping', ts: performance.now() });
-        }, 2000);
+        S.code = code; S.baseCode = code;
+        openRoomWatch(code);
         setStatus('lobby');
         pushRoster();
         return code;
     }
 
+    function openRoomWatch(code) {
+        S.unsubs.push(signal.watchPeers(code, (list) => list.forEach(handleOffer)));
+        clearInterval(S.pingTimer);
+        S.pingTimer = setInterval(() => {
+            for (const p of S.peers.values()) safeSend(p.dc, { t: '_ping', ts: performance.now() });
+        }, 2000);
+    }
+
     async function handleOffer(entry) {
-        if (!entry.offer || entry.answer || S.started) return;
+        if (!entry.offer || entry.answer) return;
+        // once a match is running, only players from that match may (re)connect
+        if (S.started && !(S.expected && S.expected.has(entry.uid))) return;
         const key = entry.uid + ':' + entry.offer.length + ':' + entry.offer.slice(-24);
         if (S.handled.has(key)) return;
         S.handled.add(key);
@@ -237,6 +270,11 @@ function create({ game, onEvent }) {
             peer.dc.onopen = () => {
                 peer.open = true;
                 signal.deletePeer(S.code, entry.uid);
+                if (S.expected) {
+                    S.expected.delete(entry.uid);
+                    if (S.expected.size === 0) { closeBackupRoom(); }
+                    safeSend(peer.dc, { t: '_start', payload: S.settings.startPayload || null, resume: true });
+                }
                 pushRoster();
             };
             peer.dc.onmessage = (m) => onHostMessage(entry.uid, m.data);
@@ -281,20 +319,26 @@ function create({ game, onEvent }) {
         if (!S.me.ok) throw new Error('Sign in with a registered account to play co-op.');
         const code = String(rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
         if (code.length !== 5) throw new Error('Room codes are 5 letters/numbers.');
-        S.role = 'guest'; S.code = code; setStatus('joining');
-        const room = await signal.getRoom(code);
-        if (!room) throw new Error('No room with that code. Check it and try again.');
+        S.role = 'guest'; S.code = code; S.baseCode = code; setStatus('joining');
+        await connectTo(code);
+        setStatus('lobby');
+        return code;
+    }
+
+    async function connectTo(code) {
+        const room = await signal.getRoom(code).catch((e) => { e.step = 'looking up the room'; throw e; });
+        if (!room) { const e = new Error('No room with that code. Check it and try again.'); e.noRoom = true; throw e; }
         if (room.game !== game) throw new Error('That room is for a different game.');
         if (Date.now() - room.createdAtMs > ROOM_MAX_AGE_MS) throw new Error('That room has expired.');
         if (room.hostUid === S.me.uid) throw new Error("That's your own room.");
 
         const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
         const dc = pc.createDataChannel('game', { ordered: true });
-        S.hostLink = { pc, dc };
+        S.hostLink = { pc, dc, hostUid: room.hostUid };
         await pc.setLocalDescription(await pc.createOffer());
         await waitIce(pc);
         await signal.deletePeer(code, S.me.uid); // clear any earlier attempt so this is a fresh create
-        await signal.writeOffer(code, S.me.uid, S.me.name, JSON.stringify(pc.localDescription));
+        await signal.writeOffer(code, S.me.uid, S.me.name, JSON.stringify(pc.localDescription)).catch((e) => { e.step = 'sending your join request'; throw e; });
 
         await new Promise((resolve, reject) => {
             const timer = setTimeout(() => { cleanup(); reject(new Error("Couldn't reach the host. Their network may block direct connections.")); }, JOIN_TIMEOUT_MS);
@@ -308,21 +352,92 @@ function create({ game, onEvent }) {
             dc.onopen = () => { cleanup(); resolve(); };
         });
 
+        const link = S.hostLink;
         dc.onmessage = (m) => onGuestMessage(m.data);
-        dc.onclose = () => { if (S.status !== 'left') { setStatus('left'); emit('host-left'); } };
+        dc.onclose = () => hostLost(link);
         pc.onconnectionstatechange = () => {
-            if ((pc.connectionState === 'failed' || pc.connectionState === 'closed') && S.status !== 'left') { setStatus('left'); emit('host-left'); }
+            const st = pc.connectionState;
+            if (st === 'failed' || st === 'closed') hostLost(link);
+            else if (st === 'disconnected') { clearTimeout(S.discTimer); S.discTimer = setTimeout(() => { if (pc.connectionState !== 'connected') hostLost(link); }, 4000); }
+            else if (st === 'connected') clearTimeout(S.discTimer);
         };
         safeSend(dc, { t: '_hello', name: S.me.name });
-        setStatus('lobby');
-        return code;
+        return room;
+    }
+
+    // ---------------- host hand-off ----------------
+    function hostLost(link) {
+        if (S.status === 'left' || S.migrating || link !== S.hostLink) return;
+        clearTimeout(S.discTimer);
+        try { link.pc.close(); } catch (e) {}
+        if (!S.started) { setStatus('left'); emit('host-left'); return; }
+        migrate(link.hostUid);
+    }
+
+    async function migrate(oldHost) {
+        S.migrating = true;
+        S.epoch += 1;
+        const order = S.roster.map((p) => p.uid).filter((uid) => uid !== oldHost);
+        const newHost = order[0];
+        const code = backupCode(S.baseCode, S.epoch);
+        emit('migrating', { oldHost, newHost });
+        if (newHost === S.me.uid) {
+            try {
+                await becomeHost(code, order.slice(1));
+                S.migrating = false;
+                emit('became-host', { state: S.lastState, roster: S.roster });
+            } catch (e) {
+                console.warn('[HTI_COOP] could not take over as host', e);
+                S.migrating = false; setStatus('left'); emit('migrate-failed');
+            }
+            return;
+        }
+        // everyone else waits for the new host's backup room, then reconnects
+        const deadline = Date.now() + 30000;
+        await new Promise((r) => setTimeout(r, 1500));
+        while (Date.now() < deadline && S.status !== 'left') {
+            try {
+                const room = await connectTo(code);
+                S.code = code;
+                S.migrating = false;
+                emit('host-migrated', { host: room.hostUid });
+                return;
+            } catch (e) {
+                if (!e.noRoom && !/reach the host/.test(e.message || '')) console.warn('[HTI_COOP] rejoin', e);
+                await new Promise((r) => setTimeout(r, 1500));
+            }
+        }
+        S.migrating = false;
+        if (S.status !== 'left') { setStatus('left'); emit('migrate-failed'); }
+    }
+
+    async function becomeHost(code, expect) {
+        S.role = 'host';
+        S.hostLink = null;
+        S.peers.clear();
+        S.handled = new Set();
+        S.expected = new Set(expect);
+        S.code = code;
+        await signal.createRoom(code, { hostUid: S.me.uid, hostName: S.me.name, game, max: MAX_PLAYERS });
+        openRoomWatch(code);
+        setStatus('playing');
+        pushRoster();
+        if (S.expected.size === 0) closeBackupRoom();
+        // stop waiting for players who never come back
+        setTimeout(() => { if (S.expected && S.expected.size) { S.expected.clear(); closeBackupRoom(); } }, 35000);
+    }
+
+    function closeBackupRoom() {
+        S.unsubs.forEach((u) => { try { u(); } catch (e) {} }); S.unsubs = [];
+        signal.deleteRoom(S.code);
     }
 
     function onGuestMessage(raw) {
         let msg; try { msg = JSON.parse(raw); } catch (e) { return; }
         if (msg.t === '_ping') { safeSend(S.hostLink.dc, { t: '_pong', ts: msg.ts }); return; }
         if (msg.t === '_roster') { S.roster = msg.players || []; S.settings = msg.settings || {}; emit('roster', S.roster); return; }
-        if (msg.t === '_start') { S.started = true; setStatus('playing'); emit('start', msg.payload); return; }
+        if (msg.t === '_start') { if (msg.resume) return; S.started = true; setStatus('playing'); emit('start', msg.payload); return; }
+        if (msg.t === '_state') { S.lastState = msg.s; emit('state-update', msg.s); return; }
         if (msg.t === '_kick') { leave(); emit('kicked'); return; }
         if (msg.t && msg.t[0] === '_') return;
         emit('message', { from: 'host', msg });
@@ -339,11 +454,18 @@ function create({ game, onEvent }) {
     async function start(payload) {
         if (S.role !== 'host') return;
         S.started = true;
+        S.settings.startPayload = payload;
         for (const p of S.peers.values()) safeSend(p.dc, { t: '_start', payload });
         setStatus('playing');
         S.unsubs.forEach((u) => u()); S.unsubs = [];
         signal.deleteRoom(S.code); // nobody new can join once the match starts
         emit('start', payload);
+    }
+    function sendState(obj) {
+        if (S.role !== 'host') return;
+        S.lastState = obj;
+        const msg = { t: '_state', s: obj };
+        for (const p of S.peers.values()) safeSend(p.dc, msg);
     }
     function broadcast(msg) { for (const p of S.peers.values()) safeSend(p.dc, msg); }
     function sendTo(uid, msg) { const p = S.peers.get(uid); if (p) safeSend(p.dc, msg); }
@@ -351,6 +473,8 @@ function create({ game, onEvent }) {
 
     function leave() {
         if (S.status === 'left') return;
+        S.migrating = false;
+        clearTimeout(S.discTimer);
         const wasHost = S.role === 'host';
         setStatus('left');
         S.unsubs.forEach((u) => { try { u(); } catch (e) {} }); S.unsubs = [];
@@ -358,7 +482,7 @@ function create({ game, onEvent }) {
         if (wasHost) {
             for (const p of S.peers.values()) { try { p.dc && p.dc.close(); p.pc.close(); } catch (e) {} }
             S.peers.clear();
-            if (S.code && !S.started) signal.deleteRoom(S.code);
+            if (S.code && (!S.started || S.expected)) signal.deleteRoom(S.code);
         } else if (S.hostLink) {
             try { S.hostLink.dc.close(); S.hostLink.pc.close(); } catch (e) {}
             if (S.code) signal.deletePeer(S.code, S.me.uid);
@@ -368,7 +492,8 @@ function create({ game, onEvent }) {
     const api = {
         get code() { return S.code; }, get role() { return S.role; }, get status() { return S.status; },
         get roster() { return S.roster; }, get settings() { return S.settings; }, get me() { return S.me; },
-        host, join, setReady, setSettings, kick, canStart, start, broadcast, sendTo, sendToHost, leave
+        get migrating() { return S.migrating; }, get lastState() { return S.lastState; },
+        host, join, setReady, setSettings, kick, canStart, start, sendState, broadcast, sendTo, sendToHost, leave
     };
     window.addEventListener('pagehide', leave);
     return api;

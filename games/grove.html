@@ -2450,6 +2450,14 @@
         else if (type === 'kicked') { C.view = 'menu'; C.err = 'You were removed from the room.'; C.session = null; renderCoop(); }
         else if (type === 'message' && data.msg && data.msg.t === '_left') { if (S.screen === 'play') toast(`${escapeHtml(data.msg.name)} left co-op`); }
         else if (type === 'start') launchCoop(data);
+        else if (type === 'migrating') {
+            const nh = (C.session && C.session.roster.find((p) => p.uid === data.newHost)) || {};
+            toast(`🔌 The host left. Handing off to ${escapeHtml(nh.name || 'the next player')}…`, 4000);
+        } else if (type === 'became-host') toast("👑 You're the new host! Everyone is reconnecting to you.", 4000);
+        else if (type === 'host-migrated') {
+            const nh = (C.session && C.session.roster.find((p) => p.uid === data.host)) || {};
+            toast(`✅ Reconnected. ${escapeHtml(nh.name || 'The new host')} is hosting now.`, 3500);
+        } else if (type === 'migrate-failed') { C.session = null; toast("Couldn't reconnect to the group. You can keep playing solo.", 4500); }
     }
 
     async function hostRoom() {
@@ -2484,10 +2492,14 @@
     }
 
     function coopError(e) {
-        const m = (e && (e.code || e.message)) || '';
-        if (/permission|insufficient/i.test(m)) return 'Co-op needs a registered account (and the co-op database rules published).';
-        if (/offline|unavailable|network/i.test(m)) return 'No connection. Check your internet and try again.';
-        return e && e.message ? e.message : 'Something went wrong. Try again.';
+        const code = (e && e.code) || '';
+        const m = `${code} ${(e && e.message) || ''}`;
+        const where = e && e.step ? ` (while ${e.step})` : '';
+        const detail = code ? ` [${code}]` : '';
+        console.warn('[co-op]', e);
+        if (/permission|insufficient/i.test(m)) return `Not allowed${where}. Make sure you're signed in and the co-op rules are published.${detail}`;
+        if (/offline|unavailable|network|Failed to fetch|Importing a module/i.test(m)) return `Couldn't reach the server${where} after several tries. Refresh the page and try again.${detail}`;
+        return `${e && e.message ? e.message : 'Something went wrong.'}${detail}`;
     }
 
     function setMapMode(mode) {
