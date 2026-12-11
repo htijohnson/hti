@@ -1003,11 +1003,11 @@
     // Power-ups: earn a charge for each wave cleared, then 60s recharge after each use.
     // need = islands unlocked (1 = from the start, 2 = beat Island 1, 3 = beat Island 2)
     const POWERS = {
-        musubi: { name: 'MUSUBI MADNESS', short: 'MUSUBI', need: 1, aim: false, dur: 15, desc: 'Every defender attacks 20% faster for 15s.' },
-        pineapple: { name: 'PINEAPPLE POWER', short: 'PINEAPPLE', need: 1, aim: false, dur: 15, desc: 'All defender damage +20% for 15s.' },
-        pot: { name: 'CRAB POT', short: 'CRAB POT', need: 2, aim: true, dur: 10, radius: 1.5, slow: 0.4, desc: 'Drop a pot that slows crabs nearby 40% for 10s.' },
-        poi: { name: 'POI POUNDER', short: 'POI', need: 2, aim: true, radius: 1.1, dmg: 120, desc: 'Drop a giant poi pounder for big damage in a small area.' },
-        pele: { name: 'BLESSING OF PELE', short: 'PELE', need: 3, aim: true, dur: 8, pct: 0.15, desc: 'Lava rocks on a stretch of path burn 15% of crab health per second for 8s.' }
+        musubi: { name: 'MUSUBI MADNESS', short: 'MUSUBI', surv: 2, need: 1, aim: false, dur: 15, desc: 'Every defender attacks 20% faster for 15s.' },
+        pineapple: { name: 'PINEAPPLE POWER', short: 'PINEAPPLE', surv: 5, need: 1, aim: false, dur: 15, desc: 'All defender damage +20% for 15s.' },
+        pot: { name: 'CRAB POT', short: 'CRAB POT', surv: 10, need: 2, aim: true, dur: 10, radius: 1.5, slow: 0.4, desc: 'Drop a pot that slows crabs nearby 40% for 10s.' },
+        poi: { name: 'POI POUNDER', short: 'POI', surv: 15, need: 2, aim: true, radius: 1.1, dmg: 120, desc: 'Drop a giant poi pounder for big damage in a small area.' },
+        pele: { name: 'BLESSING OF PELE', short: 'PELE', surv: 20, need: 3, aim: true, dur: 8, pct: 0.15, desc: 'Lava rocks on a stretch of path burn 15% of crab health per second for 8s.' }
     };
     const POWER_ORDER = ['musubi', 'pineapple', 'pot', 'poi', 'pele'];
     const POWER_CD = 60, POWER_MAX_CHARGES = 2;
@@ -1512,7 +1512,8 @@
         for (const uid of ids) {
             S.wallets[uid] = startShells;
             S.pwAll[uid] = {};
-            for (const k of POWER_ORDER) S.pwAll[uid][k] = { charges: 0, cd: 0, unlocked: (uid === NET.me ? unlocked : 1) >= POWERS[k].need };
+            // survival: everyone starts with none and unlocks them wave by wave
+            for (const k of POWER_ORDER) S.pwAll[uid][k] = { charges: 0, cd: 0, unlocked: !isl.endless && (uid === NET.me ? unlocked : 1) >= POWERS[k].need };
         }
         S.shells = startShells; S.pw = S.pwAll[NET.me];
         NET.emap = new Map(); NET.tmap = new Map(); NET.outbox = [];
@@ -1549,6 +1550,7 @@
         if (S.queue.length > 0 || S.wave >= maxWave()) return;
         const early = S.enemies.length > 0 && !auto;
         S.autoT = null;
+        if (S.island.endless && S.wave > 0) awardCharges();
         S.wave += 1;
         S.waveDone = false;
         const groups = waveGroups(S.wave);
@@ -1889,7 +1891,23 @@
         updateHUD();
     }
 
+    // survival: power-ups unlock as you survive (after waves 2, 5, 10, 15, 20)
+    function survivalUnlocks() {
+        if (!S.island.endless) return;
+        const fresh = [];
+        for (const uid in S.pwAll) for (const k of POWER_ORDER) {
+            const p = S.pwAll[uid][k];
+            if (p && !p.unlocked && S.wave >= POWERS[k].surv) { p.unlocked = true; if (!fresh.includes(k)) fresh.push(k); }
+        }
+        if (fresh.length) {
+            audio.play('upgrade');
+            showBanner('NEW POWER-UP!', fresh.map((k) => POWERS[k].name).join(' + '));
+            refreshPowerBar();
+        }
+    }
+
     function awardCharges() {
+        survivalUnlocks();
         const earned = S.wave - S.chargedWave;
         if (earned <= 0) return;
         S.chargedWave = S.wave;
@@ -1917,7 +1935,7 @@
         audio.init();
         const p = S.pw && S.pw[k];
         if (!p) return;
-        if (!p.unlocked) { audio.play('error'); toast(`🔒 Beat Island ${POWERS[k].need - 1} to unlock ${POWERS[k].name}`); return; }
+        if (!p.unlocked) { audio.play('error'); toast(S.island.endless ? `🔒 ${POWERS[k].name} unlocks after wave ${POWERS[k].surv}` : `🔒 Beat Island ${POWERS[k].need - 1} to unlock ${POWERS[k].name}`); return; }
         if (S.aiming === k) { S.aiming = null; refreshPowerBar(); toast('Cancelled'); return; }
         if (!canUsePower(k) || S.screen !== 'play') {
             audio.play('error');
@@ -2005,7 +2023,7 @@
             else if (a === 'power') usePower(uid, String(d.k), d.x, d.y);
             else if (a === 'claim') claimPine(uid, d.id);
             else if (a === 'maui') commandMaui(uid, d);
-            else if (a === 'unlocks') { const p = pwOf(uid); for (const k of POWER_ORDER) p[k].unlocked = (d.n | 0) >= POWERS[k].need; }
+            else if (a === 'unlocks') { if (S.island.endless) return; const p = pwOf(uid); for (const k of POWER_ORDER) p[k].unlocked = (d.n | 0) >= POWERS[k].need; }
         } finally { NET.inSim = was; }
     }
 
@@ -2750,7 +2768,7 @@
             if (!p) continue;
             b.classList.toggle('locked', !p.unlocked);
             b.classList.toggle('aiming', S.aiming === k);
-            b.querySelector('.chg').textContent = p.unlocked ? (p.charges > 0 ? `x${p.charges}` : '') : '🔒';
+            b.querySelector('.chg').textContent = p.unlocked ? (p.charges > 0 ? `x${p.charges}` : '') : (S.island && S.island.endless ? `W${POWERS[k].surv}` : '🔒');
         }
         refreshPowerBarTimers(true);
     }
@@ -2771,7 +2789,7 @@
             b.classList.toggle('active', buff);
             b.querySelector('.cdv').style.height = p.cd > 0 ? `${(p.cd / POWER_CD) * 100}%` : '0';
             b.querySelector('.cdt').textContent = p.cd > 0 ? `${Math.ceil(p.cd)}` : '';
-            b.querySelector('.chg').textContent = p.unlocked ? (p.charges > 0 ? `x${p.charges}` : '') : '🔒';
+            b.querySelector('.chg').textContent = p.unlocked ? (p.charges > 0 ? `x${p.charges}` : '') : (S.island && S.island.endless ? `W${POWERS[k].surv}` : '🔒');
         }
     }
 
@@ -2886,7 +2904,7 @@
         }
         h += '<h4>POWER-UPS</h4>Clear a wave to earn a charge for each power-up you have unlocked (hold up to 2). After you use one, it recharges for 60 seconds.<br><br>';
         for (const k of POWER_ORDER) { const d = POWERS[k]; h += `<div class="hrow"><img src="${PICONS[k]}"><div><b>${d.name}</b>${d.need > 1 ? ` · unlocks after Island ${d.need - 1}` : ''}<br>${d.desc}</div></div>`; }
-        h += '<h4>SURVIVAL</h4>Pick ♾ SURVIVAL on the island list (or in a co-op lobby). Waves never stop: the next one rolls in 8s after you clear a wave, or 25s after the last crab appears. Crabs get tougher every wave, bosses arrive every 10 waves, and after wave 30 they come in pairs and trios. How far can you get?';
+        h += '<h4>SURVIVAL</h4>Pick ♾ SURVIVAL on the island list (or in a co-op lobby). Waves never stop: the next one rolls in 8s after you clear a wave, or 25s after the last crab appears. Crabs get tougher every wave, bosses arrive every 10 waves, and after wave 30 they come in pairs and trios. Power-ups unlock as you survive: Musubi after wave 2, Pineapple after 5, Crab Pot after 10, Poi Pounder after 15 and Pele after 20. How far can you get?';
         h += '<h4>MUSIC</h4>Drop a <b>music.ogg</b> or <b>music.mp3</b> into the <b>games/grove/</b> folder and it plays instead of the built-in chiptune.';
         $('help-body').innerHTML = h;
     }
