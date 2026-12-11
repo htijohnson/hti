@@ -151,6 +151,12 @@
     .lb .r span:first-child { color: #7dd3fc; width: 28px; }
     .lb .r span:nth-child(2) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .lb .r span:last-child { color: var(--gold); }
+    .newb { background: #fb7185; color: #fff; font-size: 7px; padding: 2px 4px; margin-left: 4px; vertical-align: middle; }
+    .notes .ver { color: var(--gold); font-size: 10px; margin: 14px 0 4px; }
+    .notes .ver:first-child { margin-top: 6px; }
+    .notes .ver small { color: #7dd3fc; font-size: 7px; margin-left: 6px; }
+    .notes ul { margin: 0; padding-left: 14px; }
+    .notes li { margin-bottom: 3px; }
     .tabs { display: flex; gap: 4px; margin: 10px 0 4px; }
     .tab { flex: 1; font-family: var(--pfont); font-size: 7px; padding: 8px 2px; background: #1d4b61; color: #bae6fd; border: 2px solid var(--ink); cursor: pointer; }
     .tab.on { background: var(--gold); color: var(--ink); }
@@ -230,9 +236,10 @@
                     <button class="pbtn" id="btn-coop">🤝 CO-OP (2–4 PLAYERS)</button>
                     <button class="pbtn" id="btn-help">HOW TO PLAY</button>
                     <button class="pbtn blue" id="btn-top">🏆 TOP 10</button>
+                    <button class="pbtn" id="btn-notes">📜 WHAT'S NEW <span id="notes-badge" class="newb" hidden>NEW</span></button>
                 </div>
                 <div class="acct" data-hti-account-bar></div>
-                <div class="credit">A GAME BY HEAD TRAUMA, INC.</div>
+                <div class="credit">A GAME BY HEAD TRAUMA, INC. · <span id="ver"></span></div>
             </div>
         </div>
 
@@ -292,6 +299,15 @@
             </div>
         </div>
 
+        <!-- Version notes -->
+        <div id="scr-notes" class="screen hidden">
+            <div class="card">
+                <div class="logo" style="font-size:14px">📜 WHAT'S NEW</div>
+                <div class="help notes" id="notes-body"></div>
+                <button class="pbtn" data-back style="margin-top:12px;width:100%">◀ BACK</button>
+            </div>
+        </div>
+
         <!-- Leaderboard -->
         <div id="scr-top" class="screen hidden">
             <div class="card">
@@ -326,6 +342,32 @@
     // 0. CONSTANTS
     // =========================================================
     const GAME_ID = 'grove';
+    const NOTES_KEY = 'hti_grove_notes_seen';
+    // newest first; bump GAME_VERSION and add an entry for every update
+    const VERSION_NOTES = [
+        { v: '1.9', d: 'Dec 11, 2026', items: [
+            'NEW: Masha 🪗, Eddie\'s sweetheart! Her accordion sends notes up the path that charm 3 crabs into fighting their friends. 🐚200, one per player.',
+            'Coconut Eddie is now the hero you control from his hut; Maui is now the coconut thrower.',
+            'Couple bonus 💕: Eddie near Masha punches 15% harder and heals 2× faster; she plays 15% faster with longer charms.',
+            'Added this What\'s New screen.'] },
+        { v: '1.8', d: 'Dec 11, 2026', items: ['Survival: power-ups unlock as you survive (waves 2, 5, 10, 15, 20) and charge as each wave starts.'] },
+        { v: '1.7', d: 'Dec 11, 2026', items: [
+            'NEW: ♾️ Survival mode: non-stop waves that keep getting harder, bosses every 10 waves, its own Top 10.',
+            'Fixed an old end screen popping up over a new game.'] },
+        { v: '1.6', d: 'Dec 11, 2026', items: [
+            'NEW: Doll Plantation 🍍 grows pineapples worth 200 shells (tap fast!).',
+            'NEW: a hero you control from a hut with Guard / Patrol / Charge orders; naps 45s when beaten.',
+            'NEW: Volcano 🌋 lobs lava that leaves burning puddles.'] },
+        { v: '1.5', d: 'Dec 11, 2026', items: ['Co-op battles are shared: everyone sees and builds on the same island, with their own shells and colored badges.'] },
+        { v: '1.4', d: 'Dec 11, 2026', items: ['Co-op host hand-off: if the host leaves, the next player takes over.', 'Joining retries automatically and shows clearer errors.'] },
+        { v: '1.3', d: 'Dec 11, 2026', items: [
+            'NEW: 🤝 Co-op lobby for 2–4 registered players with room codes and invite links.',
+            'NEW: 🎲 Random Island and 📅 Daily Island (same map for everyone each day), plus Top 10 tabs.'] },
+        { v: '1.2', d: 'Dec 11, 2026', items: ['NEW: power-ups: Musubi Madness, Pineapple Power, Crab Pot, Poi Pounder and Blessing of Pele.'] },
+        { v: '1.1', d: 'Dec 11, 2026', items: ['Renamed to Coconut Eddie\'s Grove Defender with new title art.', 'Tutu is now a grandma who lobs slippahs.'] },
+        { v: '1.0', d: 'Dec 11, 2026', items: ['First release: 6 defenders, 3 islands, 16-bit chiptune and a global Top 10.'] }
+    ];
+    const GAME_VERSION = VERSION_NOTES[0].v;
     const NAME_KEY = 'hti_player_callsign';
     const PROGRESS_KEY = 'hti_grove_progress';
     const W = 192, H = 288, T = 16, COLS = 12, ROWS = 18;
@@ -344,7 +386,7 @@
         r: '#d93838', R: '#8f1f1f', o: '#f28c28', y: '#f7d038', Y: '#c99a1c',
         g: '#3fa34d', G: '#1f6b35', b: '#3b7dd8', B: '#24427a', c: '#5fd4e6',
         p: '#f27ec2', P: '#b8378a', n: '#8a5a2b', N: '#4f2f14', t: '#e8c88f',
-        l: '#a7b0be', L: '#5d6675', v: '#8e5bd6', V: '#5b3596', d: '#3a3d4d', e: '#6e3f24', E: '#4a2816', m: '#e27a6a', M: '#b5524a'
+        l: '#a7b0be', L: '#5d6675', v: '#8e5bd6', V: '#5b3596', d: '#3a3d4d', e: '#6e3f24', E: '#4a2816', m: '#e27a6a', M: '#b5524a', f: '#f3cdb3', F: '#d9a184', u: '#7a4a2a'
     };
 
     // =========================================================
@@ -492,23 +534,44 @@
 
     // ---- Defenders ----
     const SPR = {};
+    // NOTE: roles were flipped. Internal key 'eddie' = the coconut thrower, now drawn as MAUI.
+    //       Internal key 'maui' = the controllable hero, now COCONUT EDDIE (sprite in HERO_SPR).
     SPR.eddie = fromRows([
-        '.......hh.......',
+        '................',
         '......hhhh......',
-        '.......hh.......',
         '.....hhhhhh.....',
-        '.....eeeeee.....',
-        '....yekeeke.....',
-        '.....eeeeee.....',
-        '.....eeEEee.....',
-        '......eeee......',
-        '....yyyeeyyy....',
-        '...eygyYyygye...',
-        '...eyrygyyryenn.',
-        '...e.yygyry.enn.',
-        '.....tttttt.....',
-        '.....ee..ee.....',
-        '....bb....bb....'
+        '.....rrrrrr.....',
+        '.....skssks.....',
+        '.....ssssss..nn.',
+        '.ss...sSSs..snn.',
+        '.sss.ssssss.ss..',
+        '..sssggggggsss..',
+        '...sssssssssss..',
+        '....sSssssSs....',
+        '.....ssssss.....',
+        '....RRRRRRRR....',
+        '....RRR..RRR....',
+        '....sss..sss....',
+        '....ss....ss....'
+    ]);
+    // Masha: concert gown + accordion
+    SPR.masha = fromRows([
+        '......uuuu......',
+        '.....uuuuuu.....',
+        '....uuffffuu....',
+        '....ufkffkfu....',
+        '....uffffffu....',
+        '.....ffrrff.....',
+        '......ffff......',
+        '....BBBffBBB....',
+        '...fBrrrrrrBf...',
+        '...frwlwlwlrf...',
+        '....rlwlwlwr....',
+        '....rrrrrrrr....',
+        '...BBBBBBBBBB...',
+        '..BBBwBBBBwBBB..',
+        '..BBBBBBBBBBBB..',
+        '...kk......kk...'
     ]);
     SPR.kimo = fromRows([
         '................',
@@ -621,22 +684,22 @@
         '................'
     ]);
     const HERO_SPR = fromRows([
-        '................',
+        '.......hh.......',
         '......hhhh......',
+        '.......hh.......',
         '.....hhhhhh.....',
-        '.....rrrrrr.....',
-        '.....skssks.....',
-        '.....ssssss.....',
-        '.ss...sSSs...ss.',
-        '.sss.ssssss.sss.',
-        '..sssggggggsss..',
-        '...sssssssssss..',
-        '....sSssssSs....',
-        '.....ssssss.....',
-        '....RRRRRRRR....',
-        '....RRR..RRR....',
-        '....sss..sss....',
-        '....ss....ss....'
+        '.....eeeeee.....',
+        '....yekeeke.....',
+        '.....eeeeee.....',
+        '.....eeEEee.....',
+        '......eeee......',
+        '....yyyeeyyy....',
+        '...eygyYyygye...',
+        '...eyrygyyryenn.',
+        '...e.yygyry.enn.',
+        '.....tttttt.....',
+        '.....ee..ee.....',
+        '....bb....bb....'
     ]);
     SPR.plantation = fromRows([
         '................',
@@ -918,8 +981,8 @@
     // =========================================================
     const TOWERS = {
         eddie: {
-            name: 'COCONUT EDDIE', short: 'EDDIE', role: 'Coconut Tosser', cost: 50, air: true, up: [45, 90],
-            desc: 'Quick coconut tosses at one crab. Hits birds. Level 3 throws two at once.',
+            name: 'MAUI', short: 'MAUI', role: 'Coconut Tosser', cost: 50, air: true, up: [45, 90],
+            desc: 'Maui hurls coconuts at one crab. Quick and cheap. Hits birds. Level 3 throws two at once.',
             lv: [
                 { range: 2.5, rate: 0.75, dmg: 6, multi: 1 },
                 { range: 2.7, rate: 0.6, dmg: 10, multi: 1 },
@@ -971,14 +1034,23 @@
                 { range: 4.5, rate: 2.1, dmg: 80, splash: 1.1 }
             ]
         },
+        masha: {
+            name: 'MASHA', short: 'MASHA', role: 'Accordion Charmer', cost: 200, air: false, special: true, unique: true, up: [110, 180],
+            desc: 'One per player. Her accordion sends music notes up the path that charm the first 3 crabs they touch. Charmed crabs turn around and brawl their friends. Bosses resist. Plays better near Eddie.',
+            lv: [
+                { range: 4, rate: 7, charms: 3, dur: 6, dps: 6 },
+                { range: 5, rate: 6, charms: 3, dur: 8, dps: 10 },
+                { range: 6, rate: 5, charms: 3, dur: 10, dps: 16 }
+            ]
+        },
         plantation: {
             name: 'DOLL PLANTATION', short: 'PLANTATION', role: 'Pineapple Farm', cost: 250, air: false, special: true, up: [150, 220],
             desc: 'Grows a pineapple during waves. Tap it within 15s to claim 200 shells!',
             lv: [{ range: 0.8, every: 30 }, { range: 0.8, every: 24 }, { range: 0.8, every: 18 }]
         },
         maui: {
-            name: 'MAUI', short: 'MAUI', role: 'Strongman', cost: 200, air: false, special: true, up: [160, 240],
-            desc: 'Your own fighter (1 per player). Tap his hut to guard, patrol or charge a crab. He holds his foe in place. At 0 HP he naps 45s.',
+            name: 'COCONUT EDDIE', short: 'EDDIE', role: 'Hero', cost: 200, air: false, special: true, unique: true, up: [160, 240],
+            desc: 'Eddie himself (1 per player)! Tap his hut to guard, patrol or charge a crab. He holds his foe in place. At 0 HP he naps 45s. Fights better near Masha.',
             lv: [
                 { range: 1.6, hp: 220, dmg: 14, rate: 0.6, spd: 2.0 },
                 { range: 1.8, hp: 320, dmg: 22, rate: 0.55, spd: 2.2 },
@@ -995,8 +1067,15 @@
             ]
         }
     };
-    const TOWER_ORDER = ['eddie', 'kimo', 'tiki', 'kai', 'malia', 'cannon', 'volcano', 'maui', 'plantation'];
+    const TOWER_ORDER = ['maui', 'masha', 'eddie', 'kimo', 'tiki', 'kai', 'malia', 'cannon', 'volcano', 'plantation'];
+    const COUPLE_RANGE = 3; // tiles: Eddie and Masha boost each other inside this
     const PINE_VALUE = 200, PINE_LIFE = 15, MAUI_NAP = 45;
+    // how hard a charmed crab hits its old friends (per second), scaled by Masha's level
+    const CHARM_DPS = { sand: 5, ghost: 4, hermit: 7, fiddler: 6, coco: 12, baby: 2 };
+    function charmPower(e) {
+        const m = S.towers.find((t) => t.type === 'masha' && t.owner === e.charmBy) || S.towers.find((t) => t.type === 'masha');
+        return m ? TOWERS.masha.lv[m.lvl].dps / 6 : 1;
+    }
     // how hard each crab hits Maui (per second, before island difficulty)
     const MELEE = { sand: 3, ghost: 2, hermit: 5, fiddler: 4, coco: 10, myna: 0, baby: 1.5, mongoose: 12, king: 28, cluck: 22, kahuna: 38 };
 
@@ -1018,7 +1097,7 @@
         hermit: { name: 'Hermit Crab', hp: 30, armor: 4, spd: 0.7, bounty: 8, lives: 1, desc: 'Shell blocks some damage. Fire ignores it.' },
         fiddler: { name: 'Fiddler Crab', hp: 32, spd: 1.0, block: 0.3, bounty: 7, lives: 1, desc: 'Big claw blocks some tosses.' },
         coco: { name: 'Coconut Crab', hp: 110, armor: 2, spd: 0.55, bounty: 18, lives: 3, desc: 'Big, slow, steals 3 coconuts.' },
-        myna: { name: 'Myna Bird', hp: 14, spd: 1.4, air: true, bounty: 6, lives: 1, desc: 'Flies! Only Eddie, Malia and Tutu can hit it.' },
+        myna: { name: 'Myna Bird', hp: 14, spd: 1.4, air: true, bounty: 6, lives: 1, desc: 'Flies! Only Maui, Malia and Tutu can hit it.' },
         baby: { name: 'Baby Crab', hp: 5, spd: 1.35, bounty: 1, lives: 1, desc: 'Tiny and pinchy.' },
         mongoose: { name: 'Sir Mongoose', hp: 260, spd: 1.45, dodge: 0.35, bounty: 60, lives: 5, mini: true, desc: 'Dodges a third of all tosses.' },
         king: { name: 'King Crab', hp: 700, armor: 6, spd: 0.45, bounty: 150, lives: 10, boss: true, desc: "Royal armor. Bring fire and Tutu's slippahs." },
@@ -1255,6 +1334,7 @@
                         .forEach(([d, a, b, l]) => this.voice('sawtooth', a, now + d, l, 0.07, o, b)); break;
                     case 'win': [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => this.voice(0.25, f, now + i * 0.11, 0.2, 0.08, o)); break;
                     case 'lose': [392, 330, 262, 196].forEach((f, i) => this.voice('triangle', f, now + i * 0.18, 0.3, 0.14, o)); break;
+                    case 'charm': [523, 659, 784, 659, 880].forEach((f, i) => { this.voice(0.25, f, now + i * 0.09, 0.12, 0.05, o); this.voice(0.125, f * 1.005, now + i * 0.09, 0.12, 0.03, o); }); break;
                     case 'clear': [784, 988, 1175].forEach((f, i) => this.voice(0.25, f, now + i * 0.08, 0.15, 0.07, o)); break;
                 }
             } catch (e) {}
@@ -1647,7 +1727,7 @@
         if (!def || !S.tiles[r] || S.tiles[r][c] === undefined) return;
         if (wal(uid) < def.cost) { fail(uid, 'Not enough shells 🐚'); return; }
         if (S.tiles[r][c] !== 'sand' || towerAt(c, r)) { fail(uid, 'That spot is taken.'); return; }
-        if (type === 'maui' && S.towers.some((x) => x.type === 'maui' && (x.owner || NET.me) === uid)) { fail(uid, 'You already have Maui!'); return; }
+        if (def.unique && S.towers.some((x) => x.type === type && (x.owner || NET.me) === uid)) { fail(uid, `You already have ${type === 'maui' ? 'Eddie' : 'Masha'}!`); return; }
         addWal(uid, -def.cost);
         const t = { id: nextId++, type, c, r, x: c * T + 8, y: r * T + 8, lvl: 0, cd: 0.2, spent: def.cost, target: 'first', stun: 0, anim: 0, aimDx: 1, owner: uid };
         if (type === 'maui') {
@@ -1730,7 +1810,7 @@
     function pickTarget(t, R, air, exclude) {
         let best = null, bestV = -Infinity;
         for (const e of S.enemies) {
-            if (e.dead || e.dist < 0 || (e.air && !air) || e === exclude) continue;
+            if (e.dead || e.dist < 0 || (e.air && !air) || e === exclude || e.charmT > 0) continue;
             if (!inRange(t, e, R)) continue;
             const v = t.target === 'first' ? e.dist : t.target === 'last' ? -e.dist : e.hp;
             if (v > bestV) { bestV = v; best = e; }
@@ -1764,6 +1844,21 @@
             if (t.stun > 0) { t.stun -= dt; continue; }
             const def = TOWERS[t.type], L = def.lv[t.lvl], R = L.range * T;
             if (t.type === 'plantation') { plantUpdate(t, L, dt); continue; }
+            if (t.type === 'masha') {
+                const love = coupleNear(t.x, t.y, 'eddie');
+                t.love = love;
+                t.cd -= dt * rateMult * (love ? 1.15 : 1);
+                if (t.cd > 0) continue;
+                const start = t.pathD != null ? t.pathD : (t.pathD = nearestPathDist(t.x, t.y));
+                const reach = L.range * T;
+                if (!S.enemies.some((e) => charmable(e) && e.dist <= start + T && e.dist >= start - reach)) continue;
+                t.cd = L.rate; t.anim = 0.5;
+                const p0 = posAt(start);
+                addProj({ kind: 'tune', x: p0.x, y: p0.y, d: start, end: start - reach, speed: 3.2 * T, charms: L.charms,
+                    dur: L.dur + (love ? 1.5 : 0), dps: L.dps, by: t.owner });
+                audio.play('charm');
+                continue;
+            }
             if (t.type === 'maui') { heroUpdate(t, L, dt, rateMult); continue; }
             if (t.type === 'volcano') {
                 t.cd -= dt * rateMult;
@@ -1780,7 +1875,7 @@
             if (t.type === 'kimo') {
                 let any = false;
                 for (const e of S.enemies) {
-                    if (e.dead || e.air || e.dist < 0 || !inRange(t, e, R)) continue;
+                    if (e.dead || e.air || e.dist < 0 || e.charmT > 0 || !inRange(t, e, R)) continue;
                     any = true;
                     e.auraSlow = Math.max(e.auraSlow, e.boss ? L.slow * 0.6 : L.slow);
                     hurt(e, L.dps * rateMult * dt, { pierce: true, quiet: true, by: t.owner });
@@ -1790,7 +1885,7 @@
             } else if (t.type === 'tiki') {
                 let any = false;
                 for (const e of S.enemies) {
-                    if (e.dead || e.air || e.dist < 0 || !inRange(t, e, R)) continue;
+                    if (e.dead || e.air || e.dist < 0 || e.charmT > 0 || !inRange(t, e, R)) continue;
                     any = true; e.burn = 0.25;
                     hurt(e, L.dps * rateMult * dt, { pierce: true, quiet: true, by: t.owner });
                 }
@@ -1809,6 +1904,21 @@
 
         // projectiles
         for (const p of S.projs) {
+            if (p.kind === 'tune') {
+                // Masha's notes drift up the path and charm the first crabs they touch
+                p.d -= p.speed * dt;
+                const q = posAt(p.d); p.x = q.x; p.y = q.y;
+                for (const e of S.enemies) {
+                    if (p.charms <= 0) break;
+                    if (!charmable(e) || Math.abs(e.dist - p.d) > 7) continue;
+                    e.charmT = p.dur; e.charmBy = p.by; e.foe = 0; e.stunT = 0;
+                    p.charms -= 1;
+                    addFloat(e.x, e.y - 12, 'CHARMED!', '#f9a8d4');
+                    for (let i = 0; i < 6; i++) addPart(e.x, e.y - 6, i % 2 ? '#f472b6' : '#fbcfe8', 40);
+                }
+                if (p.charms <= 0 || p.d <= p.end || p.d < 0) p.done = true;
+                continue;
+            }
             if (p.lob) {
                 p.t += dt;
                 const f = Math.min(1, p.t / p.dur);
@@ -1834,6 +1944,29 @@
             e.burn = Math.max(0, e.burn - dt);
             if (e.stunT > 0) e.stunT -= dt;
             if (e.slowT > 0) e.slowT -= dt;
+            if (e.charmT > 0) {
+                e.charmT -= dt;
+                let foe = e.foe ? S.enemies.find((x) => x.id === e.foe && !x.dead && !(x.charmT > 0)) : null;
+                if (!foe) {
+                    foe = null;
+                    for (const x of S.enemies) {
+                        if (x === e || x.dead || x.air || x.charmT > 0 || x.dist < 0) continue;
+                        if (Math.abs(x.dist - e.dist) <= 9) { foe = x; break; }
+                    }
+                    e.foe = foe ? foe.id : 0;
+                }
+                if (foe) {
+                    foe.held = true;
+                    hurt(foe, (CHARM_DPS[e.type] || 6) * charmPower(e) * dt, { by: e.charmBy, quiet: true });
+                    hurt(e, (MELEE[foe.type] || 3) * S.island.mult * dt, { by: e.charmBy, quiet: true });
+                    if (Math.random() < dt * 6) addPart((e.x + foe.x) / 2, (e.y + foe.y) / 2 - 4, '#fff3b0', 30);
+                } else {
+                    e.dist = Math.max(-4, e.dist - e.spd * T * dt); // stroll back toward the sea
+                }
+                const pc = posAt(e.dist); e.x = pc.x; e.y = pc.y; if (Math.abs(pc.dx) > 0.1) e.dx = -pc.dx;
+                if (e.charmT <= 0) { e.charmT = 0; e.foe = 0; addFloat(e.x, e.y - 10, 'SNAP OUT!', '#e0f2fe'); }
+                continue;
+            }
             const slow = Math.max(e.auraSlow, e.slowT > 0 ? e.slowAmt : 0);
             const spd = e.stunT > 0 || e.held ? 0 : e.spd * (1 - slow);
             e.dist += spd * T * dt;
@@ -2082,8 +2215,27 @@
 
     function addProj(p) {
         S.projs.push(p);
-        rec(['j', { kind: p.kind, x: Math.round(p.x), y: Math.round(p.y), tx: Math.round(p.tx), ty: Math.round(p.ty), tid: p.target ? p.target.id : 0,
-            speed: p.speed, lob: p.lob ? 1 : 0, sx: p.sx, sy: p.sy, dur: p.dur, h: p.h }]);
+        rec(['j', { kind: p.kind, x: Math.round(p.x), y: Math.round(p.y), tx: Math.round(p.tx || 0), ty: Math.round(p.ty || 0), tid: p.target ? p.target.id : 0,
+            speed: p.speed, lob: p.lob ? 1 : 0, sx: p.sx, sy: p.sy, dur: p.dur, h: p.h, d: p.d, end: p.end }]);
+    }
+
+    // distance along the path of the path point closest to (x, y)
+    function nearestPathDist(x, y) {
+        let best = 0, bd = Infinity;
+        for (const sg of S.path.segs) {
+            const rx = x - sg.x0, ry = y - sg.y0;
+            const u = Math.max(0, Math.min(sg.len, rx * sg.dx + ry * sg.dy));
+            const px = sg.x0 + sg.dx * u, py = sg.y0 + sg.dy * u, d = (px - x) ** 2 + (py - y) ** 2;
+            if (d < bd) { bd = d; best = sg.start + u; }
+        }
+        return best;
+    }
+    const charmable = (e) => !e.dead && !e.air && !e.boss && !e.mini && !(e.charmT > 0) && e.dist >= 0;
+    function coupleNear(x, y, wantType) {
+        return S.towers.some((o) => {
+            if (wantType === 'eddie') return o.hero && o.hero.state !== 'nap' && (o.hero.x - x) ** 2 + (o.hero.y - y) ** 2 <= (COUPLE_RANGE * T) ** 2;
+            return o.type === 'masha' && (o.x - x) ** 2 + (o.y - y) ** 2 <= (COUPLE_RANGE * T) ** 2;
+        });
     }
 
     function nearestPathPoint(x, y) {
@@ -2128,7 +2280,7 @@
         h.punch = Math.max(0, (h.punch || 0) - dt);
         if (h.state === 'nap') {
             h.napT -= dt; h.x = t.x + 7; h.y = t.y + 7;
-            if (h.napT <= 0) { h.state = 'idle'; h.hp = h.maxHp; h.napT = 0; addFloat(t.x, t.y - 14, 'MAUI IS UP!', '#fcd34d'); audio.play('upgrade'); }
+            if (h.napT <= 0) { h.state = 'idle'; h.hp = h.maxHp; h.napT = 0; addFloat(t.x, t.y - 14, 'EDDIE IS UP!', '#fcd34d'); audio.play('upgrade'); }
             return;
         }
         const spd = L.spd * T;
@@ -2149,7 +2301,7 @@
             h.tgt = 0; h.charge = false;
             let best = null, bd = Infinity;
             for (const x of S.enemies) {
-                if (x.dead || x.air || x.dist < 0) continue;
+                if (x.dead || x.air || x.dist < 0 || x.charmT > 0) continue;
                 if ((x.x - h.gx) ** 2 + (x.y - h.gy) ** 2 > areaR * areaR) continue;
                 const d = (x.x - h.x) ** 2 + (x.y - h.y) ** 2;
                 if (d < bd) { bd = d; best = x; }
@@ -2164,7 +2316,8 @@
                 h.face = dx < 0 ? -1 : 1;
                 if (h.hitCd <= 0) {
                     h.hitCd = L.rate / rateMult; h.punch = 0.15;
-                    hurt(e, L.dmg, { by: t.owner });
+                    const love = coupleNear(h.x, h.y, 'masha');
+                    hurt(e, L.dmg * (love ? 1.15 : 1), { by: t.owner });
                     audio.play('hit');
                     addPart(e.x, e.y - 4, '#fff3b0', 40);
                 }
@@ -2172,7 +2325,7 @@
                 if (h.hp <= 0) {
                     h.hp = 0; h.state = 'nap'; h.napT = MAUI_NAP; h.tgt = 0; h.charge = false;
                     h.x = t.x + 7; h.y = t.y + 7;
-                    addFloat(t.x, t.y - 14, 'MAUI NAPS 45s', '#bae6fd');
+                    addFloat(t.x, t.y - 14, 'EDDIE NAPS 45s', '#bae6fd');
                     audio.play('leak');
                 }
             }
@@ -2188,15 +2341,17 @@
         } else {
             h.state = moveTo(h.gx, h.gy) ? 'idle' : 'walk';
         }
-        if (h.state === 'idle') h.hp = Math.min(h.maxHp, h.hp + 3 * dt);
+        const love = coupleNear(h.x, h.y, 'masha');
+        if (h.state === 'idle') h.hp = Math.min(h.maxHp, h.hp + (love ? 6 : 3) * dt);
+        if (love && Math.random() < dt * 0.8) { addFloat(h.x, h.y - 16, '♪', '#f9a8d4'); }
     }
 
     function commandMaui(uid, d) {
         const t = S.towers.find((x) => x.id === d.id && x.type === 'maui');
         if (!t || !t.hero) return;
-        if (!ownsTower(t, uid)) { fail(uid, 'That is not your Maui.'); return; }
+        if (!ownsTower(t, uid)) { fail(uid, 'That is not your Eddie.'); return; }
         const h = t.hero;
-        if (h.state === 'nap') { fail(uid, `Maui is napping (${Math.ceil(h.napT)}s)`); return; }
+        if (h.state === 'nap') { fail(uid, `Eddie is napping (${Math.ceil(h.napT)}s)`); return; }
         const x = Math.max(4, Math.min(W - 4, +d.x || 0)), y = Math.max(36, Math.min(252, +d.y || 0));
         if (d.cmd === 'guard' || d.cmd === 'patrol') {
             h.mode = d.cmd; h.gx = x; h.gy = y; h.tgt = 0; h.charge = false; h.wx = null;
@@ -2436,6 +2591,11 @@
             ctx.fillStyle = OUT; ctx.fillRect(t.x - 7, t.y - 10, 14, 3);
             ctx.fillStyle = '#f7d038'; ctx.fillRect(t.x - 6, t.y - 9, Math.round(12 * f), 1);
         }
+        if (t.type === 'masha' && (t.anim > 0 || t.love) && Math.random() < 0.06) S.fx.push({ kind: 'note', x: t.x + (Math.random() * 10 - 5), y: t.y - 10, life: 1 });
+        if (t.type === 'masha' && t.love && Math.floor(S.time * 2) % 4 === 0) {
+            const hx = t.x + 7, hy = t.y - 12;
+            ctx.fillStyle = '#f472b6'; ctx.fillRect(hx - 1, hy, 1, 1); ctx.fillRect(hx + 1, hy, 1, 1); ctx.fillRect(hx - 1, hy + 1, 3, 1); ctx.fillRect(hx, hy + 2, 1, 1);
+        }
         if (t.type === 'volcano' && t.anim > 0) {
             for (let i = 0; i < 3; i++) { ctx.fillStyle = i % 2 ? '#f7d038' : '#f28c28'; ctx.fillRect(t.x - 1 + i, dy + 1 - Math.floor(Math.random() * 4), 1, 2); }
         }
@@ -2487,6 +2647,12 @@
             for (let j = 0; j < spr.height; j += 3) ctx.fillRect(x, y + j, spr.width, 1);
         }
         if (e.auraSlow > 0 || e.slowT > 0) { ctx.fillStyle = '#93c5fd'; ctx.fillRect(x + spr.width - 2, y - 1, 2, 2); }
+        if (e.charmT > 0) {
+            // pink glow + floating heart
+            ctx.fillStyle = 'rgba(244, 114, 182, 0.35)'; ctx.fillRect(x, y, spr.width, spr.height);
+            const hy = y - 5 + Math.round(Math.sin(S.time * 6 + e.phase));
+            ctx.fillStyle = '#f472b6'; ctx.fillRect(Math.round(e.x) - 2, hy, 2, 2); ctx.fillRect(Math.round(e.x) + 1, hy, 2, 2); ctx.fillRect(Math.round(e.x) - 1, hy + 2, 3, 1); ctx.fillRect(Math.round(e.x), hy + 3, 1, 1);
+        }
         if (e.burn > 0) {
             ctx.fillStyle = Math.random() < 0.5 ? '#f28c28' : '#f7d038';
             ctx.fillRect(x + 2 + Math.floor(Math.random() * (spr.width - 4)), y + Math.floor(Math.random() * 3), 1, 2);
@@ -2599,6 +2765,13 @@
 
         // projectiles
         for (const p of S.projs) {
+            if (p.kind === 'tune') {
+                for (let i = 0; i < 3; i++) {
+                    const q = posAt(p.d + i * 7), bob = Math.round(Math.sin(S.time * 10 + i) * 2);
+                    drawText(ctx, '♪', q.x + (i - 1) * 2, q.y - 10 + bob, i === 0 ? '#f9a8d4' : '#fbcfe8');
+                }
+                continue;
+            }
             const spr = PSPR[p.kind];
             if (p.lob) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(Math.round(p.sx + (p.tx - p.sx) * Math.min(1, p.t / p.dur)) - 2, Math.round(p.sy + (p.ty - p.sy) * Math.min(1, p.t / p.dur)) + 8, 4, 1); }
             if (p.kind === 'ball') {
@@ -2803,10 +2976,12 @@
         const lines = [`<span class="stars">${stars}</span> ${d.role.toUpperCase()}`];
         if (L.dmg) lines.push(`DMG ${L.dmg}${L.multi > 1 ? ' x2' : ''} · EVERY ${L.rate}s`);
         if (L.dps) lines.push(`${t.type === 'kimo' ? 'STING' : 'BURN'} ${L.dps}/s${t.type !== 'kimo' ? ' · PIERCES SHELLS' : ''}`);
+        if (t.type === 'masha') lines.push(`♪ CHARMS ${L.charms} CRABS · ${L.dur}s · EVERY ${L.rate}s`, t.love ? '💕 EDDIE IS NEAR: +15% TEMPO, +1.5s CHARM' : 'PUT EDDIE NEARBY FOR A BOOST 💕');
         if (t.type === 'plantation') lines.push(`🍍 EVERY ${L.every}s DURING WAVES · ${PINE_VALUE} SHELLS`);
         if (t.hero) {
             const h = t.hero;
             lines.push(`HP ${Math.ceil(h.hp)}/${h.maxHp} · ${h.state === 'nap' ? `NAPPING ${Math.ceil(h.napT)}s` : h.charge ? 'CHARGING' : h.mode.toUpperCase()}`);
+            if (h.state !== 'nap' && coupleNear(h.x, h.y, 'masha')) lines.push('💕 MASHA IS NEAR: +15% PUNCH, 2× HEALING');
         }
         if (L.slow) lines.push(`SLOW ${Math.round(L.slow * 100)}%`);
         if (L.stun) lines.push(`FREEZE ${L.stun}s`);
@@ -2904,6 +3079,7 @@
         }
         h += '<h4>POWER-UPS</h4>Clear a wave to earn a charge for each power-up you have unlocked (hold up to 2). After you use one, it recharges for 60 seconds.<br><br>';
         for (const k of POWER_ORDER) { const d = POWERS[k]; h += `<div class="hrow"><img src="${PICONS[k]}"><div><b>${d.name}</b>${d.need > 1 ? ` · unlocks after Island ${d.need - 1}` : ''}<br>${d.desc}</div></div>`; }
+        h += '<h4>COUPLE BONUS 💕</h4>Coconut Eddie and Masha are a couple. When Eddie is within 3 tiles of a Masha he punches 15% harder and heals twice as fast, and she plays 15% faster with charms lasting 1.5s longer.';
         h += '<h4>SURVIVAL</h4>Pick ♾ SURVIVAL on the island list (or in a co-op lobby). Waves never stop: the next one rolls in 8s after you clear a wave, or 25s after the last crab appears. Crabs get tougher every wave, bosses arrive every 10 waves, and after wave 30 they come in pairs and trios. Power-ups unlock as you survive: Musubi after wave 2, Pineapple after 5, Crab Pot after 10, Poi Pounder after 15 and Pele after 20. How far can you get?';
         h += '<h4>MUSIC</h4>Drop a <b>music.ogg</b> or <b>music.mp3</b> into the <b>games/grove/</b> folder and it plays instead of the built-in chiptune.';
         $('help-body').innerHTML = h;
@@ -3071,7 +3247,7 @@
             sp: S.speed, sh: r1(S.shake), au: S.autoT == null ? null : r1(S.autoT), it: audio.intensity, ov: S.over ? (S.won ? 1 : 2) : 0, bn: S.endBonus || 0,
             wl: { ...S.wallets, [NET.me]: S.shells }, pw: S.pwAll, bf: S.buffs,
             q: S.queue.map((q) => [r1(q.at), q.type]),
-            e: S.enemies.map((e) => [e.id, e.type, r1(e.dist), r1(e.hp), e.maxHp, r1(e.stunT), r1(e.slowT), e.slowAmt, r1(e.abilT), r1(e.auraSlow), e.burn > 0 ? 1 : 0, e.lastBy || '']),
+            e: S.enemies.map((e) => [e.id, e.type, r1(e.dist), r1(e.hp), e.maxHp, r1(e.stunT), r1(e.slowT), e.slowAmt, r1(e.abilT), r1(e.auraSlow), e.burn > 0 ? 1 : 0, e.lastBy || '', r1(e.charmT), e.charmBy || '']),
             t: S.towers.map((t) => [t.id, t.type, t.c, t.r, t.lvl, t.owner || '', r1(t.cd), r1(t.stun), t.spent, t.target, t.aimDx, r1(t.anim), r1(t.grow),
                 t.hero ? [r1(t.hero.x), r1(t.hero.y), Math.ceil(t.hero.hp), t.hero.maxHp, t.hero.state, t.hero.mode, r1(t.hero.gx), r1(t.hero.gy), r1(t.hero.napT), t.hero.tgt || 0, t.hero.face, t.hero.charge ? 1 : 0, r1(t.hero.punch)] : 0]),
             pn: S.pines.map((p) => [p.id, p.x, p.y, r1(p.t), p.from]),
@@ -3095,7 +3271,7 @@
         // crabs: keep the same objects so they glide smoothly between updates
         const seen = new Set();
         for (const a of sn.e || []) {
-            const [id, type, dist, hp, maxHp, stunT, slowT, slowAmt, abilT, aura, burn, lastBy] = a;
+            const [id, type, dist, hp, maxHp, stunT, slowT, slowAmt, abilT, aura, burn, lastBy, charmT, charmBy] = a;
             let e = NET.emap.get(id);
             if (!e) { e = makeEnemy(type, id, hp, maxHp, dist); e.tdist = dist; e.v = 0; e.tAt = now; NET.emap.set(id, e); }
             else {
@@ -3103,7 +3279,7 @@
                 e.v = Math.max(-40, Math.min(e.spd * T * 2, (dist - e.tdist) / dtS));
                 if (hp < e.hp - 0.5) e.flash = 0.08;
             }
-            Object.assign(e, { tdist: dist, tAt: now, hp, maxHp, stunT, slowT, slowAmt, abilT, auraSlow: aura, burn: burn ? 0.25 : 0, lastBy: lastBy || undefined });
+            Object.assign(e, { tdist: dist, tAt: now, hp, maxHp, stunT, slowT, slowAmt, abilT, auraSlow: aura, burn: burn ? 0.25 : 0, lastBy: lastBy || undefined, charmT: charmT || 0, charmBy: charmBy || undefined });
             seen.add(id);
         }
         for (const id of [...NET.emap.keys()]) if (!seen.has(id)) NET.emap.delete(id);
@@ -3181,6 +3357,12 @@
         }
         for (const p of S.pines) p.t -= dt;
         for (const p of S.projs) {
+            if (p.kind === 'tune') {
+                p.d -= p.speed * dt; const q = posAt(p.d); p.x = q.x; p.y = q.y;
+                if (p.d <= p.end || p.d < 0 || p.t > 3) p.done = true;
+                p.t += dt;
+                continue;
+            }
             if (p.lob) {
                 p.t += dt;
                 const f = Math.min(1, p.t / p.dur);
@@ -3404,6 +3586,12 @@
         $('btn-top').addEventListener('click', () => { audio.init(); audio.play('click'); showScreen('scr-top'); showBoard('grove'); });
         for (const tb of document.querySelectorAll('#top-tabs .tab')) tb.addEventListener('click', () => { audio.play('click'); showBoard(tb.dataset.board); });
         $('btn-coop').addEventListener('click', () => { audio.init(); audio.play('click'); openCoop(); });
+        $('btn-notes').addEventListener('click', () => {
+            audio.init(); audio.play('click');
+            try { localStorage.setItem(NOTES_KEY, GAME_VERSION); } catch (e) {}
+            $('notes-badge').hidden = true;
+            showScreen('scr-notes');
+        });
         for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => { audio.play('click'); showScreen('scr-title'); });
         for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => { audio.play('click'); closeSheets(); });
         $('btn-target').addEventListener('click', () => {
@@ -3416,11 +3604,11 @@
         const mauiCmd = (cmd) => {
             const t = S.selTower;
             if (!t || !t.hero) return;
-            if (t.hero.state === 'nap') { audio.play('error'); toast(`Maui is napping (${Math.ceil(t.hero.napT)}s)`); return; }
+            if (t.hero.state === 'nap') { audio.play('error'); toast(`Eddie is napping (${Math.ceil(t.hero.napT)}s)`); return; }
             S.aimMaui = { id: t.id, cmd };
             closeSheets();
             audio.play('click');
-            toast(cmd === 'charge' ? 'Tap the crab Maui should beat up!' : cmd === 'guard' ? 'Tap where Maui should stand guard.' : 'Tap the middle of the area to patrol.', 2600);
+            toast(cmd === 'charge' ? 'Tap the crab Eddie should beat up!' : cmd === 'guard' ? 'Tap where Eddie should stand guard.' : 'Tap the middle of the area to patrol.', 2600);
         };
         $('btn-guard').addEventListener('click', () => mauiCmd('guard'));
         $('btn-patrol').addEventListener('click', () => mauiCmd('patrol'));
@@ -3474,9 +3662,12 @@
         TICONS.maui = spriteURL(HERO_SPR, 3);
         for (const k in PW_SPR) PICONS[k] = spriteURL(PW_SPR[k], 3);
         const cast = $('title-cast');
-        for (const k of ['eddie', 'kimo', 'kai', 'malia', 'tiki', 'cannon']) { const i = new Image(); i.src = TICONS[k]; cast.appendChild(i); }
+        for (const k of ['maui', 'masha', 'eddie', 'kimo', 'kai', 'malia', 'cannon']) { const i = new Image(); i.src = TICONS[k]; cast.appendChild(i); }
         buildBuildGrid();
         helpBody();
+        $('ver').textContent = `v${GAME_VERSION}`;
+        $('notes-body').innerHTML = VERSION_NOTES.map((n) => `<div class="ver">v${n.v}<small>${n.d}</small></div><ul>${n.items.map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>`).join('');
+        try { $('notes-badge').hidden = localStorage.getItem(NOTES_KEY) === GAME_VERSION; } catch (e) {}
         wireUI();
         wireCoop();
         // backdrop island behind the title screen
