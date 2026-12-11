@@ -523,6 +523,7 @@
                 <div id="modalLbList" class="flex flex-col gap-1.5 max-h-36 overflow-y-auto"></div>
             </div>
 
+            <button id="btnView25" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-display font-bold text-xs uppercase tracking-wider text-sky-200 transition">🏙️ 2.5D View: On</button>
             <div id="defaultButtons" class="flex flex-col sm:flex-row gap-2.5 mt-1">
                 <button id="btnResume" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-display font-bold text-sm uppercase tracking-wider text-white transition">
                     Resume Shift
@@ -3197,6 +3198,397 @@ function moveCrewMember(member, tx, ty, dt, speed = 95) {
 }
 
 // ============================================================================
+// 2.5D VIEW: buildings get walls and roofs that lean away from the screen
+// centre (as if seen from a drone), plus shadows, raised vehicles and rooftop fires.
+// Drawing only: the simulation, tapping and the minimap all stay on the flat map.
+// ============================================================================
+const VIEW25_KEY = 'hti_dispatch_view25';
+let VIEW25 = (() => { try { return localStorage.getItem(VIEW25_KEY) !== '0'; } catch (e) { return true; } })();
+const CAM_H = 1150;                    // virtual camera height above the map (world units)
+const SUN = { x: 0.42, y: 0.58 };      // shadow length per unit of height (sun at top-left)
+const LIGHT = { x: -0.6, y: -0.8 };    // walls facing this way are brightest
+
+function setView25(on) {
+    VIEW25 = on;
+    try { localStorage.setItem(VIEW25_KEY, on ? '1' : '0'); } catch (e) {}
+    const btn = document.getElementById('btnView25');
+    if (btn) btn.textContent = `🏙️ 2.5D View: ${on ? 'On' : 'Off'}`;
+}
+
+// How far a point at height h appears to shift on screen (perspective from above the camera centre)
+function liftK(h) { return h / (CAM_H - h); }
+function liftPt(x, y, h) {
+    const k = liftK(h);
+    return { x: x + (x - state.camera.x) * k, y: y + (y - state.camera.y) * k };
+}
+
+function hexRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function shadeRgb(rgb, f) {
+    return `rgb(${Math.min(255, Math.round(rgb[0] * f))}, ${Math.min(255, Math.round(rgb[1] * f))}, ${Math.min(255, Math.round(rgb[2] * f))})`;
+}
+
+function hull(points) {
+    const p = points.slice().sort((a, b) => a.x - b.x || a.y - b.y);
+    if (p.length < 3) return p;
+    const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    const lower = [], upper = [];
+    for (const q of p) { while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop(); lower.push(q); }
+    for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop(); upper.push(q); }
+    upper.pop(); lower.pop();
+    return lower.concat(upper);
+}
+
+// A building as a prism: footprint, height, colours. Wall shading per edge is fixed (the sun doesn't move).
+function makePrism(poly, h, roofHex, trimHex) {
+    let area = 0;
+    for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length];
+        area += a.x * b.y - b.x * a.y;
+    }
+    const rgb = hexRgb(roofHex);
+    const edges = [];
+    for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length];
+        const ex = b.x - a.x, ey = b.y - a.y, L = Math.hypot(ex, ey) || 1;
+        const nx = (area > 0 ? ey : -ey) / L, ny = (area > 0 ? -ex : ex) / L;
+        // Shade levels are rounded so walls of the same colour can be drawn together (see the batched pass)
+        const lit = Math.round((0.62 + 0.3 * (nx * LIGHT.x + ny * LIGHT.y)) / 0.06) * 0.06;
+        edges.push({ i, nx, ny, wall: shadeRgb(rgb, lit * 0.95), wallBurnt: shadeRgb([40, 34, 30], lit) });
+    }
+    let cx = 0, cy = 0;
+    for (const q of poly) { cx += q.x; cy += q.y; }
+    cx /= poly.length; cy /= poly.length;
+    return { poly, h, edges, roof: roofHex, roofLight: shadeRgb(rgb, 1.12), trim: trimHex, cx, cy, shadow: null };
+}
+
+function shadowHull(pr, h) {
+    const pts = [];
+    for (const q of pr.poly) { pts.push(q); pts.push({ x: q.x + SUN.x * h, y: q.y + SUN.y * h }); }
+    return hull(pts);
+}
+
+// Draw one prism: visible walls, then the roof on top
+function drawPrism(pr, h, opt = {}) {
+    const cam = state.camera;
+    const k = liftK(h);
+    const roof = pr.poly.map(q => ({ x: q.x + (q.x - cam.x) * k, y: q.y + (q.y - cam.y) * k }));
+    const n = pr.poly.length;
+    for (const e of pr.edges) {
+        const a = pr.poly[e.i], b = pr.poly[(e.i + 1) % n];
+        if (e.nx * (cam.x - a.x) + e.ny * (cam.y - a.y) <= 0) continue; // facing away
+        const ra = roof[e.i], rb = roof[(e.i + 1) % n];
+        ctx.fillStyle = opt.burnt ? e.wallBurnt : e.wall;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(rb.x, rb.y); ctx.lineTo(ra.x, ra.y);
+        ctx.closePath();
+        ctx.fill();
+        if (opt.windows && !opt.burnt && h > 18) drawWallWindows(a, b, ra, rb, h, opt.windows);
+    }
+    ctx.beginPath();
+    ctx.moveTo(roof[0].x, roof[0].y);
+    for (let i = 1; i < n; i++) ctx.lineTo(roof[i].x, roof[i].y);
+    ctx.closePath();
+    ctx.fillStyle = opt.burnt ? '#1c1917' : (opt.roof || pr.roof);
+    ctx.fill();
+    ctx.strokeStyle = opt.burnt ? '#292524' : (opt.trim || pr.trim);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    return roof;
+}
+
+// Rows of dark windows on a wall (they light up at night through drawLights)
+function drawWallWindows(a, b, ra, rb, h, color) {
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    const cols = Math.floor(len / 18);
+    const rows = Math.max(1, Math.floor(h / 16));
+    if (cols < 1) return;
+    ctx.fillStyle = color;
+    for (let r = 0; r < rows; r++) {
+        const t0 = (r + 0.35) / (rows + 0.2), t1 = t0 + 0.32 / rows;
+        for (let c = 0; c < cols; c++) {
+            const s0 = (c + 0.3) / cols, s1 = (c + 0.7) / cols;
+            const P = (s, t) => {
+                const bx = a.x + (b.x - a.x) * s, by = a.y + (b.y - a.y) * s;
+                const tx = ra.x + (rb.x - ra.x) * s, ty = ra.y + (rb.y - ra.y) * s;
+                return [bx + (tx - bx) * t, by + (ty - by) * t];
+            };
+            const p1 = P(s0, t0), p2 = P(s1, t0), p3 = P(s1, t1), p4 = P(s0, t1);
+            ctx.beginPath();
+            ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.lineTo(p4[0], p4[1]);
+            ctx.closePath();
+            ctx.fill();
+        }
+    }
+}
+
+// ---- Heights ----
+function hash32(a, b) {
+    let h = (a * 374761393 + b * 668265263) | 0;
+    h = (h ^ (h >>> 13)) * 1274126177;
+    return (h ^ (h >>> 16)) >>> 0;
+}
+const CLASSIC_HEIGHTS = { Residential: 30, Commercial: 40, Office: 62, Industrial: 34, 'Tech Plaza': 74 };
+function buildingHeight(b) {
+    if (isReal()) {
+        const base = b.station ? 22 : [15, 22, 26][b.kindIdx] || 15;
+        const big = Math.min(10, Math.sqrt(b.w * b.h) / 12);
+        return Math.round(base + big + (hash32(Math.round(b.cx), Math.round(b.cy)) % 3) * 2);
+    }
+    return (CLASSIC_HEIGHTS[b.kind] || 32) + (hash32(b.c, b.r) % 3) * 8;
+}
+function currentHeight(b) {
+    const h = b._p25 ? b._p25.h : buildingHeight(b);
+    return b.burnt ? Math.round(h * 0.3) : h;
+}
+
+function prismFor(b) {
+    if (!b._p25) {
+        const poly = b.poly ? b.poly.map(q => ({ x: q.x, y: q.y }))
+            : [{ x: b.x, y: b.y }, { x: b.x + b.w, y: b.y }, { x: b.x + b.w, y: b.y + b.h }, { x: b.x, y: b.y + b.h }];
+        const roof = b.station ? '#991b1b' : b.roof;
+        const trim = b.station ? '#f87171' : b.trim;
+        b._p25 = makePrism(poly, buildingHeight(b), roof, trim);
+    }
+    return b._p25;
+}
+
+// ---- Static scene parts (built once per map) ----
+let scene25 = null;
+function scene25Key() {
+    return (isReal() ? REAL.id : 'metro') + ':' + state.buildings.filter(b => b.burnt).length + ':' + (state.station2 ? 1 : 0);
+}
+
+function classicHQPrisms() {
+    const out = [];
+    const block = (c0, r0, label, sub, color, roofHex) => {
+        const x = c0 * TILE_SIZE + 8, y = r0 * TILE_SIZE + 8, w = 3 * TILE_SIZE - 16;
+        const poly = [{ x: x + 12, y: y + 12 }, { x: x + w - 12, y: y + 12 }, { x: x + w - 12, y: y + 66 }, { x: x + 12, y: y + 66 }];
+        const pr = makePrism(poly, 38, roofHex, color);
+        pr.label = label; pr.sub = sub; pr.labelColor = color;
+        out.push(pr);
+    };
+    block(4, 3, 'METRO EMERGENCY HQ', 'FIRE • HOSPITAL • PRECINCT', '#38bdf8', '#0f172a');
+    if (state.station2) block(S2_TILES.c0, S2_TILES.r0, 'STATION 2', 'EAST SIDE • FUEL • QUARTERS', '#c084fc', '#0f172a');
+    return out;
+}
+
+function classicTrees() {
+    const trees = [];
+    for (let r = 0; r < MAP_ROWS; r++) for (let c = 0; c < MAP_COLS; c++) {
+        if (state.grid[r][c] !== T_PARK) continue;
+        const x = c * TILE_SIZE, y = r * TILE_SIZE;
+        trees.push({ x: x + 28, y: y + 30, r: 16, h: 20 }, { x: x + 68, y: y + 64, r: 18, h: 24 });
+    }
+    return trees;
+}
+
+function buildScene25() {
+    const key = scene25Key();
+    if (scene25 && scene25.key === key) return scene25;
+    const items = [];
+    const shadow = new Path2D();
+    const addShadow = pts => {
+        if (pts.length < 3) return;
+        shadow.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) shadow.lineTo(pts[i].x, pts[i].y);
+        shadow.closePath();
+    };
+    // (the real fire station stays flat under its parking bays, so the bays stay readable)
+    const blds = isReal() ? REAL.buildings.filter(b => !b.station) : state.buildings;
+    for (const b of blds) {
+        const pr = prismFor(b);
+        items.push({ type: 'bld', b, pr, cx: pr.cx, cy: pr.cy });
+        addShadow(shadowHull(pr, currentHeight(b)));
+    }
+    if (!isReal()) {
+        for (const pr of classicHQPrisms()) {
+            items.push({ type: 'hq', pr, cx: pr.cx, cy: pr.cy });
+            addShadow(shadowHull(pr, pr.h));
+        }
+        for (const t of classicTrees()) {
+            items.push({ type: 'tree', t, cx: t.x, cy: t.y });
+            shadow.moveTo(t.x + SUN.x * t.h + t.r, t.y + SUN.y * t.h);
+            shadow.arc(t.x + SUN.x * t.h, t.y + SUN.y * t.h, t.r, 0, Math.PI * 2);
+        }
+    }
+    scene25 = { key, items, shadow };
+    return scene25;
+}
+
+// Real maps have hundreds of low, spread-out buildings, so they're drawn in bulk:
+//  - every roof at one height is the same footprint scaled about the camera centre, so roofs are
+//    drawn from saved shapes with a canvas transform (no per-frame path building)
+//  - each building's walls are one silhouette (the outline of its footprint and roof together)
+function realRoofGroups() {
+    const key = scene25Key();
+    if (scene25.roofKey === key) return scene25.roofGroups;
+    const groups = new Map();
+    for (const it of scene25.items) {
+        const b = it.b, pr = it.pr;
+        const h = currentHeight(b);
+        const roofCol = b.burnt ? '#1c1917' : pr.roof, trimCol = b.burnt ? '#292524' : pr.trim;
+        const gk = `${h}|${roofCol}|${trimCol}`;
+        let g = groups.get(gk);
+        if (!g) { g = { h, roof: roofCol, trim: trimCol, path: new Path2D() }; groups.set(gk, g); }
+        const poly = pr.poly;
+        g.path.moveTo(poly[0].x, poly[0].y);
+        for (let i = 1; i < poly.length; i++) g.path.lineTo(poly[i].x, poly[i].y);
+        g.path.closePath();
+    }
+    scene25.roofKey = key;
+    scene25.roofGroups = [...groups.values()];
+    return scene25.roofGroups;
+}
+
+function drawScene25Batched(sc) {
+    const cam = state.camera;
+    const z = cam.zoom;
+    const hw = window.innerWidth / 2 / z + 120, hh = window.innerHeight / 2 / z + 120;
+    const walls = new Map();
+    for (const it of sc.items) {
+        if (Math.abs(it.cx - cam.x) > hw || Math.abs(it.cy - cam.y) > hh) continue;
+        const b = it.b, pr = it.pr;
+        const k = liftK(currentHeight(b));
+        // Near the middle of the screen the walls are hidden under the roof: skip them
+        if (k * Math.hypot(it.cx - cam.x, it.cy - cam.y) * z < 1.5) continue;
+        const pts = [];
+        for (const q of pr.poly) { pts.push(q); pts.push({ x: q.x + (q.x - cam.x) * k, y: q.y + (q.y - cam.y) * k }); }
+        const sil = hull(pts);
+        const col = b.burnt ? '#231c18' : (pr.wallCol || (pr.wallCol = shadeRgb(hexRgb(pr.roof), 0.62)));
+        let path = walls.get(col);
+        if (!path) { path = new Path2D(); walls.set(col, path); }
+        path.moveTo(sil[0].x, sil[0].y);
+        for (let i = 1; i < sil.length; i++) path.lineTo(sil[i].x, sil[i].y);
+        path.closePath();
+    }
+    for (const [col, path] of walls) { ctx.fillStyle = col; ctx.fill(path); }
+    for (const g of realRoofGroups()) {
+        const k = liftK(g.h);
+        ctx.save();
+        ctx.transform(1 + k, 0, 0, 1 + k, -k * cam.x, -k * cam.y);
+        ctx.fillStyle = g.roof;
+        ctx.fill(g.path);
+        ctx.strokeStyle = g.trim;
+        ctx.lineWidth = 1.5 / (1 + k);
+        ctx.stroke(g.path);
+        ctx.restore();
+    }
+}
+
+// Shadows first (one fill), then everything tall from the outside in, so nearer roofs overlap correctly
+function drawScene25() {
+    const sc = buildScene25();
+    ctx.fillStyle = 'rgba(2, 6, 15, 0.32)';
+    ctx.fill(sc.shadow);
+    if (isReal()) { drawScene25Batched(sc); return; }
+
+    const cam = state.camera;
+    const z = cam.zoom;
+    const hw = window.innerWidth / 2 / z + 120, hh = window.innerHeight / 2 / z + 120;
+    const vis = [];
+    for (const it of sc.items) {
+        if (Math.abs(it.cx - cam.x) < hw && Math.abs(it.cy - cam.y) < hh) {
+            it.d = (it.cx - cam.x) * (it.cx - cam.x) + (it.cy - cam.y) * (it.cy - cam.y);
+            vis.push(it);
+        }
+    }
+    vis.sort((a, b) => b.d - a.d);
+    const windows = z > 0.7 && !isReal() ? 'rgba(15, 23, 42, 0.55)' : null;
+    for (const it of vis) {
+        if (it.type === 'tree') {
+            const t = it.t;
+            const p = liftPt(t.x, t.y, t.h);
+            ctx.strokeStyle = '#3f2d1e';
+            ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+            ctx.fillStyle = '#166534';
+            ctx.beginPath(); ctx.arc(p.x, p.y, t.r, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#22863a';
+            ctx.beginPath(); ctx.arc(p.x - t.r * 0.3, p.y - t.r * 0.3, t.r * 0.55, 0, Math.PI * 2); ctx.fill();
+            continue;
+        }
+        if (it.type === 'hq') {
+            const pr = it.pr;
+            const roof = drawPrism(pr, pr.h, { windows: z > 0.7 ? 'rgba(56, 189, 248, 0.35)' : null });
+            const rx = (roof[0].x + roof[2].x) / 2, ry = (roof[0].y + roof[2].y) / 2;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 16px Chakra Petch, sans-serif';
+            ctx.fillText(pr.label, rx, ry - 2);
+            ctx.fillStyle = pr.labelColor;
+            ctx.font = '600 11px Inter, sans-serif';
+            ctx.fillText(pr.sub, rx, ry + 15);
+            continue;
+        }
+        const b = it.b;
+        const h = currentHeight(b);
+        const roof = drawPrism(it.pr, h, { burnt: b.burnt, windows });
+        if (b.burnt) continue;
+        if (!isReal() && b.hasAC) {
+            // Rooftop AC unit
+            const p = roof[0];
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(p.x + 14, p.y + 14, 16, 12);
+        }
+        if (!isReal() && b.hasHelipad) {
+            const rx = (roof[0].x + roof[2].x) / 2, ry = (roof[0].y + roof[2].y) / 2;
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(rx, ry, 22, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#facc15';
+            ctx.font = 'bold 18px Chakra Petch, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('H', rx, ry);
+            ctx.textBaseline = 'alphabetic';
+        }
+    }
+}
+
+// Where a fire at (x, y) in this incident's building actually shows: up on the roof
+function fireLift(inc, x, y) {
+    if (!VIEW25 || !inc.building) return { x, y };
+    return liftPt(x, y, currentHeight(inc.building) * 0.92);
+}
+
+// Lit windows at night: on the roofline of each building
+function drawNightWindows25(night) {
+    ctx.fillStyle = `rgba(253, 224, 71, ${0.32 * night})`;
+    for (const b of state.buildings) {
+        if (b.burnt) continue;
+        const cx = b.poly ? b.cx : b.x + b.w / 2, cy = b.poly ? b.cy : b.y + b.h / 2;
+        if (!inView25(cx, cy)) continue;
+        if (isReal() && b.c % 3 === 0) continue;
+        const h = currentHeight(b);
+        const p = liftPt(cx, cy, h * 0.55);
+        const n = isReal() ? (b.w > 30 ? 2 : 1) : 4;
+        for (let i = 0; i < n; i++) {
+            if (!isReal() && (b.c * 7 + b.r * 13 + i * 5) % 3 === 0) continue;
+            ctx.fillRect(p.x - 10 + (i % 2) * 14, p.y - 6 + Math.floor(i / 2) * 10, 6, 4);
+        }
+    }
+}
+function inView25(x, y, pad = 80) {
+    const z = state.camera.zoom;
+    return Math.abs(x - state.camera.x) < window.innerWidth / 2 / z + pad && Math.abs(y - state.camera.y) < window.innerHeight / 2 / z + pad;
+}
+
+// A small raised top for vehicles (in the vehicle's own rotated frame)
+function vehicleLift(x, y, angle, h) {
+    const k = liftK(h);
+    const wx = (x - state.camera.x) * k, wy = (y - state.camera.y) * k;
+    const c = Math.cos(-angle), s = Math.sin(-angle);
+    return { x: wx * c - wy * s, y: wx * s + wy * c, sx: SUN.x * h * c - SUN.y * h * s, sy: SUN.x * h * s + SUN.y * h * c };
+}
+
+document.addEventListener('keydown', e => {
+    if ((e.key === 'v' || e.key === 'V') && !e.target.closest('input, textarea')) setView25(!VIEW25);
+});
+
+// ============================================================================
 // 9. CANVAS RENDERING (Top-Down Vector City, Units, Effects, Minimap)
 // ============================================================================
 const canvas = document.getElementById('gameCanvas');
@@ -3270,11 +3662,13 @@ function render() {
             } else if (t === T_PARK) {
                 ctx.fillStyle = '#14532d';
                 ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-                ctx.fillStyle = '#166534';
-                ctx.beginPath();
-                ctx.arc(x + 28, y + 30, 16, 0, Math.PI * 2);
-                ctx.arc(x + 68, y + 64, 18, 0, Math.PI * 2);
-                ctx.fill();
+                if (!VIEW25) {
+                    ctx.fillStyle = '#166534';
+                    ctx.beginPath();
+                    ctx.arc(x + 28, y + 30, 16, 0, Math.PI * 2);
+                    ctx.arc(x + 68, y + 64, 18, 0, Math.PI * 2);
+                    ctx.fill();
+                }
             } else if (t === T_HQ || t === T_LOT || t === T_STATION2) {
                 ctx.fillStyle = '#1e293b';
                 ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
@@ -3288,15 +3682,22 @@ function render() {
     }
 
     if (isReal()) {
-        drawRealStations();
-        drawRealBuildingStates();
+        if (VIEW25) {
+            drawRealStations('plates');
+            drawScene25();
+            drawRealStations('labels');
+        } else {
+            drawRealStations();
+            drawRealBuildingStates();
+        }
         renderRealLabels();
     } else {
         drawEmergencyHQ();
         drawStation2();
+        if (VIEW25) drawScene25();
     }
 
-    if (!isReal()) for (const b of state.buildings) {
+    if (!isReal() && !VIEW25) for (const b of state.buildings) {
         ctx.fillStyle = 'rgba(0,0,0,0.35)';
         ctx.fillRect(b.x + 6, b.y + 6, b.w, b.h);
         ctx.fillStyle = b.burnt ? '#1c1917' : b.roof;
@@ -3342,12 +3743,32 @@ function render() {
         ctx.translate(car.x, car.y);
         ctx.rotate(car.dir);
         if (car.pullOver > 0) ctx.translate(0, 20); // pulled to the curb
-        ctx.fillStyle = car.color;
-        ctx.beginPath();
-        ctx.roundRect(-13, -7, 26, 14, 4);
-        ctx.fill();
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(-4, -5, 10, 10);
+        if (VIEW25) {
+            const L = vehicleLift(car.x, car.y, car.dir, 8);
+            ctx.fillStyle = 'rgba(2, 6, 15, 0.35)';
+            ctx.beginPath();
+            ctx.roundRect(-13 + L.sx, -7 + L.sy, 26, 14, 4);
+            ctx.fill();
+            ctx.fillStyle = car.color;
+            ctx.beginPath();
+            ctx.roundRect(-13, -7, 26, 14, 4);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+            ctx.fillRect(-13, 3, 26, 4);
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.roundRect(-6 + L.x, -5 + L.y, 13, 10, 2);
+            ctx.fill();
+            ctx.fillStyle = car.color;
+            ctx.fillRect(-3 + L.x, -4 + L.y, 7, 8);
+        } else {
+            ctx.fillStyle = car.color;
+            ctx.beginPath();
+            ctx.roundRect(-13, -7, 26, 14, 4);
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-4, -5, 10, 10);
+        }
         ctx.restore();
     }
 
@@ -3364,11 +3785,20 @@ function render() {
     drawFocusPing();
 
     for (const ws of state.waterStreams) {
+        // In 2.5D the hose arcs up to the fire on the roof
+        let tx = ws.x2, ty = ws.y2;
+        if (VIEW25) {
+            for (const inc of state.incidents) {
+                if (!inc.building) continue;
+                if (inc.fires.some(f => f.x === ws.x2 && f.y === ws.y2)) { const p = fireLift(inc, ws.x2, ws.y2); tx = p.x; ty = p.y; break; }
+            }
+        }
         ctx.strokeStyle = ws.foam ? 'rgba(236, 252, 203, 0.85)' : 'rgba(56, 189, 248, 0.85)';
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.moveTo(ws.x1, ws.y1);
-        ctx.lineTo(ws.x2 + (Math.random() - 0.5) * 8, ws.y2 + (Math.random() - 0.5) * 8);
+        const mx = (ws.x1 + tx) / 2, my = (ws.y1 + ty) / 2 - (VIEW25 ? 18 : 0);
+        ctx.quadraticCurveTo(mx, my, tx + (Math.random() - 0.5) * 8, ty + (Math.random() - 0.5) * 8);
         ctx.stroke();
     }
 
@@ -3559,18 +3989,20 @@ function drawStation2() {
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.roundRect(x + 12, y + 12, w - 24, 54, 10);
-    ctx.fill();
+    if (!VIEW25) {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(x + 12, y + 12, w - 24, 54, 10);
+        ctx.fill();
 
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 16px Chakra Petch, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('STATION 2', x + w / 2, y + 34);
-    ctx.fillStyle = '#c084fc';
-    ctx.font = '600 11px Inter, sans-serif';
-    ctx.fillText('EAST SIDE • FUEL • QUARTERS', x + w / 2, y + 52);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 16px Chakra Petch, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('STATION 2', x + w / 2, y + 34);
+        ctx.fillStyle = '#c084fc';
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.fillText('EAST SIDE • FUEL • QUARTERS', x + w / 2, y + 52);
+    }
 
     for (let i = 0; i < 3; i++) {
         ctx.strokeStyle = '#facc15';
@@ -3617,7 +4049,8 @@ function drawLights(dark) {
         else {
         // Lit windows / skylights
         ctx.fillStyle = `rgba(253, 224, 71, ${0.32 * night})`;
-        for (const b of state.buildings) {
+        if (VIEW25) drawNightWindows25(night);
+        else for (const b of state.buildings) {
             for (let i = 0; i < 4; i++) {
                 if ((b.c * 7 + b.r * 13 + i * 5) % 3 === 0) continue;
                 const wx = b.x + 12 + (i % 2) * (b.w - 30);
@@ -3645,7 +4078,8 @@ function drawLights(dark) {
 
     // Fire glow: faint by day, strong at night
     for (const inc of state.incidents) {
-        for (const f of inc.fires) {
+        for (const f0 of inc.fires) {
+            const f = { ...f0, ...fireLift(inc, f0.x, f0.y) };
             const flicker = 0.85 + Math.random() * 0.3;
             glow(f.x, f.y, (50 + (f.hp / f.maxHp) * 40) * flicker, `rgba(249, 115, 22, ${0.12 + 0.35 * night})`);
         }
@@ -3676,18 +4110,20 @@ function drawEmergencyHQ() {
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.roundRect(x + 12, y + 12, w - 24, 54, 10);
-    ctx.fill();
+    if (!VIEW25) {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(x + 12, y + 12, w - 24, 54, 10);
+        ctx.fill();
 
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 16px Chakra Petch, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('METRO EMERGENCY HQ', x + w / 2, y + 34);
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = '600 11px Inter, sans-serif';
-    ctx.fillText('FIRE • HOSPITAL • PRECINCT', x + w / 2, y + 52);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 16px Chakra Petch, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('METRO EMERGENCY HQ', x + w / 2, y + 34);
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.fillText('FIRE • HOSPITAL • PRECINCT', x + w / 2, y + 52);
+    }
 
     for (let i = 0; i < 3; i++) {
         const bx = x + 22 + i * 86;
@@ -3875,7 +4311,8 @@ function drawIncident(inc) {
         }
     }
 
-    for (const f of inc.fires) {
+    for (const f0 of inc.fires) {
+        const f = { ...f0, ...fireLift(inc, f0.x, f0.y) };
         const r = 10 + (f.hp / f.maxHp) * 10 + Math.sin(state.elapsed * 18) * 2;
         ctx.fillStyle = f.hazmat ? '#65a30d' : '#ef4444';
         ctx.beginPath();
@@ -4007,8 +4444,10 @@ function drawUnit(u) {
     const len = u.type === 'FIRE' || u.type === 'RESCUE' ? 38 : (u.type === 'POLICE' ? 30 : 34);
     const wid = u.type === 'FIRE' || u.type === 'RESCUE' || u.type === 'RIOT' ? 18 : 16;
 
+    const L25 = VIEW25 ? vehicleLift(u.x, u.y, u.angle, 12) : null;
     ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    ctx.fillRect(-len / 2 + 3, -wid / 2 + 3, len, wid);
+    if (L25) ctx.fillRect(-len / 2 + L25.sx, -wid / 2 + L25.sy, len, wid);
+    else ctx.fillRect(-len / 2 + 3, -wid / 2 + 3, len, wid);
 
     ctx.fillStyle = u.type === 'EMS' ? '#f8fafc' : u.spec.color;
     ctx.beginPath();
@@ -4048,16 +4487,33 @@ function drawUnit(u) {
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(len / 2 - 10, -wid / 2 + 2, 6, wid - 4);
 
+    // 2.5D: the cab/box roof sits raised above the chassis
+    let lx = 0, ly = 0;
+    if (L25) {
+        lx = L25.x; ly = L25.y;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+        ctx.fillRect(-len / 2, wid / 2 - 4, len, 4);
+        ctx.fillStyle = u.type === 'EMS' ? '#ffffff' : u.spec.accent;
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath();
+        ctx.roundRect(-len / 2 + 4 + lx, -wid / 2 + 3 + ly, len - 14, wid - 6, 3);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.6)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+    }
+
     if (u.state === 'RESPONDING' || u.state === 'ON_SCENE' || u.state === 'TRANSPORTING') {
         const flash = Math.sin(u.sirenPhase) > 0;
         ctx.fillStyle = flash ? '#ef4444' : '#3b82f6';
         ctx.beginPath();
-        ctx.arc(2, -wid / 2 + 3, 5, 0, Math.PI * 2);
+        ctx.arc(2 + lx, -wid / 2 + 3 + ly, 5, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = !flash ? '#ef4444' : '#ffffff';
         ctx.beginPath();
-        ctx.arc(2, wid / 2 - 3, 5, 0, Math.PI * 2);
+        ctx.arc(2 + lx, wid / 2 - 3 + ly, 5, 0, Math.PI * 2);
         ctx.fill();
     }
 
@@ -6536,13 +6992,15 @@ function renderRealBase() {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     for (const s of R.streams) { ctx.lineWidth = s.w; ctx.stroke(s.p); }
-    ['#334155', '#3f3f46', '#3b4252'].forEach((col, i) => {
-        ctx.fillStyle = col;
-        ctx.fill(R.bldPaths[i]);
-    });
-    ctx.strokeStyle = 'rgba(71, 85, 105, 0.9)';
-    ctx.lineWidth = 1;
-    R.bldPaths.forEach(p => ctx.stroke(p));
+    if (!VIEW25) {
+        ['#334155', '#3f3f46', '#3b4252'].forEach((col, i) => {
+            ctx.fillStyle = col;
+            ctx.fill(R.bldPaths[i]);
+        });
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.9)';
+        ctx.lineWidth = 1;
+        R.bldPaths.forEach(p => ctx.stroke(p));
+    }
     // Road casings, then surfaces, then centre lines (small roads first so main roads sit on top)
     for (let cls = 5; cls >= 0; cls--) {
         ctx.strokeStyle = '#0b1220';
@@ -6597,10 +7055,11 @@ function renderRealLabels() {
     ctx.textBaseline = 'alphabetic';
 }
 
-function drawRealStation(st, label, sub, color, built) {
+function drawRealStation(st, label, sub, color, built, phase = 'all') {
     const xs = st.slots.map(s => s[0]), ys = st.slots.map(s => s[1]);
     const x0 = Math.min(...xs) - 24, y0 = Math.min(...ys) - 26, x1 = Math.max(...xs) + 24, y1 = Math.max(...ys) + 26;
     ctx.save();
+    if (phase !== 'labels') {
     ctx.beginPath();
     ctx.roundRect(x0, y0, x1 - x0, y1 - y0, 12);
     if (built) {
@@ -6621,6 +7080,8 @@ function drawRealStation(st, label, sub, color, built) {
         ctx.stroke();
         ctx.setLineDash([]);
     }
+    }
+    if (phase === 'plates') { ctx.restore(); return; }
     ctx.textAlign = 'center';
     ctx.font = 'bold 15px Chakra Petch, sans-serif';
     ctx.lineWidth = 4;
@@ -6635,17 +7096,20 @@ function drawRealStation(st, label, sub, color, built) {
     ctx.restore();
 }
 
-function drawRealStations() {
+function drawRealStations(phase = 'all') {
     const R = REAL;
-    // The real fire station buildings, highlighted
-    ctx.fillStyle = '#7f1d1d';
-    ctx.fill(R.stationPath);
-    ctx.strokeStyle = '#f87171';
-    ctx.lineWidth = 2;
-    ctx.stroke(R.stationPath);
-    drawRealStation(R.hq, 'FIRE STATION · HQ', `${R.d.name.toUpperCase()} • FIRE • EMS • POLICE`, '#38bdf8', true);
+    // The real fire station buildings, highlighted (flat, under the parking bays)
+    if (phase !== 'labels') {
+        ctx.fillStyle = '#7f1d1d';
+        ctx.fill(R.stationPath);
+        ctx.strokeStyle = '#f87171';
+        ctx.lineWidth = 2;
+        ctx.stroke(R.stationPath);
+    }
+    drawRealStation(R.hq, 'FIRE STATION · HQ', `${R.d.name.toUpperCase()} • FIRE • EMS • POLICE`, '#38bdf8', true, phase);
     drawRealStation(R.s2, state.station2 ? 'STATION 2' : 'STATION 2 SITE',
-        state.station2 ? 'EAST SIDE • FUEL • QUARTERS' : `Build for $${STATION2_COST.toLocaleString()} from the dock`, '#c084fc', state.station2);
+        state.station2 ? 'EAST SIDE • FUEL • QUARTERS' : `Build for $${STATION2_COST.toLocaleString()} from the dock`, '#c084fc', state.station2, phase);
+    if (phase === 'plates') return;
     // Hospital route sign at the map edge
     const h = R.hospital.pos;
     ctx.save();
@@ -6691,7 +7155,8 @@ function inView(x, y, pad = 80) {
 
 function drawRealNightLights(night) {
     ctx.fillStyle = `rgba(253, 224, 71, ${0.32 * night})`;
-    for (const b of state.buildings) {
+    if (VIEW25) drawNightWindows25(night);
+    else for (const b of state.buildings) {
         if (!inView(b.cx, b.cy)) continue;
         if (b.c % 3 === 0) continue;
         ctx.fillRect(b.cx - 6, b.cy - 3, 5, 4);
@@ -6845,12 +7310,22 @@ async function playRealMap(id, btn) {
 }
 
 document.getElementById('btnRealLife').addEventListener('click', openRealDirectory);
+document.getElementById('btnView25').addEventListener('click', () => { setView25(!VIEW25); render(); });
+setView25(VIEW25);
 
 // ============================================================================
 // VERSION & WHAT'S NEW
 // ============================================================================
-const GAME_VERSION = '1.6';
+const GAME_VERSION = '1.7';
 const CHANGELOG = [
+    { v: '1.7', title: '2.5D view', items: [
+        'Buildings stand up: walls and roofs lean away from the middle of the screen, like looking down from a drone.',
+        'Shadows under buildings, trees and vehicles.',
+        'Fires burn on the rooftops, and hoses arc up to them.',
+        'Emergency vehicles and traffic have raised cabs, with the light bars on top.',
+        'Lit windows sit up on the buildings at night.',
+        'Works on Metro City and the Coburg map. Prefer the flat map? Turn it off in the pause menu (2.5D View), or press V.'
+    ] },
     { v: '1.6', title: 'Arcade accounts', items: [
         'Sign in with your HTI Arcade account: the same account works in every HTI game.',
         'Signed in, your campaign stars, best scores and veteran crews save to your account and follow you to any device.',

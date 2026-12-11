@@ -1,6 +1,6 @@
 METRO DISPATCH: FIRST RESPONDERS — CHANGELOG
 a game by Head Trauma, inc.
-Updated 2026-12-11 — current version: v1.6
+Updated 2026-12-11 — current version: v1.7
 
 VERSIONS (shown in the game under "What's New" on the title screen)
      v1.0  First release (the original index.html)
@@ -10,6 +10,7 @@ VERSIONS (shown in the game under "What's New" on the title screen)
      v1.4  Real Life: Coburg, OR ..... section 8
      v1.5  Heavy Rescue & Riots ...... sections 9-10
      v1.6  Arcade accounts ........... section 11
+     v1.7  2.5D view ................. section 12
 
 From: the original index.html (2,954 lines)
 To:   the updated dispatch.html (served at /hti/games/dispatch.html)
@@ -548,3 +549,24 @@ New files (in /hti/games/dispatch/maps/):
      unaffected.
 11.7 No Firestore rule changes are needed: "dispatch" fits the
      existing saves rule.
+
+=====================================================================
+12. 2.5D VIEW (v1.7)
+=====================================================================
+12.1 Buildings stand up: walls (with windows) and roofs that lean away
+     from the middle of the screen, like looking down from a drone.
+     Walls facing the sun are lighter.
+12.2 Shadows under buildings, trees, vehicles and traffic. Park trees
+     have trunks and canopies.
+12.3 Fires burn on the rooftops; hoses arc up to them.
+12.4 Emergency vehicles and traffic have raised cabs, with the light
+     bar on top.
+12.5 Lit windows sit up on the buildings at night.
+12.6 Coburg: every house, shop and the school stands up. The fire
+     station stays flat under its parking bays. Its buildings are
+     drawn in bulk so it runs as fast as Metro City.
+12.7 On by default. Pause menu -> "2.5D View" (or the V key) switches
+     back to the flat map; the choice is remembered.
+12.8 Drawing only: the simulation, tapping, minimap, campaign and
+     leaderboards are unchanged.
+12.9 Tested first as games/betadispatch.html, which is still online.
