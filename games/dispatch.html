@@ -344,6 +344,15 @@
                 </button>
             </div>
 
+            <!-- Arcade account -->
+            <div class="w-full flex items-center justify-between gap-3 px-3.5 py-2 rounded-2xl bg-slate-900/90 border border-slate-700 text-left">
+                <div class="min-w-0">
+                    <div id="acctTitleLine" class="font-display font-bold text-xs sm:text-sm text-white truncate">👤 Loading account…</div>
+                    <div id="acctTitleSub" class="text-[10px] sm:text-[11px] text-slate-400 truncate">One HTI Arcade account works in every game</div>
+                </div>
+                <button id="btnAccount" class="shrink-0 px-3 py-2 min-h-[36px] rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-display font-bold text-[11px] uppercase tracking-wider transition">Sign in</button>
+            </div>
+
             <!-- Campaign -->
             <button id="btnCampaign" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-violet-700 to-indigo-700 hover:from-violet-600 hover:to-indigo-600 active:scale-[0.98] border border-violet-400/50 shadow-lg shadow-violet-700/30 flex items-center justify-between gap-3 transition">
                 <div class="text-left">
@@ -895,6 +904,8 @@
 
 <!-- Shared Firebase Leaderboard Module -->
 <script type="module" src="./leaderboard.js"></script>
+<!-- Shared arcade accounts & cloud saves (one account for every HTI game) -->
+<script type="module" src="./account.js"></script>
 
 <script>
 /**
@@ -4530,7 +4541,9 @@ document.getElementById('modalSubmitBtn').addEventListener('click', async () => 
     } catch (err) {
         btnEl.disabled = false;
         btnEl.textContent = 'Retry';
-        statusEl.textContent = 'Failed to submit score. Try again.';
+        statusEl.textContent = err && err.code === 'hti/name-reserved'
+            ? 'That name belongs to a registered player. Pick another, or sign in if it\'s yours.'
+            : 'Failed to submit score. Try again.';
         statusEl.className = 'text-[11px] text-rose-300';
     }
 });
@@ -5264,6 +5277,7 @@ function populateModalScoreboard(allowSubmit) {
     const statusEl = document.getElementById('modalLbStatus');
 
     inputEl.value = getSavedCallsign();
+    applyAccountName();
 
     if (allowSubmit && score > 0 && score > state.lastPostedScore) {
         // Endless runs can post mid-run from pause, then post again if the final score is higher
@@ -5792,8 +5806,9 @@ function loadCampaign() {
         return { done: {}, best: {}, roster: {} };
     }
 }
-function saveCampaign(d) {
+function saveCampaign(d, fromCloud = false) {
     try { localStorage.setItem(CAMPAIGN_KEY, JSON.stringify(d)); } catch (e) {}
+    if (!fromCloud) syncCampaignCloud();
 }
 function levelStars(d, id) {
     return (d.done[id] || []).filter(Boolean).length;
@@ -6834,8 +6849,15 @@ document.getElementById('btnRealLife').addEventListener('click', openRealDirecto
 // ============================================================================
 // VERSION & WHAT'S NEW
 // ============================================================================
-const GAME_VERSION = '1.5';
+const GAME_VERSION = '1.6';
 const CHANGELOG = [
+    { v: '1.6', title: 'Arcade accounts', items: [
+        'Sign in with your HTI Arcade account: the same account works in every HTI game.',
+        'Signed in, your campaign stars, best scores and veteran crews save to your account and follow you to any device.',
+        'Signing in on a device with guest progress keeps the best of both. Nothing is lost.',
+        'Signed-in players post leaderboard scores under their username, and nobody else can use it.',
+        'Guests can still play right away. Progress stays on the device.'
+    ] },
     { v: '1.5', title: 'Heavy Rescue & Riots', items: [
         'New unit: Heavy Rescue ($650). Cuts trapped victims free about 4× faster than an Engine, so your engines can stay on the fire.',
         'Engines still extricate in Free Play, just slower. The Campaign keeps the old speed.',
@@ -6906,6 +6928,176 @@ function openWhatsNew() {
     storageSet('hti_dispatch_seen_version', GAME_VERSION);
     refreshWhatsNewDot();
 }
+
+// ============================================================================
+// ARCADE ACCOUNT & CLOUD SAVES (shared ./account.js — same account as every HTI game)
+//  - Guests: campaign saves on this device only (unchanged)
+//  - Signed in: the campaign is merged with the copy in the account (best stars, best
+//    scores and most experienced crews from both), so there's never a conflict to pick
+//  - Leaderboard scores post under the account's username
+// ============================================================================
+const CLOUD_GAME_ID = 'dispatch';
+const cloudSync = { uid: null, busy: false, again: false, status: '' };
+
+function acctState() {
+    return window.HTI_ACCOUNT ? window.HTI_ACCOUNT.state : null;
+}
+
+function accountReady() {
+    const a = acctState();
+    return !!(window.HTI_ACCOUNT && a && a.status === 'registered' && a.uid && a.username && !a.needsUsername);
+}
+
+function normalizeCampaign(d) {
+    d = d || {};
+    return { done: d.done || {}, best: d.best || {}, roster: d.roster || {} };
+}
+
+function mergeCampaign(a, b) {
+    a = normalizeCampaign(a);
+    b = normalizeCampaign(b);
+    const out = { done: {}, best: {}, roster: {} };
+    for (const id of new Set([...Object.keys(a.done), ...Object.keys(b.done)])) {
+        const x = a.done[id] || [], y = b.done[id] || [];
+        out.done[id] = [0, 1, 2].map(i => !!(x[i] || y[i]));
+    }
+    for (const id of new Set([...Object.keys(a.best), ...Object.keys(b.best)])) {
+        out.best[id] = Math.max(a.best[id] || 0, b.best[id] || 0);
+    }
+    for (const t of new Set([...Object.keys(a.roster), ...Object.keys(b.roster)])) {
+        const x = a.roster[t], y = b.roster[t];
+        out.roster[t] = !x ? y : !y ? x : (y.xp > x.xp ? y : x);
+    }
+    return out;
+}
+
+// Stable text form for comparing two saves
+function campaignKey(d) {
+    d = normalizeCampaign(d);
+    const sortObj = o => Object.keys(o).sort().reduce((r, k) => (r[k] = o[k], r), {});
+    return JSON.stringify({ done: sortObj(d.done), best: sortObj(d.best), roster: sortObj(d.roster) });
+}
+
+function setCloudStatus(text) {
+    cloudSync.status = text;
+    updateAccountUI();
+}
+
+async function syncCampaignCloud() {
+    if (!accountReady()) return;
+    if (cloudSync.busy) { cloudSync.again = true; return; }
+    const a = acctState();
+    cloudSync.busy = true;
+    setCloudStatus('Syncing…');
+    try {
+        const remote = await window.HTI_ACCOUNT.loadSave(CLOUD_GAME_ID);
+        let remoteCampaign = null;
+        if (remote && remote.data) {
+            try { remoteCampaign = normalizeCampaign(JSON.parse(remote.data).campaign); } catch (e) { remoteCampaign = null; }
+        }
+        const now = acctState();
+        if (!now || now.uid !== a.uid) return; // account changed while loading
+        const local = loadCampaign();
+        const merged = remoteCampaign ? mergeCampaign(local, remoteCampaign) : normalizeCampaign(local);
+        if (campaignKey(merged) !== campaignKey(local)) {
+            saveCampaign(merged, true);
+            updateCampaignTitleCard();
+            if (!document.getElementById('campaignModal').classList.contains('hidden')) openCampaign();
+        }
+        if (!remoteCampaign || campaignKey(merged) !== campaignKey(remoteCampaign)) {
+            const stars = totalStars(merged);
+            await window.HTI_ACCOUNT.saveGame(CLOUD_GAME_ID, JSON.stringify({ v: 1, campaign: merged }),
+                { stars, rank: rankFor(stars).name, version: GAME_VERSION });
+        }
+        cloudSync.uid = a.uid;
+        setCloudStatus('Synced');
+    } catch (e) {
+        console.warn('Dispatch cloud sync failed:', e);
+        setCloudStatus('Sync failed, will retry');
+        setTimeout(syncCampaignCloud, 20000);
+    } finally {
+        cloudSync.busy = false;
+        if (cloudSync.again) {
+            cloudSync.again = false;
+            syncCampaignCloud();
+        }
+    }
+}
+
+function updateAccountUI() {
+    const a = acctState();
+    const line = document.getElementById('acctTitleLine');
+    const sub = document.getElementById('acctTitleSub');
+    const btn = document.getElementById('btnAccount');
+    if (!window.HTI_ACCOUNT || !a || a.status === 'loading') {
+        line.textContent = '👤 Loading account…';
+        sub.textContent = 'One HTI Arcade account works in every game';
+        btn.textContent = 'Sign in';
+        return;
+    }
+    if (accountReady()) {
+        line.textContent = `☁️ ${a.username}`;
+        sub.textContent = `Campaign saved to your account${cloudSync.status ? ' · ' + cloudSync.status : ''}`;
+        btn.textContent = 'Account';
+    } else if (a.status === 'registered') {
+        line.textContent = '👤 Finish setting up your account';
+        sub.textContent = 'Pick a username to turn on cloud saves';
+        btn.textContent = 'Finish';
+    } else {
+        line.textContent = '👤 Playing as Guest';
+        sub.textContent = a.offline ? 'Accounts are offline · progress saves on this device' : 'Progress saves on this device · one account works in every HTI game';
+        btn.textContent = 'Sign in / Join';
+    }
+}
+
+// Signed-in players always post under their username (leaderboard.js enforces it too)
+function applyAccountName() {
+    const inputEl = document.getElementById('modalNameInput');
+    if (accountReady()) {
+        inputEl.value = acctState().username.toUpperCase();
+        inputEl.disabled = true;
+        inputEl.title = 'Your account username';
+    } else {
+        inputEl.disabled = false;
+        inputEl.title = '';
+    }
+}
+
+function openAccountPanel() {
+    if (window.HTI_ACCOUNT) window.HTI_ACCOUNT.openPanel();
+    else {
+        const sub = document.getElementById('acctTitleSub');
+        sub.textContent = 'Accounts are still loading (or offline). Try again in a moment.';
+    }
+}
+
+let accountHooked = false;
+function onAccountChange() {
+    if (!accountHooked && window.HTI_ACCOUNT) {
+        accountHooked = true;
+        // Upload the latest campaign before signing out
+        window.HTI_ACCOUNT.onBeforeSignOut(() => syncCampaignCloud());
+    }
+    const a = acctState();
+    if (accountReady()) {
+        if (cloudSync.uid !== a.uid) syncCampaignCloud();
+    } else {
+        cloudSync.uid = null;
+        cloudSync.status = '';
+    }
+    updateAccountUI();
+    applyAccountName();
+}
+
+window.addEventListener('hti:account', onAccountChange);
+document.getElementById('btnAccount').addEventListener('click', openAccountPanel);
+onAccountChange();
+// Accounts couldn't load (offline, or blocked): say so instead of "Loading…" forever
+setTimeout(() => {
+    if (window.HTI_ACCOUNT) return;
+    document.getElementById('acctTitleLine').textContent = '👤 Playing as Guest';
+    document.getElementById('acctTitleSub').textContent = 'Accounts are offline right now · progress saves on this device';
+}, 8000);
 
 document.getElementById('versionLabel').textContent = `v${GAME_VERSION}`;
 document.getElementById('btnWhatsNew').addEventListener('click', openWhatsNew);

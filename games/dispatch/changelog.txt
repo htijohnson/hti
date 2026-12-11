@@ -1,0 +1,550 @@
+METRO DISPATCH: FIRST RESPONDERS — CHANGELOG
+a game by Head Trauma, inc.
+Updated 2026-12-11 — current version: v1.6
+
+VERSIONS (shown in the game under "What's New" on the title screen)
+     v1.0  First release (the original index.html)
+     v1.1  The big update ............ sections 1-4
+     v1.2  Phone update .............. section 5
+     v1.3  Campaign .................. sections 6-7
+     v1.4  Real Life: Coburg, OR ..... section 8
+     v1.5  Heavy Rescue & Riots ...... sections 9-10
+     v1.6  Arcade accounts ........... section 11
+
+From: the original index.html (2,954 lines)
+To:   the updated dispatch.html (served at /hti/games/dispatch.html)
+
+There are no new files or libraries. It still loads Tailwind and Google Fonts
+from their CDNs and ./leaderboard.js for the Firebase leaderboard.
+
+=====================================================================
+1. FIXES
+=====================================================================
+
+1.1  Selection clears after dispatch
+     Sending the selected unit to a call now deselects it, so your next
+     tap doesn't reroute the same unit. Taps on an empty road still move
+     the selected unit there as before.
+
+1.2  An ambulance with a patient won't take another call
+     A full ambulance refuses the dispatch, says so on the radio and
+     drives to Metro General first. With the Dual-Stretcher upgrade, an
+     ambulance carrying 1 of 2 patients can still pick up a second.
+
+1.3  Units only pick up calls they can help with
+     Before, any parked unit within range was pulled into a nearby call,
+     even one it couldn't work (a police car at a fire). Now:
+     - a parked unit only joins a nearby call that needs its type
+     - a unit sent to a call it can't help with arrives and becomes
+       available again instead of standing there
+     - response time is only recorded when a unit that can help arrives
+     - a unit that has to wait for another unit's work stays on scene
+       (a tow truck waiting for the fire to go out, or an ambulance
+       waiting for a trapped victim)
+
+1.4  End-of-shift camera
+     The camera no longer drifts around behind the results screen. It
+     only drifts on the title screen now.
+
+1.5  Traffic placement
+     The ambient traffic setup only ever put cars on two avenues and two
+     streets. Cars are now spread over every street and avenue.
+
+1.6  Tow crews no longer clear two wrecks at once
+     When both tow crew members finished in the same frame, two wrecks
+     could be removed at once. Now only the wreck being worked is removed.
+
+=====================================================================
+2. CALLS & GAMEPLAY
+=====================================================================
+
+2.1  Call priority (P1 / P2 / P3)
+     Every call type now has titles with a priority:
+       P1  timer x0.8, payout x1.35, victims worsen fastest
+       P2  normal
+       P3  timer x1.3, payout x0.75, victims worsen slowest
+     New P3 calls: Dumpster Fire, Twisted Ankle, Fender Bender (no fire,
+     nobody trapped) and Shoplifting Suspect (1 slower suspect, no victim).
+     P1 calls are more likely to have victims.
+     Call types are weighted by conditions: more medical calls in a heat
+     wave, more crashes in rain, more police calls after dark.
+
+2.2  Victims who get worse
+     Every victim has a health value (separate from treatment progress)
+     that drains while they wait: about 60s for P1, 100s for P2, 165s for
+     P3. Trapped victims drain 30% slower; a heat wave makes everyone
+     drain 30% faster. Health holds steady while a paramedic is treating.
+     A victim who reaches 0: -5% reputation, the call's payout drops
+     40%, and they count as a life lost.
+     Delivering a patient pays $48–$120 depending on their health when
+     picked up (was a flat $120). Score bonus scales the same way.
+
+2.3  Fire spread
+     A building fire with no engine spraying it jumps to a neighbouring
+     building after ~30s, favouring the downwind direction. Stronger wind
+     shortens the delay by up to 30%, rain makes it x1.6 longer and a heat
+     wave x0.7 shorter. Fighting the fire rewinds the countdown. Each jump
+     is a new "Fire Spread" call (capped at 9 calls on the map).
+     A fire call that times out leaves the building burnt (charred roof,
+     dark on the minimap) for the rest of the shift.
+
+2.4  Major incidents
+     New multi-stage calls that need every unit type plus a police
+     perimeter before they can clear:
+       - Building Collapse: fires, 2+ trapped victims, rubble to haul off
+       - Chemical Tanker Spill: green hazmat fires (engines spray foam),
+         injured people, a tanker to tow
+       - Bridge Pileup: 3+ wrecks on a bridge, fires, trapped drivers
+     Timer ~184s. Payout ~$1,490 plus a +500 score bonus and +10% rep.
+     Failing costs -30% rep.
+     Schedule: Day/Daily: one at 2:30. Rush: at 2:00 and 4:30. Endless:
+     every 100–160s, each a little bigger than the last.
+
+2.5  Endless keeps getting harder
+     The number of calls allowed at once now grows from 4 to 7 (+1 every
+     3 minutes). The time between calls keeps shrinking, down to a
+     5-second minimum; before, it stopped shrinking after about 5 minutes.
+
+2.6  Fuel
+     Units burn fuel while driving (~25% to cross the whole map) and a
+     little while working a scene. There's a warning at 25%. At 0% a unit
+     drives at 40% speed and works at 50%. Units refuel while parked at
+     their home station. A low-fuel unit returns to base by itself once
+     its scene is clear.
+
+2.7  Traffic matters
+     A civilian car directly ahead slows a unit to 45% speed, and the
+     unit radios in if it stays stuck. Cars within ~1.5 tiles of a
+     responding patrol car pull to the curb for 4 seconds. Traffic stops
+     at crashes, bridge pileups and chemical spills. Car counts: 16 in
+     Day/Daily, 20 in Endless, 30 in Rush Hour (was 14 everywhere).
+
+2.8  Named crews with levels
+     Each unit has two named crew members with ranks (Capt./FF, Medic/EMT,
+     Sgt./Ofc., Op.). Crews earn 1 XP per completed job and 2 XP for each
+     call they help clear. Levels 2–5 come at 6 / 15 / 28 / 45 XP. Each
+     level adds +3% speed and +8% work rate. Promotions are announced on
+     the radio. Units show their level as ★2–★5 on the map and in the dock.
+
+2.9  Department upgrades (🔧 Workshop)
+     Nine upgrades, each applying to every unit of that type. The game
+     pauses while the workshop is open, and cost rises 60% of base per
+     level.
+       Engine Turbo (+15% speed, x2)          $300
+       High-Flow Pump (+40% hose, x2)         $350
+       Rapid Response (+15% EMS speed, x2)    $300
+       Advanced Life Support (+35%, x2)       $300
+       Dual-Stretcher Rig (2 patients)        $500
+       Interceptor Package (+15% police, x2)  $250
+       K-9 Unit (+50% arrests/perimeter)      $350
+       Rotator Winch (+50% towing, x2)        $250
+       Extended Fuel Tanks (-40% fuel use)    $400
+
+2.10 Station 2
+     The 3x3 block at columns 15–17, rows 11–13 is now an empty lot that
+     can be built into Station 2 for $1,200. It has 6 parking bays, its
+     own entrance on 4th Ave, and refueling. New units can be based at
+     HQ or Station 2 (toggle in the dock), and any unit can switch with
+     the "Home" button. Ambulances always deliver to Metro General at HQ
+     before heading home.
+     Units now have a new TRANSPORTING state (lights on, driving to
+     the hospital).
+
+2.11 Weather
+     Clear / Rain / Fog / Heat Wave, changing every 50–85s and announced
+     on the radio. Shown under the minimap.
+       Rain: units -15% speed, slower fire spread, more crashes, rain
+             streaks on screen
+       Fog:  only the areas around your units and stations are visible.
+             Calls show through the fog as labeled beacons. Units -8%
+             speed.
+       Heat: 2.5x medical calls, faster fire spread, victims worsen
+             faster, warm tint on screen
+
+2.12 Daily Challenge mode
+     New 4th mode: a 5-minute shift with $1,400. Calls, wind, weather,
+     fire spread and major incidents come from seeded random number
+     generators keyed to today's date, so every player gets the same
+     shift. Scores post to a separate board, game ID
+     "dispatch_daily_YYYYMMDD".
+     NOTE: if your Firestore rules only allow a fixed list of game IDs,
+     they need to accept this pattern.
+
+2.13 Scoring
+     Score now adds 50% of everything you spent on units, upgrades and
+     Station 2, so building up the department isn't a penalty:
+       250 x calls cleared + bonuses + budget + 0.5 x invested
+         + reputation x 10
+     To restore the old formula, remove "+ Math.round(state.invested * 0.5)"
+     in computeShiftScore().
+
+=====================================================================
+3. INTERFACE
+=====================================================================
+
+3.1  Dock: one expandable card per unit type
+     Engines / Ambulances / Patrol / Tow. Each card shows "X/Y ready",
+     a status dot per unit, and a red number for calls that need that
+     type with no unit assigned. Tap a card to open its list:
+       - AVAILABLE first (parked, then returning; fuller tank first)
+       - BUSY after, with what each unit is doing ("En route • Warehouse
+         Fire", "2 PT", "LOW FUEL")
+       - buy button for that type
+     The four buy buttons were removed from the dock strip; buying is
+     done from each list. The Workshop and Station 2 buttons stay in
+     the strip. The Engines list starts open, since the first call is
+     always a fire.
+
+3.2  Long-press quick orders
+     Holding a unit in the dock opens a menu: send to the newest call it
+     can help with, return to base, or center the camera on it.
+
+3.3  Active Calls in the call log
+     A new panel above the radio chatter lists every open call: major
+     incidents first, then least time left first. Each row shows
+     priority, title, cross streets, a countdown (red when under 40%) and
+     the unit types still needed. Icons fade once a unit of that type is
+     on the way. Tapping a row moves the camera there and flashes a ring.
+     Tapping the header collapses the list.
+     Radio chatter shows 4 lines (2 on phones) and drops the oldest first
+     when space is short.
+
+3.4  Incident labels on the map
+     Show a priority tag, the call name, a time bar, an orange bar when a
+     fire is about to spread, and icons for the unit types still needed
+     (faded = needed later). Victims show a health bar that blinks when
+     critical. Major incidents have a larger dashed purple ring.
+
+3.5  Units on the map
+     Show their crew level, a fuel gauge once below 60%, and "+N PT" when
+     carrying patients.
+
+3.6  Selected-unit bar
+     Shows crew names, level, status and fuel %. The button now reads
+     "RTB" (it returns the unit to its own base), and a "Home: HQ /
+     Stn 2" button appears once Station 2 is built. The bar and the
+     call log reposition automatically above the dock as it changes height.
+
+3.7  Auto-dispatch
+     Tapping a call with no unit selected sends the closest available
+     unit the call needs: first a type that can start work now, then one
+     needed later, then an optional helper (a patrol car for crash
+     traffic). If no available unit can help, it says so instead of
+     sending a useless unit.
+
+3.8  Radio banner
+     Shows priority (e.g. "P1 FIRE"). Major incidents get a purple
+     "MAJOR INCIDENT" badge, their own siren pattern, a stronger screen
+     shake and flash, and stay on screen for 10s.
+
+3.9  Leaderboard
+     The Top 10 screen has All-Time and Today's Daily tabs. The results
+     screen posts to and shows the Daily board in Daily mode.
+
+3.10 End of shift
+     Dispatch signs off on the radio and names the Chief of the Shift:
+     the unit that helped clear the most calls. The report card adds
+     Fires Spread, Major Incidents and Chief of the Shift.
+
+3.11 Instruction manual
+     📖 MANUAL button on the title screen, a link in the title screen's
+     tips box, and a button in the pause menu. It pauses the game, and
+     Esc closes it. 13 sections with a jump bar: Quick Start, Controls,
+     Fleet, Calls & Priority, Victims, Fire & Wind, Major Incidents, Fuel &
+     Traffic, Crews & Upgrades, Weather & Night, Scoring, Modes, Tips.
+
+3.12 Title screen
+     A Daily mode button (showing today's date) was added. The mode grid
+     is 2 columns on phones and 4 on wider screens. A "New Chief?" tips
+     box was added to the field-guide section.
+
+=====================================================================
+4. NOT CHANGED / KNOWN
+=====================================================================
+
+- The leaderboard module (leaderboard.js) and its API calls are
+  unchanged: getTopScores(gameId, count) and submitScore(gameId, name,
+  score).
+- Unit costs, starting budgets, shift lengths and the 8-unit fleet limit
+  are the same as before.
+- On phone-width screens the top bar is still crowded (the shift label
+  wraps and the pause button is partly cut off). This was already the
+  case in the original.
+- Long-press and vibration were tested in an emulated mobile browser,
+  not on a real phone.
+
+=====================================================================
+5. MOBILE UPDATE (phones only)
+=====================================================================
+
+Every change below applies only when the screen is a touch screen AND
+either narrower than 640px or shorter than 500px (phones, in either
+orientation). Desktop browsers and tablets were checked pixel by pixel
+against the previous version at 1280x800, 500x800, 1024x768 and 768x1024
+on the title screen, during play and on the pause menu, and are
+identical.
+
+5.1  Top bar
+     Captions (REP / BUDGET) and the shift label are hidden; just the
+     icons, numbers and timer remain. The HQ and Top 10 buttons move off
+     the bar: HQ is inside the map panel and Top 10 is in the pause
+     menu. The map is now behind a 🗺️ button and hides again after you
+     jump somewhere. Buttons are 40px. Fixes the cut-off pause button.
+
+5.2  Bottom sheet
+     The call log, radio chatter, selected-unit bar and dock are combined
+     into one sheet:
+       - the selected unit sits at the top of the sheet
+       - a one-line ticker shows the newest radio message
+       - tabs: UNITS (the unit cards), CALLS (active calls, with a count
+         badge), LOG (a scrollable list of the last 15 radio messages)
+     Swipe the handle or tabs down to shrink the sheet to a slim bar,
+     up to reopen; tapping the handle toggles it.
+     Tapping a call in CALLS jumps to it, switches to UNITS and opens the
+     unit type that call still needs most.
+     Camera jumps (calls, LOCATE, minimap, centering on a unit) center the
+     spot in the part of the map the sheet doesn't cover.
+
+5.3  Touch targets
+     Units and calls on the map can always be tapped within at least
+     ~44px on screen, even when zoomed out. Dock cards, unit rows, call
+     rows, tabs and menu buttons are at least 44px tall.
+
+5.4  Map text
+     Call labels, unit names and pop-up messages are drawn at a steady
+     on-screen size regardless of zoom. Call labels are trimmed to
+     priority, timer and needed units (major incidents keep their name).
+     The small "TRAPPED / +EMS / SUSPECT" tags are hidden, while the
+     rings and health bars stay. Pop-up messages that would overlap are
+     stacked.
+
+5.5  Notches & screen height
+     viewport-fit=cover plus safe-area padding, so nothing sits under the
+     notch or the home bar. The page uses the visible screen height
+     (100dvh) and redraws when the browser's address bar shows or hides.
+
+5.6  Auto-pause and keep-awake
+     Switching apps, taking a call or locking the phone pauses the
+     shift, opens the pause menu and silences the siren. During an
+     active shift the screen is kept awake (Wake Lock API). The lock is
+     released when paused, when the shift ends or when the app is in the
+     background.
+
+5.7  Landscape
+     The sheet becomes a full-height side panel on the right (up to 330px
+     wide). The map and top bar use the rest of the screen.
+
+5.8  Install to home screen
+     New files: dispatch.webmanifest, dispatch-icon-192.png,
+     dispatch-icon-512.png and dispatch-apple-touch-icon.png. They
+     live in the /hti/games/dispatch/ folder and are referenced by absolute
+     path (/hti/games/dispatch/...). The game page itself is
+     /hti/games/dispatch.html, so the manifest's id and start_url point
+     there, and its scope is /hti/games/dispatch (covering both the page
+     and the asset folder). Added to the page's <head>: the
+     manifest link, Apple home-screen tags, and a theme colour limited to
+     phone widths.
+     Launched from the home screen, the game opens full-screen.
+     Note: because the page now has a manifest, Chrome on desktop may
+     show an "Install" icon in the address bar. The game itself looks
+     and plays the same.
+
+=====================================================================
+6. CAMPAIGN MODE (Chapters 1 & 2)
+=====================================================================
+
+6.1  Overview
+     A new "🎖️ Campaign" button on the title screen opens Your Career:
+     8 hand-built levels across 2 chapters. Each level has its own fleet,
+     budget, buyable unit types, fleet cap, weather, wind, time of day,
+     traffic and call mix, and introduces one new challenge. Chapters 3
+     (Under Pressure) and 4 (Chief) are shown as "Coming soon".
+     Free play (Day / Rush / Endless / Daily) is unchanged and now sits
+     under "Free Play" on the title screen.
+
+6.2  Levels
+     Chapter 1 · Probation
+       1  First Alarm      1 engine, fires only        Put out 4 fires
+       2  Code Blue        1 ambulance, medical only   Deliver 4 patients
+       3  Hot Pursuit      1 patrol car, busy streets  Make 5 arrests
+       4  Wreck on Main    full crew, no tow yet       Clear 3 crashes
+     Chapter 2 · Growing City (needs 8 stars)
+       5  Santa Ana Winds  strong wind, fast spread    Survive 5:00
+       6  Running on Empty every rig starts at 40% fuel Clear 8 calls
+       7  Across the River most calls east of the river Build Station 2 +
+                                                        clear 8 calls
+       8  Gridlock         rush hour, P1-heavy, a bridge pileup at 3:00
+                                                        Finish with rep 60%+
+     Every level also has two bonus objectives (e.g. "No fire spreads",
+     "Every patient delivered above 50% health", "No P1 calls failed").
+
+6.3  Stars, unlocking and ranks
+     Main objective = 1 star, each bonus = 1 star (3 per level, 24 total).
+     Bonus stars only count on a completed level. Goals earned on
+     different attempts add up, and a failed run never removes stars.
+     Clear a level to unlock the next; Chapter 2 also needs 8 stars.
+     Ranks: Probie (0) -> Firefighter (4) -> Engineer (10) ->
+     Lieutenant (16) -> Captain (22 stars).
+
+6.4  Winning and losing
+     Count objectives (fires, patients, arrests, crashes, calls) end the
+     level the moment they're met. "Survive" levels end when the clock
+     runs out and check reputation. Reputation 0% always fails the level.
+
+6.5  Screens
+     - Career: rank, stars, progress to the next rank, senior crews, and
+       level cards with best stars/score or what's needed to unlock.
+     - Briefing: Chief Alvarez's briefing, shift details (time, budget,
+       fleet, max units, weather, wind, fuel, workshop/Station 2) and the
+       three objectives, showing which you've already earned.
+     - In-level: the objective and live progress sit under the top bar;
+       the Chief radios tips at set times in early levels.
+     - Pause: shows the level's objectives with live status.
+     - Results: stars, objective checklist, report card, and Next Level /
+       Retry / Career buttons (with the unlock requirement if Next is
+       still locked). Promotions are announced here.
+     - The dock only shows unit types the level allows; the Workshop and
+       Station 2 buttons appear only on levels that allow them.
+
+6.6  Senior crews
+     The most experienced crew of each unit type carries its names and
+     level into later campaign levels, win or lose (up to level 5).
+
+6.7  Saving
+     Progress is saved in the browser on this device
+     (localStorage key "hti_dispatch_campaign_v1"). Campaign scores are
+     not posted to the online leaderboard.
+
+6.8  Engine changes that support the campaign (free play unaffected)
+     - Level-driven: call categories, priority mix, spawn timing and max
+       open calls, call timers, victim decline, fire-spread speed, wind
+       strength, locked weather, clock range, traffic, starting fuel,
+       planned major incidents (with a chosen type), "east side" calls,
+       and fires/police calls without injured people.
+     - New tracked stats: lowest delivered patient health, crashes
+       cleared/secured, units that ran dry, east-side response times,
+       P1 failures and when Station 2 was built.
+     - The Start button now always starts the selected free-play mode,
+       and Main Menu returns to free-play mode.
+
+6.9  Manual
+     New section 13 "Campaign" (rules, stars, unlocking, ranks, senior
+     crews, level list); Tips moved to section 14.
+
+=====================================================================
+7. MANIFEST FIX
+=====================================================================
+     dispatch.webmanifest now opens /hti/games/dispatch.html (it pointed
+     at the /hti/games/dispatch/ folder, which has no page in it).
+
+=====================================================================
+8. REAL LIFE MODE (Coburg, OR)
+=====================================================================
+8.1  New "Real Life" button on the title screen opens a map directory.
+     Each town card shows a map thumbnail, size and street/building
+     counts, a shift choice (Day 5 min / Rush Hour 6 min / Endless) and
+     a Play button. Coburg, Oregon is the first town.
+8.2  The Coburg map is built from OpenStreetMap: 5.4 x 2.9 km covering
+     the town plus the farmland and rural roads around it. Real curved
+     streets, I-5 and its interchange, 1,093 buildings that can have
+     calls, parks, creeks and the fire station at 91232 N Coburg Road.
+     Far rural calls are a long drive, so Station 2 matters.
+8.3  Units drive the real road network using the fastest route (I-5
+     and main roads are faster than side streets). Traffic follows the
+     real roads too.
+8.4  Calls show real addresses, e.g. "N Willamette St & E Pearl St".
+     The Bridge Pileup major becomes an "I-5 Pileup" on the freeway.
+8.5  Your HQ is the real Coburg fire station. Station 2 can be built
+     out on Van Duyn Road (east side). Ambulances transport south down Coburg Road
+     "to the hospital (Eugene-Springfield)".
+8.6  Minimap, fog of war, night lights, fire spread, burnt buildings
+     and every other feature works on the real map.
+8.7  Coburg has its own leaderboard (game ID: dispatch_coburg).
+8.8  "Map data (c) OpenStreetMap contributors" credit shows on the map
+     and in the directory (required by the OSM licence).
+8.9  Manual: new section 14 "Real Life Maps"; Tips is now section 15.
+8.10 Addresses never repeat a street ("Van Duyn Rd & Van Duyn").
+8.11 Metro City (Free Play, Daily, Campaign) is unchanged. Starting any
+     of them after a Real Life shift switches back to the classic map.
+
+New files (in /hti/games/dispatch/maps/):
+     coburg.js         - the Coburg map data (142 KB, loaded only when
+                         you play Coburg)
+     coburg-thumb.png  - the directory card picture
+
+=====================================================================
+9. TAP FIX, HEAVY RESCUE AND RIOTS
+=====================================================================
+9.1  Tap fix: with a unit selected, tapping inside a call's circle now
+     sends that unit there, even if other units are parked on the
+     scene. (Before, a nearby unit got selected instead.)
+9.2  Double-tap a unit at a call to select it while another unit is
+     selected. Tapping the selected unit on the map deselects it.
+     With nothing selected, taps work as before.
+9.3  New unit: Heavy Rescue (Rescue, $650, Free Play). Cuts trapped
+     victims out of crashes, collapses and pileups about 4x faster
+     than an Engine. With a Rescue on scene, Engines leave the cutting
+     to it and fight the fire. Upgrade: Hydraulic Tools (+50% per
+     level, 2 levels).
+9.4  Engines still extricate, but slower in Free Play (about 5.5 s
+     instead of about 2 s). The Campaign keeps the original speed.
+9.5  Crashes with a trapped driver show Rescue as a recommended
+     (optional) unit.
+9.6  New major incident (Free Play only): Riot. "Downtown Riot",
+     "Stadium Riot", or "Street Riot" on the Coburg map. A crowd that
+     grows, burning cars, injured people, a flipped car to tow, and
+     ringleaders to arrest.
+     - Until a Patrol perimeter contains it, every ~30 s it torches
+       another car or spills over into a nearby "Looting in Progress"
+       call.
+     - A contained crowd slowly tires out on its own (about 100 s).
+     - Fire, EMS, Tow and Rescue work at half speed while the crowd is
+       still there.
+     - Crowd meter under the scene; crowd noise; figures thin out as
+       it disperses.
+9.7  New unit: Riot Control (Riot, $700, Free Play). Its shield line
+     breaks up the crowd fast (a riot clears in about 35 s instead of
+     about 100 s), then it arrests the ringleaders. Upgrade:
+     Less-Lethal Gear (+50% per level, 2 levels).
+9.8  Dock: two new unit cards. On phones the card row scrolls
+     sideways.
+9.9  The Campaign is unchanged: no Rescue or Riot units, upgrades or
+     riots there.
+9.10 Manual updated: Controls, Your Fleet, Calls, Victims and Major
+     Incidents.
+
+=====================================================================
+10. VERSION NUMBER AND WHAT'S NEW
+=====================================================================
+10.1 The title screen shows the version (v1.5) under the credit line.
+     Tap it to open "What's New": a short, player-friendly history of
+     every version, newest first.
+10.2 A red dot on the version chip marks a version the player hasn't
+     looked at yet. It clears once they open What's New (remembered on
+     the device).
+10.3 To release a new version: change GAME_VERSION and add an entry at
+     the top of CHANGELOG in dispatch.html (search "VERSION & WHAT'S
+     NEW").
+
+=====================================================================
+11. ARCADE ACCOUNTS (v1.6)
+=====================================================================
+11.1 Dispatch now loads the shared games/account.js, so the same HTI
+     Arcade account works here, in Farm and on the games page.
+11.2 Title screen: an account row shows Guest or the signed-in
+     username, with a Sign in / Account button that opens the shared
+     account panel (create account, sign in, reset password, sign out).
+11.3 Cloud save (signed in only): the campaign (stars, best scores,
+     veteran crews) saves to users/{uid}/saves/dispatch. It uploads
+     after every campaign level and before signing out.
+11.4 Signing in merges this device's progress with the account's:
+     every star earned on either, the higher best score and the more
+     experienced crew. No "which save do you keep?" prompt is needed.
+11.5 Leaderboards: signed-in players post under their username (the
+     name box is locked). A guest who tries a registered player's name
+     gets a clear message.
+11.6 Guests play exactly as before. If accounts can't load (offline),
+     the title row says so after a few seconds and the game is
+     unaffected.
+11.7 No Firestore rule changes are needed: "dispatch" fits the
+     existing saves rule.
