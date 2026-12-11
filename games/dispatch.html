@@ -336,6 +336,12 @@
                 <p class="text-xs sm:text-sm font-semibold text-amber-400/90 mt-1.5 tracking-wide">
                     a game by Head Trauma, inc.
                 </p>
+                <button id="btnWhatsNew" class="relative mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-[11px] font-display font-bold uppercase tracking-wider text-slate-200 transition active:scale-95">
+                    <span id="versionLabel">v1.5</span>
+                    <span class="text-slate-500">•</span>
+                    <span class="text-sky-300">What's New ›</span>
+                    <span id="whatsNewDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+                </button>
             </div>
 
             <!-- Campaign -->
@@ -607,6 +613,20 @@
         </div>
     </div>
 
+    <!-- WHAT'S NEW (version history) -->
+    <div id="whatsNewModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
+        <div class="w-full max-w-2xl max-h-[94vh] bg-slate-900 border-2 border-sky-500/60 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-4 sm:px-5 pt-4 pb-3 border-b border-slate-800 flex items-start justify-between gap-3">
+                <div>
+                    <div id="whatsNewKicker" class="text-[10px] font-display font-bold uppercase tracking-wider text-sky-300">Version history</div>
+                    <h2 class="font-display font-bold text-xl sm:text-2xl text-white uppercase">What's New</h2>
+                </div>
+                <button id="btnCloseWhatsNew" class="shrink-0 px-3 py-2 min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-display font-bold text-xs uppercase tracking-wider text-white">Close</button>
+            </div>
+            <div id="whatsNewList" style="touch-action: pan-y" class="flex-1 overflow-y-auto px-4 sm:px-5 py-4 flex flex-col gap-3 text-left"></div>
+        </div>
+    </div>
+
     <!-- Map attribution (Real Life maps) -->
     <div id="mapCredit" class="hidden fixed z-20 pointer-events-none text-[9px] font-semibold text-slate-400 bg-slate-950/70 rounded px-1.5 py-0.5">Map data © OpenStreetMap contributors</div>
 
@@ -680,7 +700,9 @@
                         <div><b class="text-white">Drag</b> — pan the city</div>
                         <div><b class="text-white">Pinch / scroll wheel</b> — zoom</div>
                         <div><b class="text-white">Tap a unit</b> (map or dock) — select it</div>
-                        <div><b class="text-white">Tap a call</b> — send the selected unit; the selection clears so you can pick the next one</div>
+                        <div><b class="text-white">Tap a call</b> — send the selected unit, even if other units are parked there; the selection clears so you can pick the next one</div>
+                        <div><b class="text-white">Double-tap a unit at a call</b> — select that unit instead (while another unit is selected)</div>
+                        <div><b class="text-white">Tap the selected unit</b> on the map — deselect it</div>
                         <div><b class="text-white">Tap empty road</b> — reposition the selected unit there</div>
                         <div><b class="text-white">Tap the selected unit again</b> in the dock — center the camera on it</div>
                         <div><b class="text-white">Hold a unit</b> in the dock — quick orders: newest call, return to base, center</div>
@@ -699,10 +721,12 @@
                     <p>You start with one Engine, one Ambulance and one Patrol car at Metro Emergency HQ. Your fleet can hold up to 8 units.</p>
                     <div class="mt-2 rounded-xl border border-slate-700 overflow-hidden text-[12px]">
                         <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 bg-slate-800 font-display font-bold uppercase text-[10px] text-slate-400"><span>Unit</span><span>Job</span><span>Cost</span></div>
-                        <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>🚒 Engine</span><span>Puts out fires. Uses the Jaws of Life to free trapped victims.</span><span class="text-amber-300">$450</span></div>
+                        <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>🚒 Engine</span><span>Puts out fires. Can cut trapped victims free with the Jaws of Life, but slowly (in Free Play a Heavy Rescue is much faster).</span><span class="text-amber-300">$450</span></div>
                         <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>🚑 Ambulance</span><span>Treats patients and drives them to Metro General at HQ. Carries 1 patient (2 with an upgrade).</span><span class="text-amber-300">$400</span></div>
                         <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>🚓 Patrol</span><span>Arrests suspects, directs traffic at crashes, sets up perimeters. The fastest unit, and it clears traffic for everyone.</span><span class="text-amber-300">$350</span></div>
                         <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>🏗️ Tow</span><span>Hauls away wrecks and debris once fires are out and nobody is trapped. You start without one!</span><span class="text-amber-300">$300</span></div>
+                        <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>🛠️ Rescue</span><span>Heavy Rescue. Cuts trapped victims out of wrecks and rubble about 4× faster than an Engine, so the engines can stay on the fire. Free Play only.</span><span class="text-amber-300">$650</span></div>
+                        <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>🛡️ Riot</span><span>Riot Control van. Its shield line breaks up riot crowds fast, then arrests the ringleaders. Free Play only.</span><span class="text-amber-300">$700</span></div>
                     </div>
                     <p class="mt-2">A unit only works calls it can help with. A patrol car sent to a fire will arrive, see there's nothing for it to do, and go back to being available.</p>
                 </section>
@@ -712,7 +736,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div class="rounded-xl bg-slate-800/60 p-2"><b class="text-rose-400">🔥 Fire</b> — Engine. Many have a victim who needs an Ambulance too. Spreads if ignored.</div>
                         <div class="rounded-xl bg-slate-800/60 p-2"><b class="text-emerald-400">➕ Medical</b> — Ambulance treats each patient on scene, then transports.</div>
-                        <div class="rounded-xl bg-slate-800/60 p-2"><b class="text-amber-400">💥 Crash</b> — Engine frees the trapped driver and kills the fire, Ambulance transports, Tow clears the wrecks. A Patrol car directing traffic earns +$100. Fender benders have no fire or trapped driver.</div>
+                        <div class="rounded-xl bg-slate-800/60 p-2"><b class="text-amber-400">💥 Crash</b> — Engine kills the fire and frees the trapped driver (a Heavy Rescue does the cutting much faster), Ambulance transports, Tow clears the wrecks. A Patrol car directing traffic earns +$100. Fender benders have no fire or trapped driver.</div>
                         <div class="rounded-xl bg-slate-800/60 p-2"><b class="text-sky-400">🚨 Police</b> — Patrol arrests the suspect(s). Sometimes a victim needs an Ambulance.</div>
                     </div>
                     <div class="mt-2 rounded-xl border border-slate-700 overflow-hidden text-[12px]">
@@ -729,7 +753,7 @@
                     <p>Every victim has a health bar that drains while they wait: <span class="text-emerald-400">green</span> → <span class="text-amber-400">amber</span> → <span class="text-rose-400">red</span> (blinking means critical). A P1 patient lasts about a minute. Trapped victims (orange ring) fade a little slower, and a heat wave makes everyone fade faster.</p>
                     <ul class="list-disc pl-5 mt-1 space-y-0.5">
                         <li>While a paramedic is working on a patient, their health holds steady.</li>
-                        <li>Trapped victims need an Engine to cut them out first. Then an Ambulance can take them.</li>
+                        <li>Trapped victims need an Engine or a Heavy Rescue to cut them out first. Then an Ambulance can take them. A Rescue crew frees someone in about 1½ seconds; an Engine crew takes about 5½ (about 2 in the Campaign).</li>
                         <li>Losing a victim: <b class="text-rose-400">-5% reputation</b> and that call's payout drops by 40%.</li>
                         <li>Delivering a patient to Metro General pays <b class="text-amber-300">$48–$120</b>, depending on how healthy they were when picked up.</li>
                         <li>A full ambulance always goes to the hospital first. It won't accept a new call until it has unloaded.</li>
@@ -749,13 +773,14 @@
 
                 <section id="m-major">
                     <h3 class="font-display font-bold text-lg text-white uppercase mb-1">7. Major Incidents</h3>
-                    <p>Big purple calls that need <b class="text-white">every unit type</b>, worked in stages. They have longer timers, pay much more (+500 bonus score, +10% reputation), but cost <b class="text-rose-400">30% reputation</b> if they fail.</p>
+                    <p>Big purple calls that need <b class="text-white">several unit types</b>, worked in stages. They have longer timers, pay much more (+500 bonus score, +10% reputation), but cost <b class="text-rose-400">30% reputation</b> if they fail.</p>
                     <ul class="list-disc pl-5 mt-1 space-y-0.5">
                         <li><b class="text-white">Building Collapse</b> — fires, several trapped victims, rubble to haul off. Can spread like any building fire.</li>
                         <li><b class="text-white">Chemical Tanker Spill</b> — green hazmat fires (engines spray foam), injured people, a tanker to tow.</li>
                         <li><b class="text-white">Bridge Pileup</b> — a multi-car wreck on a bridge: fires, trapped drivers and a lot of towing, and traffic backs up across the river crossing.</li>
+                        <li><b class="text-white">Riot</b> (Free Play) — a crowd that keeps growing, burning cars, injured people and ringleaders. Until a Patrol perimeter contains it, every ~30 seconds it torches another car or spills over into a nearby <i>Looting in Progress</i> call. A Riot Control van breaks the crowd up fast; without one, a contained crowd slowly tires out on its own. Fire, EMS and Tow work at half speed while the crowd is still there.</li>
                     </ul>
-                    <p class="mt-1">All three need a Patrol car to secure the <b class="text-sky-400">perimeter</b> (blue ring) before they can clear. The usual order: Engines and Patrol first, then Ambulances, then Tow.</p>
+                    <p class="mt-1">All of them need a Patrol car to secure the <b class="text-sky-400">perimeter</b> (blue ring) before they can clear. The usual order: Engines and Patrol first, then Ambulances, then Tow.</p>
                 </section>
 
                 <section id="m-logistics">
@@ -1025,6 +1050,38 @@ class SoundSystem {
         }
     }
 
+    // Low rumble of a crowd: a short burst of filtered noise
+    playCrowd(pos = null) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const sp = this.spatial(pos);
+        const dur = 0.9;
+        if (!this.noiseBuf) {
+            const len = Math.floor(this.ctx.sampleRate * dur);
+            this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const data = this.noiseBuf.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+        const now = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 380 + Math.random() * 260;
+        filter.Q.value = 0.9;
+        const gain = this.ctx.createGain();
+        const peak = Math.max(0.002, 0.05 * sp.gain);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(peak, now + 0.25);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(filter);
+        filter.connect(gain);
+        this.connectOut(gain, sp.pan);
+        src.start(now);
+        src.stop(now + dur + 0.02);
+    }
+
     playRadioAck() {
         this.playTone(1200, 'sine', 0.06, 0.1, 0);
         this.playTone(1500, 'sine', 0.08, 0.1, 0.07);
@@ -1036,7 +1093,9 @@ class SoundSystem {
             FIRE: [[392, 'square'], [523, 'square']],
             EMS: [[880, 'sine'], [1175, 'sine']],
             POLICE: [[1318, 'sawtooth'], [1046, 'sawtooth']],
-            TOW: [[294, 'triangle'], [392, 'triangle']]
+            TOW: [[294, 'triangle'], [392, 'triangle']],
+            RESCUE: [[330, 'square'], [440, 'triangle']],
+            RIOT: [[220, 'sawtooth'], [196, 'sawtooth']]
         };
         const c = chirps[type] || chirps.FIRE;
         this.playTone(c[0][0], c[0][1], 0.07, 0.09, 0, pos);
@@ -1167,8 +1226,38 @@ const UNIT_SPECS = {
         color: '#f59e0b',
         accent: '#fcd34d',
         crewRole: 'Operator'
+    },
+    RESCUE: {
+        type: 'RESCUE',
+        label: 'Heavy Rescue',
+        short: 'Rescue',
+        icon: '🛠️',
+        cost: 650,
+        speed: 170,
+        color: '#f97316',
+        accent: '#fdba74',
+        crewRole: 'Rescue Tech'
+    },
+    RIOT: {
+        type: 'RIOT',
+        label: 'Riot Control',
+        short: 'Riot',
+        icon: '🛡️',
+        cost: 700,
+        speed: 180,
+        color: '#1e3a8a',
+        accent: '#a5b4fc',
+        crewRole: 'Officer'
     }
 };
+
+// Engines can cut people out too, just slower than a Heavy Rescue (campaign keeps the original speed)
+const ENGINE_EXTRICATE = 0.4;
+const RESCUE_EXTRICATE = 1.6;
+function extricateMult(u) {
+    if (u.type === 'RESCUE') return RESCUE_EXTRICATE;
+    return state.mode === 'campaign' ? 1 : ENGINE_EXTRICATE;
+}
 
 // ============================================================================
 // 3. GAME STATE & ENTITIES
@@ -1277,7 +1366,7 @@ const WEATHER = {
 
 const CREW_NAMES = ['Reyes', 'Okafor', 'Lindqvist', 'Tran', 'Morales', 'Kowalski', 'Haddad', 'Brennan', 'Nakamura', 'Silva',
     'Duval', 'Petrov', 'Ahmed', 'Castillo', 'Byrne', 'Mendez', 'Fischer', 'Osei', 'Park', 'Romano'];
-const CREW_RANKS = { FIRE: ['Capt.', 'FF'], EMS: ['Medic', 'EMT'], POLICE: ['Sgt.', 'Ofc.'], TOW: ['Op.', 'Op.'] };
+const CREW_RANKS = { FIRE: ['Capt.', 'FF'], EMS: ['Medic', 'EMT'], POLICE: ['Sgt.', 'Ofc.'], TOW: ['Op.', 'Op.'], RESCUE: ['Lt.', 'Tech'], RIOT: ['Sgt.', 'Ofc.'] };
 const XP_LEVELS = [0, 6, 15, 28, 45]; // XP needed for crew levels 1-5
 
 const UPGRADES = [
@@ -1289,6 +1378,8 @@ const UPGRADES = [
     { id: 'polSpeed', type: 'POLICE', name: 'Interceptor Package', desc: '+15% cruiser speed per level', cost: 250, max: 2 },
     { id: 'polK9', type: 'POLICE', name: 'K-9 Unit', desc: '+50% arrest & perimeter speed', cost: 350, max: 1 },
     { id: 'towWinch', type: 'TOW', name: 'Rotator Winch', desc: '+50% clearing speed per level', cost: 250, max: 2 },
+    { id: 'rescueTools', type: 'RESCUE', name: 'Hydraulic Tools', desc: '+50% extrication speed per level', cost: 300, max: 2 },
+    { id: 'riotGear', type: 'RIOT', name: 'Less-Lethal Gear', desc: '+50% crowd dispersal speed per level', cost: 300, max: 2 },
     { id: 'fuelTank', type: 'ALL', name: 'Extended Fuel Tanks', desc: 'All units burn 40% less fuel', cost: 400, max: 1 }
 ];
 function upgradeLevel(id) {
@@ -1573,7 +1664,7 @@ function hasCapacity(u) {
 
 // Driving speed: upgrades, crew experience, weather and fuel all count
 function unitSpeed(u) {
-    const upId = { FIRE: 'fireSpeed', EMS: 'emsSpeed', POLICE: 'polSpeed', TOW: null }[u.type];
+    const upId = { FIRE: 'fireSpeed', EMS: 'emsSpeed', POLICE: 'polSpeed', TOW: null, RESCUE: null, RIOT: null }[u.type];
     let s = u.spec.speed * (1 + 0.15 * (upId ? upgradeLevel(upId) : 0));
     s *= 1 + 0.03 * (crewLevel(u) - 1);
     s *= WEATHER[state.weather.type].speed;
@@ -1583,8 +1674,8 @@ function unitSpeed(u) {
 
 // Work rate on scene (hose power, treatment, arrests, winching)
 function workRate(u) {
-    const upId = { FIRE: 'firePump', EMS: 'emsTreat', POLICE: 'polK9', TOW: 'towWinch' }[u.type];
-    const perLevel = { FIRE: 0.4, EMS: 0.35, POLICE: 0.5, TOW: 0.5 }[u.type];
+    const upId = { FIRE: 'firePump', EMS: 'emsTreat', POLICE: 'polK9', TOW: 'towWinch', RESCUE: 'rescueTools', RIOT: 'riotGear' }[u.type];
+    const perLevel = { FIRE: 0.4, EMS: 0.35, POLICE: 0.5, TOW: 0.5, RESCUE: 0.5, RIOT: 0.5 }[u.type];
     let w = 1 + perLevel * upgradeLevel(upId);
     w *= 1 + 0.08 * (crewLevel(u) - 1);
     if (u.fuel <= 0) w *= 0.5;
@@ -2007,7 +2098,7 @@ function spawnScenario(forcedCategory = null) {
     } else if (category === 'CRASH') {
         const hasTow = state.units.some(u => u.type === 'TOW');
         inc.subtitle = hasTow
-            ? 'Fire + EMS + Tow required • Police = bonus'
+            ? (state.mode === 'campaign' ? 'Fire + EMS + Tow required • Police = bonus' : 'Fire + EMS + Tow • Rescue cuts out faster • Police = bonus')
             : 'Needs a Tow truck — buy one in the dock ($300)!';
         setTiming(inc, 115, 550);
         inc.wrecks.push(
@@ -2120,6 +2211,47 @@ function spreadFire(src) {
     return true;
 }
 
+// ---- Riots: an uncontained crowd spills over ----
+function riotSpills(inc) {
+    const rng = streamRng('riot', inc.id * 31 + inc.spills);
+    inc.spills++;
+    if (inc.spills % 2 === 1 && inc.fires.length < 6) {
+        const a = rng() * Math.PI * 2;
+        inc.fires.push({ x: inc.x + Math.cos(a) * 52, y: inc.y + Math.sin(a) * 52, hp: 80, maxHp: 80 });
+        spawnFloatingText(inc.x, inc.y - 40, 'Rioters torched another car!', '#fb923c');
+        radioLog('🔥', 'DISPATCH', `Rioters set another car on fire at ${inc.location}. Get a perimeter up!`, '#fb923c');
+        return;
+    }
+    if (state.incidents.length >= 9) return;
+    let loc = null;
+    for (let i = 0; i < 12 && !loc; i++) {
+        const a = rng() * Math.PI * 2, d = 170 + rng() * 120;
+        let x = Math.max(60, Math.min(WORLD_W - 60, inc.x + Math.cos(a) * d));
+        let y = Math.max(60, Math.min(WORLD_H - 60, inc.y + Math.sin(a) * d));
+        if (isReal()) {
+            const r = nearestRoad(x, y, { named: true });
+            if (!r) continue;
+            x = r.x; y = r.y;
+        } else {
+            const c = Math.floor(x / TILE_SIZE), r = Math.floor(y / TILE_SIZE);
+            if (!state.grid[r] || state.grid[r][c] === T_WATER) continue;
+            x = c * TILE_SIZE + TILE_SIZE / 2;
+            y = r * TILE_SIZE + TILE_SIZE / 2;
+        }
+        if (!nearOtherIncident(x, y, 90)) loc = { x, y };
+    }
+    if (!loc) return;
+    const loot = newIncident('POLICE', loc, 2);
+    loot.title = 'Looting in Progress';
+    loot.subtitle = `Spilled over from the riot at ${inc.location} • Police`;
+    setTiming(loot, 90, 320);
+    for (let i = 0; i < 2; i++) {
+        loot.suspects.push({ x: loc.x + (i * 24 - 12), y: loc.y + (rng() - 0.5) * 20, hp: 100, maxHp: 100, arrested: false,
+            vx: (rng() - 0.5) * 26, vy: (rng() - 0.5) * 26 });
+    }
+    announceIncident(loot);
+}
+
 // ---- Major incidents: multi-stage calls that need every unit type ----
 function nextMajorTime() {
     const n = state.majorIndex;
@@ -2136,8 +2268,9 @@ function spawnMajorIncident(forcedKind = null) {
     const n = state.majorIndex++;
     const rng = streamRng('major', n);
     const extra = state.mode === 'campaign' ? 0 : Math.min(3, Math.floor(n / 2)); // Endless: each major is bigger than the last
-    const kinds = ['COLLAPSE', 'CHEMICAL', 'BRIDGE'];
-    let kind = forcedKind || kinds[(n + Math.floor(rng() * 3)) % 3];
+    // Riots are a Free Play major for now (the campaign keeps its three)
+    const kinds = state.mode === 'campaign' ? ['COLLAPSE', 'CHEMICAL', 'BRIDGE'] : ['COLLAPSE', 'CHEMICAL', 'BRIDGE', 'RIOT'];
+    let kind = forcedKind || kinds[(n + Math.floor(rng() * kinds.length)) % kinds.length];
 
     let loc = null;
     let building = null;
@@ -2150,6 +2283,8 @@ function spawnMajorIncident(forcedKind = null) {
             } else if (kind === 'COLLAPSE') {
                 const r = realBuildingSpot(rng, b => b.w * b.h > 1200);
                 if (r) { loc = r.loc; building = r.building; }
+            } else if (kind === 'RIOT') {
+                loc = realStreetSpot(rng);
             } else {
                 loc = realCrashSpot(rng);
             }
@@ -2172,7 +2307,7 @@ function spawnMajorIncident(forcedKind = null) {
         if (loc && nearOtherIncident(loc.x, loc.y, TILE_SIZE * 1.8)) {
             loc = null;
             building = null;
-            if (attempt > 20) kind = kinds[attempt % 3];
+            if (attempt > 20) kind = kinds[attempt % kinds.length];
         }
     }
     if (!loc) {
@@ -2211,6 +2346,23 @@ function spawnMajorIncident(forcedKind = null) {
         inc.victims.push(makeVictim(loc.x - 44, loc.y + 26), makeVictim(loc.x + 44, loc.y - 26));
         for (let i = 0; i < extra; i++) inc.victims.push(makeVictim(loc.x + jitter(), loc.y + 46));
         inc.wrecks.push({ x: loc.x, y: loc.y, hp: 160, maxHp: 160, angle: 0.15, color: '#e2e8f0', kind: 'tanker' });
+    } else if (kind === 'RIOT') {
+        inc.title = isReal() ? 'Street Riot' : (rng() < 0.5 ? 'Downtown Riot' : 'Stadium Riot');
+        inc.crowdMax = 100 + extra * 25;
+        inc.crowd = inc.crowdMax;
+        inc.riotTimer = 0;
+        inc.spills = 0;
+        inc.murmur = 0;
+        inc.crowdSeed = Math.floor(rng() * 1000);
+        // Burning cars and dumpsters, a flipped car to tow, people hurt, and the ringleaders
+        inc.fires.push({ x: loc.x - 38, y: loc.y - 18, hp: 80, maxHp: 80 }, { x: loc.x + 40, y: loc.y + 22, hp: 80, maxHp: 80 });
+        inc.wrecks.push({ x: loc.x - 38, y: loc.y - 18, hp: 90, maxHp: 90, angle: 0.5, color: '#475569' });
+        inc.victims.push(makeVictim(loc.x + 46, loc.y - 34), makeVictim(loc.x - 50, loc.y + 30));
+        for (let i = 0; i < extra; i++) inc.victims.push(makeVictim(loc.x + jitter(), loc.y + 48));
+        for (let i = 0; i < 2 + Math.floor(extra / 2); i++) {
+            inc.suspects.push({ x: loc.x + (i * 20 - 10), y: loc.y + (rng() - 0.5) * 20, hp: 100, maxHp: 100, arrested: false,
+                vx: (rng() - 0.5) * 30, vy: (rng() - 0.5) * 30, ringleader: true });
+        }
     } else {
         inc.title = isReal() ? `${(REAL.motorway[0] && REAL.motorway[0].name) || 'Freeway'} Pileup` : 'Bridge Pileup';
         // Lay the pileup along the road (a freeway on real maps runs at an angle)
@@ -2230,10 +2382,17 @@ function spawnMajorIncident(forcedKind = null) {
             inc.victims.push(makeVictim(v.x, v.y, true));
         }
     }
-    inc.subtitle = 'ALL UNITS: Fire, EMS, Police perimeter, then Tow';
+    inc.subtitle = kind === 'RIOT'
+        ? 'Police perimeter • Riot Control disperses the crowd • Fire, EMS, Tow'
+        : 'ALL UNITS: Fire, EMS, Police perimeter, then Tow';
 
     announceIncident(inc);
     radioLog('🚨', 'DISPATCH', `MAJOR INCIDENT: ${inc.title} at ${inc.location}. All available units respond!`, '#c084fc');
+    if (kind === 'RIOT') {
+        radioLog('🛡️', 'DISPATCH', state.units.some(u => u.type === 'RIOT')
+            ? 'Get a Patrol perimeter up so it can\'t spread, and send Riot Control to break up the crowd.'
+            : `No Riot Control unit in service — buy one in the dock ($${UNIT_SPECS.RIOT.cost}). Patrol can contain the crowd, but it will take a long time to tire out.`, '#a5b4fc');
+    }
 }
 
 function triggerRadioBanner(inc) {
@@ -2337,6 +2496,10 @@ function unitHasRole(u, inc) {
                 ((inc.category === 'CRASH' || inc.perimeterRequired) && !inc.trafficSecured);
         case 'TOW':
             return inc.wrecks.length > 0;
+        case 'RESCUE':
+            return inc.victims.some(v => v.trapped);
+        case 'RIOT':
+            return inc.crowd > 0 || (inc.kind === 'RIOT' && inc.suspects.some(s => !s.arrested));
     }
     return false;
 }
@@ -2353,6 +2516,8 @@ function incidentNeeds(inc) {
         out.push({ type: 'POLICE', ready: true, optional: true });
     }
     if (inc.wrecks.length > 0) out.push({ type: 'TOW', ready: inc.fires.length === 0 && !trapped });
+    if (trapped && state.mode !== 'campaign') out.push({ type: 'RESCUE', ready: true, optional: true });
+    if (inc.crowd > 0) out.push({ type: 'RIOT', ready: true });
     return out;
 }
 
@@ -2361,6 +2526,7 @@ function incidentDone(inc) {
         inc.victims.length === 0 &&
         inc.suspects.every(s => s.arrested) &&
         inc.wrecks.length === 0 &&
+        !(inc.crowd > 0) &&
         (!inc.perimeterRequired || inc.trafficSecured);
 }
 
@@ -2494,6 +2660,7 @@ function updateSimulation(dt) {
     state.waterStreams = [];
     for (const inc of state.incidents) {
         inc.beingFought = false;
+        inc.dispersing = false;
         for (const v of inc.victims) v.treating = false;
     }
 
@@ -2664,6 +2831,31 @@ function updateSimulation(dt) {
             }
         }
 
+        // Riot crowd: grows and spills over until a perimeter contains it; contained crowds tire out slowly
+        if (inc.kind === 'RIOT' && inc.crowd > 0) {
+            if (inc.trafficSecured) {
+                if (!inc.dispersing) inc.crowd -= 1.25 * dt;
+            } else if (!inc.dispersing) {
+                inc.crowd = Math.min(inc.crowdMax * 1.5, inc.crowd + 1.5 * dt);
+                inc.riotTimer += dt;
+                if (inc.riotTimer >= 32) {
+                    inc.riotTimer = 0;
+                    riotSpills(inc);
+                }
+            }
+            inc.murmur -= dt;
+            if (inc.murmur <= 0) {
+                inc.murmur = 1.4 + Math.random() * 0.8;
+                sound.playCrowd(inc);
+            }
+            if (inc.crowd <= 0) {
+                inc.crowd = 0;
+                spawnFloatingText(inc.x, inc.y - 30, 'Crowd Dispersed!', '#a5b4fc');
+                radioLog('🛡️', 'DISPATCH', `Crowd at ${inc.location} has dispersed.`, '#a5b4fc');
+                updateFleetUI();
+            }
+        }
+
         // Victims get worse while they wait; paramedics working on them hold them steady
         const drain = PRIORITY[inc.priority].drain * WEATHER[state.weather.type].drain * lvl('drainMult', 1);
         for (let v = inc.victims.length - 1; v >= 0; v--) {
@@ -2792,8 +2984,52 @@ function updateSimulation(dt) {
     updateHUD();
 }
 
+// Officers close in on an unarrested suspect and cuff them (Patrol, and Riot Control at a riot)
+function crewArrest(unit, member, inc, suspect, rate, dt) {
+    moveCrewMember(member, suspect.x, suspect.y, dt, 130);
+    if (Math.hypot(member.x - suspect.x, member.y - suspect.y) < 16) {
+        suspect.hp -= 45 * rate * dt;
+        if (suspect.hp <= 0 && !suspect.arrested) {
+            suspect.arrested = true;
+            state.stats.arrests++;
+            grantXp(unit, 1, inc);
+            radioLog(unit.spec.icon, unit.name, suspect.ringleader ? 'Ringleader in custody.' : 'Suspect in custody.', unit.spec.accent);
+            spawnFloatingText(suspect.x, suspect.y - 16, suspect.ringleader ? 'Ringleader Arrested!' : 'Suspect Arrested!', '#60a5fa');
+        }
+    }
+}
+
+// Cut a trapped victim free (Engines slowly, Heavy Rescue fast)
+function crewExtricate(unit, member, idx, inc, trappedList, rate, dt) {
+    const tv = trappedList[idx % trappedList.length];
+    const side = trappedList.length === 1 && idx === 1 ? 14 : -14;
+    const standX = tv.x + side;
+    const standY = tv.y;
+    moveCrewMember(member, standX, standY, dt);
+    if (Math.hypot(member.x - standX, member.y - standY) < 16) {
+        tv.extract = (tv.extract || 0) + dt * rate * extricateMult(unit);
+        if (Math.random() < 0.4) {
+            state.particles.push({
+                x: tv.x, y: tv.y,
+                vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60,
+                size: 3, alpha: 1, color: '#fde047', life: 0.35
+            });
+        }
+        if (tv.trapped && tv.extract >= 4.4) {
+            tv.trapped = false;
+            grantXp(unit, 1, inc);
+            spawnFloatingText(tv.x, tv.y - 18, 'Victim Extracted!', '#38bdf8');
+            radioLog(unit.spec.icon, unit.name, 'Victim extracted — need EMS for transport.', unit.spec.accent);
+        }
+    }
+}
+
 function deployCrewLogic(unit, inc, dt) {
-    const rate = workRate(unit);
+    let rate = workRate(unit);
+    // An active crowd gets in the way of everyone but the officers
+    if (inc.crowd > 0 && (unit.type === 'FIRE' || unit.type === 'EMS' || unit.type === 'TOW' || unit.type === 'RESCUE')) rate *= 0.5;
+    const rescueHere = unit.type === 'FIRE' && inc.fires.length > 0 &&
+        state.units.some(x => x.type === 'RESCUE' && x.state === 'ON_SCENE' && x.targetIncidentId === inc.id);
     unit.crew.forEach((member, idx) => {
         // Undeployed crew step out right at the vehicle
         if (!member.deployed) {
@@ -2807,29 +3043,10 @@ function deployCrewLogic(unit, inc, dt) {
         let standY = unit.y + Math.sin(offsetAngle) * 28;
 
         if (unit.type === 'FIRE') {
-            const trappedList = inc.victims.filter(v => v.trapped);
+            // With a Heavy Rescue on scene, engines leave the cutting to them and fight the fire
+            const trappedList = rescueHere ? [] : inc.victims.filter(v => v.trapped);
             if (trappedList.length > 0) {
-                const tv = trappedList[idx % trappedList.length];
-                const side = trappedList.length === 1 && idx === 1 ? 14 : -14;
-                standX = tv.x + side;
-                standY = tv.y;
-                moveCrewMember(member, standX, standY, dt);
-                if (Math.hypot(member.x - standX, member.y - standY) < 16) {
-                    tv.extract = (tv.extract || 0) + dt * rate;
-                    if (Math.random() < 0.4) {
-                        state.particles.push({
-                            x: tv.x, y: tv.y,
-                            vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60,
-                            size: 3, alpha: 1, color: '#fde047', life: 0.35
-                        });
-                    }
-                    if (tv.trapped && tv.extract >= 4.4) {
-                        tv.trapped = false;
-                        grantXp(unit, 1, inc);
-                        spawnFloatingText(tv.x, tv.y - 18, 'Victim Extracted!', '#38bdf8');
-                        radioLog(unit.spec.icon, unit.name, 'Victim extracted — need EMS for transport.', unit.spec.accent);
-                    }
-                }
+                crewExtricate(unit, member, idx, inc, trappedList, rate, dt);
                 return;
             }
 
@@ -2877,20 +3094,39 @@ function deployCrewLogic(unit, inc, dt) {
             } else {
                 moveCrewMember(member, standX, standY, dt);
             }
+        } else if (unit.type === 'RESCUE') {
+            const trappedList = inc.victims.filter(v => v.trapped);
+            if (trappedList.length > 0) crewExtricate(unit, member, idx, inc, trappedList, rate, dt);
+            else moveCrewMember(member, standX, standY, dt);
+        } else if (unit.type === 'RIOT') {
+            if (inc.crowd > 0) {
+                // Shield line on the near side of the crowd, pushing it back
+                const a = Math.atan2(unit.y - inc.y, unit.x - inc.x) + (idx === 0 ? -0.35 : 0.35);
+                const r = 30 + (inc.crowd / inc.crowdMax) * 26;
+                standX = inc.x + Math.cos(a) * r;
+                standY = inc.y + Math.sin(a) * r;
+                moveCrewMember(member, standX, standY, dt);
+                if (Math.hypot(member.x - standX, member.y - standY) < 18) {
+                    inc.dispersing = true;
+                    inc.crowd -= 4 * rate * dt;
+                    if (Math.random() < 0.07) {
+                        state.particles.push({
+                            x: inc.x + (Math.random() - 0.5) * 70, y: inc.y + (Math.random() - 0.5) * 70,
+                            vx: (Math.random() - 0.5) * 20, vy: -10 - Math.random() * 15,
+                            size: 6 + Math.random() * 6, alpha: 0.35, color: '#e2e8f0', life: 0.9
+                        });
+                    }
+                    if (inc.crowd <= 0) grantXp(unit, 2, inc);
+                }
+            } else {
+                const suspect = inc.suspects.find(s => !s.arrested);
+                if (suspect) crewArrest(unit, member, inc, suspect, rate, dt);
+                else moveCrewMember(member, standX, standY, dt);
+            }
         } else if (unit.type === 'POLICE') {
             const suspect = inc.suspects.find(s => !s.arrested);
             if (suspect) {
-                moveCrewMember(member, suspect.x, suspect.y, dt, 130);
-                if (Math.hypot(member.x - suspect.x, member.y - suspect.y) < 16) {
-                    suspect.hp -= 45 * rate * dt;
-                    if (suspect.hp <= 0) {
-                        suspect.arrested = true;
-                        state.stats.arrests++;
-                        grantXp(unit, 1, inc);
-                        radioLog(unit.spec.icon, unit.name, 'Suspect in custody.', unit.spec.accent);
-                        spawnFloatingText(suspect.x, suspect.y - 16, 'Suspect Arrested!', '#60a5fa');
-                    }
-                }
+                crewArrest(unit, member, inc, suspect, rate, dt);
             } else if ((inc.category === 'CRASH' || inc.perimeterRequired) && !inc.trafficSecured) {
                 // Officers post up on either side of the scene and control traffic / the perimeter
                 const spread = inc.category === 'MAJOR' ? 80 : 56;
@@ -3464,6 +3700,50 @@ function drawProgressRing(x, y, radius, pct, color) {
     ctx.stroke();
 }
 
+// A riot crowd: figures milling around the scene; fewer of them as it disperses
+const CROWD_COLORS = ['#e2e8f0', '#fca5a5', '#fde68a', '#a5f3fc', '#c4b5fd', '#fdba74', '#94a3b8', '#bbf7d0'];
+function drawCrowd(inc) {
+    const frac = Math.min(1.5, inc.crowd / inc.crowdMax);
+    const count = Math.max(3, Math.round(frac * 30));
+    const t = state.elapsed;
+    let seed = inc.crowdSeed || 1;
+    const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    const maxR = 30 + frac * 32;
+    for (let i = 0; i < count; i++) {
+        const a = rnd() * Math.PI * 2 + Math.sin(t * 0.6 + i) * 0.15;
+        const r = 14 + rnd() * maxR;
+        const x = inc.x + Math.cos(a) * r + Math.sin(t * 2.2 + i * 1.7) * 2.5;
+        const y = inc.y + Math.sin(a) * r + Math.cos(t * 1.9 + i * 2.3) * 2.5;
+        ctx.fillStyle = CROWD_COLORS[i % CROWD_COLORS.length];
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        if (i % 4 === 0) {
+            // raised fist
+            const up = Math.sin(t * 6 + i) > 0 ? 7 : 5;
+            ctx.strokeStyle = ctx.fillStyle;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(x + 2, y - 2);
+            ctx.lineTo(x + 3, y - up);
+            ctx.stroke();
+        }
+    }
+    // Crowd meter
+    const w = 56;
+    const by = inc.y + 50;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.fillRect(inc.x - w / 2 - 1, by - 1, w + 2, 6);
+    ctx.fillStyle = inc.trafficSecured ? '#a5b4fc' : '#f43f5e';
+    ctx.fillRect(inc.x - w / 2, by, w * Math.min(1, inc.crowd / (inc.crowdMax * 1.5)), 4);
+    if (!isPhone()) {
+        ctx.fillStyle = '#e0e7ff';
+        ctx.font = 'bold 9px Chakra Petch, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(inc.trafficSecured ? 'CROWD CONTAINED' : 'CROWD', inc.x, by + 14);
+    }
+}
+
 function drawIncident(inc) {
     const pulse = 1 + Math.sin(state.elapsed * 6) * 0.08;
     const major = inc.category === 'MAJOR';
@@ -3554,6 +3834,8 @@ function drawIncident(inc) {
         }
     }
 
+    if (inc.crowd > 0) drawCrowd(inc);
+
     for (const s of inc.suspects) {
         ctx.fillStyle = s.arrested ? '#64748b' : '#3b82f6';
         ctx.beginPath();
@@ -3566,7 +3848,7 @@ function drawIncident(inc) {
             ctx.fillStyle = '#fca5a5';
             ctx.font = 'bold 10px Inter, sans-serif';
             ctx.textAlign = 'center';
-            if (!isPhone()) ctx.fillText('SUSPECT', s.x, s.y - 12);
+            if (!isPhone()) ctx.fillText(s.ringleader ? 'RINGLEADER' : 'SUSPECT', s.x, s.y - 12);
             drawProgressRing(s.x, s.y, 11, 1 - s.hp / s.maxHp, '#60a5fa');
         }
     }
@@ -3686,6 +3968,16 @@ function drawUnit(u) {
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 1.5;
             ctx.stroke();
+            if (u.type === 'RIOT') {
+                // Shield facing the scene
+                const inc = state.incidents.find(i => i.id === u.targetIncidentId);
+                const a = inc ? Math.atan2(inc.y - c.y, inc.x - c.x) : u.angle;
+                ctx.strokeStyle = '#c7d2fe';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, 8.5, a - 0.8, a + 0.8);
+                ctx.stroke();
+            }
         }
     }
 
@@ -3701,8 +3993,8 @@ function drawUnit(u) {
     ctx.translate(u.x, u.y);
     ctx.rotate(u.angle);
 
-    const len = u.type === 'FIRE' ? 38 : (u.type === 'POLICE' ? 30 : 34);
-    const wid = u.type === 'FIRE' ? 18 : 16;
+    const len = u.type === 'FIRE' || u.type === 'RESCUE' ? 38 : (u.type === 'POLICE' ? 30 : 34);
+    const wid = u.type === 'FIRE' || u.type === 'RESCUE' || u.type === 'RIOT' ? 18 : 16;
 
     ctx.fillStyle = 'rgba(0,0,0,0.4)';
     ctx.fillRect(-len / 2 + 3, -wid / 2 + 3, len, wid);
@@ -3721,6 +4013,25 @@ function drawUnit(u) {
     } else if (u.type === 'FIRE') {
         ctx.fillStyle = '#e2e8f0';
         ctx.fillRect(-len / 2 + 4, -2, len - 14, 4);
+    } else if (u.type === 'RESCUE') {
+        // Tool compartments and a white stripe
+        ctx.fillStyle = '#fafaf9';
+        ctx.fillRect(-len / 2 + 3, -1.5, len - 12, 3);
+        ctx.fillStyle = '#57534e';
+        for (let k = 0; k < 3; k++) {
+            ctx.fillRect(-len / 2 + 4 + k * 8, -wid / 2 + 2, 6, 3);
+            ctx.fillRect(-len / 2 + 4 + k * 8, wid / 2 - 5, 6, 3);
+        }
+    } else if (u.type === 'RIOT') {
+        // Armored van: grille bars over the windows
+        ctx.strokeStyle = '#a5b4fc';
+        ctx.lineWidth = 1;
+        for (let k = 0; k < 4; k++) {
+            ctx.beginPath();
+            ctx.moveTo(-len / 2 + 5 + k * 5, -wid / 2 + 3);
+            ctx.lineTo(-len / 2 + 5 + k * 5, wid / 2 - 3);
+            ctx.stroke();
+        }
     }
 
     ctx.fillStyle = '#0f172a';
@@ -3870,40 +4181,111 @@ function bestUnitFor(inc) {
     return null;
 }
 
+// Tap handling. With a unit selected, a tap inside a call's circle sends that unit there, even when other
+// units are parked on the scene. A quick double tap on one of those units selects it instead.
+const DOUBLE_TAP_MS = 300;
+let pendingTap = null;
+
+function unitTapRadius() {
+    return isPhone() ? Math.max(34, 26 / state.camera.zoom) : 34;
+}
+
+function unitAt(worldPos) {
+    let best = null, bd = unitTapRadius();
+    for (const u of state.units) {
+        const d = Math.hypot(u.x - worldPos.x, u.y - worldPos.y);
+        if (d < bd) { bd = d; best = u; }
+    }
+    return best;
+}
+
+function incidentAt(worldPos) {
+    return state.incidents.find(inc =>
+        Math.hypot(inc.x - worldPos.x, inc.y - worldPos.y) <
+            (isPhone() ? Math.max(inc.category === 'MAJOR' ? 85 : 60, 34 / state.camera.zoom) : (inc.category === 'MAJOR' ? 85 : 60)));
+}
+
+function selectUnitFromMap(u) {
+    state.selectedUnitId = u.id;
+    sound.playUnitChirp(u.type, u);
+    buzz(10);
+    updateFleetUI();
+    updateSelectedUnitBar();
+}
+
+function sendSelectedToIncident(unit, inc) {
+    const sent = dispatchUnitTo(unit, inc.x, inc.y, inc.id);
+    // Drop the selection once a unit is sent to a call, so the next tap doesn't reroute it
+    if (sent) {
+        state.selectedUnitId = null;
+        updateFleetUI();
+        updateSelectedUnitBar();
+    }
+}
+
+function cancelPendingTap() {
+    if (pendingTap) {
+        clearTimeout(pendingTap.timer);
+        pendingTap = null;
+    }
+}
+
 function handleMapTap(clientX, clientY) {
     if (!state.running || state.paused) return;
     hidePopover();
     const worldPos = screenToWorld(clientX, clientY);
+    const hitUnit = unitAt(worldPos);
+    const tappedInc = incidentAt(worldPos);
+    const selectedUnit = state.units.find(u => u.id === state.selectedUnitId);
 
-    for (const u of state.units) {
-        if (Math.hypot(u.x - worldPos.x, u.y - worldPos.y) < (isPhone() ? Math.max(34, 26 / state.camera.zoom) : 34)) {
-            state.selectedUnitId = u.id;
-            sound.playUnitChirp(u.type, u);
-            buzz(10);
+    // Second tap of a double tap: select the unit under the finger instead of dispatching
+    if (pendingTap) {
+        const p = pendingTap;
+        cancelPendingTap();
+        if (Math.hypot(clientX - p.cx, clientY - p.cy) < 40) {
+            const u = state.units.find(x => x.id === p.unitId);
+            if (u) selectUnitFromMap(u);
+            return;
+        }
+        p.run(); // a tap somewhere else: carry out the first tap, then handle this one
+    }
+
+    if (selectedUnit) {
+        if (hitUnit === selectedUnit) {
+            // Tapping the selected unit again deselects it
+            state.selectedUnitId = null;
             updateFleetUI();
             updateSelectedUnitBar();
             return;
         }
+        if (tappedInc) {
+            if (hitUnit) {
+                // Ambiguous: wait a moment in case this is a double tap on the unit at the scene
+                const unitId = selectedUnit.id, incId = tappedInc.id;
+                const run = () => {
+                    const u = state.units.find(x => x.id === unitId);
+                    const inc = state.incidents.find(x => x.id === incId);
+                    if (u && inc && state.running && !state.paused && state.selectedUnitId === unitId) sendSelectedToIncident(u, inc);
+                };
+                pendingTap = { cx: clientX, cy: clientY, unitId: hitUnit.id, run, timer: setTimeout(() => { pendingTap = null; run(); }, DOUBLE_TAP_MS) };
+                return;
+            }
+            sendSelectedToIncident(selectedUnit, tappedInc);
+            return;
+        }
+        if (hitUnit) {
+            selectUnitFromMap(hitUnit);
+            return;
+        }
+        dispatchUnitTo(selectedUnit, worldPos.x, worldPos.y, null);
+        return;
     }
 
-    const tappedInc = state.incidents.find(inc =>
-        Math.hypot(inc.x - worldPos.x, inc.y - worldPos.y) <
-            (isPhone() ? Math.max(inc.category === 'MAJOR' ? 85 : 60, 34 / state.camera.zoom) : (inc.category === 'MAJOR' ? 85 : 60)));
-    const selectedUnit = state.units.find(u => u.id === state.selectedUnitId);
-
-    if (selectedUnit) {
-        if (tappedInc) {
-            const sent = dispatchUnitTo(selectedUnit, tappedInc.x, tappedInc.y, tappedInc.id);
-            // Drop the selection once a unit is sent to a call, so the next tap doesn't reroute it
-            if (sent) {
-                state.selectedUnitId = null;
-                updateFleetUI();
-                updateSelectedUnitBar();
-            }
-        } else {
-            dispatchUnitTo(selectedUnit, worldPos.x, worldPos.y, null);
-        }
-    } else if (tappedInc) {
+    if (hitUnit) {
+        selectUnitFromMap(hitUnit);
+        return;
+    }
+    if (tappedInc) {
         const candidate = bestUnitFor(tappedInc);
         if (candidate) {
             dispatchUnitTo(candidate, tappedInc.x, tappedInc.y, tappedInc.id);
@@ -4296,8 +4678,13 @@ function attachLongPress(card, u) {
 }
 
 // ---- Fleet dock: one expandable card per unit type, available units listed first ----
-const GROUP_ORDER = ['FIRE', 'EMS', 'POLICE', 'TOW'];
-const GROUP_LABELS = { FIRE: 'Engines', EMS: 'Ambulances', POLICE: 'Patrol', TOW: 'Tow' };
+const GROUP_ORDER = ['FIRE', 'EMS', 'POLICE', 'TOW', 'RESCUE', 'RIOT'];
+const GROUP_LABELS = { FIRE: 'Engines', EMS: 'Ambulances', POLICE: 'Patrol', TOW: 'Tow', RESCUE: 'Rescue', RIOT: 'Riot' };
+const EMPTY_GROUP_NOTE = {
+    TOW: 'No tow trucks yet — crashes and majors can\'t clear without one',
+    RESCUE: 'No Heavy Rescue yet — engines can still cut people out, just slower',
+    RIOT: 'No Riot Control yet — Patrol can contain a riot, but the crowd takes a long time to tire out'
+};
 const STATE_RANK = { IDLE: 0, RETURNING: 1, ON_SCENE: 2, RESPONDING: 3, TRANSPORTING: 4 };
 const STATE_LABEL = { IDLE: 'Available', RETURNING: 'Returning', ON_SCENE: 'On scene', RESPONDING: 'En route', TRANSPORTING: 'Transporting' };
 const STATE_DOT = { IDLE: 'bg-emerald-400', RETURNING: 'bg-sky-400', ON_SCENE: 'bg-amber-400', RESPONDING: 'bg-rose-500', TRANSPORTING: 'bg-violet-400' };
@@ -4475,7 +4862,7 @@ function renderFleetTray() {
         grid.appendChild(el);
     };
     if (units.length === 0) {
-        label(type === 'TOW' ? 'No tow trucks yet — crashes and majors can\'t clear without one' : `No ${GROUP_LABELS[type].toLowerCase()} in service`, 'text-amber-400');
+        label(EMPTY_GROUP_NOTE[type] || `No ${GROUP_LABELS[type].toLowerCase()} in service`, 'text-amber-400');
         return;
     }
     const addUnit = (u, available) => {
@@ -4700,7 +5087,10 @@ function newestCallFor(u) {
 function renderUpgrades() {
     document.getElementById('upgradeBudget').textContent = `$${state.budget.toLocaleString()}`;
     const list = document.getElementById('upgradeList');
-    list.innerHTML = UPGRADES.map(up => {
+    // Campaign levels only offer upgrades for the unit types that level uses
+    const ups = UPGRADES.filter(up => up.type === 'ALL' || state.mode !== 'campaign' || !state.level ||
+        state.level.buy.includes(up.type) || state.units.some(u => u.type === up.type));
+    list.innerHTML = ups.map(up => {
         const lvl = upgradeLevel(up.id);
         const maxed = lvl >= up.max;
         const cost = upgradeCost(up);
@@ -6440,6 +6830,90 @@ async function playRealMap(id, btn) {
 }
 
 document.getElementById('btnRealLife').addEventListener('click', openRealDirectory);
+
+// ============================================================================
+// VERSION & WHAT'S NEW
+// ============================================================================
+const GAME_VERSION = '1.5';
+const CHANGELOG = [
+    { v: '1.5', title: 'Heavy Rescue & Riots', items: [
+        'New unit: Heavy Rescue ($650). Cuts trapped victims free about 4× faster than an Engine, so your engines can stay on the fire.',
+        'Engines still extricate in Free Play, just slower. The Campaign keeps the old speed.',
+        'New major incident: Riots. The crowd grows, torches cars and spills into nearby looting until a Patrol perimeter contains it.',
+        'New unit: Riot Control ($700). Its shield line breaks up the crowd fast, then arrests the ringleaders.',
+        'New upgrades: Hydraulic Tools and Less-Lethal Gear.',
+        'Tap fix: with a unit selected, tapping a call sends it there, even when other units are parked on the scene.',
+        'Double-tap a unit at a call to select it instead. Tap the selected unit to deselect it.',
+        'Rescue, Riot Control and riots are Free Play only for now.'
+    ] },
+    { v: '1.4', title: 'Real Life: Coburg, OR', items: [
+        'New Real Life mode: play on real maps built from OpenStreetMap.',
+        'Coburg, Oregon: the town plus the farms and rural roads around it, the real fire station on N Coburg Road, and I-5 through the middle.',
+        'Units drive the real streets using the fastest route. Calls show real addresses.',
+        'The bridge pileup becomes an I-5 Pileup. Station 2 goes on Van Duyn Road.',
+        'Coburg has its own leaderboard.'
+    ] },
+    { v: '1.3', title: 'Campaign', items: [
+        'Campaign mode: Chapters 1 and 2, 8 levels from Probie to Fire Chief.',
+        'Each level has goals, up to 3 stars and a rank. Stars unlock the next chapter.',
+        'Your best crews carry over between levels as veterans.',
+        'Progress is saved on this device.',
+        'Fixed: installing the game to your home screen now opens the right page.'
+    ] },
+    { v: '1.2', title: 'Phone update', items: [
+        'Phones get their own layout: a bottom sheet with Units, Calls and Log tabs, and bigger tap targets.',
+        'The shift pauses automatically if you switch apps or take a call.',
+        'The screen stays awake during a shift.',
+        'Can be installed to your home screen with its own icon.'
+    ] },
+    { v: '1.1', title: 'The big update', items: [
+        'Calls have priority (P1–P3), and victims get worse while they wait.',
+        'Fires spread downwind if nobody fights them. Weather and night change how a shift plays.',
+        'Major incidents: Building Collapse, Chemical Tanker Spill and Bridge Pileup.',
+        'Fuel, traffic that slows you down, and a second station to buy.',
+        'Named crews that earn XP and level up, and an Upgrades workshop.',
+        'Daily Challenge with its own leaderboard, and a shift report card with Chief of the Shift.',
+        'The dock groups units by type with available units first. Active Calls list in the call log. Instruction manual.',
+        'Fixed: units deselect after dispatch, full ambulances go to the hospital first, and units only work calls they can help with.'
+    ] },
+    { v: '1.0', title: 'First release', items: [
+        'Dispatch fire engines, ambulances, patrol cars and tow trucks across Metro City.'
+    ] }
+];
+
+function storageGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function storageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
+
+function refreshWhatsNewDot() {
+    document.getElementById('whatsNewDot').classList.toggle('hidden', storageGet('hti_dispatch_seen_version') === GAME_VERSION);
+}
+
+function openWhatsNew() {
+    const list = document.getElementById('whatsNewList');
+    list.innerHTML = CHANGELOG.map((rel, i) => `
+        <div class="rounded-2xl border ${i === 0 ? 'border-sky-500/60 bg-sky-500/10' : 'border-slate-700 bg-slate-800/50'} p-3 sm:p-4">
+            <div class="flex items-center gap-2 mb-1.5">
+                <span class="px-2 py-0.5 rounded-lg text-[11px] font-display font-bold ${i === 0 ? 'bg-sky-500 text-slate-950' : 'bg-slate-700 text-slate-200'}">v${rel.v}</span>
+                <span class="font-display font-bold text-sm sm:text-base uppercase tracking-wide text-white">${escapeHtml(rel.title)}</span>
+                ${i === 0 ? '<span class="ml-auto text-[10px] font-display font-bold uppercase text-sky-300">Latest</span>' : ''}
+            </div>
+            <ul class="list-disc pl-5 space-y-1 text-[12px] sm:text-[13px] text-slate-300">
+                ${rel.items.map(t => `<li>${escapeHtml(t)}</li>`).join('')}
+            </ul>
+        </div>`).join('');
+    list.scrollTop = 0;
+    document.getElementById('whatsNewModal').classList.remove('hidden');
+    storageSet('hti_dispatch_seen_version', GAME_VERSION);
+    refreshWhatsNewDot();
+}
+
+document.getElementById('versionLabel').textContent = `v${GAME_VERSION}`;
+document.getElementById('btnWhatsNew').addEventListener('click', openWhatsNew);
+document.getElementById('btnCloseWhatsNew').addEventListener('click', () => document.getElementById('whatsNewModal').classList.add('hidden'));
+document.getElementById('whatsNewModal').addEventListener('click', e => {
+    if (e.target.id === 'whatsNewModal') e.target.classList.add('hidden');
+});
+refreshWhatsNewDot();
 document.getElementById('btnCloseReal').addEventListener('click', () => document.getElementById('realModal').classList.add('hidden'));
 
 // ============================================================================
