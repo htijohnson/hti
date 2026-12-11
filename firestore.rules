@@ -8,6 +8,8 @@ rules_version = '2';
 //   loginNames/{lowercaseName}    username sign-in lookup → { uid, email }
 //   users/{uid}                   profile → { username }
 //   users/{uid}/saves/{gameId}    cloud save for one game → { data, clientTime, updatedAt, meta }
+//   rooms/{CODE}                  co-op lobby (registered players only) → { hostUid, hostName, game, max, createdAt }
+//   rooms/{CODE}/peers/{uid}      one guest's WebRTC offer, plus the host's answer
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -91,6 +93,66 @@ service cloud.firestore {
                             && getAfter(/databases/$(database)/documents/usernames/$(name)).data.uid == request.auth.uid;
 
       allow delete: if false;
+    }
+
+    // ---- Co-op rooms (registered players only) ----
+    // Only used to introduce phones to each other; game traffic goes over WebRTC.
+    // Code-only access: rooms can be read one at a time but never listed.
+    match /rooms/{code} {
+      function room() {
+        return get(/databases/$(database)/documents/rooms/$(code)).data;
+      }
+
+      allow get: if registered();
+      allow list: if false;
+
+      allow create: if registered()
+                    && code.matches('^[A-Z0-9]{5}$')
+                    && request.resource.data.keys().hasOnly(['hostUid', 'hostName', 'game', 'max', 'createdAt'])
+                    && request.resource.data.hostUid == request.auth.uid
+                    && request.resource.data.hostName is string
+                    && get(usernameDoc(request.resource.data.hostName)).data.uid == request.auth.uid
+                    && request.resource.data.game is string
+                    && request.resource.data.game.size() <= 32
+                    && request.resource.data.max is int
+                    && request.resource.data.max >= 2
+                    && request.resource.data.max <= 4
+                    && request.resource.data.createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if registered() && resource.data.hostUid == request.auth.uid;
+
+      match /peers/{uid} {
+        // the guest sees their own doc; the host sees every guest's
+        allow get: if registered() && (request.auth.uid == uid || room().hostUid == request.auth.uid);
+        allow list: if registered() && room().hostUid == request.auth.uid;
+
+        allow create: if registered()
+                      && request.auth.uid == uid
+                      && exists(/databases/$(database)/documents/rooms/$(code))
+                      && request.resource.data.keys().hasOnly(['name', 'offer', 'createdAt'])
+                      && request.resource.data.name is string
+                      && get(usernameDoc(request.resource.data.name)).data.uid == request.auth.uid
+                      && request.resource.data.offer is string
+                      && request.resource.data.offer.size() < 20000
+                      && request.resource.data.createdAt == request.time;
+
+        // a guest may re-send an offer (e.g. after a failed attempt)
+        allow update: if registered()
+                      && (
+                        (request.auth.uid == uid
+                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['offer', 'createdAt'])
+                          && request.resource.data.offer is string
+                          && request.resource.data.offer.size() < 20000)
+                        ||
+                        (room().hostUid == request.auth.uid
+                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer'])
+                          && request.resource.data.answer is string
+                          && request.resource.data.answer.size() < 20000)
+                      );
+
+        allow delete: if registered() && (request.auth.uid == uid || room().hostUid == request.auth.uid);
+      }
     }
 
     // ---- Player profiles & cloud saves ----

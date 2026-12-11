@@ -151,6 +151,26 @@
     .lb .r span:first-child { color: #7dd3fc; width: 28px; }
     .lb .r span:nth-child(2) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .lb .r span:last-child { color: var(--gold); }
+    .tabs { display: flex; gap: 4px; margin: 10px 0 4px; }
+    .tab { flex: 1; font-family: var(--pfont); font-size: 7px; padding: 8px 2px; background: #1d4b61; color: #bae6fd; border: 2px solid var(--ink); cursor: pointer; }
+    .tab.on { background: var(--gold); color: var(--ink); }
+    .coop { font-size: 9px; line-height: 1.8; color: #e0f2fe; margin-top: 10px; }
+    .coop p { margin: 0 0 12px; }
+    .coop .menu { margin-top: 10px; }
+    .coop .row { display: flex; gap: 6px; margin: 10px 0; }
+    .coop input { flex: 1; min-width: 0; font-family: var(--pfont); font-size: 14px; letter-spacing: 4px; text-align: center; padding: 10px 6px;
+        border: 3px solid var(--ink); background: #fef3c7; color: var(--ink); text-transform: uppercase; }
+    .code { font-size: 26px; letter-spacing: 6px; color: var(--gold); margin: 6px 0 2px; text-shadow: 3px 3px 0 var(--ink); }
+    .slots { text-align: left; margin: 10px 0; }
+    .slot { display: flex; align-items: center; gap: 8px; padding: 8px; border: 2px solid var(--ink); background: #1d4b61; margin-bottom: 5px; font-size: 9px; }
+    .slot.empty { background: transparent; border-style: dashed; color: #5f8fa6; }
+    .slot .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .slot .x { font-family: var(--pfont); background: #7f1d1d; color: #fff; border: 2px solid var(--ink); padding: 3px 6px; font-size: 8px; cursor: pointer; }
+    .slot .rd { color: #4ade80; } .slot .nr { color: #fca5a5; } .slot .pg { color: #7dd3fc; font-size: 7px; }
+    .mapchoice { display: flex; gap: 6px; margin: 8px 0; }
+    .mapchoice .tab { font-size: 8px; padding: 10px 2px; }
+    .muted { color: #7dd3fc; font-size: 8px; }
+    .err { color: #fca5a5; min-height: 14px; font-size: 8px; }
     .acct { margin: 8px 0 4px; font-family: system-ui, sans-serif; font-size: 12px; }
 </style>
 </head>
@@ -202,6 +222,7 @@
                 <div class="cast" id="title-cast"></div>
                 <div class="menu">
                     <button class="pbtn gold" id="btn-play">▶ PLAY</button>
+                    <button class="pbtn" id="btn-coop">🤝 CO-OP (2–4 PLAYERS)</button>
                     <button class="pbtn" id="btn-help">HOW TO PLAY</button>
                     <button class="pbtn blue" id="btn-top">🏆 TOP 10</button>
                 </div>
@@ -258,10 +279,23 @@
             </div>
         </div>
 
+        <!-- Co-op lobby -->
+        <div id="scr-coop" class="screen hidden">
+            <div class="card">
+                <div class="logo" style="font-size:14px">🤝 CO-OP</div>
+                <div id="coop-body" class="coop"></div>
+            </div>
+        </div>
+
         <!-- Leaderboard -->
         <div id="scr-top" class="screen hidden">
             <div class="card">
                 <div class="logo" style="font-size:14px">🏆 TOP 10</div>
+                <div class="tabs" id="top-tabs">
+                    <button class="tab on" data-board="grove">ALL-TIME</button>
+                    <button class="tab" data-board="daily">📅 TODAY</button>
+                    <button class="tab" data-board="grove-random">🎲 RANDOM</button>
+                </div>
                 <div class="lb" id="top-lb">Loading…</div>
                 <button class="pbtn" data-back style="width:100%">◀ BACK</button>
             </div>
@@ -277,6 +311,7 @@
 
 <script type="module" src="./leaderboard.js"></script>
 <script type="module" src="./account.js"></script>
+<script type="module" src="./coop.js"></script>
 <script>
 (function () {
     'use strict';
@@ -885,19 +920,19 @@
     // Waypoints in tile coords (col, row). Row -1 = out in the surf, 16.5 = the grove.
     const ISLANDS = [
         {
-            id: 1, name: 'WAIKIKI BEND', diff: 'EASY', icon: '🏝️', mult: 1.15, shells: 170,
+            id: 1, kind: null, tier: 1, name: 'WAIKIKI BEND', diff: 'EASY', icon: '🏝️', mult: 1.15, shells: 170,
             wp: [[5, -1], [5, 3], [1, 3], [1, 6], [9, 6], [9, 9], [2, 9], [2, 12], [8, 12], [8, 14], [5, 14], [5, 16.5]],
             sand: ['#e9c98a', '#dcb473', '#f3dca3'], path: ['#c9a066', '#a8834e'], grass: ['#4fa04a', '#3b8a3f'],
             water: ['#2a8fd4', '#46b4ea'], decor: 'flowers'
         },
         {
-            id: 2, name: 'LAVA POINT', diff: 'MEDIUM', icon: '🌋', mult: 1.55, shells: 210,
+            id: 2, kind: null, tier: 2, name: 'LAVA POINT', diff: 'MEDIUM', icon: '🌋', mult: 1.55, shells: 210,
             wp: [[10, -1], [10, 4], [2, 4], [2, 7], [6, 7], [6, 10], [10, 10], [10, 13], [1, 13], [1, 15], [6, 15], [6, 16.5]],
             sand: ['#a8907a', '#8f7764', '#bca690'], path: ['#6e5a4c', '#54443a'], grass: ['#4a8a45', '#356b35'],
             water: ['#1f6fb0', '#3a8fd0'], decor: 'lava'
         },
         {
-            id: 3, name: 'BIG KAHUNA BAY', diff: 'HARD', icon: '🌊', mult: 1.9, shells: 300,
+            id: 3, kind: null, tier: 3, name: 'BIG KAHUNA BAY', diff: 'HARD', icon: '🌊', mult: 1.9, shells: 300,
             wp: [[1, -1], [1, 3], [10, 3], [10, 6], [2, 6], [2, 9], [10, 9], [10, 12], [2, 12], [2, 14], [6, 14], [6, 16.5]],
             sand: ['#f4ead2', '#e4d4b2', '#fff7e4'], path: ['#d6bf94', '#b9a074'], grass: ['#52a852', '#3c8c40'],
             water: ['#16a9bd', '#3ccbd8'], decor: 'shells'
@@ -1167,7 +1202,7 @@
             total += len;
         }
         // decor
-        const R = rng(isl.id * 977 + 13);
+        const R = rng((isl.seed != null ? isl.seed : isl.id) * 977 + 13);
         const decor = [];
         let tries = 0;
         while (decor.length < 7 && tries++ < 400) {
@@ -1178,6 +1213,68 @@
         }
         return { tiles, path: { pts, segs, total }, decor };
     }
+
+    // ---- Procedural islands: the same seed always builds the same map ----
+    const THEMES = [
+        { sand: ['#e9c98a', '#dcb473', '#f3dca3'], path: ['#c9a066', '#a8834e'], grass: ['#4fa04a', '#3b8a3f'], water: ['#2a8fd4', '#46b4ea'], decor: 'flowers', icon: '🏝️' },
+        { sand: ['#a8907a', '#8f7764', '#bca690'], path: ['#6e5a4c', '#54443a'], grass: ['#4a8a45', '#356b35'], water: ['#1f6fb0', '#3a8fd0'], decor: 'lava', icon: '🌋' },
+        { sand: ['#f4ead2', '#e4d4b2', '#fff7e4'], path: ['#d6bf94', '#b9a074'], grass: ['#52a852', '#3c8c40'], water: ['#16a9bd', '#3ccbd8'], decor: 'shells', icon: '🌊' }
+    ];
+    const NAME_A = ['CORAL', 'TURTLE', 'SUNSET', 'MANGO', 'GECKO', 'RAINBOW', 'PALM', 'SHARK', 'MOONLIGHT', 'PINEAPPLE', 'HIBISCUS', 'DOLPHIN', 'SEASHELL', 'BANANA', 'TIKI', 'MAHI'];
+    const NAME_B = ['COVE', 'POINT', 'REEF', 'BAY', 'BEACH', 'BLUFF', 'LAGOON', 'SHORES', 'ISLE', 'SANDS'];
+    const BOSS_POOL = ['king', 'cluck', 'kahuna'];
+
+    function hashStr(str) { let h = 2166136261; for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+    function pathTiles(wp) { let n = 0; for (let i = 0; i < wp.length - 1; i++) n += Math.abs(wp[i + 1][0] - wp[i][0]) + Math.abs(wp[i + 1][1] - wp[i][1]); return n; }
+
+    function genWaypoints(R) {
+        for (let attempt = 0; attempt < 400; attempt++) {
+            let c = 1 + Math.floor(R() * 10), r = 2 + Math.floor(R() * 3);
+            const wp = [[c, -1], [c, r]];
+            while (r < 12) {
+                let nc = c, tries = 0;
+                while (Math.abs(nc - c) < 3 && tries++ < 30) nc = Math.floor(R() * COLS);
+                if (Math.abs(nc - c) < 3) break;
+                c = nc; wp.push([c, r]);
+                r = Math.min(14, r + 3 + Math.floor(R() * 2));
+                wp.push([c, r]);
+            }
+            if (r < 12) continue;
+            const endC = 2 + Math.floor(R() * 8);
+            if (Math.abs(endC - c) >= 2) { c = endC; wp.push([c, r]); }
+            wp.push([c, 16.5]);
+            const len = pathTiles(wp);
+            if (len < 40 || len > 72) continue;
+            return wp;
+        }
+        return ISLANDS[1].wp.map((p) => p.slice()); // fallback (never expected)
+    }
+
+    function pacificDate() {
+        const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+        return d.replace(/-/g, ''); // YYYYMMDD
+    }
+
+    // kind: 'random' | 'daily' | 'coop'
+    function makeIsland(kind, seed) {
+        const R = rng(seed);
+        const theme = THEMES[Math.floor(R() * THEMES.length)];
+        const wp = genWaypoints(R);
+        const name = `${NAME_A[Math.floor(R() * NAME_A.length)]} ${NAME_B[Math.floor(R() * NAME_B.length)]}`;
+        const boss = BOSS_POOL[Math.floor(R() * BOSS_POOL.length)];
+        // longer paths keep crabs in range longer, so they get tougher crabs (and vice versa)
+        const refLen = pathTiles(ISLANDS[1].wp);
+        const lenF = Math.max(0.8, Math.min(1.3, Math.pow(pathTiles(wp) / refLen, 0.9)));
+        const waves = WAVES[2].map((w) => w.map((g) => g.slice()));
+        waves[9] = waves[9].map((g) => (g[0] === 'cluck' ? [boss, g[1], g[2], g[3]] : g));
+        return {
+            id: 'gen', kind, seed, tier: 2, name, diff: kind === 'daily' ? `DAILY ${pacificDate().slice(4, 6)}/${pacificDate().slice(6)}` : 'RANDOM',
+            icon: theme.icon, mult: +(1.55 * lenF).toFixed(2), shells: 210, wp, boss, waves,
+            sand: theme.sand, path: theme.path, grass: theme.grass, water: theme.water, decor: theme.decor
+        };
+    }
+    const dailySeed = () => hashStr(`grove-daily-${pacificDate()}`);
+    const boardFor = (isl) => (isl.kind === 'daily' ? `grove-d-${pacificDate()}` : isl.kind === 'random' || isl.kind === 'coop' ? 'grove-random' : GAME_ID);
 
     function posAt(dist) {
         const P = S.path;
@@ -1195,7 +1292,7 @@
     function renderBackground(isl) {
         const c = document.createElement('canvas'); c.width = W; c.height = H;
         const g = c.getContext('2d');
-        const R = rng(isl.id * 31 + 7);
+        const R = rng((isl.seed != null ? isl.seed : isl.id) * 31 + 7);
         for (let r = 0; r < ROWS; r++) for (let col = 0; col < COLS; col++) {
             const kind = S.tiles[r][col], x = col * T, y = r * T;
             if (kind === 'water' || kind === 'shallows') continue; // drawn live
@@ -1253,7 +1350,8 @@
     // 7. GAME FLOW
     // =========================================================
     function startIsland(idx) {
-        const isl = ISLANDS[idx];
+        const isl = typeof idx === 'number' ? ISLANDS[idx] : idx;
+        S.restart = () => startIsland(typeof idx === 'number' ? idx : makeIsland(isl.kind, isl.seed));
         S.island = isl;
         const m = buildMap(isl);
         S.tiles = m.tiles; S.path = m.path; S.decor = m.decor;
@@ -1271,11 +1369,11 @@
         S.screen = 'play';
         updateHUD(true);
         updateWaveBtn();
-        showBanner(isl.name, `${isl.diff} · 10 WAVES`);
+        showBanner(isl.name, isl.kind ? `${isl.diff} · BOSS: ${ENEMIES[isl.boss].name.toUpperCase()}` : `${isl.diff} · 10 WAVES`);
         toast('Tap the sand to place a defender.<br>Then tap START WAVE!', 3500);
     }
 
-    function waveGroups(n) { return WAVES[S.island.id][n - 1] || []; }
+    function waveGroups(n) { return (S.island.waves || WAVES[S.island.id])[n - 1] || []; }
 
     function startNextWave() {
         if (S.over || S.screen !== 'play') return;
@@ -1398,16 +1496,21 @@
         closeSheets(); updateHUD(true);
     }
 
+    function recordBest(prog) {
+        const key = S.island.kind === 'daily' ? `daily-${pacificDate()}` : S.island.kind ? null : S.island.id;
+        if (key != null) prog.best[key] = Math.max(prog.best[key] || 0, S.score);
+    }
+
     function victory() {
         if (S.over) return;
         S.over = true;
-        const bonus = S.lives * 100 + S.island.id * 1000;
+        const bonus = S.lives * 100 + S.island.tier * 1000;
         S.score += bonus;
         audio.intensity = 0;
         audio.play('win');
         const prog = loadProgress();
-        prog.unlocked = Math.max(prog.unlocked, Math.min(3, S.island.id + 1));
-        prog.best[S.island.id] = Math.max(prog.best[S.island.id] || 0, S.score);
+        recordBest(prog);
+        if (!S.island.kind) prog.unlocked = Math.max(prog.unlocked, Math.min(3, S.island.id + 1));
         saveProgress(prog);
         setTimeout(() => showEnd(true, bonus), 900);
     }
@@ -1418,7 +1521,7 @@
         audio.intensity = 0;
         audio.play('lose');
         const prog = loadProgress();
-        prog.best[S.island.id] = Math.max(prog.best[S.island.id] || 0, S.score);
+        recordBest(prog);
         saveProgress(prog);
         setTimeout(() => showEnd(false, 0), 900);
     }
@@ -2260,6 +2363,20 @@
             b.addEventListener('click', () => { audio.init(); audio.play('click'); startIsland(i); });
             list.appendChild(b);
         });
+        const today = pacificDate();
+        const daily = makeIsland('daily', dailySeed());
+        const dBest = prog.best[`daily-${today}`];
+        const extras = [
+            { icon: '📅', nm: `DAILY ISLAND · ${daily.name}`, dt: `SAME MAP FOR EVERYONE TODAY · BOSS: ${ENEMIES[daily.boss].name.toUpperCase()}<br>${dBest ? `YOUR BEST TODAY ${dBest.toLocaleString()}` : 'NEW MAP EVERY DAY · OWN TOP 10'}`, go: () => startIsland(makeIsland('daily', dailySeed())) },
+            { icon: '🎲', nm: 'RANDOM ISLAND', dt: 'A BRAND-NEW MAP EVERY TIME<br>MEDIUM · RANDOM BOSS', go: () => startIsland(makeIsland('random', (Math.random() * 4294967296) >>> 0)) }
+        ];
+        for (const x of extras) {
+            const b = document.createElement('button');
+            b.className = 'isl';
+            b.innerHTML = `<div class="ic">${x.icon}</div><div><div class="nm">${x.nm}</div><div class="dt">${x.dt}</div></div>`;
+            b.addEventListener('click', () => { audio.init(); audio.play('click'); x.go(); });
+            list.appendChild(b);
+        }
     }
 
     function helpBody() {
@@ -2278,11 +2395,11 @@
 
     // ---- end screen + leaderboard ----
     function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-    async function renderLB(el) {
+    async function renderLB(el, board = GAME_ID) {
         el.innerHTML = 'Loading…';
         try {
             if (!window.HTI_LEADERBOARD) throw new Error('no lb');
-            const rows = await window.HTI_LEADERBOARD.getTopScores(GAME_ID, 10);
+            const rows = await window.HTI_LEADERBOARD.getTopScores(board, 10);
             if (!rows.length) { el.innerHTML = 'No scores yet. Be the first!'; return; }
             el.innerHTML = rows.map((r, i) => `<div class="r"><span>#${i + 1}</span><span>${escapeHtml(r.playerName || 'AAA')}</span><span>${Number(r.score || 0).toLocaleString()}</span></div>`).join('');
         } catch (e) { el.innerHTML = 'Could not load scores. Check connection.'; }
@@ -2295,12 +2412,184 @@
         $('end-stats').innerHTML = `ISLAND <b>${S.island.name}</b><br>WAVE <b>${S.wave}/10</b> · CRABS <b>${S.kills}</b><br>` +
             (won ? `COCONUTS LEFT <b>${S.lives}</b> · BONUS <b>${bonus.toLocaleString()}</b><br>` : '') + `SCORE <b>${S.score.toLocaleString()}</b>`;
         const prog = loadProgress();
-        $('btn-next').style.display = won && S.island.id < 3 && prog.unlocked > S.island.id ? '' : 'none';
+        $('btn-next').style.display = won && !S.island.kind && S.island.id < 3 && prog.unlocked > S.island.id ? '' : 'none';
         $('end-name').value = (localStorage.getItem(NAME_KEY) || '');
         $('btn-submit').disabled = S.score <= 0;
         $('btn-submit').textContent = 'POST';
         showScreen('scr-end');
-        renderLB($('end-lb'));
+        renderLB($('end-lb'), boardFor(S.island));
+    }
+
+    // =========================================================
+    // CO-OP LOBBY (registered players only; see coop.js)
+    // =========================================================
+    const C = { session: null, view: 'menu', err: '', busy: false, mapMode: 'random', seed: 0, ready: false, prefill: '' };
+
+    function coopAccount() {
+        if (window.HTI_COOP && window.HTI_COOP.testMode) return window.HTI_COOP.me();
+        const a = window.HTI_ACCOUNT && window.HTI_ACCOUNT.state;
+        return { ok: !!(a && a.status === 'registered' && a.username && !a.needsUsername), status: a ? a.status : 'loading', name: a && a.username };
+    }
+
+    function openCoop() {
+        if (!C.session || C.session.status === 'left') { C.view = 'menu'; C.err = ''; }
+        showScreen('scr-coop');
+        S.screen = 'coop';
+        renderCoop();
+    }
+
+    function leaveCoop(toTitle = true) {
+        if (C.session) C.session.leave();
+        C.session = null; C.view = 'menu'; C.ready = false; C.busy = false;
+        if (toTitle) { S.screen = 'title'; showScreen('scr-title'); }
+    }
+
+    function coopEvents(type, data) {
+        if (type === 'roster') renderCoop();
+        else if (type === 'host-left') { C.view = 'menu'; C.err = 'The host left the room.'; C.session = null; if (S.screen === 'coop') renderCoop(); else toast('Co-op: the host disconnected. You can keep playing solo.'); }
+        else if (type === 'kicked') { C.view = 'menu'; C.err = 'You were removed from the room.'; C.session = null; renderCoop(); }
+        else if (type === 'message' && data.msg && data.msg.t === '_left') { if (S.screen === 'play') toast(`${escapeHtml(data.msg.name)} left co-op`); }
+        else if (type === 'start') launchCoop(data);
+    }
+
+    async function hostRoom() {
+        if (!window.HTI_COOP) { C.err = 'Still loading… try again in a second.'; renderCoop(); return; }
+        C.busy = true; C.err = ''; renderCoop();
+        try {
+            C.session = window.HTI_COOP.create({ game: GAME_ID, onEvent: coopEvents });
+            await C.session.host();
+            C.seed = (Math.random() * 4294967296) >>> 0;
+            C.mapMode = 'random';
+            C.session.setSettings({ mode: C.mapMode, seed: C.seed });
+            C.view = 'room';
+            audio.play('build');
+        } catch (e) {
+            C.err = coopError(e); if (C.session) C.session.leave(); C.session = null;
+        }
+        C.busy = false; renderCoop();
+    }
+
+    async function joinRoom(code) {
+        if (!window.HTI_COOP) { C.err = 'Still loading… try again in a second.'; renderCoop(); return; }
+        C.busy = true; C.err = ''; C.view = 'joining'; renderCoop();
+        try {
+            C.session = window.HTI_COOP.create({ game: GAME_ID, onEvent: coopEvents });
+            await C.session.join(code);
+            C.view = 'room'; C.ready = false;
+            audio.play('build');
+        } catch (e) {
+            C.err = coopError(e); if (C.session) C.session.leave(); C.session = null; C.view = 'menu';
+        }
+        C.busy = false; renderCoop();
+    }
+
+    function coopError(e) {
+        const m = (e && (e.code || e.message)) || '';
+        if (/permission|insufficient/i.test(m)) return 'Co-op needs a registered account (and the co-op database rules published).';
+        if (/offline|unavailable|network/i.test(m)) return 'No connection. Check your internet and try again.';
+        return e && e.message ? e.message : 'Something went wrong. Try again.';
+    }
+
+    function setMapMode(mode) {
+        if (!C.session || C.session.role !== 'host') return;
+        C.mapMode = mode;
+        if (mode === 'random') C.seed = (Math.random() * 4294967296) >>> 0;
+        C.session.setSettings({ mode, seed: mode === 'daily' ? dailySeed() : C.seed });
+    }
+
+    function launchCoop(payload) {
+        const kind = payload && payload.mode === 'daily' ? 'daily' : 'coop';
+        startIsland(makeIsland(kind, payload.seed >>> 0));
+        const names = (C.session ? C.session.roster : []).map((p) => p.name).join(', ');
+        setTimeout(() => toast(`🤝 Co-op island with ${escapeHtml(names)}!<br><span style="color:#99f6e4">Shared battles are coming next: for now everyone defends this same island on their own screen.</span>`, 6000), 600);
+    }
+
+    function renderCoop() {
+        const el = $('coop-body');
+        if (!el) return;
+        const acct = coopAccount();
+        const back = '<button class="pbtn" data-coop="back" style="width:100%;margin-top:10px">◀ BACK</button>';
+        const err = `<div class="err">${escapeHtml(C.err || '')}</div>`;
+        if (!acct.ok) {
+            el.innerHTML = `<p>Co-op is for <b style="color:#fcd34d">registered players</b>.<br>${acct.status === 'loading' ? 'Checking your account…' : 'Sign in or create a free account (username, email and password), then come back here.'}</p>
+                <div class="menu"><button class="pbtn gold" data-coop="signin">👤 SIGN IN / REGISTER</button></div>${err}${back}`;
+            return;
+        }
+        if (C.view === 'joining' || (C.busy && C.view !== 'room')) {
+            el.innerHTML = `<p>Connecting…</p><p class="muted">This can take up to 20 seconds.</p>${back}`;
+            return;
+        }
+        if (C.view === 'room' && C.session) {
+            const sess = C.session, isHost = sess.role === 'host';
+            const roster = sess.roster || [];
+            let slots = '';
+            for (let i = 0; i < 4; i++) {
+                const p = roster[i];
+                if (!p) { slots += `<div class="slot empty">${i === 0 ? '' : 'Waiting for a player…'}</div>`; continue; }
+                const isMe = p.uid === (sess.me && sess.me.uid);
+                slots += `<div class="slot"><span>${p.host ? '👑' : '🌺'}</span><span class="nm">${escapeHtml(p.name)}${isMe ? ' (YOU)' : ''}</span>` +
+                    `${p.host ? '<span class="muted">HOST</span>' : (p.ready ? '<span class="rd">READY</span>' : '<span class="nr">NOT READY</span>')}` +
+                    `${!p.host && p.ping ? `<span class="pg">${p.ping}ms</span>` : ''}` +
+                    `${isHost && !p.host ? `<button class="x" data-kick="${escapeHtml(p.uid)}">✕</button>` : ''}</div>`;
+            }
+            const mode = (sess.settings && sess.settings.mode) || 'random';
+            const preview = makeIsland(mode === 'daily' ? 'daily' : 'coop', ((sess.settings && sess.settings.seed) || 0) >>> 0);
+            const mapInfo = `<div class="muted">MAP: ${preview.icon} ${preview.name} · BOSS: ${ENEMIES[preview.boss].name.toUpperCase()}</div>`;
+            const mapPick = isHost ? `<div class="mapchoice"><button class="tab ${mode === 'random' ? 'on' : ''}" data-coop="random">🎲 RANDOM${mode === 'random' ? ' ↻' : ''}</button><button class="tab ${mode === 'daily' ? 'on' : ''}" data-coop="daily">📅 DAILY</button></div>` : '';
+            const actions = isHost
+                ? `<button class="pbtn gold" data-coop="start" ${sess.canStart() ? '' : 'disabled'}>▶ START (${roster.length}/4)</button>
+                   <div class="muted">${roster.length < 2 ? 'Share the code. Up to 3 friends can join.' : (sess.canStart() ? 'Everyone is ready!' : 'Waiting for everyone to tap READY.')}</div>`
+                : `<button class="pbtn ${C.ready ? '' : 'gold'}" data-coop="ready">${C.ready ? '✓ READY (TAP TO UNDO)' : 'TAP WHEN READY'}</button>
+                   <div class="muted">The host picks the map and starts.</div>`;
+            el.innerHTML = `<div class="muted">ROOM CODE</div><div class="code">${sess.code}</div>
+                <button class="tab" data-coop="share" style="width:100%">📤 SHARE INVITE LINK</button>
+                <div class="slots">${slots}</div>${mapPick}${mapInfo}<div class="menu">${actions}</div>${err}
+                <button class="pbtn red" data-coop="leave" style="width:100%;margin-top:10px">LEAVE ROOM</button>`;
+            return;
+        }
+        el.innerHTML = `<p>Play with up to <b style="color:#fcd34d">3 friends</b>. Signed in as <b style="color:#99f6e4">${escapeHtml(acct.name || '')}</b>.</p>
+            <div class="menu"><button class="pbtn gold" data-coop="host" ${C.busy ? 'disabled' : ''}>👑 HOST A ROOM</button></div>
+            <p class="muted" style="margin:14px 0 0">OR JOIN WITH A CODE</p>
+            <div class="row"><input id="coop-code" maxlength="5" placeholder="CODE" autocomplete="off" value="${escapeHtml(C.prefill || '')}"><button class="pbtn" data-coop="join">JOIN</button></div>
+            ${err}${back}`;
+    }
+
+    function wireCoop() {
+        $('coop-body').addEventListener('click', async (ev) => {
+            const b = ev.target.closest('button');
+            if (!b) return;
+            audio.init(); audio.play('click');
+            const a = b.dataset.coop;
+            if (b.dataset.kick && C.session) { C.session.kick(b.dataset.kick); return; }
+            if (a === 'back') { if (C.session && C.view === 'joining') leaveCoop(false); S.screen = 'title'; showScreen('scr-title'); }
+            else if (a === 'signin') { if (window.HTI_ACCOUNT) window.HTI_ACCOUNT.openPanel(); }
+            else if (a === 'host') hostRoom();
+            else if (a === 'join') { const v = ($('coop-code').value || '').trim(); C.prefill = v; joinRoom(v); }
+            else if (a === 'leave') leaveCoop(false), renderCoop();
+            else if (a === 'ready' && C.session) { C.ready = !C.ready; C.session.setReady(C.ready); renderCoop(); }
+            else if (a === 'random') { setMapMode('random'); renderCoop(); }
+            else if (a === 'daily') { setMapMode('daily'); renderCoop(); }
+            else if (a === 'start' && C.session && C.session.canStart()) {
+                const st = C.session.settings || {};
+                C.session.start({ mode: st.mode || 'random', seed: (st.seed || C.seed) >>> 0 });
+            } else if (a === 'share' && C.session) {
+                const url = `${location.origin}${location.pathname}?room=${C.session.code}`;
+                try {
+                    if (navigator.share) await navigator.share({ title: "Coconut Eddie's Grove Defender", text: `Join my co-op room ${C.session.code}!`, url });
+                    else { await navigator.clipboard.writeText(url); toast('Invite link copied!'); }
+                } catch (e) {}
+            }
+        });
+        $('coop-body').addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'coop-code') { C.prefill = ev.target.value; joinRoom(ev.target.value); } });
+        window.addEventListener('hti:account', () => { if (S.screen === 'coop') renderCoop(); });
+        // invite links: ?room=CODE opens the lobby with the code filled in
+        const room = new URLSearchParams(location.search).get('room');
+        if (room) { C.prefill = room.toUpperCase().slice(0, 5); setTimeout(openCoop, 300); }
+    }
+
+    function showBoard(board) {
+        for (const tb of document.querySelectorAll('#top-tabs .tab')) tb.classList.toggle('on', tb.dataset.board === board);
+        renderLB($('top-lb'), board === 'daily' ? `grove-d-${pacificDate()}` : board);
     }
 
     async function submitScore() {
@@ -2310,9 +2599,9 @@
         btn.disabled = true; btn.textContent = '…';
         try {
             if (!window.HTI_LEADERBOARD) throw new Error('offline');
-            await window.HTI_LEADERBOARD.submitScore(GAME_ID, name, S.score);
+            await window.HTI_LEADERBOARD.submitScore(boardFor(S.island), name, S.score);
             btn.textContent = '✓';
-            renderLB($('end-lb'));
+            renderLB($('end-lb'), boardFor(S.island));
         } catch (e) {
             btn.disabled = false; btn.textContent = 'POST';
             toast(e && e.code === 'hti/name-reserved' ? 'That name belongs to a registered player.' : 'Could not post score.');
@@ -2367,11 +2656,13 @@
             else { showScreen('scr-title'); S.screen = 'title'; }
         });
         $('btn-resume').addEventListener('click', () => { S.paused = false; showScreen(null); });
-        $('btn-restart').addEventListener('click', () => { startIsland(ISLANDS.indexOf(S.island)); });
-        $('btn-quit').addEventListener('click', () => { S.screen = 'title'; S.paused = false; audio.intensity = 0; showScreen('scr-title'); });
+        $('btn-restart').addEventListener('click', () => { S.restart && S.restart(); });
+        $('btn-quit').addEventListener('click', () => { S.screen = 'title'; S.paused = false; audio.intensity = 0; leaveCoop(false); showScreen('scr-title'); });
         $('btn-play').addEventListener('click', () => { audio.init(); audio.play('click'); islandList(); showScreen('scr-islands'); });
         $('btn-help').addEventListener('click', () => { audio.init(); audio.play('click'); showScreen('scr-help'); });
-        $('btn-top').addEventListener('click', () => { audio.init(); audio.play('click'); showScreen('scr-top'); renderLB($('top-lb')); });
+        $('btn-top').addEventListener('click', () => { audio.init(); audio.play('click'); showScreen('scr-top'); showBoard('grove'); });
+        for (const tb of document.querySelectorAll('#top-tabs .tab')) tb.addEventListener('click', () => { audio.play('click'); showBoard(tb.dataset.board); });
+        $('btn-coop').addEventListener('click', () => { audio.init(); audio.play('click'); openCoop(); });
         for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => { audio.play('click'); showScreen('scr-title'); });
         for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => { audio.play('click'); closeSheets(); });
         $('btn-target').addEventListener('click', () => {
@@ -2382,7 +2673,7 @@
         $('btn-upgrade').addEventListener('click', () => { if (S.selTower) upgradeTower(S.selTower); });
         $('btn-sell').addEventListener('click', () => { if (S.selTower) sellTower(S.selTower); });
         $('btn-submit').addEventListener('click', submitScore);
-        $('btn-again').addEventListener('click', () => startIsland(ISLANDS.indexOf(S.island)));
+        $('btn-again').addEventListener('click', () => { S.restart && S.restart(); });
         $('btn-next').addEventListener('click', () => startIsland(Math.min(2, ISLANDS.indexOf(S.island) + 1)));
         $('btn-end-title').addEventListener('click', () => { S.screen = 'title'; showScreen('scr-title'); });
         document.addEventListener('keydown', (e) => {
@@ -2426,6 +2717,7 @@
         buildBuildGrid();
         helpBody();
         wireUI();
+        wireCoop();
         // backdrop island behind the title screen
         const m = buildMap(ISLANDS[0]);
         S.tiles = m.tiles; S.path = m.path; S.decor = m.decor; S.bg = renderBackground(ISLANDS[0]);
@@ -2437,7 +2729,7 @@
     }
 
     // test/debug hook
-    window.GROVE = { S, tick: update, buildMap, tapPower, aimPower, startIsland, startNextWave, placeTower, upgradeTower, TOWERS, ENEMIES, WAVES, ISLANDS };
+    window.GROVE = { S, C, makeIsland, pacificDate, tick: update, buildMap, tapPower, aimPower, startIsland, startNextWave, placeTower, upgradeTower, TOWERS, ENEMIES, WAVES, ISLANDS };
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
