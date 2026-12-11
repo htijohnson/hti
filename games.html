@@ -48,6 +48,21 @@
                 calc(16px + env(safe-area-inset-left, 0px));
         }
 
+        /* Account bar (filled in by games/account.js) */
+        .account-row {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            margin-top: 16px;
+        }
+
+        .account-hint {
+            margin: 0;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
         /* Header */
         header {
             text-align: center;
@@ -335,6 +350,10 @@
             <p class="subtitle">
                 Tap any title below to play instantly in your browser—built with touch &amp; desktop controls.
             </p>
+            <div class="account-row">
+                <div data-hti-account-bar><span class="hti-acct-bar">👤 Loading…</span></div>
+                <p class="account-hint">Play as a guest, or create a free account to save your progress across devices.</p>
+            </div>
         </header>
 
         <!-- Category Filter Bar -->
@@ -562,6 +581,9 @@
             htijohnson.github.io/hti/games
         </footer>
     </div>
+
+    <!-- Shared arcade accounts (guest or registered) -->
+    <script type="module" src="games/account.js"></script>
 
     <script>
         (function () {
