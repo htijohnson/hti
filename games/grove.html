@@ -212,7 +212,7 @@
                 <img id="info-img" alt="">
                 <div class="info-stats" id="info-stats"></div>
             </div>
-            <div class="info-btns" id="maui-btns" style="display:none;margin-bottom:6px">
+            <div class="info-btns" id="hero-btns" style="display:none;margin-bottom:6px">
                 <button class="pbtn" id="btn-guard">🛡 GUARD</button>
                 <button class="pbtn" id="btn-patrol">🚶 PATROL</button>
                 <button class="pbtn gold" id="btn-charge">👊 CHARGE</button>
@@ -345,6 +345,10 @@
     const NOTES_KEY = 'hti_grove_notes_seen';
     // newest first; bump GAME_VERSION and add an entry for every update
     const VERSION_NOTES = [
+        { v: '1.9.1', d: 'Dec 11, 2026', items: [
+            'Fixed: Eddie froze in place (and his nap paused) when General Cluck stunned his empty hut.',
+            'General Cluck\'s crow now dizzies Eddie himself when he\'s close.',
+            'Eddie lets go of a crab as soon as Masha charms it.'] },
         { v: '1.9', d: 'Dec 11, 2026', items: [
             'NEW: Masha 🪗, Eddie\'s sweetheart! Her accordion sends notes up the path that charm 3 crabs into fighting their friends. 🐚200, one per player.',
             'Coconut Eddie is now the hero you control from his hut; Maui is now the coconut thrower.',
@@ -534,9 +538,8 @@
 
     // ---- Defenders ----
     const SPR = {};
-    // NOTE: roles were flipped. Internal key 'eddie' = the coconut thrower, now drawn as MAUI.
-    //       Internal key 'maui' = the controllable hero, now COCONUT EDDIE (sprite in HERO_SPR).
-    SPR.eddie = fromRows([
+    // Maui: the coconut thrower (tower type 'maui')
+    SPR.maui = fromRows([
         '................',
         '......hhhh......',
         '.....hhhhhh.....',
@@ -664,8 +667,8 @@
         '....bb....bb....'
     ]);
 
-    // Maui's hut (hale) and Maui himself (original design)
-    SPR.maui = fromRows([
+    // Eddie's hut (hale): tower type 'eddie'. Eddie himself walks around as HERO_SPR.
+    SPR.eddie = fromRows([
         '................',
         '.......tt.......',
         '......tYYt......',
@@ -683,6 +686,7 @@
         '................',
         '................'
     ]);
+    // Coconut Eddie walking around (matches the title art)
     const HERO_SPR = fromRows([
         '.......hh.......',
         '......hhhh......',
@@ -980,7 +984,7 @@
     // 3. DATA: DEFENDERS, CRABS, ISLANDS, WAVES
     // =========================================================
     const TOWERS = {
-        eddie: {
+        maui: {
             name: 'MAUI', short: 'MAUI', role: 'Coconut Tosser', cost: 50, air: true, up: [45, 90],
             desc: 'Maui hurls coconuts at one crab. Quick and cheap. Hits birds. Level 3 throws two at once.',
             lv: [
@@ -1048,7 +1052,7 @@
             desc: 'Grows a pineapple during waves. Tap it within 15s to claim 200 shells!',
             lv: [{ range: 0.8, every: 30 }, { range: 0.8, every: 24 }, { range: 0.8, every: 18 }]
         },
-        maui: {
+        eddie: {
             name: 'COCONUT EDDIE', short: 'EDDIE', role: 'Hero', cost: 200, air: false, special: true, unique: true, up: [160, 240],
             desc: 'Eddie himself (1 per player)! Tap his hut to guard, patrol or charge a crab. He holds his foe in place. At 0 HP he naps 45s. Fights better near Masha.',
             lv: [
@@ -1067,16 +1071,16 @@
             ]
         }
     };
-    const TOWER_ORDER = ['maui', 'masha', 'eddie', 'kimo', 'tiki', 'kai', 'malia', 'cannon', 'volcano', 'plantation'];
+    const TOWER_ORDER = ['eddie', 'masha', 'maui', 'kimo', 'tiki', 'kai', 'malia', 'cannon', 'volcano', 'plantation'];
     const COUPLE_RANGE = 3; // tiles: Eddie and Masha boost each other inside this
-    const PINE_VALUE = 200, PINE_LIFE = 15, MAUI_NAP = 45;
+    const PINE_VALUE = 200, PINE_LIFE = 15, HERO_NAP = 45;
     // how hard a charmed crab hits its old friends (per second), scaled by Masha's level
     const CHARM_DPS = { sand: 5, ghost: 4, hermit: 7, fiddler: 6, coco: 12, baby: 2 };
     function charmPower(e) {
         const m = S.towers.find((t) => t.type === 'masha' && t.owner === e.charmBy) || S.towers.find((t) => t.type === 'masha');
         return m ? TOWERS.masha.lv[m.lvl].dps / 6 : 1;
     }
-    // how hard each crab hits Maui (per second, before island difficulty)
+    // how hard each crab hits Eddie (per second, before island difficulty)
     const MELEE = { sand: 3, ghost: 2, hermit: 5, fiddler: 4, coco: 10, myna: 0, baby: 1.5, mongoose: 12, king: 28, cluck: 22, kahuna: 38 };
 
     // Power-ups: earn a charge for each wave cleared, then 60s recharge after each use.
@@ -1354,7 +1358,7 @@
         towers: [], enemies: [], projs: [], fx: [], parts: [], floats: [], queue: [],
         clock: 0, time: 0, wave: 0, waveDone: true, lives: START_LIVES, shells: 0, score: 0, kills: 0,
         speed: 1, paused: false, over: false, buildTile: null, selTower: null, shake: 0, bossAlive: false,
-        pw: {}, buffs: { musubi: 0, pineapple: 0 }, zones: [], drops: [], aiming: null, chargedWave: 0, pines: [], aimMaui: null
+        pw: {}, buffs: { musubi: 0, pineapple: 0 }, zones: [], drops: [], aiming: null, chargedWave: 0, pines: [], aimHero: null
     };
     let nextId = 1;
 
@@ -1580,7 +1584,7 @@
         const m = buildMap(isl);
         S.tiles = m.tiles; S.path = m.path; S.decor = m.decor;
         S.bg = renderBackground(isl);
-        S.towers = []; S.enemies = []; S.projs = []; S.fx = []; S.parts = []; S.floats = []; S.queue = []; S.pines = []; S.aimMaui = null;
+        S.towers = []; S.enemies = []; S.projs = []; S.fx = []; S.parts = []; S.floats = []; S.queue = []; S.pines = []; S.aimHero = null;
         S.clock = 0; S.wave = 0; S.waveDone = true; S.lives = START_LIVES; S.score = 0; S.kills = 0; S.won = false; S.endBonus = 0;
         S.paused = false; S.over = false; S.buildTile = null; S.selTower = null; S.shake = 0; S.bossAlive = false;
         S.buffs = { musubi: 0, pineapple: 0 }; S.zones = []; S.drops = []; S.aiming = null; S.chargedWave = 0;
@@ -1727,10 +1731,10 @@
         if (!def || !S.tiles[r] || S.tiles[r][c] === undefined) return;
         if (wal(uid) < def.cost) { fail(uid, 'Not enough shells 🐚'); return; }
         if (S.tiles[r][c] !== 'sand' || towerAt(c, r)) { fail(uid, 'That spot is taken.'); return; }
-        if (def.unique && S.towers.some((x) => x.type === type && (x.owner || NET.me) === uid)) { fail(uid, `You already have ${type === 'maui' ? 'Eddie' : 'Masha'}!`); return; }
+        if (def.unique && S.towers.some((x) => x.type === type && (x.owner || NET.me) === uid)) { fail(uid, `You already have ${type === 'eddie' ? 'Eddie' : 'Masha'}!`); return; }
         addWal(uid, -def.cost);
         const t = { id: nextId++, type, c, r, x: c * T + 8, y: r * T + 8, lvl: 0, cd: 0.2, spent: def.cost, target: 'first', stun: 0, anim: 0, aimDx: 1, owner: uid };
-        if (type === 'maui') {
+        if (type === 'eddie') {
             const g = nearestPathPoint(t.x, t.y);
             t.hero = { x: t.x, y: t.y + 10, hp: def.lv[0].hp, maxHp: def.lv[0].hp, state: 'idle', mode: 'guard', gx: g.x, gy: g.y, napT: 0, tgt: 0, charge: false, hitCd: 0, face: 1, punch: 0 };
         }
@@ -1841,11 +1845,11 @@
         // towers
         for (const t of S.towers) {
             t.anim = Math.max(0, t.anim - dt);
-            if (t.stun > 0) { t.stun -= dt; continue; }
+            if (t.stun > 0) { t.stun -= dt; if (t.hero) { heroUpdate(t, TOWERS.eddie.lv[t.lvl], dt, 1); } continue; }
             const def = TOWERS[t.type], L = def.lv[t.lvl], R = L.range * T;
             if (t.type === 'plantation') { plantUpdate(t, L, dt); continue; }
             if (t.type === 'masha') {
-                const love = coupleNear(t.x, t.y, 'eddie');
+                const love = coupleNear(t.x, t.y, 'hero');
                 t.love = love;
                 t.cd -= dt * rateMult * (love ? 1.15 : 1);
                 if (t.cd > 0) continue;
@@ -1859,7 +1863,7 @@
                 audio.play('charm');
                 continue;
             }
-            if (t.type === 'maui') { heroUpdate(t, L, dt, rateMult); continue; }
+            if (t.type === 'eddie') { heroUpdate(t, L, dt, rateMult); continue; }
             if (t.type === 'volcano') {
                 t.cd -= dt * rateMult;
                 if (t.cd > 0) continue;
@@ -1983,7 +1987,14 @@
                         audio.play('crow');
                         fx({ kind: 'ring', x: e.x, y: e.y - 8, r: 4, max: 2.5 * T, color: '#fcd34d', life: 1 });
                         let n = 0;
-                        for (const t of S.towers) if ((t.x - e.x) ** 2 + (t.y - e.y) ** 2 <= (2.5 * T) ** 2) { t.stun = 2.5; n++; }
+                        for (const t of S.towers) {
+                            if (t.hero) {
+                                const h = t.hero;
+                                if (h.state !== 'nap' && (h.x - e.x) ** 2 + (h.y - e.y) ** 2 <= (2.5 * T) ** 2) { h.stun = 2.5; n++; }
+                                continue; // the hut is empty: Eddie is out on the beach
+                            }
+                            if ((t.x - e.x) ** 2 + (t.y - e.y) ** 2 <= (2.5 * T) ** 2) { t.stun = 2.5; n++; }
+                        }
                         addFloat(e.x, e.y - 22, 'COCKADOODLE!', '#fcd34d');
                     } else if (ab === 'surge') {
                         e.abilT = 7;
@@ -2155,7 +2166,7 @@
             } else if (a === 'wave') startNextWave();
             else if (a === 'power') usePower(uid, String(d.k), d.x, d.y);
             else if (a === 'claim') claimPine(uid, d.id);
-            else if (a === 'maui') commandMaui(uid, d);
+            else if (a === 'hero') commandHero(uid, d);
             else if (a === 'unlocks') { if (S.island.endless) return; const p = pwOf(uid); for (const k of POWER_ORDER) p[k].unlocked = (d.n | 0) >= POWERS[k].need; }
         } finally { NET.inSim = was; }
     }
@@ -2233,7 +2244,7 @@
     const charmable = (e) => !e.dead && !e.air && !e.boss && !e.mini && !(e.charmT > 0) && e.dist >= 0;
     function coupleNear(x, y, wantType) {
         return S.towers.some((o) => {
-            if (wantType === 'eddie') return o.hero && o.hero.state !== 'nap' && (o.hero.x - x) ** 2 + (o.hero.y - y) ** 2 <= (COUPLE_RANGE * T) ** 2;
+            if (wantType === 'hero') return o.hero && o.hero.state !== 'nap' && (o.hero.x - x) ** 2 + (o.hero.y - y) ** 2 <= (COUPLE_RANGE * T) ** 2;
             return o.type === 'masha' && (o.x - x) ** 2 + (o.y - y) ** 2 <= (COUPLE_RANGE * T) ** 2;
         });
     }
@@ -2272,12 +2283,13 @@
         updateHUD(true);
     }
 
-    // ---- Maui: guards, patrols or charges; holds one crab at a time ----
+    // ---- Coconut Eddie (hero): guards, patrols or charges; holds one crab at a time ----
     function heroUpdate(t, L, dt, rateMult) {
         const h = t.hero;
         if (!h) return;
         h.hitCd = Math.max(0, (h.hitCd || 0) - dt);
         h.punch = Math.max(0, (h.punch || 0) - dt);
+        if (h.stun > 0 && h.state !== 'nap') { h.stun -= dt; h.state = 'idle'; return; } // dizzy from General Cluck's crow
         if (h.state === 'nap') {
             h.napT -= dt; h.x = t.x + 7; h.y = t.y + 7;
             if (h.napT <= 0) { h.state = 'idle'; h.hp = h.maxHp; h.napT = 0; addFloat(t.x, t.y - 14, 'EDDIE IS UP!', '#fcd34d'); audio.play('upgrade'); }
@@ -2294,7 +2306,7 @@
         };
         const areaR = (h.mode === 'patrol' ? 2.5 : L.range) * T;
         let e = h.tgt ? S.enemies.find((x) => x.id === h.tgt && !x.dead) : null;
-        if (e && (e.air || e.dist < 0)) e = null;
+        if (e && (e.air || e.dist < 0 || e.charmT > 0)) e = null;
         // don't chase crabs out of his area (unless he was told to charge)
         if (e && !h.charge && (e.x - h.gx) ** 2 + (e.y - h.gy) ** 2 > (areaR + T) ** 2) e = null;
         if (!e) {
@@ -2323,7 +2335,7 @@
                 }
                 h.hp -= (MELEE[e.type] || 3) * S.island.mult * dt;
                 if (h.hp <= 0) {
-                    h.hp = 0; h.state = 'nap'; h.napT = MAUI_NAP; h.tgt = 0; h.charge = false;
+                    h.hp = 0; h.state = 'nap'; h.napT = HERO_NAP; h.tgt = 0; h.charge = false;
                     h.x = t.x + 7; h.y = t.y + 7;
                     addFloat(t.x, t.y - 14, 'EDDIE NAPS 45s', '#bae6fd');
                     audio.play('leak');
@@ -2346,8 +2358,8 @@
         if (love && Math.random() < dt * 0.8) { addFloat(h.x, h.y - 16, '♪', '#f9a8d4'); }
     }
 
-    function commandMaui(uid, d) {
-        const t = S.towers.find((x) => x.id === d.id && x.type === 'maui');
+    function commandHero(uid, d) {
+        const t = S.towers.find((x) => x.id === d.id && x.type === 'eddie');
         if (!t || !t.hero) return;
         if (!ownsTower(t, uid)) { fail(uid, 'That is not your Eddie.'); return; }
         const h = t.hero;
@@ -2359,6 +2371,7 @@
         } else if (d.cmd === 'charge') {
             const e = S.enemies.find((q) => q.id === d.eid && !q.dead && !q.air);
             if (!e) { fail(uid, 'Tap right on a crab (not a bird).'); return; }
+            if (e.charmT > 0) { fail(uid, 'That crab is charmed by Masha. Pick another!'); return; }
             h.tgt = e.id; h.charge = true;
             addFloat(e.x, e.y - 14, 'CHARGE!', '#fca5a5');
         }
@@ -2366,7 +2379,7 @@
     }
 
     function fireTower(t, L, tgt) {
-        if (t.type === 'eddie') {
+        if (t.type === 'maui') {
             const targets = [tgt];
             if (L.multi > 1) { const t2 = pickTarget(t, L.range * T, true, tgt); if (t2) targets.push(t2); }
             for (const e of targets) addProj({ kind: 'coconut', x: t.x, y: t.y - 8, tx: e.x, ty: e.y, target: e, speed: 170, dmg: L.dmg, by: t.owner });
@@ -2551,6 +2564,9 @@
             return;
         }
         const img = h.face < 0 ? flipOf(HERO_SPR) : HERO_SPR;
+        if (h.stun > 0) {
+            for (let i = 0; i < 3; i++) { const a = S.time * 6 + i * 2.1; ctx.fillStyle = '#fcd34d'; ctx.fillRect(Math.round(h.x + Math.cos(a) * 6), Math.round(h.y - 18 + Math.sin(a) * 2), 2, 2); }
+        }
         const step = h.state === 'walk' ? Math.round(Math.abs(Math.sin(S.time * 12)) * 1) : 0;
         const lunge = h.punch > 0 ? 2 * h.face : 0;
         ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(Math.round(h.x - 5), Math.round(h.y + 6), 10, 2);
@@ -2573,7 +2589,7 @@
         // shadow
         ctx.fillStyle = 'rgba(0,0,0,0.22)';
         ctx.fillRect(t.x - 6, t.y + 5, 12, 2); ctx.fillRect(t.x - 4, t.y + 7, 8, 1);
-        const img = (t.type === 'kai' || t.type === 'eddie' || t.type === 'malia') && t.aimDx < 0 ? flipOf(spr) : spr;
+        const img = (t.type === 'kai' || t.type === 'maui' || t.type === 'malia') && t.aimDx < 0 ? flipOf(spr) : spr;
         const dx = Math.round(t.x - spr.width / 2), dy = Math.round(t.y + 8 - spr.height + 1 + bob);
         ctx.drawImage(img, dx, dy);
         if (t.type === 'tiki') {
@@ -2693,7 +2709,7 @@
             }
         }
         if (S.selTower && S.selTower.hero) {
-            const h = S.selTower.hero, L = TOWERS.maui.lv[S.selTower.lvl];
+            const h = S.selTower.hero, L = TOWERS.eddie.lv[S.selTower.lvl];
             const R = (h.mode === 'patrol' ? 2.5 : L.range) * T;
             ctx.fillStyle = 'rgba(96, 165, 250, 0.14)';
             ctx.beginPath(); ctx.arc(h.gx, h.gy, R, 0, Math.PI * 2); ctx.fill();
@@ -2827,9 +2843,9 @@
                 by += 16;
             }
         }
-        if (S.aimMaui && S.screen === 'play') {
+        if (S.aimHero && S.screen === 'play') {
             ctx.fillStyle = 'rgba(96, 165, 250, 0.16)'; ctx.fillRect(0, 32, W, 224);
-            drawText(ctx, S.aimMaui.cmd === 'charge' ? 'TAP A CRAB' : S.aimMaui.cmd === 'guard' ? 'TAP A SPOT TO GUARD' : 'TAP AN AREA TO PATROL', W / 2, 40, '#bfdbfe');
+            drawText(ctx, S.aimHero.cmd === 'charge' ? 'TAP A CRAB' : S.aimHero.cmd === 'guard' ? 'TAP A SPOT TO GUARD' : 'TAP AN AREA TO PATROL', W / 2, 40, '#bfdbfe');
         }
         if (S.aiming && S.screen === 'play') {
             ctx.fillStyle = 'rgba(245, 158, 11, 0.18)'; ctx.fillRect(0, 32, W, 224);
@@ -2990,7 +3006,7 @@
         if (NET.mode !== 'solo' && t.owner) lines.push(`<span style="color:${NET.colors[t.owner] || '#fff'}">■</span> OWNER: ${escapeHtml(NET.names[t.owner] || 'PLAYER')}${t.owner === NET.me ? ' (YOU)' : ''}`);
         $('info-stats').innerHTML = lines.join('<br>');
         $('btn-target').style.visibility = TOWERS[t.type].aura || TOWERS[t.type].special ? 'hidden' : 'visible';
-        $('maui-btns').style.display = t.type === 'maui' && ownsTower(t, NET.me) ? '' : 'none';
+        $('hero-btns').style.display = t.type === 'eddie' && ownsTower(t, NET.me) ? '' : 'none';
         $('btn-target').textContent = t.target.toUpperCase();
         refreshInfoButtons();
     }
@@ -3249,7 +3265,7 @@
             q: S.queue.map((q) => [r1(q.at), q.type]),
             e: S.enemies.map((e) => [e.id, e.type, r1(e.dist), r1(e.hp), e.maxHp, r1(e.stunT), r1(e.slowT), e.slowAmt, r1(e.abilT), r1(e.auraSlow), e.burn > 0 ? 1 : 0, e.lastBy || '', r1(e.charmT), e.charmBy || '']),
             t: S.towers.map((t) => [t.id, t.type, t.c, t.r, t.lvl, t.owner || '', r1(t.cd), r1(t.stun), t.spent, t.target, t.aimDx, r1(t.anim), r1(t.grow),
-                t.hero ? [r1(t.hero.x), r1(t.hero.y), Math.ceil(t.hero.hp), t.hero.maxHp, t.hero.state, t.hero.mode, r1(t.hero.gx), r1(t.hero.gy), r1(t.hero.napT), t.hero.tgt || 0, t.hero.face, t.hero.charge ? 1 : 0, r1(t.hero.punch)] : 0]),
+                t.hero ? [r1(t.hero.x), r1(t.hero.y), Math.ceil(t.hero.hp), t.hero.maxHp, t.hero.state, t.hero.mode, r1(t.hero.gx), r1(t.hero.gy), r1(t.hero.napT), t.hero.tgt || 0, t.hero.face, t.hero.charge ? 1 : 0, r1(t.hero.punch), r1(t.hero.stun)] : 0]),
             pn: S.pines.map((p) => [p.id, p.x, p.y, r1(p.t), p.from]),
             z: S.zones.map((z) => ({ kind: z.kind, tiles: z.tiles, x: z.x, y: z.y, r: z.r, dps: z.dps, t: r1(z.t), max: z.max, by: z.by })),
             d: S.drops.map((d) => ({ x: d.x, y: d.y, t: r1(d.t), dur: d.dur, done: !!d.done, by: d.by })),
@@ -3292,9 +3308,9 @@
             if (!t) { t = { id, type, c, r, x: c * T + 8, y: r * T + 8 }; NET.tmap.set(id, t); }
             Object.assign(t, { lvl, owner: owner || undefined, cd, stun, spent, target, aimDx, anim: Math.max(t.anim || 0, anim), grow });
             if (hero) {
-                const [hx, hy, hp, maxHp, state, mode, gx, gy, napT, tgt, face, charge, punch] = hero;
+                const [hx, hy, hp, maxHp, state, mode, gx, gy, napT, tgt, face, charge, punch, hstun] = hero;
                 if (!t.hero) t.hero = { x: hx, y: hy };
-                Object.assign(t.hero, { tx: hx, ty: hy, hp, maxHp, state, mode, gx, gy, napT, tgt, face, charge: !!charge, punch: Math.max(t.hero.punch || 0, punch) });
+                Object.assign(t.hero, { tx: hx, ty: hy, hp, maxHp, state, mode, gx, gy, napT, tgt, face, charge: !!charge, punch: Math.max(t.hero.punch || 0, punch), stun: hstun || 0 });
                 if (state === 'nap') { t.hero.x = hx; t.hero.y = hy; }
             }
             tseen.add(id);
@@ -3529,15 +3545,15 @@
         if (S.screen !== 'play' || S.over) return;
         const rr = canvas.getBoundingClientRect();
         const mx = (ev.clientX - rr.left) / rr.width * W, my = (ev.clientY - rr.top) / rr.height * H;
-        if (S.aimMaui) {
-            const am = S.aimMaui;
+        if (S.aimHero) {
+            const am = S.aimHero;
             if (am.cmd === 'charge') {
                 let best = null, bd = 16 * 16;
                 for (const e of S.enemies) { if (e.air) continue; const d = (e.x - mx) ** 2 + (e.y - 4 - my) ** 2; if (d < bd) { bd = d; best = e; } }
                 if (!best) { audio.play('error'); toast('Tap right on a crab (not a bird).'); return; }
-                act('maui', { id: am.id, cmd: 'charge', eid: best.id });
-            } else act('maui', { id: am.id, cmd: am.cmd, x: Math.round(mx), y: Math.round(my) });
-            S.aimMaui = null;
+                act('hero', { id: am.id, cmd: 'charge', eid: best.id });
+            } else act('hero', { id: am.id, cmd: am.cmd, x: Math.round(mx), y: Math.round(my) });
+            S.aimHero = null;
             return;
         }
         if (S.aiming) { aimPower(mx, my); return; }
@@ -3601,18 +3617,18 @@
             act('target', { id: t.id, v });
             audio.play('click'); refreshInfo();
         });
-        const mauiCmd = (cmd) => {
+        const heroCmd = (cmd) => {
             const t = S.selTower;
             if (!t || !t.hero) return;
             if (t.hero.state === 'nap') { audio.play('error'); toast(`Eddie is napping (${Math.ceil(t.hero.napT)}s)`); return; }
-            S.aimMaui = { id: t.id, cmd };
+            S.aimHero = { id: t.id, cmd };
             closeSheets();
             audio.play('click');
             toast(cmd === 'charge' ? 'Tap the crab Eddie should beat up!' : cmd === 'guard' ? 'Tap where Eddie should stand guard.' : 'Tap the middle of the area to patrol.', 2600);
         };
-        $('btn-guard').addEventListener('click', () => mauiCmd('guard'));
-        $('btn-patrol').addEventListener('click', () => mauiCmd('patrol'));
-        $('btn-charge').addEventListener('click', () => mauiCmd('charge'));
+        $('btn-guard').addEventListener('click', () => heroCmd('guard'));
+        $('btn-patrol').addEventListener('click', () => heroCmd('patrol'));
+        $('btn-charge').addEventListener('click', () => heroCmd('charge'));
         $('btn-upgrade').addEventListener('click', () => { if (S.selTower) act('upgrade', { id: S.selTower.id }); });
         $('btn-sell').addEventListener('click', () => { if (S.selTower) { act('sell', { id: S.selTower.id }); if (NET.mode === 'guest') closeSheets(); } });
         $('btn-submit').addEventListener('click', submitScore);
@@ -3659,10 +3675,10 @@
     function boot() {
         for (const k in CRAB_SPR) ICONS[k] = spriteURL(CRAB_SPR[k][0], 3);
         for (const k in SPR) TICONS[k] = spriteURL(SPR[k], 3);
-        TICONS.maui = spriteURL(HERO_SPR, 3);
+        TICONS.eddie = spriteURL(HERO_SPR, 3);
         for (const k in PW_SPR) PICONS[k] = spriteURL(PW_SPR[k], 3);
         const cast = $('title-cast');
-        for (const k of ['maui', 'masha', 'eddie', 'kimo', 'kai', 'malia', 'cannon']) { const i = new Image(); i.src = TICONS[k]; cast.appendChild(i); }
+        for (const k of ['eddie', 'masha', 'maui', 'kimo', 'kai', 'malia', 'cannon']) { const i = new Image(); i.src = TICONS[k]; cast.appendChild(i); }
         buildBuildGrid();
         helpBody();
         $('ver').textContent = `v${GAME_VERSION}`;
