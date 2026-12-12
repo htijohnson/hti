@@ -188,6 +188,58 @@
         .featured-body .game-desc { margin: 0; font-size: 14.5px; }
         .featured-body .card-footer { border-top: none; padding-top: 4px; }
 
+        /* Rotating featured: all slides share one grid cell, so the box keeps
+           the tallest slide's height and nothing below jumps. */
+        .featured-stage { display: grid; touch-action: pan-y; }
+        .featured-stage > .featured {
+            grid-area: 1 / 1;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s ease, visibility 0s linear 0.25s, transform 0.16s ease, box-shadow 0.16s ease;
+        }
+        .featured-stage > .featured.active {
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.35s ease 0.25s, visibility 0s linear 0.25s, transform 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .featured-dots {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            margin-top: 10px;
+        }
+        .featured-dots:empty { display: none; }
+        .featured-dot {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: none;
+            background: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .featured-dot::before {
+            content: '';
+            width: 9px;
+            height: 9px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.4);
+            transition: all 0.2s ease;
+        }
+        .featured-dot[aria-current="true"]::before {
+            width: 22px;
+            background: #fde047;
+        }
+        .featured-dot:focus-visible { outline: 3px solid #fde047; outline-offset: 1px; border-radius: 999px; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .featured-stage > .featured,
+            .featured-stage > .featured.active { transition: none; }
+        }
+
         /* ---------- Filter bar ---------- */
         .filter-bar {
             position: sticky;
@@ -571,7 +623,8 @@
         <!-- Featured game (filled from FEATURED below) -->
         <section class="featured-wrap" id="featured-wrap" aria-labelledby="featured-label">
             <h2 class="section-label" id="featured-label">⭐ Featured</h2>
-            <div id="featured"></div>
+            <div class="featured-stage" id="featured" aria-roledescription="carousel" aria-live="off"></div>
+            <div class="featured-dots" id="featured-dots" role="group" aria-label="Choose featured game"></div>
         </section>
 
         <!-- Recently played on this device (filled from localStorage) -->
@@ -749,8 +802,13 @@
         }
     ];
 
-    /* The big card at the top. */
-    const FEATURED = 'grove';
+    /* The big card at the top rotates through these game ids, in this order.
+       It starts on a random one each visit. Leave the list empty ([]) to
+       rotate through every game; put one id in it to stop rotating. */
+    const FEATURED = ['grove', 'quackwell', 'pump', 'unicorntd', 'dispatch', 'farm'];
+
+    /* Seconds each featured game stays up. */
+    const FEATURED_SECONDS = 7;
 
     const FEATURE_LABELS = {
         leaderboard: '🏆 Leaderboard',
@@ -914,10 +972,99 @@
             if (link) rememberGame(link.dataset.game);
         });
 
+        /* ---- Rotating featured game ---- */
+        function startFeatured() {
+            const ids = FEATURED.length ? FEATURED : GAMES.map(g => g.id);
+            const list = ids.map(id => byId[id]).filter(Boolean);
+            if (!list.length) { featuredWrap.remove(); return; }
+
+            const stage = document.getElementById('featured');
+            const dotsBox = document.getElementById('featured-dots');
+            stage.innerHTML = list.map(featuredHTML).join('');
+            const slides = [...stage.children];
+            slides.forEach((s, i) => {
+                s.setAttribute('aria-roledescription', 'slide');
+                s.setAttribute('aria-label', `${i + 1} of ${slides.length}: ${list[i].title}`);
+            });
+
+            if (list.length > 1) {
+                dotsBox.innerHTML = list.map((g, i) =>
+                    `<button type="button" class="featured-dot" data-i="${i}" aria-label="Show ${g.title}"></button>`
+                ).join('');
+            }
+            const dots = [...dotsBox.children];
+
+            let current = Math.floor(Math.random() * slides.length);
+            function show(i) {
+                current = (i + slides.length) % slides.length;
+                slides.forEach((s, n) => {
+                    const on = n === current;
+                    s.classList.toggle('active', on);
+                    s.setAttribute('aria-hidden', String(!on));
+                    s.tabIndex = on ? 0 : -1;
+                });
+                dots.forEach((d, n) => d.setAttribute('aria-current', String(n === current)));
+            }
+            show(current);
+            if (slides.length < 2) return;
+
+            // Auto-advance, pausing while the pointer or keyboard focus is on the
+            // card, while the tab is hidden, or when the "All" view isn't showing.
+            // People who ask for reduced motion get the dots but no auto-advance.
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let hovering = false, focused = false, timer = null;
+            function restart() {
+                clearInterval(timer);
+                timer = null;
+                if (reduceMotion) return;
+                timer = setInterval(() => {
+                    if (hovering || focused || document.hidden || featuredWrap.hidden) return;
+                    show(current + 1);
+                }, FEATURED_SECONDS * 1000);
+            }
+
+            featuredWrap.addEventListener('mouseenter', () => { hovering = true; });
+            featuredWrap.addEventListener('mouseleave', () => { hovering = false; });
+            featuredWrap.addEventListener('focusin', () => { focused = true; });
+            featuredWrap.addEventListener('focusout', () => { focused = featuredWrap.contains(document.activeElement); });
+
+            dotsBox.addEventListener('click', e => {
+                const dot = e.target.closest('.featured-dot');
+                if (!dot) return;
+                show(Number(dot.dataset.i));
+                restart();
+            });
+
+            // Swipe left/right on phones.
+            let startX = null, startY = 0;
+            stage.addEventListener('touchstart', e => {
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+                delete stage.dataset.swiped;
+            }, { passive: true });
+            stage.addEventListener('touchend', e => {
+                if (startX === null) return;
+                const dx = e.changedTouches[0].clientX - startX;
+                const dy = e.changedTouches[0].clientY - startY;
+                startX = null;
+                if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                    show(current + (dx < 0 ? 1 : -1));
+                    restart();
+                }
+            });
+            // A swipe shouldn't also open the game.
+            stage.addEventListener('click', e => {
+                if (stage.dataset.swiped) { e.preventDefault(); e.stopPropagation(); delete stage.dataset.swiped; }
+            }, true);
+            stage.addEventListener('touchmove', e => {
+                if (startX !== null && Math.abs(e.touches[0].clientX - startX) > 10) stage.dataset.swiped = '1';
+            }, { passive: true });
+
+            restart();
+        }
+
         /* ---- Start ---- */
-        const featured = byId[FEATURED];
-        if (featured) document.getElementById('featured').innerHTML = featuredHTML(featured);
-        else featuredWrap.remove();
+        startFeatured();
 
         applyFilter(location.hash.slice(1) || 'all');
     })();
