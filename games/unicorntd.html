@@ -593,13 +593,27 @@
             return finalize(g.grid, false);
         }));
         {
-            const g = makeGrid(22, 38);
-            g.rect(3, 28, 16, 10, '#ddd6fe'); g.rect(3, 28, 16, 1, '#c4b5fd');
-            g.rect(6, 10, 10, 19, '#e9d5ff'); g.rect(6, 10, 2, 19, '#f5f3ff');
-            for (let y = 0; y < 10; y++) g.rect(11 - y * 0.6, y + 1, y * 1.2 + 1, 1, '#f9a8d4');
-            g.rect(9, 30, 4, 8, '#a855f7'); g.px(12, 34, '#fde047');
-            g.rect(9, 14, 4, 4, '#bae6fd'); g.rect(9, 21, 4, 4, '#bae6fd'); g.rect(4, 31, 3, 3, '#bae6fd'); g.rect(15, 31, 3, 3, '#bae6fd');
-            g.line(11, 0, 11, 1, '#fde047');
+            // Wide, low rainbow castle: two corner turrets, crenellated wall, center keep, arched gate
+            const g = makeGrid(40, 28);
+            const wall = '#e9d5ff', light = '#f5f3ff', dark = '#c4b5fd', roof = '#f472b6', roofD = '#db2777';
+            // back keep
+            g.rect(13, 8, 14, 12, wall); g.rect(13, 8, 2, 12, light);
+            for (let x = 13; x < 27; x += 4) g.rect(x, 6, 2, 2, wall);
+            g.rect(18, 11, 4, 4, '#bae6fd'); g.rect(18, 11, 4, 1, '#7dd3fc');
+            // front wall
+            g.rect(5, 16, 30, 12, wall); g.rect(5, 16, 30, 1, light); g.rect(5, 26, 30, 2, dark);
+            for (let x = 5; x < 35; x += 4) g.rect(x, 14, 2, 2, wall);
+            // corner turrets with cone roofs and flags
+            for (const tx of [0, 31]) {
+                g.rect(tx, 10, 9, 18, '#ddd6fe'); g.rect(tx, 10, 2, 18, light); g.rect(tx, 26, 9, 2, dark);
+                for (let y = 0; y < 6; y++) g.rect(tx + 4 - y * 0.75, y + 4, y * 1.5 + 1, 1, y > 3 ? roofD : roof);
+                g.line(tx + 4, 1, tx + 4, 3, '#a8a29e'); g.rect(tx + 5, 1, 3, 2, tx ? '#60a5fa' : '#facc15');
+                g.rect(tx + 3, 15, 3, 4, '#bae6fd');
+            }
+            // arched gate
+            g.rect(16, 20, 8, 8, '#7c3aed'); g.ell(20, 20.5, 4, 3, '#7c3aed'); g.rect(17, 21, 6, 7, '#a855f7'); g.px(22, 24, '#fde047');
+            // little hearts over the gate
+            g.px(14, 18, '#f472b6'); g.px(25, 18, '#f472b6');
             SPR.tower = finalize(g.grid);
         }
     }
@@ -1089,7 +1103,7 @@
         bumpPill('p-spark');
         audio.play('leak');
         const tp = towerPos();
-        floatText(tp.x, tp.y - 30, '-' + e.def.steals + '♥', '#f9a8d4');
+        floatText(tp.x, tp.y - 36, '-' + e.def.steals + '♥', '#f9a8d4');
         if (S.sparkles <= 0 && S.phase === 'wave') oops();
     }
     function towerPos() { return { x: S.towerC * T + 8, y: H - 4 }; }
@@ -1781,13 +1795,13 @@
         const k = S.sparkles / MAX_SPARKLES;
         // rainbow arc over the tower, brighter with more sparkles
         ctx.globalAlpha = 0.25 + 0.6 * k;
-        for (let i = 0; i < 6; i++) { ctx.strokeStyle = RAINBOW[i]; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tp.x, tp.y - 22, 24 - i * 2, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); }
+        for (let i = 0; i < 6; i++) { ctx.strokeStyle = RAINBOW[i]; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tp.x, tp.y - 14, 26 - i * 2, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); }
         ctx.globalAlpha = 1;
         ctx.drawImage(spr, Math.round(tp.x - spr.width / 2), Math.round(H - spr.height + 2));
         // orbiting sparkles = lives
         for (let i = 0; i < S.sparkles; i++) {
             const a = S.time * 1.5 + i * (Math.PI * 2 / MAX_SPARKLES);
-            const x = tp.x + Math.cos(a) * 13, y = tp.y - 22 + Math.sin(a) * 5;
+            const x = tp.x + Math.cos(a) * 15, y = tp.y - 26 + Math.sin(a) * 4;
             ctx.fillStyle = i % 2 ? '#fde047' : '#f9a8d4'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
             ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(Math.round(x), Math.round(y) - 1, 1, 1);
         }
