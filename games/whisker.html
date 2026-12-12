@@ -134,12 +134,12 @@ button:focus-visible,.cat:focus-visible,.box:focus-visible{outline:3px solid var
   <div class="veil hidden" id="ov-victory"><div class="card"><p class="by">A game by Head Trauma, inc.</p><h2>You saved Whisker Manor!</h2>
     <p>All 5 weeks done. The town voted for the cats, and Gerald quietly adopted a kitten. He says it was a mistake. He named it Princess.</p>
     <div>Total score</div><div class="score" id="victory-score-val">0</div>
-    <div class="namerow"><input id="victory-name-input" maxlength="12" placeholder="Your name" aria-label="Your name for the leaderboard" autocomplete="off"><button class="big" id="victory-submit-btn">POST SCORE</button></div>
+    <div class="namerow"><input id="victory-name-input" data-hti-name-input maxlength="12" placeholder="Your name" aria-label="Your name for the leaderboard" autocomplete="off"><button class="big" id="victory-submit-btn">POST SCORE</button></div>
     <div class="lbst" id="victory-lb-status" aria-live="polite"></div>
     <div class="btns"><button class="ghost" id="go-again1">Play again</button></div></div></div>
   <div class="veil hidden" id="ov-defeat"><div class="card"><p class="by">A game by Head Trauma, inc.</p><h2 id="dfTitle">Evicted</h2><p id="dfText"></p>
     <div>Total score</div><div class="score" id="defeat-score-val">0</div>
-    <div id="defeat-submit-wrap" class="namerow"><input id="defeat-name-input" maxlength="12" placeholder="Your name" aria-label="Your name for the leaderboard" autocomplete="off"><button class="big" id="defeat-submit-btn">SAVE SCORE</button></div>
+    <div id="defeat-submit-wrap" class="namerow"><input id="defeat-name-input" data-hti-name-input maxlength="12" placeholder="Your name" aria-label="Your name for the leaderboard" autocomplete="off"><button class="big" id="defeat-submit-btn">SAVE SCORE</button></div>
     <div class="lbst" id="defeat-lb-status" aria-live="polite"></div>
     <div class="lbl" id="defeat-lb-list"></div>
     <div class="btns"><button class="ghost" id="go-again2">Play again</button></div></div></div>
@@ -174,6 +174,7 @@ button:focus-visible,.cat:focus-visible,.box:focus-visible{outline:3px solid var
 <div class="lbmodal veil hidden" id="overlay-leaderboard" role="dialog" aria-label="Leaderboard"><div class="card"><h2>Whisker Top 10</h2><div class="lbl" id="modal-lb-list"></div><div class="btns"><button class="big" id="btn-close-lb">Close</button></div></div></div>
 <script src="./scoreboard.js"></script>
 <script type="module" src="./leaderboard.js"></script>
+<script type="module" src="./account.js"></script>
 
 <script>
 {

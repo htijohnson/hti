@@ -801,7 +801,7 @@
                         <span style="color: #38bdf8; font-size: 13px;"><span id="victory-score-val">0</span> PTS</span>
                     </div>
                     <div class="lb-submit-row">
-                        <input id="victory-name-input" class="lb-input" type="text" maxlength="12" placeholder="CALLSIGN" autocomplete="off">
+                        <input id="victory-name-input" data-hti-name-input class="lb-input" type="text" maxlength="12" placeholder="CALLSIGN" autocomplete="off">
                         <button id="victory-submit-btn" class="lb-submit-btn">POST SCORE</button>
                     </div>
                     <div id="victory-lb-status" style="font-size: 11px; color: #94a3b8; margin-top: 4px;"></div>
@@ -870,7 +870,7 @@
                         <span style="color: #fde047; font-size: 14px;"><span id="defeat-score-val">0</span> PTS</span>
                     </div>
                     <div id="defeat-submit-wrap" class="lb-submit-row">
-                        <input id="defeat-name-input" class="lb-input" type="text" maxlength="12" placeholder="CALLSIGN" autocomplete="off">
+                        <input id="defeat-name-input" data-hti-name-input class="lb-input" type="text" maxlength="12" placeholder="CALLSIGN" autocomplete="off">
                         <button id="defeat-submit-btn" class="lb-submit-btn">SAVE SCORE</button>
                     </div>
                     <div id="defeat-lb-status" style="font-size: 11px; color: #94a3b8; margin-top: 4px;"></div>
@@ -908,6 +908,7 @@
 
     <!-- Shared Firebase Leaderboard Module -->
     <script type="module" src="./leaderboard.js"></script>
+    <script type="module" src="./account.js"></script>
 
     <script>
     (function () {
@@ -2798,7 +2799,7 @@
             } catch (err) {
                 btnEl.disabled = false;
                 btnEl.textContent = 'RETRY';
-                statusEl.textContent = 'Failed to submit score. Try again.';
+                statusEl.textContent = (err && err.code === 'hti/name-reserved') ? 'That name belongs to a registered player. Sign in, or pick another name.' : 'Failed to submit score. Try again.';
                 statusEl.style.color = '#fda4af';
             }
         }
