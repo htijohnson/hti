@@ -99,6 +99,15 @@ window.HTI_LEADERBOARD = {
         const cleanScore = Math.floor(Number(score) || 0);
         if (cleanScore <= 0) return null;
 
+        // If account.js is on the page, give it a moment to restore the sign-in
+        // so a registered player isn't posted (and rejected) as a guest.
+        if (window.HTI_ACCOUNT && window.HTI_ACCOUNT.ready) {
+            await Promise.race([
+                window.HTI_ACCOUNT.ready,
+                new Promise((r) => setTimeout(r, 5000))
+            ]).catch(() => {});
+        }
+
         const acct = window.HTI_ACCOUNT && window.HTI_ACCOUNT.state;
         const registered = !!(acct && acct.status === 'registered' && acct.uid && acct.username && !acct.needsUsername);
         const cleanName = sanitizeName(registered ? acct.username : playerName);

@@ -1017,7 +1017,7 @@
 
         <div style="font-size: 8px; color: #cbd5e1; text-align: left;">CALLSIGN:</div>
         <div class="score-input-row">
-          <input type="text" id="victory-name-input" class="pixel-input" maxlength="12" placeholder="MEOW" />
+          <input type="text" id="victory-name-input" data-hti-name-input class="pixel-input" maxlength="12" placeholder="MEOW" />
           <button id="victory-submit-btn" class="pixel-btn btn-gold" style="width: auto; margin-top: 0; padding: 10px 12px;">POST SCORE</button>
         </div>
         <div id="victory-lb-status" class="status-msg"></div>
@@ -1047,7 +1047,7 @@
         <div id="defeat-submit-wrap">
           <div style="font-size: 8px; color: #cbd5e1; text-align: left;">SAVE TO LEADERBOARD:</div>
           <div class="score-input-row">
-            <input type="text" id="defeat-name-input" class="pixel-input" maxlength="12" placeholder="MEOW" />
+            <input type="text" id="defeat-name-input" data-hti-name-input class="pixel-input" maxlength="12" placeholder="MEOW" />
             <button id="defeat-submit-btn" class="pixel-btn btn-primary" style="width: auto; margin-top: 0; padding: 10px 12px;">SAVE SCORE</button>
           </div>
         </div>
@@ -1077,6 +1077,10 @@
       <button id="btn-close-lb" class="pixel-btn btn-dark">CLOSE</button>
     </div>
   </div>
+
+  <!-- Shared online leaderboard + arcade accounts (the shim below is only an offline fallback) -->
+  <script type="module" src="./leaderboard.js"></script>
+  <script type="module" src="./account.js"></script>
 
   <!-- ========================================================================
        LOCAL FALLBACK SHIM FOR window.HTI_LEADERBOARD
@@ -1268,7 +1272,7 @@
             } catch (err) {
                 btnEl.disabled = false;
                 btnEl.textContent = 'RETRY';
-                statusEl.textContent = 'Failed to submit score. Try again.';
+                statusEl.textContent = (err && err.code === 'hti/name-reserved') ? 'That name belongs to a registered player. Sign in, or pick another name.' : 'Failed to submit score. Try again.';
                 statusEl.style.color = cfg.colors.error;
             }
         }

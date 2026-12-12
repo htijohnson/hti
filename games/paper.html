@@ -560,7 +560,7 @@
         </div>
 
         <div id="go-submit-wrap" class="nes-input-row">
-          <input id="go-name-input" class="nes-input" type="text" maxlength="12" placeholder="INITIALS" autocomplete="off" />
+          <input id="go-name-input" data-hti-name-input class="nes-input" type="text" maxlength="12" placeholder="INITIALS" autocomplete="off" />
           <button id="go-submit-btn" class="nes-post-btn">POST SCORE</button>
         </div>
         <div id="go-lb-status" style="font-size:9px; color:var(--nes-cyan); margin-top:6px;"></div>
@@ -608,6 +608,7 @@
 
 <!-- Shared Firebase Leaderboard Module -->
 <script type="module" src="./leaderboard.js"></script>
+<script type="module" src="./account.js"></script>
 
 <script>
 const GAME_ID = 'paper';
@@ -1690,7 +1691,7 @@ document.getElementById('go-submit-btn').addEventListener('click', async () => {
   } catch (err) {
     btnEl.disabled = false;
     btnEl.textContent = 'RETRY';
-    statusEl.textContent = 'SAVE FAILED - TRY AGAIN';
+    statusEl.textContent = (err && err.code === 'hti/name-reserved') ? 'NAME TAKEN - SIGN IN OR PICK ANOTHER' : 'SAVE FAILED - TRY AGAIN';
     statusEl.style.color = '#e40058';
   }
 });
