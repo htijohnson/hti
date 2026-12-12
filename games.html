@@ -333,6 +333,50 @@
 
         .filter-blurb:empty { display: none; }
 
+        /* ---------- Admin analytics tab ---------- */
+        .filter-pill.admin { border-color: rgba(250, 204, 21, 0.55); color: #fde047; }
+        .analytics-wrap { margin-bottom: 32px; }
+        .an-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+        .an-note { margin: 0; font-size: 13px; color: var(--text-muted); }
+        .an-note.err { color: #fca5a5; }
+        .an-refresh {
+            flex-shrink: 0; min-height: 36px; padding: 6px 14px; border-radius: 999px;
+            border: 1.5px solid rgba(148, 163, 184, 0.28); background: rgba(15, 23, 42, 0.85);
+            color: #cbd5e1; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+        }
+        .an-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 22px; }
+        .an-tile {
+            display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 16px;
+            background: var(--bg-card); border: 1px solid var(--border-subtle);
+        }
+        .an-tile-v { font-size: 26px; font-weight: 900; color: var(--text-main); font-variant-numeric: tabular-nums; }
+        .an-tile-l { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+        .an-tile-s { font-size: 11.5px; color: var(--text-muted); opacity: 0.8; }
+        .an-sub { margin: 0 0 10px; font-size: 13px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+        .an-chart {
+            display: flex; align-items: flex-end; gap: 3px; height: 140px; padding: 10px;
+            border-radius: 16px; background: var(--bg-card); border: 1px solid var(--border-subtle);
+        }
+        .an-bar { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+        .an-bar span { display: block; width: 100%; border-radius: 3px 3px 0 0; background: #38bdf8; }
+        .an-bar:last-child span { background: #fde047; }
+        .an-axis { display: flex; justify-content: space-between; margin: 6px 4px 22px; font-size: 11.5px; color: var(--text-muted); }
+        .an-table-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--border-subtle); background: var(--bg-card); }
+        .an-table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+        .an-table th, .an-table td { padding: 10px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border-subtle); }
+        .an-table th { font-size: 11.5px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+        .an-table th:first-child, .an-table td.an-game { text-align: left; }
+        .an-table tbody tr:last-child td { border-bottom: none; }
+        .an-table tr.an-zero td { opacity: 0.5; }
+        .an-game { font-weight: 700; color: var(--text-main); }
+        .an-muted { color: var(--text-muted); }
+        .an-spark { width: 120px; height: 28px; display: block; margin-left: auto; }
+        @media (max-width: 640px) {
+            .an-trend, .an-today, .an-last { display: none; }
+            .an-table th, .an-table td { padding: 9px 8px; }
+            .an-table td.an-game { white-space: normal; }
+        }
+
         /* ---------- Card grid ---------- */
         .games-grid {
             display: grid;
@@ -642,6 +686,12 @@
             <div class="games-grid" id="games-grid"></div>
         </main>
 
+        <!-- Admin-only play counts (shown to the htijohnson account) -->
+        <section class="analytics-wrap" id="analytics-wrap" hidden>
+            <h2 class="section-label">📊 Analytics</h2>
+            <div id="analytics"></div>
+        </section>
+
         <footer>
             <span>A Game Portal By Head Trauma, inc.</span><br>
             htijohnson.github.io/hti/games
@@ -650,6 +700,8 @@
 
     <!-- Shared arcade accounts (guest or registered) -->
     <script type="module" src="games/account.js"></script>
+    <!-- Counts visits to this page for the Analytics tab -->
+    <script type="module" src="games/plays.js?game=arcade"></script>
 
     <script>
     /* =====================================================================
@@ -936,7 +988,58 @@
                     </button>`;
         }).join('');
 
+        /* ---- Admin analytics tab (htijohnson only; Firestore rules guard the data) ---- */
+        const ADMIN_USERNAME = 'htijohnson';
+        const analyticsWrap = document.getElementById('analytics-wrap');
+        const mainEl = document.querySelector('main');
+        let isAdmin = false;
+        let wantAnalytics = location.hash === '#analytics';
+
+        function checkAdmin(state) {
+            const admin = !!state && state.status === 'registered' &&
+                String(state.username || '').toLowerCase() === ADMIN_USERNAME;
+            if (admin === isAdmin) return;
+            isAdmin = admin;
+            bar.querySelectorAll('.admin-only').forEach(n => n.remove());
+            if (admin) {
+                bar.insertAdjacentHTML('beforeend',
+                    '<span class="filter-divider admin-only" aria-hidden="true"></span>' +
+                    '<button type="button" class="filter-pill admin admin-only" data-filter="analytics" aria-pressed="false">📊 Analytics</button>');
+                if (wantAnalytics) applyFilter('analytics');
+            } else {
+                if (!analyticsWrap.hidden) applyFilter('all');
+            }
+        }
+
+        function showAnalytics() {
+            bar.querySelectorAll('.filter-pill').forEach(p =>
+                p.setAttribute('aria-pressed', String(p.dataset.filter === 'analytics')));
+            featuredWrap.hidden = true;
+            recentWrap.hidden = true;
+            mainEl.hidden = true;
+            blurb.textContent = '';
+            analyticsWrap.hidden = false;
+            if (location.hash !== '#analytics') history.replaceState(null, '', location.pathname + location.search + '#analytics');
+            import('./games/analytics.js')
+                .then(() => window.HTI_ANALYTICS.render(document.getElementById('analytics'), GAMES))
+                .catch(() => { document.getElementById('analytics').innerHTML = '<p class="an-note err">Couldn\'t load the analytics code.</p>'; });
+        }
+
+        window.addEventListener('hti:account', e => checkAdmin(e.detail));
+        checkAdmin(window.HTI_ACCOUNT && window.HTI_ACCOUNT.state);
+
         function applyFilter(id) {
+            if (id === 'analytics') {
+                if (isAdmin) { showAnalytics(); return; }
+                // Not signed in yet (or not the admin): show everything, and
+                // switch to the tab if the admin account finishes loading.
+                applyFilter('all');
+                wantAnalytics = true;
+                return;
+            }
+            wantAnalytics = false;
+            analyticsWrap.hidden = true;
+            mainEl.hidden = false;
             const f = filters.find(x => x !== 'divider' && x.id === id) || filters[0];
             bar.querySelectorAll('.filter-pill').forEach(p =>
                 p.setAttribute('aria-pressed', String(p.dataset.filter === f.id)));

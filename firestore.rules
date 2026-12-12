@@ -181,5 +181,42 @@ service cloud.firestore {
                               && (!('meta' in request.resource.data) || request.resource.data.meta is map);
       }
     }
+
+    // ---- Play counts (games/plays.js) ----
+    // Anyone may add exactly one play at a time; only the admin account
+    // (whoever owns the username "htijohnson") may read the numbers.
+    function isAdmin() {
+      return registered()
+          && exists(usernameDoc('htijohnson'))
+          && get(usernameDoc('htijohnson')).data.uid == request.auth.uid;
+    }
+
+    function firstPlay(d) {
+      return d.keys().hasOnly(['total', 'devices', 'last'])
+          && d.total == 1
+          && (d.devices == 0 || d.devices == 1)
+          && d.last == request.time;
+    }
+
+    function nextPlay(before, d) {
+      return d.keys().hasOnly(['total', 'devices', 'last'])
+          && d.total == before.total + 1
+          && (d.devices == before.devices || d.devices == before.devices + 1)
+          && d.last == request.time;
+    }
+
+    match /plays/{gameId} {
+      allow read: if isAdmin();
+      allow create: if gameId.matches('^[a-z0-9_-]{2,24}$') && firstPlay(request.resource.data);
+      allow update: if nextPlay(resource.data, request.resource.data);
+      allow delete: if false;
+
+      match /days/{day} {
+        allow read: if isAdmin();
+        allow create: if day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && firstPlay(request.resource.data);
+        allow update: if nextPlay(resource.data, request.resource.data);
+        allow delete: if false;
+      }
+    }
   }
 }
