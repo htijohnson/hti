@@ -73,6 +73,7 @@ input{user-select:text;-webkit-user-select:text;font:inherit;font-size:16px;padd
     <button class="btn" data-s="2">▶▶</button>
     <button class="btn" data-s="3">▶▶▶</button>
   </div>
+  <button class="btn" id="voBtn" aria-label="Voices on or off">🗣️</button>
   <button class="btn" id="menuBtn">☰</button>
 </div>
 
@@ -168,7 +169,7 @@ let S, occ, patients=[], floats=[], speed=1, buildType=null, ghost=null, selRoom
 let T=32, OX=0, OY=0, DPR=1, spawnT=2, nextId=1, audio=null, last=0, saveT=0;
 
 function newState(){
-  return {cash:4000,rep:50,day:1,dayT:0,cured:0,goal:0,rooms:[],messes:[],hint:0,lost:0};
+  return {cash:4000,rep:50,day:1,dayT:0,cured:0,goal:0,rooms:[],messes:[],hint:0,lost:0,voUnl:{},voRed:0,voLow:0,voMess:0};
 }
 function rebuildOcc(){
   occ=Array.from({length:ROWS},()=>Array(COLS).fill(null));
@@ -187,6 +188,7 @@ function load(){
     const o=JSON.parse(raw); S=Object.assign(newState(),o);
     S.rooms.forEach(r=>{r.queue=[];r.cur=null;r.t=0;r.jt=0});
     nextId=S.rooms.reduce((m,r)=>Math.max(m,r.id),0)+1;
+    for(const k in RT) if(RT[k].unlock>0&&S.cured>=RT[k].unlock) S.voUnl[k]=1; // don't re-announce old unlocks
     return true;
   }catch(e){return false}
 }
@@ -272,6 +274,10 @@ function place(type,c,r){
   }
   floats.push({x:c+d.w/2,y:r+d.h/2,t:'-'+fmt(d.cost),col:'#ff8080',life:1.2});
   beep(520,.08);
+  const nType=S.rooms.filter(x=>x.type===type).length;
+  if(type==='desk'&&nType===1) say('ann_desk',{pri:2,cd:0});
+  else if(type==='checkup'&&nType===1) say('ann_checkup',{pri:2,cd:0});
+  else if(!d.deco) say('ann_build',{cd:40});
   hintCheck();
   return true;
 }
@@ -299,6 +305,7 @@ function spawn(){
   patients.push({id:nextId++,x:ENT.c+.5,y:ENT.r+.5,path:[],plan:['desk','checkup',dz.room],step:0,dz,known:false,
     state:'seek',patience:100,room:null,arrived:false,shirt:SHIRTS[Math.random()*SHIRTS.length|0],skin:SKIN[Math.random()*SKIN.length|0],
     bob:Math.random()*6,idleT:0});
+  if(Math.random()<.12) say('pat_arrive',{tag:'arrive',cd:25});
 }
 function repath(p){
   let tc,tr;
@@ -315,12 +322,14 @@ function leaveAngry(p){
   p.state='exit'; p.angry=true; p.arrived=false; repath(p);
   S.rep=Math.max(0,S.rep-4); S.lost++;
   floats.push({x:p.x,y:p.y-.5,t:'😠',col:'#fff',life:1.4}); beep(160,.15);
+  if(Math.random()<.4) say('ann_walkout',{tag:'walkout',cd:45}); else say('pat_leave',{tag:'leave',cd:10});
 }
 function updatePatient(p,dt){
   const drain=(p.state==='idle'?2.2:1.1)*(1-benchBonus());
   if(p.state!=='served'&&p.state!=='exit'){
     p.patience-=drain*dt;
     if(p.patience<=0){leaveAngry(p);return;}
+    if(p.patience<35&&!p.saidWait){p.saidWait=true; if(Math.random()<.25) say('pat_wait',{tag:'wait',cd:15});}
   }
   switch(p.state){
     case 'seek':{
@@ -350,7 +359,7 @@ function updatePatient(p,dt){
   }
   if((p.state==='walk'||p.state==='idle')&&Math.random()<.01*dt&&S.messes.length<25){
     const c=Math.floor(p.x),r=Math.floor(p.y);
-    if(walk(c,r)&&!RESERVED.has(c+','+r)&&!S.messes.some(m=>m.c===c&&m.r===r)) S.messes.push({c,r,s:Math.random()});
+    if(walk(c,r)&&!RESERVED.has(c+','+r)&&!S.messes.some(m=>m.c===c&&m.r===r)) {S.messes.push({c,r,s:Math.random()}); if(S.voMess!==S.day){S.voMess=S.day;say('ann_mess',{cd:0});} else if(Math.random()<.25) say('pat_mess',{tag:'pmess',cd:20});}
   }
 }
 function moveAlong(p,dt){
@@ -382,9 +391,10 @@ function updateRoom(room,dt){
   if(room.t>=d.time){
     const p=room.cur; room.cur=null; room.served++;
     p.x=room.door.c+.5; p.y=room.door.r+.5; p.room=null; p.step++;
-    if(room.type==='checkup'){p.known=true; earn(d.fee,p);}
+    if(room.type==='checkup'){p.known=true; earn(d.fee,p); const r=Math.random(); if(r<.35) say('pat_'+p.dz.id,{tag:'diag',cd:12}); else if(r<.6) say('doc_diag',{tag:'diag',cd:12});}
     if(p.step>=p.plan.length){
       earn(p.dz.fee,p); S.cured++; S.rep=Math.min(100,S.rep+1.5);
+      say(Math.random()<.5?'doc_cure':'pat_cured',{tag:'cure',cd:8});
       p.state='exit'; p.cured=true; repath(p); beep(880,.08); setTimeout(()=>beep(1175,.1),80);
       hintCheck();
     } else p.state='seek';
@@ -399,7 +409,7 @@ function update(dt){
     S.dayT-=DAYLEN;
     const wages=S.rooms.reduce((a,r)=>a+wageOf(r),0);
     S.cash-=wages; S.day++;
-    toast(`Day ${S.day} · wages paid ${fmt(wages)}`);
+    toast(`Day ${S.day} · wages paid ${fmt(wages)}`); say('ann_day',{pri:2,cd:0});
     save();
     if(S.cash<-1500){gameOver(false);return;}
     if(S.cash<0) toast('⚠️ In the red! Below -$1,500 means bankruptcy');
@@ -410,10 +420,11 @@ function update(dt){
   for(const r of S.rooms) updateRoom(r,dt);
   for(const p of patients) updatePatient(p,dt);
   patients=patients.filter(p=>!p.dead);
+  voTick(dt);
   S.rep=Math.max(0,S.rep-S.messes.length*.02*dt);
   if(S.goal<GOALS.length&&GOALS[S.goal].f(S)){
     const bonus=1000*(S.goal+1); S.cash+=bonus; S.goal++;
-    toast(`🏆 Goal complete! Bonus ${fmt(bonus)}`); beep(660,.1);setTimeout(()=>beep(990,.15),120);
+    toast(`🏆 Goal complete! Bonus ${fmt(bonus)}`); say('ann_goal',{pri:2,cd:0}); beep(660,.1);setTimeout(()=>beep(990,.15),120);
     if(S.goal>=GOALS.length) setTimeout(()=>gameOver(true),1500);
   }
 }
@@ -570,7 +581,7 @@ function renderPanel(){
       <button class="btn" id="sellB" style="background:#7a2e2e">Sell +${fmt(d.cost*.5)}</button>
       <button class="btn" id="closeB">✕</button>
     </div>`;
-  const u=$('upB'); if(u) u.onclick=()=>{if(S.cash>=up){S.cash-=up;rm.level++;beep(700,.08);toast(`${d.name} upgraded!`)}else toast('Not enough cash')};
+  const u=$('upB'); if(u) u.onclick=()=>{if(S.cash>=up){S.cash-=up;rm.level++;beep(700,.08);say(Math.random()<.5?'doc_upgrade':'ann_upgrade',{tag:'upgrade',cd:15});toast(`${d.name} upgraded!`)}else toast('Not enough cash')};
   $('sellB').onclick=()=>sell(rm);
   $('closeB').onclick=closePanel;
 }
@@ -618,7 +629,7 @@ cv.addEventListener('pointerup',e=>{
 document.querySelectorAll('#speed .btn').forEach(b=>b.onclick=()=>{
   speed=+b.dataset.s; document.querySelectorAll('#speed .btn').forEach(x=>x.classList.toggle('on',x===b));
 });
-$('menuBtn').onclick=()=>{save();running=false;$('contBtn').style.display='inline-block';$('retireBtn').classList.remove('hidden');$('start').style.display='flex';};
+$('menuBtn').onclick=()=>{save();stopVO();running=false;$('contBtn').style.display='inline-block';$('retireBtn').classList.remove('hidden');$('start').style.display='flex';};
 
 /* ---------- audio ---------- */
 function ensureAudio(){if(!audio){try{audio=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}}
@@ -627,6 +638,154 @@ function beep(f,d){
   try{const o=audio.createOscillator(),g=audio.createGain();o.type='square';o.frequency.value=f;
     g.gain.setValueAtTime(.05,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);
     o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d);}catch(e){}
+}
+
+/* ---------- voices ----------
+   Each line plays games/quackwell/vo/<key>.mp3 when that file exists.
+   Until then the phone's built-in speech reads the text below.
+   Script: "Quackwell General voice-over script" (same keys = same file names). */
+const VO={
+  ann_welcome:['ann',"Good morning, Quackwell General! Please wash your hands and wiggle your toes. The doctors are ready!"],
+  ann_desk:['ann',"Ding-dong! The Front Desk is open. Please make a nice, wiggly line."],
+  ann_checkup:['ann',"The Checkup Room is open! Everybody practice saying ahhh!"],
+  ann_build:['ann',"Bonk, bonk, bonk! The builders are all done. Ooh, it's lovely!"],
+  ann_upgrade:['ann',"Ooh, shiny! That room just got a super speedy upgrade!"],
+  ann_unlock_noodle:['ann',"Attention! Noodle Knees are going around. If your legs feel like spaghetti, the Un-Noodler can help!"],
+  ann_unlock_kazoo:['ann',"Attention! Someone is talking like a kazoo. Please toot your way to the Kazoo Clinic."],
+  ann_unlock_glow:['ann',"Attention! If your nose is glowing like a night-light, please visit the Dimmer Lab."],
+  ann_unlock_freeze:['ann',"Brrr! Brain Freeze patients, the Thaw Booth will warm you right up!"],
+  ann_unlock_back:['ann',"Attention! Somebody is walking backwards. Please follow the arrows to the Flip Room. No, the other way!"],
+  ann_mess:['ann',"Uh-oh! Something squishy is on the floor. Mop squad, please!"],
+  ann_mess_lots:['ann',"Our floors are getting very slippery. This is a hospital, not a skating rink!"],
+  ann_queue:['ann',"The line is getting long! Thank you for waiting so patiently. Mostly patiently."],
+  ann_walkout:['ann',"Oh no! A patient got tired of waiting and went home. Let's be speedier!"],
+  ann_day:['ann',"That's the end of the day! Great job, everybody. Doctors, here are your paychecks!"],
+  ann_cash_low:['ann',"Psst! Our piggy bank is getting very light. Let's cure some patients!"],
+  ann_cash_red:['ann',"Uh-oh, we owe money! Time to make some smart choices."],
+  ann_goal:['ann',"Hooray! You reached a goal! Here's a bonus for being awesome!"],
+  ann_win:['ann',"You did it! Quackwell General is the happiest hospital in the whole town!"],
+  ann_bankrupt:['ann',"Oh dear, we ran out of money. Don't worry. Every great doctor gets to try again!"],
+  ann_fun1:['ann',"Will the owner of a lost rubber duck please come to the Front Desk? It keeps quacking."],
+  ann_fun2:['ann',"Today's cafeteria special is green wiggly jelly. Again."],
+  ann_fun3:['ann',"Hospital tip of the day: always cover your sneezes. Achoo! Excuse me!"],
+  ann_fun4:['ann',"Doctor Quack would like everyone to know he is a real doctor. And also a duck."],
+  ann_fun5:['ann',"Please do not feed the doctors. Especially not bread crumbs."],
+  doc_diag1:['doc',"Hmm, let me take a look. Aha! I know exactly what this is!"],
+  doc_diag2:['doc',"Say ahhh! Quack! I mean, ahhh!"],
+  doc_diag3:['doc',"Stick out your tongue. Ooh, very nice tongue!"],
+  doc_cure1:['doc',"Quack-tastic! You're all better!"],
+  doc_cure2:['doc',"Another happy patient! Quack, quack, hooray!"],
+  doc_cure3:['doc',"Good as new! Now go jump in a puddle!"],
+  doc_cure4:['doc',"All fixed! Don't forget your free sticker!"],
+  doc_upgrade:['doc',"Ooh, new equipment! It has so many buttons!"],
+  doc_busy:['doc',"Phew! I'm busier than a duck in a bathtub!"],
+  doc_new:['doc',"A brand new sickness? How exciting! I mean, how terrible! I mean, how exciting!"],
+  pat_arrive1:['p1',"Hello? Is this where they fix silly sicknesses?"],
+  pat_arrive2:['p2',"Ooh, what a nice hospital! It smells like soap!"],
+  pat_arrive3:['p1',"I don't feel so good. I feel kind of wobbly."],
+  pat_arrive4:['p2',"Doctor! Doctor! Something funny is happening to me!"],
+  pat_hic:['p1',"I can't stop hiccuping! Hic! And then it echoes! Hic, hic, hic."],
+  pat_pox:['p2',"Why am I covered in polka dots? I look like a fancy dress!"],
+  pat_nood:['p1',"Whoa, whoa, whoa! My knees are all floppy, like spaghetti!"],
+  pat_kaz:['p2',"Hello, doctor! Everything I say sounds like this! Bzzz!"],
+  pat_glow:['p1',"My nose won't turn off! I can't sleep at night!"],
+  pat_frz:['p2',"Brrr! My brain feels like an ice pop!"],
+  pat_back:['p1',"Hi, doctor! Wait, where are you? I can only walk backwards!"],
+  pat_wait1:['p2',"Are we there yet?"],
+  pat_wait2:['p1',"This bench is comfy, but I'm still sick!"],
+  pat_wait3:['p2',"I've counted all the floor tiles. Twice."],
+  pat_wait4:['p1',"Tick tock, tick tock."],
+  pat_leave1:['p1',"Hmph! I'll get better at home!"],
+  pat_leave2:['p2',"Too long! I'm going home to take a nap!"],
+  pat_leave3:['p1',"Grumble, grumble. I'm telling my grandma!"],
+  pat_leave4:['p2',"Nope! I'll try the hospital across the street!"],
+  pat_cured1:['p2',"Yay! I feel great!"],
+  pat_cured2:['p1',"Wheee! My legs work again!"],
+  pat_cured3:['p2',"Thank you, Doctor Quack!"],
+  pat_cured4:['p1',"I'm so happy I could do a cartwheel! Oof. Okay, maybe not."],
+  pat_cured5:['p2',"Best. Hospital. Ever!"],
+  pat_cured6:['p1',"I can't wait to tell all my friends!"],
+  pat_mess1:['p1',"Oopsie! Sorry about that!"],
+  pat_mess2:['p2',"Uh-oh. Did somebody see that?"],
+};
+const VOICE={ann:{p:1.25,r:1.02},doc:{p:1.6,r:1.15},p1:{p:.85,r:1},p2:{p:1.4,r:1.05}};
+const UNLOCK_VO={unnoodle:'ann_unlock_noodle',kazoo:'ann_unlock_kazoo',dimmer:'ann_unlock_glow',thaw:'ann_unlock_freeze',flip:'ann_unlock_back'};
+let voOn=lsGet('quackwell_vo')!=='0', voBusy=false, voGapUntil=0, voQ=[], voTag={}, voLastKey='', voAudio=null, voTO=null, funT=100;
+const fileOK={};
+const hasTTS='speechSynthesis' in window;
+function pickVoices(){
+  if(!hasTTS) return;
+  const all=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)); if(!all.length) return;
+  const fem=all.filter(v=>/female|samantha|victoria|karen|zira|susan|tessa|moira|aria|jenny|google us english|google uk english female/i.test(v.name));
+  const mal=all.filter(v=>/(^|\W)male|daniel|alex|fred|david|mark|guy|aaron|google uk english male/i.test(v.name)&&!/female/i.test(v.name));
+  VOICE.ann.v=fem[0]||all[0]; VOICE.p2.v=fem[1]||fem[0]||all[0];
+  VOICE.doc.v=mal[0]||all[0]; VOICE.p1.v=mal[1]||mal[0]||all[0];
+}
+if(hasTTS){pickVoices(); try{speechSynthesis.addEventListener('voiceschanged',pickVoices)}catch(e){}}
+function primeVoice(){ // iPhones only allow speech after a tap
+  if(!hasTTS||primeVoice.done) return; primeVoice.done=true;
+  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}catch(e){}
+}
+function resolveKey(k){
+  if(VO[k]) return k;
+  const opts=Object.keys(VO).filter(x=>x.startsWith(k)&&x!==voLastKey);
+  return opts.length?opts[Math.random()*opts.length|0]:null;
+}
+// say(key or group prefix, {pri, cd, tag}): pri 2 waits its turn, pri 1 is skipped when busy
+function say(k,o={}){
+  if(!voOn||!running) return;
+  const pri=o.pri||1, cd=o.cd==null?20:o.cd, tag=o.tag||k, now=performance.now();
+  if(voTag[tag]&&now-voTag[tag]<cd*1000) return;
+  const key=resolveKey(k); if(!key) return;
+  if(voBusy||now<voGapUntil){ if(pri>1&&voQ.length<3){voQ.push(key);voTag[tag]=now;} return; }
+  voTag[tag]=now; playVO(key);
+}
+function voDone(){
+  clearTimeout(voTO); voBusy=false; voAudio=null; voGapUntil=performance.now()+900;
+  if(voQ.length) setTimeout(()=>{ if(!voBusy&&voOn&&voQ.length) playVO(voQ.shift()); },950);
+}
+function playVO(key){
+  voBusy=true; voLastKey=key;
+  voTO=setTimeout(voDone,9000); // safety if a phone never fires "end"
+  const go=()=>playClip(key);
+  if(VO[key][0]==='ann'){ // intercom chime first
+    if(fileOK.sfx_chime!==false){const a=new Audio('quackwell/vo/sfx_chime.mp3');a.onerror=()=>{fileOK.sfx_chime=false};
+      a.play().then(()=>{fileOK.sfx_chime=true;}).catch(()=>{beep(784,.18);setTimeout(()=>beep(523,.25),200);});}
+    else {beep(784,.18);setTimeout(()=>beep(523,.25),200);}
+    setTimeout(go,650);
+  } else go();
+}
+function playClip(key){
+  if(fileOK[key]===false) return speakVO(key);
+  let settled=false;
+  const a=new Audio('quackwell/vo/'+key+'.mp3'); voAudio=a;
+  a.onended=voDone;
+  a.onerror=()=>{fileOK[key]=false; if(!settled){settled=true;speakVO(key);}};
+  a.play().then(()=>{settled=true;fileOK[key]=true;}).catch(()=>{if(!settled){settled=true;speakVO(key);}});
+}
+function speakVO(key){
+  if(!hasTTS) return voDone();
+  try{
+    const [who,text]=VO[key], v=VOICE[who], u=new SpeechSynthesisUtterance(text);
+    u.pitch=v.p; u.rate=v.r; if(v.v) u.voice=v.v;
+    u.onend=voDone; u.onerror=voDone;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){voDone();}
+}
+function stopVO(){voQ=[]; clearTimeout(voTO); try{if(voAudio){voAudio.onended=voAudio.onerror=null;voAudio.pause()}}catch(e){} try{if(hasTTS)speechSynthesis.cancel()}catch(e){} voAudio=null; voBusy=false; voGapUntil=0;}
+function setVoBtn(){$('voBtn').textContent=voOn?'🗣️':'🔇';}
+$('voBtn').onclick=()=>{voOn=!voOn; lsSet('quackwell_vo',voOn?'1':'0'); setVoBtn(); if(voOn){primeVoice();toast('Voices on');} else {stopVO();toast('Voices off');}};
+setVoBtn();
+function voTick(dt){
+  // unlock announcements
+  for(const [k,key] of Object.entries(UNLOCK_VO)) if(S.cured>=RT[k].unlock&&!S.voUnl[k]){S.voUnl[k]=1; say(key,{pri:2,cd:0}); if(Math.random()<.5) say('doc_new',{pri:2,cd:0});}
+  // long lines
+  if(S.rooms.some(r=>r.queue.length>=4)) say(Math.random()<.5?'ann_queue':'doc_busy',{tag:'queue',cd:45});
+  if(S.messes.length>=8) say('ann_mess_lots',{cd:60});
+  // money worries, once a day each
+  if(S.cash<0&&S.voRed!==S.day){S.voRed=S.day; say('ann_cash_red',{pri:2,cd:0});}
+  else if(S.cash<500&&S.cash>=0&&S.voLow!==S.day&&S.rooms.length){S.voLow=S.day; say('ann_cash_low',{pri:2,cd:0});}
+  funT-=dt; if(funT<=0){funT=90+Math.random()*60; say('ann_fun',{cd:0});}
 }
 
 /* ---------- flow ---------- */
@@ -638,7 +797,8 @@ function begin(fresh){
   if(fresh||!S){S=newState();nextId=1;if(SB)SB.resetRound();}
   rebuildOcc(); patients=[]; floats=[]; spawnT=3; closePanel(); buildType=null;
   $('start').style.display='none'; $('over').style.display='none'; running=true;
-  if(fresh) setTimeout(()=>toast('Build a 🛎️ Front Desk near the entrance to open your doors'),400);
+  primeVoice(); funT=100;
+  if(fresh){setTimeout(()=>toast('Build a 🛎️ Front Desk near the entrance to open your doors'),400); setTimeout(()=>say('ann_welcome',{pri:2,cd:0}),500);}
 }
 const SB=window.HTI_SCOREBOARD_UI?window.HTI_SCOREBOARD_UI.create({gameId:'quackwell',boardName:'Quackwell Top',defaultName:'DR QUACK',
   getScore:()=>scoreOf(),onOpen:()=>ensureAudio(),onPosted:()=>{beep(880,.08);setTimeout(()=>beep(1175,.1),80)}}):null;
@@ -647,6 +807,7 @@ function scoreOf(){return S?S.cured*10+Math.max(0,Math.floor(S.cash/20))+Math.ro
 // mode: 'win' (all goals), 'lose' (bankrupt), 'retire' (player ends the run)
 function gameOver(mode){
   if(mode===true) mode='win'; if(mode===false) mode='lose';
+  stopVO(); if(mode!=='retire') say(mode==='win'?'ann_win':'ann_bankrupt',{pri:2,cd:0});
   running=false;
   const score=scoreOf(), lose=mode==='lose';
   $('overT').textContent=mode==='win'?'🏆 Hospital Legend!':lose?'💸 Bankrupt!':'🏁 Retired!';
