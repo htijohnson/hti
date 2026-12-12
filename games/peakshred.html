@@ -709,6 +709,7 @@
                     <span>PEAK SHREDDER TOP 5</span>
                     <span id="go-score-badge" style="color: #38bdf8;">0 PTS</span>
                 </div>
+                <div data-hti-account-bar style="margin: 6px 0;"></div>
                 <div id="go-submit-wrap" class="lb-submit-row">
                     <input id="go-name-input" class="lb-input" type="text" maxlength="12" placeholder="SHREDDER" autocomplete="off">
                     <button type="button" id="go-submit-btn" class="lb-post-btn">POST SCORE</button>
@@ -742,6 +743,8 @@
 
 <!-- Shared Firebase Leaderboard Module -->
 <script type="module" src="./leaderboard.js"></script>
+<!-- Shared arcade accounts: signed-in players post under their own username -->
+<script type="module" src="./account.js"></script>
 
 <script>
 const GAME_ID = 'peakshred';
@@ -1758,6 +1761,44 @@ document.getElementById('btn-leaderboard').addEventListener('click', openLeaderb
 document.getElementById('btn-start-lb').addEventListener('click', openLeaderboardModal);
 document.getElementById('btn-close-lb').addEventListener('click', closeLeaderboardModal);
 
+// Arcade accounts: a signed-in player always posts under their own username,
+// so lock the name box to it. Guests type any name a registered player doesn't own.
+function currentAccount() {
+    return (window.HTI_ACCOUNT && window.HTI_ACCOUNT.state) || null;
+}
+
+function isSignedInPlayer(acct) {
+    return !!(acct && acct.status === 'registered' && acct.username && !acct.needsUsername);
+}
+
+function applyAccountToNameInput() {
+    const inputEl = document.getElementById('go-name-input');
+    if (!inputEl) return;
+    const acct = currentAccount();
+    if (isSignedInPlayer(acct)) {
+        inputEl.value = acct.username.toUpperCase();
+        inputEl.readOnly = true;
+        inputEl.title = 'Signed in — scores post under your arcade username';
+    } else {
+        if (inputEl.readOnly) inputEl.value = '';
+        inputEl.readOnly = false;
+        inputEl.title = '';
+        if (!inputEl.value) inputEl.value = getSavedCallsign();
+    }
+}
+
+window.addEventListener('hti:account', applyAccountToNameInput);
+
+// Wait (briefly) for account.js to finish restoring the sign-in, so a
+// registered player isn't mistaken for a guest right after the page loads.
+async function waitForAccount(ms = 5000) {
+    if (!window.HTI_ACCOUNT || !window.HTI_ACCOUNT.ready) return;
+    await Promise.race([
+        window.HTI_ACCOUNT.ready,
+        new Promise((r) => setTimeout(r, ms))
+    ]).catch(() => {});
+}
+
 document.getElementById('go-submit-btn').addEventListener('click', async () => {
     const totalScore = computeTotalRunScore();
     if (scoreSubmittedThisRun || totalScore <= 0) return;
@@ -1772,16 +1813,19 @@ document.getElementById('go-submit-btn').addEventListener('click', async () => {
         return;
     }
 
-    const rawName = inputEl.value.trim().toUpperCase() || 'SHREDDER';
     btnEl.disabled = true;
     btnEl.textContent = 'SAVING...';
     statusEl.textContent = '';
+
+    await waitForAccount();
+    applyAccountToNameInput();
+    const rawName = inputEl.value.trim().toUpperCase() || 'SHREDDER';
 
     try {
         const res = await window.HTI_LEADERBOARD.submitScore(GAME_ID, rawName, totalScore);
         const savedName = (res && res.playerName) ? res.playerName : rawName;
         inputEl.value = savedName;
-        saveCallsign(savedName);
+        if (!isSignedInPlayer(currentAccount())) saveCallsign(savedName);
 
         scoreSubmittedThisRun = true;
         btnEl.textContent = 'POSTED ✓';
@@ -1793,7 +1837,12 @@ document.getElementById('go-submit-btn').addEventListener('click', async () => {
     } catch (err) {
         btnEl.disabled = false;
         btnEl.textContent = 'RETRY';
-        statusEl.textContent = 'Failed to submit score. Try again.';
+        if (err && err.code === 'hti/name-reserved') {
+            statusEl.textContent = 'That name belongs to a registered player. Sign in above, or pick another name.';
+        } else {
+            statusEl.textContent = 'Failed to submit score. Try again.';
+        }
+        console.warn('[Peak Shredder] score submit failed:', err);
         statusEl.style.color = '#fca5a5';
     }
 });
@@ -1841,7 +1890,7 @@ function triggerCrash(reasonText) {
     const btnEl = document.getElementById('go-submit-btn');
     const statusEl = document.getElementById('go-lb-status');
 
-    inputEl.value = getSavedCallsign();
+    applyAccountToNameInput();
     if (totalScore > 0) {
         submitWrap.style.display = 'flex';
         btnEl.disabled = false;
