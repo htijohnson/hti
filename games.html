@@ -660,6 +660,7 @@
        tag       short label on the card (art style + type)
        color     accent color (hex); the card's tint and glow are made from it
        features  any of: 'leaderboard', 'saves', 'coop'
+       art       cover picture for the featured card (games/covers/<id>.svg or .png)
        isNew     true shows a NEW label (remove it once it's not new)
        ===================================================================== */
     const GAMES = [
@@ -668,36 +669,42 @@
             id: 'fire', file: 'games/fire.html', title: 'Firebreak Rush', icon: '🚒',
             category: 'runner', tag: 'Crowd Runner', color: '#f97316',
             features: ['leaderboard'],
+            art: 'games/covers/fire.svg',
             desc: 'Command a Fire Truck water cannon up a winding canyon! Multiply your firefighter squad through gates, blast burning log barricades, and extinguish advancing Wildfire Bosses.'
         },
         {
             id: 'cops', file: 'games/cops.html', title: 'Precinct Rush', icon: '🚓',
             category: 'runner', tag: 'Tactical Runner', color: '#38bdf8',
             features: ['leaderboard'],
+            art: 'games/covers/cops.svg',
             desc: 'Deploy armed SWAT officers from your interceptor cruiser down a city highway! Thread multiplier gates, breach gang barricades, and bust Crime Bosses with 120 BPM metalcore riffs.'
         },
         {
             id: 'ice', file: 'games/ice.html', title: 'Borderline Rush', icon: '🛡️',
             category: 'runner', tag: 'Crowd Runner', color: '#60a5fa',
             features: ['leaderboard'],
+            art: 'games/covers/ice.svg',
             desc: 'Lead ICE Tactical Agents and HSI Heavy Captains down the avenue to clear barricades, unlock loop-charged cruiser buffs, and push back waves of rioters and ringleaders.'
         },
         {
             id: 'jrush', file: 'games/jrush.html', title: 'Klezmer Rush', icon: '✡️',
             category: 'runner', tag: 'Klezmer Arcade', color: '#facc15',
             features: ['leaderboard'],
+            art: 'games/covers/jrush.svg',
             desc: 'Drive the Mitzvah Tank up a Jerusalem stone promenade to an upbeat Freygish klezmer clarinet soundtrack, multiplying heroes and unleashing the Great Shofar Blast.'
         },
         {
             id: 'uni', file: 'games/uni.html', title: 'Unicorn Rush', icon: '🦄',
             category: 'runner', tag: 'Pastel Fantasy', color: '#f472b6',
             features: ['leaderboard'],
+            art: 'games/covers/uni.svg',
             desc: 'Gallop across a bright pastel cloud kingdom in a Rainbow Chariot! Summon magical unicorns, trigger loop-synced Rainbow Power-Ups, and banish Shadow Goblins to harp melodies.'
         },
         {
             id: 'coconut', file: 'games/coconut.html', title: 'Coconut Eddie', icon: '🥥',
             category: 'runner', tag: 'Island Runner', color: '#2dd4bf',
             features: ['leaderboard'],
+            art: 'games/covers/coconut.svg',
             desc: "Hurl coconuts down the beach to save Eddie's palm grove from coconut crabs! Multiply through gates, ride the Tidal Wave, and outwit a sneaky mongoose, a gate-flipping myna bird, General Cluck, and The Big Kahuna—all to mellow island ukulele."
         },
 
@@ -713,18 +720,21 @@
             id: 'unicorntd', file: 'games/unicorntd.html', title: 'Unicorn Rainbow Defense', icon: '🦄',
             category: 'strategy', tag: 'Kids Tower Defense', color: '#f472b6',
             features: [], isNew: true,
+            art: 'games/covers/unicorntd.svg',
             desc: "A talking tower defense for little kids! Put unicorns on the flowers, drag Biscuit the Bear into the action, and let Zuzu the Fairy turn grumpy Gloomies into butterflies across 4 magical lands. No reading needed, and you can't really lose."
         },
         {
             id: 'dispatch', file: 'games/dispatch.html', title: 'Metro Dispatch', icon: '🚨',
             category: 'strategy', tag: '911 Tactical RTS', color: '#fb7185',
             features: ['leaderboard', 'saves'],
+            art: 'games/covers/dispatch.svg',
             desc: 'Command Fire Engines, Ambulances, Police Cruisers, and Heavy Tow rigs across a live city map! Extinguish blazes, extract crash victims, and protect city reputation.'
         },
         {
             id: 'tictactoe', file: 'games/tictactoe.html', title: 'Ultimate Tic-Tac-Toe', icon: '🧩',
             category: 'strategy', tag: 'Meta Strategy', color: '#34d399',
             features: [],
+            art: 'games/covers/tictactoe.svg',
             desc: 'Nine mini-boards nested inside one 9×9 grid—every square you claim steers your opponent into the matching board next. Challenge Smart AI or play 2-Player locally.'
         },
 
@@ -733,30 +743,35 @@
             id: 'quackwell', file: 'games/quackwell.html', title: 'Quackwell General', icon: '🦆',
             category: 'sim', tag: 'Hospital Tycoon', color: '#8fd3f4',
             features: ['leaderboard'], isNew: true,
+            art: 'games/covers/quackwell.svg',
             desc: "Run the silliest hospital in town! Build checkup rooms and wacky clinics, cure Noodle Knees, Kazoo Throat and Glow Nose, keep the floors mopped, and pay your staff without going broke. Best played on a phone held sideways."
         },
         {
             id: 'pump', file: 'games/pump.html', title: 'Pump Panel', icon: '🧯',
             category: 'sim', tag: '32-Bit Pump Sim', color: '#ef4444',
             features: [], isNew: true,
+            art: 'games/covers/pump.svg',
             desc: "You're the engineer on Engine 1. Shift to pump, charge lines as crews call for water, work the throttle to hit the right pressures, and switch to the hydrant before the tank runs dry—without cavitating, water-hammering, or cooking the pump."
         },
         {
             id: 'farm', file: 'games/farm.html', title: 'Harvest Valley 8-Bit', icon: '🌻',
             category: 'sim', tag: '8-Bit Farm Sim', color: '#a3e635',
             features: ['leaderboard', 'saves'],
+            art: 'games/covers/farm.png',
             desc: 'Plow fields, sow heirloom crops, raise livestock, unlock Tractors &amp; Combine Harvesters, and ship town market orders to an 8-bit chiptune country soundtrack.'
         },
         {
             id: 'kitty', file: 'games/kitty.html', title: 'GIGACAT 8-Bit', icon: '🐱',
             category: 'sim', tag: '8-Bit Pet Sim', color: '#fbbf24',
             features: ['leaderboard'],
+            art: 'games/covers/kitty.png',
             desc: 'Adopt a kitten, pick its breed, and raise it into a GIGACAT! Keep the feeder full, break out the catnip, watch your cats grow up, and adopt even more for a whole 8-bit cat crew.'
         },
         {
             id: 'whisker', file: 'games/whisker.html', title: 'Whisker Manor', icon: '🏚️',
             category: 'sim', tag: 'Cozy Sim', color: '#a78bfa',
             features: ['leaderboard'],
+            art: 'games/covers/whisker.svg',
             desc: "You're Millie Purrkins, a retired librarian who just inherited a house full of cats. Keep them fed, brushed, and happy, hit each week's Purr Point goal, and survive 5 weeks of grumpy neighbor Gerald."
         },
 
@@ -765,12 +780,14 @@
             id: 'paper', file: 'games/paper.html', title: "Morning Route '85", icon: '📰',
             category: 'arcade', tag: '8-Bit Delivery', color: '#f43f5e',
             features: ['leaderboard'],
+            art: 'games/covers/paper.png',
             desc: 'Pedal your BMX down an angled NES-style suburban street! Nail subscriber porches and mailboxes, dodge cars and lawnmowers, and conquer the BMX Training Course.'
         },
         {
             id: 'peakshred', file: 'games/peakshred.html', title: 'Peak Shredder 8-Bit', icon: '🚵',
             category: 'arcade', tag: '8-Bit Hill Climb', color: '#c084fc',
             features: ['leaderboard'],
+            art: 'games/covers/peakshred.png',
             desc: 'Shred steep alpine ridges on a physics-driven mountain bike! Balance your pitch, land 360° backflips and frontflips, grab Turbo &amp; Gyro boosts, and pick your 8-bit soundtrack.'
         }
     ];
