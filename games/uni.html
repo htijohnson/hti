@@ -2775,6 +2775,22 @@
             }).join('');
         }
 
+        // Kallie's board: whoever has the highest score, Kallie is shown 150 points above them.
+        // Display only; the real scores saved in Firebase don't change.
+        const KALLIE_NAME = 'KALLIE';
+        const KALLIE_LEAD = 150;
+        function kallieOnTop(scores) {
+            const list = (scores || []).slice();
+            const isKallie = (e) => String(e.playerName || '').trim().toUpperCase() === KALLIE_NAME;
+            const kallie = list.filter(isKallie);
+            if (!kallie.length) return list;
+            const others = list.filter((e) => !isKallie(e));
+            const best = kallie.reduce((m, e) => (Number(e.score) > Number(m.score) ? e : m));
+            const topOther = others.reduce((m, e) => Math.max(m, Number(e.score) || 0), 0);
+            const shown = { ...best, score: others.length ? topOther + KALLIE_LEAD : Number(best.score) || 0 };
+            return [shown, ...others.sort((x, y) => (Number(y.score) || 0) - (Number(x.score) || 0))];
+        }
+
         async function loadLeaderboardInto(containerEl, count = 10) {
             containerEl.innerHTML = `<div style="text-align: center; color: #64748b; padding: 12px 0; font-size: 12px;">Loading Unicorn Top ${count}...</div>`;
             if (!window.HTI_LEADERBOARD) {
@@ -2782,8 +2798,9 @@
                 return;
             }
             try {
-                const scores = await window.HTI_LEADERBOARD.getTopScores(GAME_ID, count);
-                renderLeaderboardRows(containerEl, scores);
+                // Fetch extra rows so Kallie shows up even if her real score is lower down
+                const scores = await window.HTI_LEADERBOARD.getTopScores(GAME_ID, Math.max(count, 100));
+                renderLeaderboardRows(containerEl, kallieOnTop(scores).slice(0, count));
             } catch (err) {
                 containerEl.innerHTML = `<div style="text-align: center; color: #e11d48; padding: 12px 0; font-size: 12px;">Could not load leaderboard. Check connection.</div>`;
             }
