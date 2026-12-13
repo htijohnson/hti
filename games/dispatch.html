@@ -266,6 +266,7 @@
             <span id="zoomLabel">1.0x</span>
         </div>
         <div id="weatherLabel" class="px-1 text-[9px] font-bold text-amber-200 text-center">☀️ CLEAR</div>
+        <div id="hospLabel" class="px-1 text-[9px] font-bold text-center leading-tight"></div>
         <button id="btnMapHQ" class="phone-only flex w-full mt-1 py-2 min-h-[40px] rounded-xl bg-slate-800 active:bg-slate-700 border border-slate-600 text-xs font-display font-bold uppercase text-sky-300 items-center justify-center gap-1.5">🏠 Center on HQ</button>
     </div>
 
@@ -759,6 +760,10 @@
                         <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>🏗️ Tow</span><span>Hauls away wrecks and debris once fires are out and nobody is trapped. You start without one!</span><span class="text-amber-300">$300</span></div>
                         <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>🛠️ Rescue</span><span>Heavy Rescue. Cuts trapped victims out of wrecks and rubble about 4× faster than an Engine, so the engines can stay on the fire. Free Play only.</span><span class="text-amber-300">$650</span></div>
                         <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>🛡️ Riot</span><span>Riot Control van. Its shield line breaks up riot crowds fast, then arrests the ringleaders. Free Play only.</span><span class="text-amber-300">$700</span></div>
+                        <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>🪜 Ladder</span><span>Aerial ladder truck. Rescues people from upper-floor windows, hits upper-floor fires with a master stream (it needs water from an engine or tender on scene), and vents the roof so the fire grows slower.</span><span class="text-amber-300">$900</span></div>
+                        <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>💧 Tender</span><span>Water tender. Refills the engines at fires away from hydrants. Refills itself back at the station.</span><span class="text-amber-300">$500</span></div>
+                        <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>🚌 Med Bus</span><span>Medical Bus. Carries up to 8 yellow or green patients from a mass-casualty scene in one trip.</span><span class="text-amber-300">$750</span></div>
+                        <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>⭐ Battalion</span><span>Battalion Chief. Takes command at majors, 2nd-alarm fires and MCIs: every unit there works 25% faster, triage goes faster and the fire grows slower.</span><span class="text-amber-300">$600</span></div>
                     </div>
                     <p class="mt-2">A unit only works calls it can help with. A patrol car sent to a fire will arrive, see there's nothing for it to do, and go back to being available.</p>
                 </section>
@@ -785,6 +790,12 @@
                     <p>Every victim has a health bar that drains while they wait: <span class="text-emerald-400">green</span> → <span class="text-amber-400">amber</span> → <span class="text-rose-400">red</span> (blinking means critical). A P1 patient lasts about a minute. Trapped victims (orange ring) fade a little slower, and a heat wave makes everyone fade faster.</p>
                     <ul class="list-disc pl-5 mt-1 space-y-0.5">
                         <li>While a paramedic is working on a patient, their health holds steady.</li>
+                        <li><b class="text-white">High-rises</b>: offices and towers burn on the upper floors too. Engines on the street barely reach them, and people may be waiting at a window: send a Ladder.</li>
+                        <li><b class="text-white">Alarms</b>: a fire left burning goes to a 2nd and then a 3rd Alarm, with more fire, more patients and more time on the clock. Fighting it, venting the roof and Command all slow it down.</li>
+                        <li><b class="text-white">Water</b>: an engine carries about 10 seconds of water. Near a hydrant (red dots on the map) it hooks up after a few seconds and never runs dry. Out past the hydrants, send a Water Tender.</li>
+                        <li><b class="text-white">Mass casualties (MCI)</b>: pileups and collapses hurt 5–6 people. Medics tag everyone first (🔴 Immediate, 🟡 Delayed, 🟢 Minor), then take the reds. Untagged patients get worse faster. The Medical Bus takes the yellows and greens.</li>
+                        <li><b class="text-white">Hospitals</b>: the closest hospital, plus a Trauma Center that pays more for critical patients. A full hospital goes on diversion for a while (see the line under the minimap), and ambulances go to the other one.</li>
+                        <li><b class="text-white">Mutual aid</b>: out of units? 🤝 Mutual Aid in the dock borrows an engine, ambulance or ladder from the next town for $400. It leaves when its job is done. Once a minute.</li>
                         <li><b class="text-white">Holiday season</b> (Dec 1 – Jan 6, or switch it on from the title screen): snow and icy roads, plus holiday calls in every mode. Christmas Tree Fires burn hot and spread fast, Cold Exposure patients get worse quickly, and a Runaway Reindeer needs a Patrol car to corral it. Tap Santa's sleigh when it flies over for a $100 present.</li>
                         <li>Trapped victims need an Engine or a Heavy Rescue to cut them out first. Then an Ambulance can take them. A Rescue crew frees someone in about 1½ seconds; an Engine crew takes about 5½ (about 2 in the Campaign).</li>
                         <li>Losing a victim: <b class="text-rose-400">-5% reputation</b> and that call's payout drops by 40%.</li>
@@ -1193,7 +1204,11 @@ class SoundSystem {
             POLICE: [[1318, 'sawtooth'], [1046, 'sawtooth']],
             TOW: [[294, 'triangle'], [392, 'triangle']],
             RESCUE: [[330, 'square'], [440, 'triangle']],
-            RIOT: [[220, 'sawtooth'], [196, 'sawtooth']]
+            RIOT: [[220, 'sawtooth'], [196, 'sawtooth']],
+            LADDER: [[349, 'square'], [466, 'square']],
+            TENDER: [[262, 'triangle'], [330, 'triangle']],
+            MEDBUS: [[784, 'sine'], [988, 'sine']],
+            CHIEF: [[587, 'square'], [880, 'square']]
         };
         const c = chirps[type] || chirps.FIRE;
         this.playTone(c[0][0], c[0][1], 0.07, 0.09, 0, pos);
@@ -1346,6 +1361,50 @@ const UNIT_SPECS = {
         color: '#1e3a8a',
         accent: '#a5b4fc',
         crewRole: 'Officer'
+    },
+    LADDER: {
+        type: 'LADDER',
+        label: 'Ladder Truck',
+        short: 'Ladder',
+        icon: '🪜',
+        cost: 900,
+        speed: 150,
+        color: '#b91c1c',
+        accent: '#fca5a5',
+        crewRole: 'Truckie'
+    },
+    TENDER: {
+        type: 'TENDER',
+        label: 'Water Tender',
+        short: 'Tender',
+        icon: '💧',
+        cost: 500,
+        speed: 165,
+        color: '#0e7490',
+        accent: '#67e8f9',
+        crewRole: 'Engineer'
+    },
+    MEDBUS: {
+        type: 'MEDBUS',
+        label: 'Medical Bus',
+        short: 'Med Bus',
+        icon: '🚌',
+        cost: 750,
+        speed: 150,
+        color: '#e2e8f0',
+        accent: '#4ade80',
+        crewRole: 'EMT'
+    },
+    CHIEF: {
+        type: 'CHIEF',
+        label: 'Battalion Chief',
+        short: 'Battalion',
+        icon: '⭐',
+        cost: 600,
+        speed: 230,
+        color: '#7f1d1d',
+        accent: '#fbbf24',
+        crewRole: 'Aide'
     }
 };
 
@@ -1430,7 +1489,8 @@ function freshStats() {
     return {
         calls: 0, responseTimes: [], livesSaved: 0, livesLost: 0, buildingsLost: 0, arrests: 0, majorsCleared: 0, firesSpread: 0,
         // extra tracking used by campaign bonus objectives
-        minDelivered: Infinity, crashesCleared: 0, crashesSecured: 0, ranDry: 0, eastResponseTimes: [], p1Failed: 0, station2At: null
+        minDelivered: Infinity, crashesCleared: 0, crashesSecured: 0, ranDry: 0, eastResponseTimes: [], p1Failed: 0, station2At: null,
+        windowRescues: 0, alarms: 0, thirdAlarms: 0, engineDry: 0, redsTrauma: 0, redsElsewhere: 0, triaged: 0, mcis: 0, mutualAid: 0
     };
 }
 
@@ -1465,7 +1525,7 @@ const WEATHER = {
 
 const CREW_NAMES = ['Reyes', 'Okafor', 'Lindqvist', 'Tran', 'Morales', 'Kowalski', 'Haddad', 'Brennan', 'Nakamura', 'Silva',
     'Duval', 'Petrov', 'Ahmed', 'Castillo', 'Byrne', 'Mendez', 'Fischer', 'Osei', 'Park', 'Romano'];
-const CREW_RANKS = { FIRE: ['Capt.', 'FF'], EMS: ['Medic', 'EMT'], POLICE: ['Sgt.', 'Ofc.'], TOW: ['Op.', 'Op.'], RESCUE: ['Lt.', 'Tech'], RIOT: ['Sgt.', 'Ofc.'] };
+const CREW_RANKS = { FIRE: ['Capt.', 'FF'], EMS: ['Medic', 'EMT'], POLICE: ['Sgt.', 'Ofc.'], TOW: ['Op.', 'Op.'], RESCUE: ['Lt.', 'Tech'], RIOT: ['Sgt.', 'Ofc.'], LADDER: ['Capt.', 'FF'], TENDER: ['Eng.', 'FF'], MEDBUS: ['Medic', 'EMT'], CHIEF: ['Chief', 'Aide'] };
 const XP_LEVELS = [0, 6, 15, 28, 45]; // XP needed for crew levels 1-5
 
 const UPGRADES = [
@@ -1758,12 +1818,13 @@ function emsCapacity() {
 }
 
 function hasCapacity(u) {
+    if (u.type === 'MEDBUS') return u.patients.length < 8;
     return u.type !== 'EMS' || u.patients.length < emsCapacity();
 }
 
 // Driving speed: upgrades, crew experience, weather and fuel all count
 function unitSpeed(u) {
-    const upId = { FIRE: 'fireSpeed', EMS: 'emsSpeed', POLICE: 'polSpeed', TOW: null, RESCUE: null, RIOT: null }[u.type];
+    const upId = { FIRE: 'fireSpeed', EMS: 'emsSpeed', POLICE: 'polSpeed', TOW: null, RESCUE: null, RIOT: null, LADDER: 'fireSpeed', TENDER: 'fireSpeed', MEDBUS: 'emsSpeed', CHIEF: null }[u.type];
     let s = u.spec.speed * (1 + 0.15 * (upId ? upgradeLevel(upId) : 0));
     s *= 1 + 0.03 * (crewLevel(u) - 1);
     s *= WEATHER[state.weather.type].speed;
@@ -1773,8 +1834,8 @@ function unitSpeed(u) {
 
 // Work rate on scene (hose power, treatment, arrests, winching)
 function workRate(u) {
-    const upId = { FIRE: 'firePump', EMS: 'emsTreat', POLICE: 'polK9', TOW: 'towWinch', RESCUE: 'rescueTools', RIOT: 'riotGear' }[u.type];
-    const perLevel = { FIRE: 0.4, EMS: 0.35, POLICE: 0.5, TOW: 0.5, RESCUE: 0.5, RIOT: 0.5 }[u.type];
+    const upId = { FIRE: 'firePump', EMS: 'emsTreat', POLICE: 'polK9', TOW: 'towWinch', RESCUE: 'rescueTools', RIOT: 'riotGear', LADDER: 'firePump', TENDER: 'firePump', MEDBUS: 'emsTreat', CHIEF: 'firePump' }[u.type];
+    const perLevel = { FIRE: 0.4, EMS: 0.35, POLICE: 0.5, TOW: 0.5, RESCUE: 0.5, RIOT: 0.5, LADDER: 0.4, TENDER: 0, MEDBUS: 0.35, CHIEF: 0 }[u.type];
     let w = 1 + perLevel * upgradeLevel(upId);
     w *= 1 + 0.08 * (crewLevel(u) - 1);
     if (u.fuel <= 0) w *= 0.5;
@@ -1808,6 +1869,7 @@ function createUnit(type, base = 'HQ') {
         targetIncidentId: null,
         patients: [],
         fuel: 100,
+        water: 100,
         lowFuelWarned: false,
         xp: 0,
         callsCleared: 0,
@@ -1851,7 +1913,7 @@ function reboardCrew(unit) {
 
 function dispatchUnitTo(unit, worldX, worldY, incidentId = null) {
     // A full ambulance goes to the hospital first instead of taking another call
-    if (unit.type === 'EMS' && unit.patients.length > 0 && !hasCapacity(unit)) {
+    if ((unit.type === 'EMS' || unit.type === 'MEDBUS') && unit.patients.length > 0 && !hasCapacity(unit)) {
         spawnFloatingText(unit.x, unit.y - 24, 'Patient aboard — transporting first', '#fbbf24');
         radioLog(unit.spec.icon, unit.name, `Negative, patient aboard. Transporting to ${hospitalName()} first.`, unit.spec.accent);
         sound.playFail(unit);
@@ -1861,6 +1923,9 @@ function dispatchUnitTo(unit, worldX, worldY, incidentId = null) {
 
     // Recall crew back inside vehicle before driving
     reboardCrew(unit);
+    unit.supplied = false;
+    unit.hookTimer = 0;
+    unit.aerialTarget = null;
 
     let tx, ty;
     if (isReal()) {
@@ -1899,10 +1964,19 @@ function returnUnitToBase(unit) {
     unit.targetIncidentId = null;
     unit.trafficTimer = 0;
     unit.trafficNotified = false;
+    unit.supplied = false;
+    unit.hookTimer = 0;
+    unit.aerialTarget = null;
     if (unit.patients.length > 0) {
-        const hosp = hospitalPos();
-        unit.waypoints = findRoadPath(unit.x, unit.y, hosp.x, hosp.y);
+        const hosp = chooseHospital(unit);
+        unit.dest = hosp;
+        unit.waypoints = findRoadPath(unit.x, unit.y, hosp.pos.x, hosp.pos.y);
         unit.state = 'TRANSPORTING';
+    } else if (unit.mutual) {
+        // Mutual aid heads back to its own town
+        const e = mutualAidEntry();
+        unit.waypoints = findRoadPath(unit.x, unit.y, e.x, e.y);
+        unit.state = 'RETURNING';
     } else {
         const bay = baseBay(unit.homeBase);
         unit.waypoints = findRoadPath(unit.x, unit.y, bay.x, bay.y);
@@ -1919,9 +1993,14 @@ const returnUnitToHQ = returnUnitToBase;
 function deliverPatients(u) {
     if (u.patients.length === 0) return;
     let total = 0;
+    const dest = u.dest || hospitalsList()[0];
     for (const p of u.patients) {
         const h = Math.max(0, p.health) / 100;
-        total += Math.round(120 * (0.4 + 0.6 * h));
+        // Critical patients do best at the trauma center
+        const critical = p.tag === 'red' || p.health <= 35;
+        if (critical) { if (dest.trauma) state.stats.redsTrauma++; else state.stats.redsElsewhere++; }
+        const mult = critical ? (dest.trauma ? 1.4 : 0.8) : 1;
+        total += Math.round(120 * (0.4 + 0.6 * h) * mult);
         state.bonusScore += Math.round(75 * (0.5 + 0.5 * h));
         state.stats.livesSaved++;
         state.stats.minDelivered = Math.min(state.stats.minDelivered, Math.max(0, p.health));
@@ -1929,7 +2008,8 @@ function deliverPatients(u) {
     state.budget += total;
     const label = u.patients.length > 1 ? `${u.patients.length} Patients` : 'Patient';
     spawnFloatingText(u.x, u.y - 25, `${label} Delivered +$${total}`, '#34d399');
-    radioLog(u.spec.icon, u.name, `${label} delivered to ${hospitalName()}.`, u.spec.accent);
+    radioLog(u.spec.icon, u.name, `${label} delivered to ${dest.name}.`, u.spec.accent);
+    hospitalArrival(u, dest);
     u.patients = [];
     sound.playSuccess(u);
     buzz(20);
@@ -1956,7 +2036,7 @@ function buyUnit(type) {
     const spec = UNIT_SPECS[type];
     if (state.mode === 'campaign' && !state.level.buy.includes(type)) return;
     const cap = lvl('maxFleet', 8);
-    if (state.units.length >= cap) {
+    if (state.units.filter(x => !x.mutual).length >= cap) {
         spawnFloatingText(state.camera.x, state.camera.y, `Max Fleet Size (${cap}) Reached!`, '#f87171');
         return;
     }
@@ -2139,7 +2219,8 @@ function spawnScenario(forcedCategory = null) {
             loc = { x: rc * TILE_SIZE + TILE_SIZE / 2, y: rr * TILE_SIZE + TILE_SIZE / 2 };
         } else if (category === 'FIRE') {
             const pool = state.buildings.filter(b => !b.burnt && !b.burning && (!east || b.c > 10));
-            const b = pick(pool, rng);
+            const tallPool = lvl('tallFires', 0) && rng() < lvl('tallFires', 0) ? pool.filter(isTall) : [];
+            const b = pick(tallPool.length ? tallPool : pool, rng);
             if (b) {
                 loc = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
                 building = b;
@@ -2189,6 +2270,16 @@ function spawnScenario(forcedCategory = null) {
         }
         const victimChance = (priority === 1 ? 0.9 : priority === 2 ? 0.6 : 0.15) * extraVictims;
         if (rng() < victimChance) inc.victims.push(makeVictim(loc.x + 28, loc.y + 24));
+        inc.alarm = 1;
+        inc.alarmTimer = 0;
+        inc.baseTitle = title;
+        if (isTall(building) && tallFeatures()) {
+            // Upper floors burning, maybe someone at a window: a job for the ladder
+            inc.fires.push({ x: loc.x + (rng() - 0.5) * 30, y: loc.y - 14, hp: 110, maxHp: 110, high: true });
+            const wChance = lvl('windows', null) !== null ? lvl('windows', 0) : (priority === 1 ? 0.7 : priority === 2 ? 0.4 : 0.12) * extraVictims;
+            if (rng() < wChance) inc.victims.push(makeWindowVictim(inc, rng));
+            inc.subtitle = 'High-rise: Ladder for the upper floors • Engines • EMS';
+        }
     } else if (category === 'MEDICAL') {
         inc.subtitle = 'Ambulance to treat & transport';
         setTiming(inc, 85, 340);
@@ -2485,6 +2576,7 @@ function spawnMajorIncident(forcedKind = null) {
         }
     }
     holidayMajorTitle(inc, kind);
+    addMciPatients(inc, kind);
     inc.subtitle = kind === 'RIOT'
         ? 'Police perimeter • Riot Control disperses the crowd • Fire, EMS, Tow'
         : 'ALL UNITS: Fire, EMS, Police perimeter, then Tow';
@@ -2591,9 +2683,17 @@ function spawnFloatingText(x, y, text, color = '#ffffff') {
 function unitHasRole(u, inc) {
     switch (u.type) {
         case 'FIRE':
-            return inc.fires.length > 0 || inc.victims.some(v => v.trapped);
+            return inc.fires.length > 0 || inc.victims.some(v => v.trapped) || inc.victims.some(v => v.window);
         case 'EMS':
-            return inc.victims.length > 0 && hasCapacity(u);
+            return inc.victims.some(v => !v.window) && hasCapacity(u);
+        case 'MEDBUS':
+            return hasCapacity(u) && inc.victims.some(v => !v.trapped && !v.window && (inc.mci ? v.tag !== 'red' : v.health > 45));
+        case 'LADDER':
+            return inc.fires.length > 0 || inc.victims.some(v => v.window);
+        case 'TENDER':
+            return inc.fires.length > 0 && u.water > 0;
+        case 'CHIEF':
+            return needsCommand(inc);
         case 'POLICE':
             return inc.suspects.some(s => !s.arrested) ||
                 ((inc.category === 'CRASH' || inc.perimeterRequired) && !inc.trafficSecured);
@@ -2612,7 +2712,11 @@ function incidentNeeds(inc) {
     const trapped = inc.victims.some(v => v.trapped);
     const out = [];
     if (inc.fires.length > 0 || trapped) out.push({ type: 'FIRE', ready: true });
-    if (inc.victims.length > 0) out.push({ type: 'EMS', ready: inc.victims.some(v => !v.trapped) });
+    if (inc.victims.length > 0) out.push({ type: 'EMS', ready: inc.victims.some(v => !v.trapped && !v.window) });
+    if (inc.fires.some(f => f.high) || inc.victims.some(v => v.window)) out.push({ type: 'LADDER', ready: true });
+    if (inc.fires.length > 0 && inc.alarm && !hydrantNear(inc.x, inc.y)) out.push({ type: 'TENDER', ready: true, optional: true });
+    if (inc.mci && inc.victims.filter(v => v.tag && v.tag !== 'red').length >= 2) out.push({ type: 'MEDBUS', ready: true, optional: true });
+    if (needsCommand(inc)) out.push({ type: 'CHIEF', ready: true, optional: true });
     if (inc.suspects.some(s => !s.arrested) || (inc.perimeterRequired && !inc.trafficSecured)) {
         out.push({ type: 'POLICE', ready: true });
     } else if (inc.category === 'CRASH' && !inc.trafficSecured) {
@@ -2716,6 +2820,12 @@ function updateSimulation(dt) {
 
     updateWeather(dt);
     updateSleigh(dt);
+    updateHospitals(dt);
+    if (state.units.some(x => x.removeMe)) {
+        state.units = state.units.filter(x => !x.removeMe);
+        if (state.selectedUnitId !== null && !state.units.some(x => x.id === state.selectedUnitId)) state.selectedUnitId = null;
+        updateFleetUI();
+    }
 
     // Civilian traffic: pulls over for responding patrol cars, stops at crashes and near working units
     const patrols = state.units.filter(u => u.type === 'POLICE' && u.state === 'RESPONDING');
@@ -2827,6 +2937,7 @@ function updateSimulation(dt) {
             } else if (u.state === 'RETURNING') {
                 u.state = 'IDLE';
                 u.targetIncidentId = null;
+                if (u.mutual) u.removeMe = true;
                 updateFleetUI();
                 updateSelectedUnitBar();
             } else {
@@ -2884,6 +2995,9 @@ function updateSimulation(dt) {
                     spawnFloatingText(u.x, u.y - 22, 'Transporting to Hospital!', '#34d399');
                     radioLog(u.spec.icon, u.name, `Transporting ${u.patients.length > 1 ? u.patients.length + ' patients' : 'one'} to ${hospitalName()}.`, u.spec.accent);
                     returnUnitToBase(u);
+                } else if (u.mutual) {
+                    radioLog('🤝', u.name, 'Clear here. Thanks, Metro, heading home.', u.spec.accent);
+                    returnUnitToBase(u);
                 } else if (u.fuel < 25) {
                     radioLog(u.spec.icon, u.name, 'Clear here. Low on fuel, returning to base.', u.spec.accent);
                     returnUnitToBase(u);
@@ -2893,9 +3007,11 @@ function updateSimulation(dt) {
                     updateFleetUI();
                     updateSelectedUnitBar();
                 }
-            } else if (u.fuel < 100 && Math.hypot(u.x - u.homeX, u.y - u.homeY) < 30) {
-                // Parked at home: refuel
+            } else if ((u.fuel < 100 || u.water < 100) && Math.hypot(u.x - u.homeX, u.y - u.homeY) < 30) {
+                // Parked at home: refuel (and refill the water tank)
                 u.fuel = Math.min(100, u.fuel + 25 * dt);
+                u.water = Math.min(100, u.water + 20 * dt);
+                if (u.water > 30) u.dryWarned = false;
                 if (u.lowFuelWarned && u.fuel >= 25) {
                     u.lowFuelWarned = false;
                     updateFleetUI();
@@ -2962,11 +3078,13 @@ function updateSimulation(dt) {
         }
 
         // Victims get worse while they wait; paramedics working on them hold them steady
+        checkMci(inc);
         const drain = PRIORITY[inc.priority].drain * WEATHER[state.weather.type].drain * lvl('drainMult', 1) * (inc.cold ? 1.6 : 1);
         for (let v = inc.victims.length - 1; v >= 0; v--) {
             const vic = inc.victims[v];
             if (vic.treating) continue;
-            vic.health -= drain * (vic.trapped ? 0.7 : 1) * dt;
+            vic.health -= drain * (vic.trapped ? 0.7 : 1) * (inc.mci && !vic.tag ? 1.2 : 1) * dt;
+            retag(vic);
             if (vic.health <= 0) {
                 inc.victims.splice(v, 1);
                 inc.victimLost = true;
@@ -2998,6 +3116,7 @@ function updateSimulation(dt) {
                 }
             }
         }
+        updateAlarm(inc, dt);
 
         if (incidentDone(inc)) {
             const major = inc.category === 'MAJOR';
@@ -3131,6 +3250,8 @@ function crewExtricate(unit, member, idx, inc, trappedList, rate, dt) {
 
 function deployCrewLogic(unit, inc, dt) {
     let rate = workRate(unit);
+    if (commandActive(inc) && unit.type !== 'CHIEF') rate *= 1.25;
+    if (unit.type === 'FIRE') updateWaterSupply(unit, inc, dt);
     // An active crowd gets in the way of everyone but the officers
     if (inc.crowd > 0 && (unit.type === 'FIRE' || unit.type === 'EMS' || unit.type === 'TOW' || unit.type === 'RESCUE')) rate *= 0.5;
     const rescueHere = unit.type === 'FIRE' && inc.fires.length > 0 &&
@@ -3154,6 +3275,13 @@ function deployCrewLogic(unit, inc, dt) {
                 crewExtricate(unit, member, idx, inc, trappedList, rate, dt);
                 return;
             }
+            // No ladder: once the fire's out the crew goes up the stairs for anyone at a window (slowly)
+            const wv = inc.fires.length === 0 && !hasLadderAt(inc) ? inc.victims.find(v => v.window) : null;
+            if (wv) {
+                moveCrewMember(member, wv.x + (idx ? 10 : -10), wv.y, dt);
+                if (Math.hypot(member.x - wv.x, member.y - wv.y) < 20) ladderRescueProgress(unit, inc, wv, rate * 0.3, dt);
+                return;
+            }
 
             const fire = inc.fires[idx % inc.fires.length];
             if (fire) {
@@ -3162,34 +3290,48 @@ function deployCrewLogic(unit, inc, dt) {
                 standY = fire.y - Math.sin(angleToFire) * 44;
                 moveCrewMember(member, standX, standY, dt);
 
-                if (Math.hypot(member.x - standX, member.y - standY) < 22) {
+                if (Math.hypot(member.x - standX, member.y - standY) < 22 && engineHasWater(unit)) {
                     state.waterStreams.push({ x1: member.x, y1: member.y, x2: fire.x, y2: fire.y, foam: !!fire.hazmat });
                     inc.beingFought = true;
-                    fire.hp -= 24 * rate * dt;
-                    if (fire.hp <= 0) {
-                        const fIdx = inc.fires.indexOf(fire);
-                        if (fIdx > -1) inc.fires.splice(fIdx, 1);
-                        grantXp(unit, 1, inc);
-                        if (inc.fires.length === 0) radioLog(unit.spec.icon, unit.name, 'Fire knocked down.', unit.spec.accent);
-                        spawnFloatingText(fire.x, fire.y - 12, 'Fire Extinguished!', '#38bdf8');
-                    }
+                    if (!unit.supplied) unit.water = Math.max(0, unit.water - 5 * dt);
+                    // From the street, hand lines barely reach the upper floors
+                    fire.hp -= 24 * rate * dt * (fire.high ? 0.25 : 1);
+                    if (fire.hp <= 0) knockDown(unit, inc, fire);
                 }
             } else {
                 moveCrewMember(member, standX, standY, dt);
             }
-        } else if (unit.type === 'EMS') {
-            const victim = inc.victims.find(v => !v.trapped);
-            if (victim && hasCapacity(unit)) {
+        } else if (unit.type === 'EMS' || unit.type === 'MEDBUS') {
+            checkMci(inc);
+            const bus = unit.type === 'MEDBUS';
+            const untagged = inc.mci ? inc.victims.filter(v => !v.tag && !v.window) : [];
+            if (untagged.length) {
+                // START triage: tag every patient before anyone is moved
+                const tv = untagged[idx % untagged.length];
+                const sx = tv.x + (idx ? -11 : 11);
+                moveCrewMember(member, sx, tv.y, dt);
+                if (Math.hypot(member.x - sx, member.y - tv.y) < 16) {
+                    tv.triage = (tv.triage || 0) + dt * (commandActive(inc) ? 1.5 : 1);
+                    if (tv.triage >= 1 && !tv.tag) {
+                        tv.tag = tagFor(tv.health);
+                        state.stats.triaged++;
+                        spawnFloatingText(tv.x, tv.y - 18, TAG_NAMES[tv.tag], TAG_COLORS[tv.tag]);
+                    }
+                }
+                return;
+            }
+            const victim = hasCapacity(unit) ? pickPatient(inc, bus) : null;
+            if (victim) {
                 standX = victim.x + (idx === 0 ? 12 : -12);
                 standY = victim.y;
                 moveCrewMember(member, standX, standY, dt);
                 if (Math.hypot(member.x - standX, member.y - standY) < 16) {
                     victim.treating = true;
-                    victim.hp -= 30 * rate * dt;
+                    victim.hp -= 30 * rate * dt * (bus ? 2 : 1);
                     if (victim.hp <= 0) {
                         const vIdx = inc.victims.indexOf(victim);
                         if (vIdx > -1) inc.victims.splice(vIdx, 1);
-                        unit.patients.push({ health: victim.health });
+                        unit.patients.push({ health: victim.health, tag: victim.tag || null });
                         grantXp(unit, 1, inc);
                         spawnFloatingText(unit.x, unit.y - 24, 'Patient Loaded!', '#34d399');
                         updateFleetUI();
@@ -3255,6 +3397,62 @@ function deployCrewLogic(unit, inc, dt) {
                 }
             } else {
                 moveCrewMember(member, standX, standY, dt);
+            }
+        } else if (unit.type === 'LADDER') {
+            const wv = inc.victims.find(v => v.window);
+            if (idx === 0 && wv) {
+                // Aerial up to the window
+                unit.aerialTarget = windowSpot(inc, wv);
+                moveCrewMember(member, unit.x + 6, unit.y + 6, dt);
+                ladderRescueProgress(unit, inc, wv, rate, dt);
+                return;
+            }
+            if (idx === 1 && inc.building && !inc.vented && inc.fires.length) {
+                // Roof crew cuts a vent hole: the fire grows slower
+                moveCrewMember(member, inc.x, inc.y, dt);
+                if (Math.hypot(member.x - inc.x, member.y - inc.y) < 20) {
+                    inc.ventProgress = (inc.ventProgress || 0) + dt * rate;
+                    if (inc.ventProgress >= 4) {
+                        inc.vented = true;
+                        grantXp(unit, 1, inc);
+                        spawnFloatingText(inc.x, inc.y - 36, 'Roof Vented', '#e5e7eb');
+                        radioLog(unit.spec.icon, unit.name, 'Roof is vented. That\'ll slow it down.', unit.spec.accent);
+                    }
+                }
+                return;
+            }
+            const fire = inc.fires.find(f => f.high) || inc.fires[0];
+            if (fire && sceneHasWater(inc)) {
+                // Elevated master stream
+                const tip = VIEW25 && inc.building ? fireLift(inc, fire.x, fire.y) : { x: fire.x - 20, y: fire.y - 20 };
+                unit.aerialTarget = tip;
+                moveCrewMember(member, unit.x + (idx ? 8 : -8), unit.y, dt);
+                if (idx === 0) state.waterStreams.push({ x1: tip.x, y1: tip.y, x2: fire.x, y2: fire.y, foam: false });
+                inc.beingFought = true;
+                fire.hp -= 20 * rate * dt;
+                if (fire.hp <= 0) knockDown(unit, inc, fire);
+            } else {
+                unit.aerialTarget = null;
+                moveCrewMember(member, standX, standY, dt);
+                if (fire && !unit.noWaterWarned) {
+                    unit.noWaterWarned = true;
+                    radioLog(unit.spec.icon, unit.name, 'Aerial is up but we need water: an engine on a hydrant, or a tender.', '#38bdf8');
+                }
+            }
+        } else if (unit.type === 'TENDER') {
+            moveCrewMember(member, standX, standY, dt);
+            if (idx === 0) tenderLogic(unit, inc, dt);
+        } else if (unit.type === 'CHIEF') {
+            moveCrewMember(member, standX, standY, dt);
+            if (idx === 0) {
+                inc.commandAt = state.elapsed;
+                const before = inc.cmdProgress || 0;
+                inc.cmdProgress = before + dt;
+                if (before < 3 && inc.cmdProgress >= 3) {
+                    grantXp(unit, 1, inc);
+                    spawnFloatingText(inc.x, inc.y - 52, 'Command Established', '#fbbf24');
+                    radioLog(unit.spec.icon, unit.name, `${unit.name} has command at ${inc.location}. Everyone here works faster.`, unit.spec.accent);
+                }
             }
         } else if (unit.type === 'TOW') {
             const safeToTow = inc.fires.length === 0 && !inc.victims.some(v => v.trapped);
@@ -4249,6 +4447,439 @@ function titleSnowStart() {
 }
 
 // ============================================================================
+// BIG CITY UPDATE (v1.9): ladder trucks and tall buildings, multi-alarm fires with
+// water supply, mass-casualty triage with two hospitals, a Battalion Chief and mutual aid.
+// Applies in every mode; campaign levels turn parts on as the chapters go.
+// ============================================================================
+
+// ---- Tall buildings (the 2.5D heights) and the ladder ----
+function isTall(b) {
+    if (!b) return false;
+    return buildingHeight(b) >= (isReal() ? 34 : 60);
+}
+// Upper-floor fires and window rescues only show up where a ladder truck can be had
+function tallFeatures() {
+    return state.mode !== 'campaign' || !!(state.level && state.level.buy.includes('LADDER'));
+}
+function hasLadderAt(inc) {
+    return state.units.some(u => u.type === 'LADDER' && u.state === 'ON_SCENE' && u.targetIncidentId === inc.id);
+}
+
+function makeWindowVictim(inc, rng) {
+    return { ...makeVictim(inc.x + (rng() - 0.5) * 30, inc.y + (rng() - 0.5) * 30), window: true };
+}
+// The ladder (or, slowly, an engine crew on the stairs) brings someone down from a window
+function ladderRescueProgress(unit, inc, v, rate, dt) {
+    v.ladder = (v.ladder || 0) + dt * rate;
+    if (v.ladder < 5 || !v.window) return;
+    v.window = false;
+    v.x = unit.x + 16;
+    v.y = unit.y + 12;
+    state.stats.windowRescues++;
+    grantXp(unit, 2, inc);
+    spawnFloatingText(v.x, v.y - 20, 'Rescued from the window!', '#fde047');
+    radioLog(unit.spec.icon, unit.name, 'Victim down from the upper floor. EMS, they\'re yours.', unit.spec.accent);
+}
+function knockDown(unit, inc, fire) {
+    const i = inc.fires.indexOf(fire);
+    if (i > -1) inc.fires.splice(i, 1);
+    grantXp(unit, 1, inc);
+    if (inc.fires.length === 0) radioLog(unit.spec.icon, unit.name, 'Fire knocked down.', unit.spec.accent);
+    spawnFloatingText(fire.x, fire.y - 12, fire.high ? 'Upper Floor Knocked Down!' : 'Fire Extinguished!', '#38bdf8');
+}
+
+// ---- Multi-alarm fires ----
+const ALARM_TIME = { 1: 55, 2: 70, 3: 95 };   // seconds of uncontrolled burning per alarm, by priority
+const ALARM_NAMES = ['', '1st Alarm', '2nd Alarm', '3rd Alarm'];
+
+function updateAlarm(inc, dt) {
+    if (!inc.alarm || inc.alarm >= 3 || inc.fires.length === 0) return;
+    const wind = 1 + Math.min(0.6, Math.hypot(state.wind.x, state.wind.y) / 60);
+    const rate = (inc.beingFought ? 0.3 : 1) * (inc.vented ? 0.5 : 1) * (commandActive(inc) ? 0.6 : 1) * wind;
+    inc.alarmTimer += dt * rate;
+    const limit = ALARM_TIME[inc.priority] * lvl('alarmMult', 1);
+    if (inc.alarmTimer < limit) return;
+    inc.alarmTimer = 0;
+    inc.alarm++;
+    state.stats.alarms++;
+    if (inc.alarm === 3) state.stats.thirdAlarms++;
+    inc.title = `${inc.baseTitle} · ${ALARM_NAMES[inc.alarm]}`;
+    const rng = streamRng('alarm', inc.id * 7 + inc.alarm);
+    const tall = isTall(inc.building) && tallFeatures();
+    for (let i = 0; i < 2; i++) {
+        inc.fires.push({ x: inc.x + (rng() - 0.5) * 60, y: inc.y + (rng() - 0.5) * 60, hp: 110, maxHp: 110, high: tall && i === 0 });
+    }
+    if (!lvl('noExtraVictims', false) && rng() < 0.5) {
+        inc.victims.push(tall && rng() < 0.5 ? makeWindowVictim(inc, rng) : makeVictim(inc.x - 30 + rng() * 60, inc.y + 30));
+    }
+    inc.timeLeft += 70;
+    inc.maxTime += 70;
+    inc.reward += 250;
+    spawnFloatingText(inc.x, inc.y - 44, `${ALARM_NAMES[inc.alarm].toUpperCase()}!`, '#f97316');
+    radioLog('🔥', 'DISPATCH', `${ALARM_NAMES[inc.alarm]} struck at ${inc.location}. Fire is growing. Send more units!`, '#fb923c');
+    sound.playDispatchAlert('FIRE', inc);
+    shakeCamera(6);
+    updateHUD();
+    updateFleetUI();
+}
+
+// ---- Water: engine tanks, hydrants and water tenders ----
+let hydrantCache = null;
+function hydrants() {
+    const key = isReal() ? REAL.id : 'metro';
+    if (hydrantCache && hydrantCache.key === key) return hydrantCache.list;
+    const list = [];
+    if (isReal()) {
+        // Hydrants along the streets in town: street corners with a dozen or so buildings close by.
+        // The farms and rural roads have none, so out there you need a water tender.
+        for (const n of REAL.nodes) {
+            if (!n.names.size) continue;
+            let near = 0;
+            for (const b of REAL.buildings) if (Math.abs(b.cx - n.x) < 130 && Math.abs(b.cy - n.y) < 130) near++;
+            if (near < 7) continue;
+            if (list.some(h => Math.hypot(h.x - n.x, h.y - n.y) < 120)) continue;
+            list.push({ x: n.x + 9, y: n.y + 9 });
+        }
+    } else {
+        // Every street corner west of the river; the newer east side only has some
+        for (const c of ROAD_COLS) for (const r of ROAD_ROWS) {
+            const east = c > 10;
+            if (east && (ROAD_COLS.indexOf(c) + ROAD_ROWS.indexOf(r)) % 2 === 1) continue;
+            list.push({ x: c * TILE_SIZE + TILE_SIZE / 2 + 30, y: r * TILE_SIZE + TILE_SIZE / 2 + 30 });
+        }
+    }
+    hydrantCache = { key, list };
+    return list;
+}
+function hydrantNear(x, y) {
+    const range = isReal() ? 230 : 300;
+    return hydrants().some(h => Math.hypot(h.x - x, h.y - y) < range);
+}
+// Water for a crew to spray: hooked to a hydrant, or water still in the tank
+function engineHasWater(u) {
+    return u.supplied || u.water > 0;
+}
+// Ladders and tenders pump through an engine or a tender at the scene
+function sceneHasWater(inc) {
+    return state.units.some(x => x.state === 'ON_SCENE' && x.targetIncidentId === inc.id &&
+        ((x.type === 'FIRE' && engineHasWater(x)) || (x.type === 'TENDER' && x.water > 0)));
+}
+
+function updateWaterSupply(u, inc, dt) {
+    if (u.type !== 'FIRE' || u.supplied || inc.fires.length === 0) return;
+    if (!hydrantNear(u.x, u.y)) {
+        if (u.water <= 0 && !u.dryWarned) {
+            u.dryWarned = true;
+            state.stats.engineDry++;
+            spawnFloatingText(u.x, u.y - 30, 'OUT OF WATER: needs a tender', '#38bdf8');
+            radioLog(u.spec.icon, u.name, 'Tank is empty and there\'s no hydrant out here. Need a water tender!', '#38bdf8');
+        }
+        return;
+    }
+    u.hookTimer = (u.hookTimer || 0) + dt;
+    if (u.hookTimer >= 4) {
+        u.supplied = true;
+        spawnFloatingText(u.x, u.y - 30, 'Supply line established', '#38bdf8');
+        radioLog(u.spec.icon, u.name, 'Hooked to the hydrant, we have a water supply.', u.spec.accent);
+    }
+}
+
+function tenderLogic(unit, inc, dt) {
+    // Fill up every engine on scene that isn't on a hydrant
+    let pumping = false;
+    for (const e of state.units) {
+        if (e.type !== 'FIRE' || e.state !== 'ON_SCENE' || e.targetIncidentId !== inc.id || e.supplied) continue;
+        if (e.water >= 100 || unit.water <= 0) continue;
+        const amt = Math.min(18 * dt, 100 - e.water);
+        e.water += amt;
+        unit.water = Math.max(0, unit.water - amt / 6);
+        e.dryWarned = false;
+        pumping = true;
+        if (Math.random() < 0.3) state.waterStreams.push({ x1: unit.x, y1: unit.y, x2: e.x, y2: e.y, foam: false, hose: true });
+    }
+    if (unit.water <= 0 && !unit.dryWarned) {
+        unit.dryWarned = true;
+        radioLog(unit.spec.icon, unit.name, 'Tender is empty. Heading back to refill.', unit.spec.accent);
+        returnUnitToBase(unit);
+    }
+    return pumping;
+}
+
+// ---- Mass-casualty incidents and triage ----
+const TAG_COLORS = { red: '#ef4444', yellow: '#facc15', green: '#22c55e' };
+const TAG_NAMES = { red: 'IMMEDIATE', yellow: 'DELAYED', green: 'MINOR' };
+function tagFor(health) {
+    return health <= 35 ? 'red' : health <= 70 ? 'yellow' : 'green';
+}
+// Pileups and collapses hurt a lot of people at once, in all sorts of shape
+function addMciPatients(inc, kind) {
+    if (kind !== 'BRIDGE' && kind !== 'COLLAPSE') return;
+    const rng = streamRng('mci', inc.id);
+    const want = kind === 'BRIDGE' ? 6 : 5;
+    let added = 0;
+    while (inc.victims.length < want) {
+        const a = rng() * Math.PI * 2, d = 44 + rng() * 30;
+        const v = makeVictim(inc.x + Math.cos(a) * d, inc.y + Math.sin(a) * d);
+        v.health = Math.round(30 + rng() * 70);
+        inc.victims.push(v);
+        added++;
+    }
+    inc.reward += 60 * added;
+}
+function checkMci(inc) {
+    if (inc.mciChecked) return;
+    inc.mciChecked = true;
+    const need = inc.category === 'MAJOR' ? 4 : 5;
+    if (inc.victims.length < need) return;
+    inc.mci = true;
+    state.stats.mcis++;
+    radioLog('🚑', 'DISPATCH', `MCI declared at ${inc.location}: ${inc.victims.length} patients. Triage first, Immediate (red) patients to the Trauma Center.`, '#34d399');
+}
+function retag(v) {
+    if (!v.tag) return;
+    const t = tagFor(v.health);
+    if ((t === 'red' && v.tag !== 'red') || (t === 'yellow' && v.tag === 'green')) v.tag = t;
+}
+// Patients the next ambulance should take, most urgent first
+function pickPatient(inc, forBus) {
+    const ok = v => !v.trapped && !v.window && (!inc.mci || v.tag);
+    let list = inc.victims.filter(ok);
+    if (forBus) list = list.filter(v => (inc.mci ? v.tag !== 'red' : v.health > 45));
+    const order = { red: 0, yellow: 1, green: 2 };
+    list.sort((a, b) => (inc.mci ? order[a.tag] - order[b.tag] : 0) || a.health - b.health);
+    return list[0] || null;
+}
+
+// ---- Hospitals: a close general hospital and a trauma center, each can go on diversion ----
+function hospitalsList() {
+    if (isReal()) {
+        const t = REAL.trauma || REAL.hospital.pos;
+        return [
+            { key: 'general', name: 'Community Hospital', short: 'GEN', pos: { x: REAL.hospital.pos[0], y: REAL.hospital.pos[1] }, cap: 6 },
+            { key: 'trauma', name: 'the Trauma Center', short: 'TRAUMA', pos: { x: t[0], y: t[1] }, cap: 4, trauma: true }
+        ];
+    }
+    const tc = nearestRoadTile(19, 2);
+    return [
+        { key: 'general', name: 'Metro General', short: 'GEN', pos: state.hqBayPos, cap: 6 },
+        { key: 'trauma', name: "St. Luke's Trauma Center", short: 'TRAUMA', pos: { x: tc.c * TILE_SIZE + TILE_SIZE / 2, y: tc.r * TILE_SIZE + TILE_SIZE / 2 }, cap: 4, trauma: true }
+    ];
+}
+function hospState(key) {
+    if (!state.hosp) state.hosp = {};
+    if (!state.hosp[key]) state.hosp[key] = { load: 0, divertUntil: -1 };
+    return state.hosp[key];
+}
+function onDiversion(key) {
+    return hospState(key).divertUntil > state.elapsed;
+}
+function updateHospitals(dt) {
+    for (const h of hospitalsList()) {
+        const s = hospState(h.key);
+        s.load = Math.max(0, s.load - dt * h.cap / 90);
+    }
+}
+// Where this load of patients should go
+function chooseHospital(u) {
+    const list = hospitalsList();
+    const dist = h => Math.hypot(h.pos.x - u.x, h.pos.y - u.y);
+    const critical = u.patients.some(p => p.tag === 'red' || p.health <= 35);
+    const general = list[0], trauma = list[1];
+    if (critical && !onDiversion('trauma') && dist(trauma) <= dist(general) * 1.9 + 400) return trauma;
+    const open = list.filter(h => !onDiversion(h.key));
+    const pool = open.length ? open : list;
+    return pool.reduce((a, b) => (dist(a) <= dist(b) ? a : b));
+}
+function hospitalArrival(u, h) {
+    const s = hospState(h.key);
+    s.load += u.patients.length;
+    if (s.load >= h.cap && !onDiversion(h.key)) {
+        s.divertUntil = state.elapsed + 50;
+        radioLog('🏥', 'DISPATCH', `${h.name} is full and on diversion for a while. Ambulances will go to the other hospital.`, '#fbbf24');
+        spawnFloatingText(h.pos.x, h.pos.y - 30, `${h.short} ON DIVERSION`, '#fbbf24');
+    }
+}
+
+// ---- Battalion Chief: takes command at big scenes ----
+function commandActive(inc) {
+    return !!(inc.commandAt && state.elapsed - inc.commandAt < 0.6 && inc.cmdProgress >= 3);
+}
+function needsCommand(inc) {
+    return inc.category === 'MAJOR' || (inc.alarm || 0) >= 2 || !!inc.mci;
+}
+
+// ---- Mutual aid: borrow a unit from the next town over ----
+const MUTUAL_AID_COST = 400;
+const MUTUAL_AID_COOLDOWN = 60;
+function mutualAidAllowed() {
+    return state.mode === 'campaign' ? !!lvl('mutualAid', false) : true;
+}
+function mutualAidEntry() {
+    if (isReal()) return { x: REAL.hospital.pos[0], y: REAL.hospital.pos[1] };
+    const t = nearestRoadTile(0, 10);
+    return { x: t.c * TILE_SIZE + TILE_SIZE / 2, y: t.r * TILE_SIZE + TILE_SIZE / 2 };
+}
+function requestMutualAid() {
+    if (!state.running || state.paused) return;
+    const wait = Math.ceil((state.mutualAidReady || 0) - state.elapsed);
+    if (wait > 0) {
+        spawnFloatingText(state.camera.x, state.camera.y, `Mutual aid available in ${wait}s`, '#fbbf24');
+        return;
+    }
+    if (state.budget < MUTUAL_AID_COST) {
+        spawnFloatingText(state.camera.x, state.camera.y, `Need $${MUTUAL_AID_COST}!`, '#f87171');
+        sound.playFail();
+        return;
+    }
+    // Send whatever the calls are most short of
+    const types = ['FIRE', 'EMS', 'LADDER'];
+    let type = 'FIRE', most = 0;
+    for (const t of types) { const n = unansweredNeeds(t); if (n > most) { most = n; type = t; } }
+    state.budget -= MUTUAL_AID_COST;
+    state.mutualAidReady = state.elapsed + MUTUAL_AID_COOLDOWN;
+    state.stats.mutualAid++;
+    const town = isReal() ? 'Harrisburg' : 'Riverton';
+    const u = createUnit(type);
+    u.mutual = true;
+    u.homeBase = 'AID';
+    u.slot = -1;
+    const e = mutualAidEntry();
+    u.homeX = u.x = e.x;
+    u.homeY = u.y = e.y;
+    u.crew.forEach(c => { c.x = e.x; c.y = e.y; });
+    u.name = `${town} ${u.spec.short}`;
+    radioLog('🤝', 'DISPATCH', `Mutual aid requested. ${town} is sending an ${u.spec.label.toLowerCase()}.`, '#a7f3d0');
+    // Head straight for the call that needs it most
+    const target = state.incidents.filter(inc => unitHasRole(u, inc)).sort((a, b) => a.timeLeft - b.timeLeft)[0];
+    if (target) dispatchUnitTo(u, target.x, target.y, target.id);
+    updateHUD();
+    updateFleetUI();
+}
+
+// ---- Drawing ----
+function drawHydrants() {
+    if (state.camera.zoom < 0.5) return;
+    for (const h of hydrants()) {
+        if (!inView25(h.x, h.y, 20)) continue;
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.arc(h.x, h.y, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fca5a5';
+        ctx.fillRect(h.x - 5, h.y - 1, 10, 2);
+    }
+}
+
+function drawHospitals() {
+    for (const h of hospitalsList()) {
+        if (!h.trauma && !isReal()) {
+            // Metro General is part of HQ: just flag diversion there
+            if (onDiversion(h.key)) {
+                ctx.font = 'bold 12px Chakra Petch, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillText('🏥 METRO GENERAL: DIVERSION', h.pos.x, h.pos.y - 70);
+            }
+            continue;
+        }
+        if (!inView25(h.pos.x, h.pos.y, 160)) continue;
+        const x = h.pos.x + (isReal() ? 0 : 52), y = h.pos.y + (isReal() ? -46 : -48);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.beginPath(); ctx.roundRect(x - 78, y - 16, 156, 34, 9); ctx.fill();
+        ctx.strokeStyle = onDiversion(h.key) ? '#fbbf24' : '#f87171';
+        ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(x - 70, y - 5, 14, 4); ctx.fillRect(x - 65, y - 10, 4, 14);
+        ctx.textAlign = 'left';
+        ctx.font = 'bold 11px Chakra Petch, sans-serif';
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(isReal() ? (h.trauma ? 'TRAUMA CENTER ↓ I-5' : 'HOSPITAL ↓') : 'TRAUMA CENTER', x - 50, y - 1);
+        ctx.font = '600 9px Inter, sans-serif';
+        ctx.fillStyle = onDiversion(h.key) ? '#fbbf24' : '#fca5a5';
+        ctx.fillText(onDiversion(h.key) ? 'ON DIVERSION' : (h.trauma ? 'Best for red patients' : 'Closest beds'), x - 50, y + 11);
+    }
+}
+
+// A person waving from an upper window, waiting for the ladder
+function windowSpot(inc, v) {
+    if (VIEW25 && inc.building) return liftPt(v.x, v.y, currentHeight(inc.building) * 0.65);
+    return { x: v.x, y: v.y };
+}
+function drawWindowVictim(inc, v) {
+    const p = windowSpot(inc, v);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(p.x - 9, p.y - 9, 18, 18);
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(p.x - 9, p.y - 9, 18, 18);
+    ctx.fillStyle = '#fde2c8';
+    ctx.beginPath(); ctx.arc(p.x, p.y - 2, 3.5, 0, Math.PI * 2); ctx.fill();
+    const wave = Math.sin(state.elapsed * 9) * 4;
+    ctx.strokeStyle = '#fde2c8';
+    ctx.beginPath(); ctx.moveTo(p.x + 3, p.y); ctx.lineTo(p.x + 7, p.y - 7 + wave); ctx.stroke();
+    ctx.font = 'bold 10px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fde047';
+    if (!isPhone() || state.camera.zoom > 0.8) ctx.fillText('HELP! (LADDER)', p.x, p.y - 14);
+    drawProgressRing(p.x, p.y, 14, (v.ladder || 0) / 5, '#fbbf24');
+}
+
+function drawAerial(u) {
+    if (u.type !== 'LADDER' || u.state !== 'ON_SCENE' || !u.aerialTarget) return;
+    const t = u.aerialTarget;
+    const dx = t.x - u.x, dy = t.y - u.y, L = Math.hypot(dx, dy) || 1;
+    const nx = -dy / L * 3, ny = dx / L * 3;
+    ctx.strokeStyle = '#e5e7eb';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(u.x + nx, u.y + ny); ctx.lineTo(t.x + nx, t.y + ny);
+    ctx.moveTo(u.x - nx, u.y - ny); ctx.lineTo(t.x - nx, t.y - ny);
+    ctx.stroke();
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let st = 8; st < L; st += 8) {
+        const px = u.x + dx * st / L, py = u.y + dy * st / L;
+        ctx.moveTo(px + nx, py + ny); ctx.lineTo(px - nx, py - ny);
+    }
+    ctx.stroke();
+}
+
+function drawCommandMarker(inc) {
+    if (!commandActive(inc)) return;
+    ctx.font = 'bold 11px Chakra Petch, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillText('⭐ COMMAND', inc.x, inc.y - 62);
+}
+
+function drawAlarmBadge(inc) {
+    if (!inc.alarm || inc.alarm < 2 || inc.fires.length === 0) return;
+    const pulse = 0.7 + Math.sin(state.elapsed * 6) * 0.3;
+    ctx.font = 'bold 12px Chakra Petch, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = `rgba(249, 115, 22, ${pulse})`;
+    ctx.fillText(`🔥 ${ALARM_NAMES[inc.alarm].toUpperCase()}`, inc.x, inc.y - 48);
+}
+
+// Tank gauge over engines and tenders working without a hydrant
+function drawWaterGauge(u) {
+    if (!(u.type === 'FIRE' || u.type === 'TENDER') || u.state !== 'ON_SCENE' || u.supplied) return;
+    const w = 28;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.fillRect(u.x - w / 2 - 1, u.y - 30, w + 2, 6);
+    ctx.fillStyle = u.water > 25 ? '#38bdf8' : '#f87171';
+    ctx.fillRect(u.x - w / 2, u.y - 29, w * Math.max(0, u.water) / 100, 4);
+}
+
+function updateHospitalLabel() {
+    const el = document.getElementById('hospLabel');
+    if (!el) return;
+    el.innerHTML = hospitalsList().map(h => {
+        const s = hospState(h.key);
+        const div = onDiversion(h.key);
+        return `<span class="${div ? 'text-amber-300' : 'text-rose-200'}">🏥 ${h.short} ${div ? 'DIV' : Math.min(h.cap, Math.round(s.load)) + '/' + h.cap}</span>`;
+    }).join(' ');
+}
+
+// ============================================================================
 // 9. CANVAS RENDERING (Top-Down Vector City, Units, Effects, Minimap)
 // ============================================================================
 const canvas = document.getElementById('gameCanvas');
@@ -4456,6 +5087,8 @@ function render() {
         ctx.restore();
     }
 
+    drawHydrants();
+    drawHospitals();
     if (HOLIDAY) {
         if (!VIEW25) flatBuildingLights();
         drawLightDots();
@@ -4497,6 +5130,8 @@ function render() {
 
     for (const u of state.units) {
         drawUnit(u);
+        drawWaterGauge(u);
+        drawAerial(u);
     }
 
     for (const p of state.particles) {
@@ -4954,6 +5589,7 @@ function drawIncident(inc) {
     }
 
     for (const v of inc.victims) {
+        if (v.window) { drawWindowVictim(inc, v); continue; }
         // Color shows how the patient is doing
         const hc = v.health > 60 ? '#10b981' : v.health > 30 ? '#f59e0b' : '#ef4444';
         ctx.fillStyle = hc;
@@ -4972,11 +5608,24 @@ function drawIncident(inc) {
             ctx.stroke();
         }
         if (inc.santa) drawSantaHat(v.x, v.y - 5, 0.9);
+        if (v.tag) {
+            // Triage tag
+            ctx.strokeStyle = TAG_COLORS[v.tag];
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(v.x, v.y, 10.5, 0, Math.PI * 2);
+            ctx.stroke();
+        } else if (inc.mci) {
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('?', v.x + 12, v.y - 6);
+        }
 
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 10px Inter, sans-serif';
         ctx.textAlign = 'center';
-        if (!isPhone()) ctx.fillText(v.trapped ? 'TRAPPED' : '+EMS', v.x, v.y - 12);
+        if (!isPhone()) ctx.fillText(v.trapped ? 'TRAPPED' : v.tag ? TAG_NAMES[v.tag] : inc.mci ? 'TRIAGE' : '+EMS', v.x, v.y - 12);
         if (v.trapped) {
             drawProgressRing(v.x, v.y, 11, (v.extract || 0) / 4.4, '#38bdf8');
         } else {
@@ -4992,6 +5641,8 @@ function drawIncident(inc) {
     }
 
     if (inc.crowd > 0) drawCrowd(inc);
+    drawAlarmBadge(inc);
+    drawCommandMarker(inc);
 
     for (const s of inc.suspects) {
         if (s.reindeer) {
@@ -5164,8 +5815,8 @@ function drawUnit(u) {
     ctx.translate(u.x, u.y);
     ctx.rotate(u.angle);
 
-    const len = u.type === 'FIRE' || u.type === 'RESCUE' ? 38 : (u.type === 'POLICE' ? 30 : 34);
-    const wid = u.type === 'FIRE' || u.type === 'RESCUE' || u.type === 'RIOT' ? 18 : 16;
+    const len = { FIRE: 38, RESCUE: 38, POLICE: 30, LADDER: 50, TENDER: 40, MEDBUS: 48, CHIEF: 28 }[u.type] || 34;
+    const wid = { FIRE: 18, RESCUE: 18, RIOT: 18, LADDER: 18, TENDER: 18, MEDBUS: 18, CHIEF: 15 }[u.type] || 16;
 
     const L25 = VIEW25 ? vehicleLift(u.x, u.y, u.angle, 12) : null;
     ctx.fillStyle = 'rgba(0,0,0,0.4)';
@@ -5195,6 +5846,39 @@ function drawUnit(u) {
             ctx.fillRect(-len / 2 + 4 + k * 8, -wid / 2 + 2, 6, 3);
             ctx.fillRect(-len / 2 + 4 + k * 8, wid / 2 - 5, 6, 3);
         }
+    } else if (u.type === 'LADDER') {
+        // Bedded aerial ladder along the whole truck
+        ctx.strokeStyle = '#e5e7eb';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-len / 2 + 2, -4); ctx.lineTo(len / 2 - 12, -4);
+        ctx.moveTo(-len / 2 + 2, 4); ctx.lineTo(len / 2 - 12, 4);
+        for (let k = -len / 2 + 5; k < len / 2 - 12; k += 5) { ctx.moveTo(k, -4); ctx.lineTo(k, 4); }
+        ctx.stroke();
+    } else if (u.type === 'TENDER') {
+        // Water tank
+        ctx.fillStyle = '#a5f3fc';
+        ctx.beginPath();
+        ctx.roundRect(-len / 2 + 3, -wid / 2 + 3, len - 16, wid - 6, 6);
+        ctx.fill();
+        ctx.fillStyle = '#0e7490';
+        ctx.font = 'bold 7px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('H2O', -4, 0);
+        ctx.textBaseline = 'alphabetic';
+    } else if (u.type === 'MEDBUS') {
+        // Windows and a green stripe
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(-len / 2 + 2, -1.5, len - 12, 3);
+        ctx.fillStyle = '#334155';
+        for (let k = 0; k < 5; k++) {
+            ctx.fillRect(-len / 2 + 4 + k * 7, -wid / 2 + 2, 5, 3);
+            ctx.fillRect(-len / 2 + 4 + k * 7, wid / 2 - 5, 5, 3);
+        }
+    } else if (u.type === 'CHIEF') {
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(-len / 2 + 2, -1.5, len - 8, 3);
     } else if (u.type === 'RIOT') {
         // Armored van: grille bars over the windows
         ctx.strokeStyle = '#a5b4fc';
@@ -5748,6 +6432,7 @@ function updateHUD() {
     document.getElementById('windLabel').textContent = `WIND ${arrows[dirIdx]} ${Math.round(Math.hypot(w.x, w.y) * 0.6)}mph`;
     const wx = WEATHER[state.weather.type];
     document.getElementById('weatherLabel').textContent = `${wx.icon} ${wx.label}`;
+    updateHospitalLabel();
     document.getElementById('hudRep').textContent = `${Math.round(state.reputation)}%`;
     document.getElementById('hudRep').className = `font-display font-bold text-sm sm:text-base leading-tight ${
         state.reputation > 50 ? 'text-emerald-400' : (state.reputation > 25 ? 'text-amber-400' : 'text-rose-500')
@@ -5873,12 +6558,16 @@ function attachLongPress(card, u) {
 }
 
 // ---- Fleet dock: one expandable card per unit type, available units listed first ----
-const GROUP_ORDER = ['FIRE', 'EMS', 'POLICE', 'TOW', 'RESCUE', 'RIOT'];
-const GROUP_LABELS = { FIRE: 'Engines', EMS: 'Ambulances', POLICE: 'Patrol', TOW: 'Tow', RESCUE: 'Rescue', RIOT: 'Riot' };
+const GROUP_ORDER = ['FIRE', 'LADDER', 'TENDER', 'EMS', 'MEDBUS', 'POLICE', 'TOW', 'RESCUE', 'RIOT', 'CHIEF'];
+const GROUP_LABELS = { FIRE: 'Engines', EMS: 'Ambulances', POLICE: 'Patrol', TOW: 'Tow', RESCUE: 'Rescue', RIOT: 'Riot', LADDER: 'Ladders', TENDER: 'Tenders', MEDBUS: 'Med Bus', CHIEF: 'Command' };
 const EMPTY_GROUP_NOTE = {
     TOW: 'No tow trucks yet — crashes and majors can\'t clear without one',
     RESCUE: 'No Heavy Rescue yet — engines can still cut people out, just slower',
-    RIOT: 'No Riot Control yet — Patrol can contain a riot, but the crowd takes a long time to tire out'
+    RIOT: 'No Riot Control yet — Patrol can contain a riot, but the crowd takes a long time to tire out',
+    LADDER: 'No ladder truck yet — engines can barely reach upper-floor fires, and window rescues take ages',
+    TENDER: 'No water tender yet — engines away from hydrants run dry after a few seconds of spraying',
+    MEDBUS: 'No Medical Bus yet — it carries 8 walking-wounded patients at once from a mass-casualty scene',
+    CHIEF: 'No Battalion Chief yet — Command speeds up every unit at majors, big fires and MCIs'
 };
 const STATE_RANK = { IDLE: 0, RETURNING: 1, ON_SCENE: 2, RESPONDING: 3, TRANSPORTING: 4 };
 const STATE_LABEL = { IDLE: 'Available', RETURNING: 'Returning', ON_SCENE: 'On scene', RESPONDING: 'En route', TRANSPORTING: 'Transporting' };
@@ -6002,6 +6691,16 @@ function updateFleetUI() {
                 state.buyHome = state.buyHome === 'S2' ? 'HQ' : 'S2';
                 updateFleetUI();
             }, 'border-violet-600/70');
+    }
+
+    if (mutualAidAllowed()) {
+        const wait = Math.ceil((state.mutualAidReady || 0) - state.elapsed);
+        dockBtn(state.budget >= MUTUAL_AID_COST && wait <= 0, `
+            <span class="text-base">🤝</span>
+            <div class="text-left">
+                <div class="text-[10px] font-display font-bold uppercase leading-none">Mutual Aid</div>
+                <div class="text-[10px] font-bold text-emerald-300 leading-tight">${wait > 0 ? 'in ' + wait + 's' : '$' + MUTUAL_AID_COST}</div>
+            </div>`, requestMutualAid, 'border-emerald-600/70');
     }
 
     container.scrollLeft = scroll;
@@ -6347,6 +7046,8 @@ function startGame() {
     state.sleigh = null;
     state.sleighTimer = 35;
     state.sleighN = 0;
+    state.hosp = {};
+    state.mutualAidReady = 0;
     state.floatingTexts = [];
     state.elapsed = 0;
     state.resolvedCount = 0;
@@ -6683,6 +7384,8 @@ document.getElementById('btnRestart').addEventListener('click', () => {
     state.sleigh = null;
     state.sleighTimer = 35;
     state.sleighN = 0;
+    state.hosp = {};
+    state.mutualAidReady = 0;
     state.floatingTexts = [];
     state.selectedUnitId = null;
     state.bannerTimer = 0;
@@ -6788,7 +7491,7 @@ const CAMPAIGN_KEY = 'hti_dispatch_campaign_v1';
 const CHAPTERS = [
     { n: 1, name: 'Probation', blurb: 'Learn each unit, one at a time.', unlockStars: 0 },
     { n: 2, name: 'Growing City', blurb: 'Wind, fuel, a second station and gridlock.', unlockStars: 8 },
-    { n: 3, name: 'Under Pressure', blurb: 'Fog, heat and hazmat.', soon: true },
+    { n: 3, name: 'Big City', blurb: 'Ladders, multi-alarm fires and mass casualties.', unlockStars: 16 },
     { n: 4, name: 'Chief', blurb: 'The Big One.', soon: true }
 ];
 
@@ -6797,7 +7500,9 @@ const RANKS = [
     { stars: 4, name: 'Firefighter' },
     { stars: 10, name: 'Engineer' },
     { stars: 16, name: 'Lieutenant' },
-    { stars: 22, name: 'Captain' }
+    { stars: 22, name: 'Captain' },
+    { stars: 28, name: 'Battalion Chief' },
+    { stars: 34, name: 'Fire Chief' }
 ];
 
 const avgOf = arr => (arr && arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null);
@@ -6826,7 +7531,7 @@ const LEVELS = [
         categories: { FIRE: 1 }, priorities: { 2: 1, 3: 1 },
         spawn: { first: 22, every: [24, 30], concurrent: 2 }, firstCall: 'FIRE', noExtraVictims: true,
         weather: 'CLEAR', wind: [4, 10], clock: [10, 12], cars: 12,
-        spreadMult: 1.6, drainMult: 1, timeMult: 1.2, fuelStart: 100, majors: [],
+        alarmMult: 1.8, spreadMult: 1.6, drainMult: 1, timeMult: 1.2, fuelStart: 100, majors: [],
         goal: { type: 'resolve', n: 4, label: 'Put out 4 fires' },
         bonus: [
             { label: 'No fire spreads', test: c => c.s.firesSpread === 0 },
@@ -6845,8 +7550,8 @@ const LEVELS = [
         categories: { MEDICAL: 1 }, priorities: { 1: 1, 2: 2, 3: 1 },
         spawn: { first: 20, every: [20, 26], concurrent: 2 }, firstCall: 'MEDICAL',
         weather: 'CLEAR', wind: [4, 12], clock: [12, 14], cars: 14,
-        spreadMult: 1, drainMult: 1, timeMult: 1.1, fuelStart: 100, majors: [],
-        goal: { type: 'deliver', n: 4, label: 'Deliver 4 patients to Metro General' },
+        alarmMult: 1.8, spreadMult: 1, drainMult: 1, timeMult: 1.1, fuelStart: 100, majors: [],
+        goal: { type: 'deliver', n: 4, label: 'Deliver 4 patients to a hospital' },
         bonus: [
             { label: 'Every patient delivered above 50% health', test: c => c.s.livesSaved > 0 && c.s.minDelivered >= 50 },
             { label: 'No lives lost', test: c => c.s.livesLost === 0 }
@@ -6863,7 +7568,7 @@ const LEVELS = [
         categories: { POLICE: 1 }, priorities: { 1: 1, 2: 2, 3: 1 },
         spawn: { first: 18, every: [18, 24], concurrent: 2 }, firstCall: 'POLICE', noExtraVictims: true,
         weather: 'CLEAR', wind: [4, 14], clock: [14, 17], cars: 22,
-        spreadMult: 1, drainMult: 1, timeMult: 1.1, fuelStart: 100, majors: [],
+        alarmMult: 1.8, spreadMult: 1, drainMult: 1, timeMult: 1.1, fuelStart: 100, majors: [],
         goal: { type: 'arrests', n: 5, label: 'Make 5 arrests' },
         bonus: [
             { label: 'No calls failed', test: c => c.failed === 0 },
@@ -6881,7 +7586,7 @@ const LEVELS = [
         categories: { CRASH: 3, MEDICAL: 1, FIRE: 1 }, priorities: { 1: 1, 2: 2, 3: 1 },
         spawn: { first: 22, every: [22, 28], concurrent: 3 }, firstCall: 'CRASH',
         weather: 'CLEAR', wind: [6, 16], clock: [15, 18], cars: 18,
-        spreadMult: 1.2, drainMult: 1, timeMult: 1.15, fuelStart: 100, majors: [],
+        alarmMult: 1.8, spreadMult: 1.2, drainMult: 1, timeMult: 1.15, fuelStart: 100, majors: [],
         goal: { type: 'crashes', n: 3, label: 'Clear 3 crashes' },
         bonus: [
             { label: 'Traffic secured at every crash you clear', test: c => c.s.crashesCleared > 0 && c.s.crashesSecured >= c.s.crashesCleared },
@@ -6902,7 +7607,7 @@ const LEVELS = [
         categories: { FIRE: 3, MEDICAL: 1 }, priorities: { 1: 1, 2: 2, 3: 1 },
         spawn: { first: 18, every: [16, 22], concurrent: 4 }, firstCall: 'FIRE',
         weather: 'CLEAR', wind: [28, 36], clock: [13, 16], cars: 14,
-        spreadMult: 0.9, drainMult: 1, timeMult: 1, fuelStart: 100, majors: [],
+        alarmMult: 1.25, spreadMult: 0.9, drainMult: 1, timeMult: 1, fuelStart: 100, majors: [],
         goal: { type: 'survive', minRep: 1, label: 'Survive the 5-minute shift' },
         bonus: [
             { label: 'No buildings lost', test: c => c.s.buildingsLost === 0 },
@@ -6920,7 +7625,7 @@ const LEVELS = [
         categories: { FIRE: 1, MEDICAL: 1, CRASH: 1, POLICE: 1 }, priorities: { 1: 1, 2: 2, 3: 1 },
         spawn: { first: 18, every: [17, 23], concurrent: 4 }, firstCall: 'MEDICAL',
         weather: null, wind: [8, 24], clock: [11, 15], cars: 16,
-        spreadMult: 1, drainMult: 1, timeMult: 1, fuelStart: 40, majors: [],
+        alarmMult: 1.25, spreadMult: 1, drainMult: 1, timeMult: 1, fuelStart: 40, majors: [],
         goal: { type: 'resolve', n: 8, label: 'Clear 8 calls' },
         bonus: [
             { label: 'No unit runs out of fuel', test: c => c.s.ranDry === 0 },
@@ -6938,7 +7643,7 @@ const LEVELS = [
         categories: { FIRE: 1, MEDICAL: 1, CRASH: 1, POLICE: 1 }, priorities: { 1: 1, 2: 2, 3: 1 },
         spawn: { first: 18, every: [18, 24], concurrent: 4 }, firstCall: 'FIRE', zone: 'east',
         weather: null, wind: [8, 26], clock: [12, 17], cars: 16,
-        spreadMult: 1, drainMult: 1, timeMult: 1, fuelStart: 100, majors: [],
+        alarmMult: 1.25, spreadMult: 1, drainMult: 1, timeMult: 1, fuelStart: 100, majors: [],
         goal: { type: 'station', n: 8, label: 'Build Station 2 and clear 8 calls' },
         bonus: [
             { label: 'Station 2 open within the first 2:00', test: c => c.s.station2At !== null && c.s.station2At <= 120 },
@@ -6956,7 +7661,7 @@ const LEVELS = [
         categories: { FIRE: 1, MEDICAL: 1, CRASH: 1.6, POLICE: 1 }, priorities: { 1: 2, 2: 2, 3: 1 },
         spawn: { first: 15, every: [13, 17], concurrent: 4 }, firstCall: 'CRASH',
         weather: null, wind: [8, 26], clock: [16, 19], cars: 32,
-        spreadMult: 1, drainMult: 1, timeMult: 1, fuelStart: 100, majors: [{ at: 180, kind: 'BRIDGE' }],
+        alarmMult: 1.25, spreadMult: 1, drainMult: 1, timeMult: 1, fuelStart: 100, majors: [{ at: 180, kind: 'BRIDGE' }],
         goal: { type: 'survive', minRep: 60, label: 'Finish with reputation at 60% or higher' },
         bonus: [
             { label: 'No P1 calls failed', test: c => c.s.p1Failed === 0 },
@@ -6965,6 +7670,84 @@ const LEVELS = [
         hints: [
             [3, 'Send a Patrol car ahead of the others through busy streets.'],
             [150, 'Heads up: reports of trouble building on the bridges.']
+        ]
+    },
+
+    // ---------------- CHAPTER 3: BIG CITY ----------------
+    {
+        id: 9, chapter: 3, name: 'Truck Company', icon: '🪜',
+        briefing: "Downtown is all office towers, and today they're burning. Hand lines from the street can't reach the upper floors. You've got a ladder truck: put it up for the people at the windows, then hit the top floors with the master stream.",
+        duration: 330, budget: 1100, fleet: ['FIRE', 'FIRE', 'EMS', 'LADDER'], buy: ['FIRE', 'EMS', 'LADDER', 'TOW'], maxFleet: 7, upgrades: true, station2: false,
+        categories: { FIRE: 3, MEDICAL: 1 }, priorities: { 1: 2, 2: 2, 3: 1 }, tallFires: 0.8, windows: 0.9,
+        spawn: { first: 22, every: [20, 26], concurrent: 3 }, firstCall: 'FIRE',
+        weather: 'CLEAR', wind: [8, 18], clock: [10, 14], cars: 16,
+        alarmMult: 1.1, spreadMult: 1.1, drainMult: 1, timeMult: 1.1, fuelStart: 100, majors: [],
+        goal: { type: 'windows', n: 3, label: 'Rescue 3 people from upper floors' },
+        bonus: [
+            { label: 'No fire reaches a 3rd alarm', test: c => c.s.thirdAlarms === 0 },
+            { label: 'No lives lost', test: c => c.s.livesLost === 0 }
+        ],
+        hints: [
+            [3, 'Open the Ladders card. A ladder truck reaches upper-floor fires and people at the windows.'],
+            [40, 'The ladder needs water to spray: an engine hooked to a hydrant (the red dots), or a tender.'],
+            [100, 'A ladder crew also vents the roof, which slows a fire\'s growth.']
+        ]
+    },
+    {
+        id: 10, chapter: 3, name: 'Second Alarm', icon: '🚒',
+        briefing: "Dry spell on the east side, and half those new streets don't have hydrants yet. Fires left to burn go to a second alarm, then a third. Keep the water flowing: the tender refills engines out where there's no hydrant.",
+        duration: 360, budget: 1400, fleet: ['FIRE', 'FIRE', 'EMS', 'TENDER'], buy: ['FIRE', 'EMS', 'TENDER', 'LADDER', 'POLICE', 'TOW'], maxFleet: 8, upgrades: true, station2: true,
+        categories: { FIRE: 3, CRASH: 1, MEDICAL: 1 }, priorities: { 1: 1, 2: 2, 3: 1 }, zone: 'east',
+        spawn: { first: 18, every: [18, 24], concurrent: 4 }, firstCall: 'FIRE',
+        weather: 'CLEAR', wind: [16, 30], clock: [13, 17], cars: 16,
+        alarmMult: 0.85, spreadMult: 1, drainMult: 1, timeMult: 1, fuelStart: 100, majors: [],
+        goal: { type: 'resolve', n: 8, label: 'Clear 8 calls' },
+        bonus: [
+            { label: 'No fire reaches a 3rd alarm', test: c => c.s.thirdAlarms === 0 },
+            { label: 'No engine runs out of water', test: c => c.s.engineDry === 0 }
+        ],
+        hints: [
+            [3, 'Red dots on the map are hydrants. Engines near one hook up and never run dry.'],
+            [45, 'Out past the hydrants, send the Water Tender with the engines. It refills them on scene.'],
+            [120, 'Station 2 is open for building. It puts engines much closer to the east side.']
+        ]
+    },
+    {
+        id: 11, chapter: 3, name: 'Mass Casualty', icon: '🩺',
+        briefing: "Ice on the bridges and a building that's been creaking all week. When a scene has more patients than ambulances, it's an MCI: triage first, tag everyone, send the Immediates to the Trauma Center and load the walking wounded on the Medical Bus.",
+        duration: 390, budget: 1500, fleet: ['EMS', 'EMS', 'FIRE', 'POLICE', 'MEDBUS'], buy: ['EMS', 'MEDBUS', 'FIRE', 'POLICE', 'TOW', 'RESCUE'], maxFleet: 8, upgrades: true, station2: true,
+        categories: { MEDICAL: 2, CRASH: 2, FIRE: 1 }, priorities: { 1: 1, 2: 2, 3: 1 },
+        spawn: { first: 25, every: [22, 28], concurrent: 3 }, firstCall: 'CRASH',
+        weather: 'RAIN', wind: [8, 20], clock: [7, 10], cars: 22,
+        alarmMult: 1.2, spreadMult: 1.1, drainMult: 1, timeMult: 1.1, fuelStart: 100, majors: [{ at: 40, kind: 'BRIDGE' }, { at: 170, kind: 'COLLAPSE' }],
+        goal: { type: 'deliver', n: 16, label: 'Deliver 16 patients' },
+        bonus: [
+            { label: 'Every critical patient goes to the Trauma Center', test: c => c.s.redsTrauma > 0 && c.s.redsElsewhere === 0 },
+            { label: 'Clear both major incidents', test: c => c.s.majorsCleared >= 2 }
+        ],
+        hints: [
+            [3, 'At an MCI your medics tag every patient first: red Immediate, yellow Delayed, green Minor.'],
+            [50, 'The Medical Bus takes 8 yellow and green patients at once. Save the ambulances for the reds.'],
+            [150, 'Watch the hospital line under the map. A full hospital goes on diversion for a while.']
+        ]
+    },
+    {
+        id: 12, chapter: 3, name: 'Command', icon: '⭐',
+        briefing: "Everything at once: towers, alarms, a mass casualty, and not enough of anything. Put the Battalion Chief in command at the big scenes, and when you run out of rigs, call the next town for mutual aid.",
+        duration: 420, budget: 1800, fleet: ['FIRE', 'FIRE', 'LADDER', 'EMS', 'EMS', 'POLICE', 'CHIEF'], buy: ['FIRE', 'LADDER', 'TENDER', 'EMS', 'MEDBUS', 'POLICE', 'TOW', 'CHIEF'], maxFleet: 8, upgrades: true, station2: true,
+        categories: { FIRE: 2, MEDICAL: 1, CRASH: 1, POLICE: 1 }, priorities: { 1: 2, 2: 2, 3: 1 }, tallFires: 0.4, mutualAid: true,
+        spawn: { first: 16, every: [15, 20], concurrent: 5 }, firstCall: 'FIRE',
+        weather: null, wind: [10, 26], clock: [16, 20], cars: 26,
+        alarmMult: 1, spreadMult: 1, drainMult: 1, timeMult: 1, fuelStart: 100, majors: [{ at: 120, kind: 'COLLAPSE' }, { at: 280, kind: 'BRIDGE' }],
+        goal: { type: 'survive', minRep: 55, label: 'Finish with reputation at 55% or higher' },
+        bonus: [
+            { label: 'Clear both major incidents', test: c => c.s.majorsCleared >= 2 },
+            { label: 'Finish with reputation at 80% or higher', test: c => c.rep >= 80 }
+        ],
+        hints: [
+            [3, 'Send the Battalion Chief to the biggest scene. Once Command is set, every unit there works 25% faster.'],
+            [60, 'Out of units? 🤝 Mutual Aid in the dock borrows one from the next town for $400.'],
+            [110, 'Big trouble brewing downtown. Get the Chief ready.']
         ]
     }
 ];
@@ -7030,6 +7813,7 @@ function goalProgress() {
     if (g.type === 'deliver') return { cur: s.livesSaved, n: g.n };
     if (g.type === 'arrests') return { cur: s.arrests, n: g.n };
     if (g.type === 'crashes') return { cur: s.crashesCleared, n: g.n };
+    if (g.type === 'windows') return { cur: s.windowRescues, n: g.n };
     return null;
 }
 function campaignGoalMet(final) {
@@ -7432,6 +8216,10 @@ function prepareRealMap(d) {
     R.namedCrossings = d.namedCrossings.map(i => R.nodes[i]);
     R.lights = d.lights.map(i => R.nodes[i]);
     R.motorway = R.edges.filter(e => e.cls === 0);
+    // Trauma center: down the freeway, off the southern edge of the map
+    let southmost = null;
+    for (const e of R.motorway) for (const ni of [e.a, e.b]) { const n = R.nodes[ni]; if (!southmost || n.y > southmost.y) southmost = n; }
+    R.trauma = southmost ? [southmost.x, southmost.y] : null;
     R.minimap = null;
     return R;
 }
@@ -8053,8 +8841,18 @@ setView25(VIEW25);
 // ============================================================================
 // VERSION & WHAT'S NEW
 // ============================================================================
-const GAME_VERSION = '1.8';
+const GAME_VERSION = '1.9';
 const CHANGELOG = [
+    { v: '1.9', title: 'Big City Update', items: [
+        'Ladder trucks: rescue people from upper-floor windows, master streams on high-rise fires, and roof ventilation.',
+        'Multi-alarm fires: fires left burning go to a 2nd and 3rd Alarm, with more fire, more patients and more time.',
+        'Water supply: engines carry limited water. Hook up to a hydrant, or bring a Water Tender where there are none (like rural Coburg).',
+        'Mass-casualty incidents: triage every patient (red, yellow, green), then move the reds first. New Medical Bus carries 8.',
+        'Two hospitals: the closest one and a Trauma Center for critical patients. Full hospitals go on diversion.',
+        'Battalion Chief: takes command at big scenes and speeds up every unit there.',
+        'Mutual aid: borrow a unit from the next town when you run out.',
+        'Campaign Chapter 3, Big City: Truck Company, Second Alarm, Mass Casualty and Command. New ranks up to Fire Chief.'
+    ] },
     { v: '1.8', title: 'Holiday Update 🎄', items: [
         'Snow on the ground, snowy rooftops, frozen rivers and plowed snowbanks on Metro City and Coburg.',
         'Snowfall weather: icy roads slow units and cause more crashes, and people out in the cold get worse faster.',

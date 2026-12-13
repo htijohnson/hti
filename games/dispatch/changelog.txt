@@ -1,6 +1,6 @@
 METRO DISPATCH: FIRST RESPONDERS — CHANGELOG
 a game by Head Trauma, inc.
-Updated 2026-12-11 — current version: v1.8
+Updated 2026-12-11 — current version: v1.9
 
 VERSIONS (shown in the game under "What's New" on the title screen)
      v1.0  First release (the original index.html)
@@ -12,6 +12,7 @@ VERSIONS (shown in the game under "What's New" on the title screen)
      v1.6  Arcade accounts ........... section 11
      v1.7  2.5D view ................. section 12
      v1.8  Holiday Update ............ section 13
+     v1.9  Big City Update ........... section 14
 
 From: the original index.html (2,954 lines)
 To:   the updated dispatch.html (served at /hti/games/dispatch.html)
@@ -608,3 +609,52 @@ New files (in /hti/games/dispatch/maps/):
      hat on the title, holiday greeting and candy-stripe Start button.
 13.10 Arcade page: Dispatch card gets a holiday icon, tag, description
      and new cover art (games/covers/dispatch_xmas.svg) in the season.
+
+=====================================================================
+14. BIG CITY UPDATE (v1.9) - in every mode, including the campaign
+=====================================================================
+14.1 New units: Ladder Truck ($900), Water Tender ($500), Medical Bus
+     ($750, carries 8), Battalion Chief ($600). Dock cards, crews,
+     vehicle art and radio chirps for each.
+14.2 High-rises: offices and towers (the tall 2.5D buildings) burn on
+     the upper floors. Engines from the street do 25% damage up there.
+     People can be trapped at windows: the Ladder raises its aerial and
+     brings them down (an engine crew can do it on the stairs, slowly,
+     once the fire is out). The Ladder's master stream needs water from
+     an engine or tender on scene; its second crew vents the roof, which
+     slows the fire's growth.
+14.3 Multi-alarm fires: building fires start as a 1st Alarm. Burning
+     uncontrolled (P1 55s, P2 70s, P3 95s; faster in wind) strikes the
+     next alarm: +2 fire spots, maybe another patient, +70s on the
+     clock, +$250 reward. Being fought, vented or under Command slows
+     it. Campaign chapters 1-2 escalate slower.
+14.4 Water supply: engines carry ~10 seconds of spraying. Hydrants (red
+     dots): every corner west of the river in Metro City, every other
+     corner on the east side; in Coburg, along streets in town but none
+     out in the countryside. Near one, an engine hooks up in 4 seconds
+     and never runs dry. The Water Tender refills engines on scene.
+     Engines and tenders refill at the station.
+14.5 Mass-casualty incidents: 5+ patients (4+ at a major). Pileups and
+     collapses now have 5-6 patients in mixed condition. Medics triage
+     everyone first: red Immediate, yellow Delayed, green Minor
+     (untagged patients get worse 20% faster), then load reds first.
+     The Medical Bus takes yellows and greens.
+14.6 Hospitals: Metro General (at HQ) and St. Luke's Trauma Center
+     (north-east); in Coburg, Community Hospital (Coburg Road south) and
+     the Trauma Center (down I-5). Critical patients go to the trauma
+     center when it's reasonably close (pays 1.4x; 0.8x elsewhere).
+     Each hospital fills up and goes on diversion for 50 s; status shows
+     under the minimap and on the map.
+14.7 Battalion Chief: at majors, 2nd/3rd-alarm fires and MCIs, sets up
+     Command in 3 s: every unit there works 25% faster, triage is 50%
+     faster, the fire's alarm clock runs 40% slower.
+14.8 Mutual aid: dock button, $400, once a minute (Free Play, Daily,
+     Real Life; campaign Level 12). A neighboring town (Riverton, or
+     Harrisburg on the Coburg map) sends the engine, ambulance or ladder
+     your calls are most short of; it leaves when its work is done and
+     doesn't count toward the fleet limit.
+14.9 Campaign Chapter 3 "Big City" (16 stars to unlock): 9 Truck
+     Company, 10 Second Alarm, 11 Mass Casualty, 12 Command. New ranks:
+     Battalion Chief (28 stars) and Fire Chief (34). Level 2's goal now
+     says "a hospital".
+14.10 Manual, What's New v1.9.
