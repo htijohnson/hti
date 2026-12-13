@@ -1,6 +1,6 @@
 METRO DISPATCH: FIRST RESPONDERS — CHANGELOG
 a game by Head Trauma, inc.
-Updated 2026-12-11 — current version: v1.7
+Updated 2026-12-11 — current version: v1.8
 
 VERSIONS (shown in the game under "What's New" on the title screen)
      v1.0  First release (the original index.html)
@@ -11,6 +11,7 @@ VERSIONS (shown in the game under "What's New" on the title screen)
      v1.5  Heavy Rescue & Riots ...... sections 9-10
      v1.6  Arcade accounts ........... section 11
      v1.7  2.5D view ................. section 12
+     v1.8  Holiday Update ............ section 13
 
 From: the original index.html (2,954 lines)
 To:   the updated dispatch.html (served at /hti/games/dispatch.html)
@@ -570,3 +571,40 @@ New files (in /hti/games/dispatch/maps/):
 12.8 Drawing only: the simulation, tapping, minimap, campaign and
      leaderboards are unchanged.
 12.9 Tested first as games/betadispatch.html, which is still online.
+
+=====================================================================
+13. HOLIDAY UPDATE (v1.8)
+=====================================================================
+13.1 Holiday theme, like Grove Defender: on automatically Dec 1 to
+     Jan 6 (Pacific time); "Holiday Theme" switch on the title screen.
+     The Daily Challenge follows the calendar so everyone gets the same
+     calls that day.
+13.2 Winter map (both maps, 2.5D and flat): snow-covered ground and
+     parks, snowy roofs tinted by the roof underneath, frozen river with
+     ice floes, plowed snowbanks along the roads, snowy pine trees,
+     snowmen, and a Town Christmas Tree with lights and a star.
+13.3 Christmas lights on about a third of the buildings; they twinkle
+     and glow at night.
+13.4 SNOW weather (replaces rain and heat waves in the season): units
+     slower on icy roads, more crashes and medical calls, fires spread
+     a bit slower, patients get worse a bit faster. Snowfall overlay.
+     Campaign levels with locked rain or heat show snow instead.
+13.5 Holiday calls in every mode (about 45% of calls in the season):
+     Fire: Christmas Tree Fire (burns hot, spreads fast, usually someone
+     hurt), Overloaded Light Display, Chimney Fire.
+     Medical: Cold Exposure (patient worsens 1.6x faster), Fall From
+     Ladder Hanging Lights, Mall Santa Fainted, Too Many Cookies.
+     Crash: Black Ice Pileup (three cars), Snowplow Collision, Slid Into
+     a Snowbank. Police: Present Thief, Porch Pirate, Runaway Reindeer
+     (a fast reindeer for Patrol to corral).
+13.6 Holiday majors: Snow-Load Roof Collapse, Black Ice (Bridge/I-5)
+     Pileup, Toy Store Stampede (the riot, Free Play).
+13.7 Santa's sleigh flies over every minute or two (seeded, so the
+     Daily is fair). Tap it for a $100 present, with a ho-ho-ho.
+13.8 Wreaths and roof lights on engines, ambulances, tow and rescue
+     trucks; reindeer antlers and a red nose on patrol cars and riot
+     vans; Santa hats on crews and some people in the street.
+13.9 Christmas title screen: falling snow, a string of lights, a Santa
+     hat on the title, holiday greeting and candy-stripe Start button.
+13.10 Arcade page: Dispatch card gets a holiday icon, tag, description
+     and new cover art (games/covers/dispatch_xmas.svg) in the season.

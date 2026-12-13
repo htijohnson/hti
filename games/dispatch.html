@@ -16,6 +16,24 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        /* ---- Holiday theme (title screen) ---- */
+        body:not(.holiday) .xmas-only { display: none !important; }
+        body.holiday #titleScreen {
+            background: radial-gradient(ellipse at 20% 0%, rgba(220, 38, 38, 0.28), transparent 55%),
+                        radial-gradient(ellipse at 85% 100%, rgba(22, 163, 74, 0.28), transparent 55%),
+                        rgba(2, 6, 23, 0.92);
+        }
+        .xmas-lights { display: flex; justify-content: space-between; width: 100%; max-width: 22rem; height: 18px; margin: 0 auto;
+            background: radial-gradient(ellipse at 50% -40%, transparent 60%, rgba(148, 163, 184, 0.7) 61%, transparent 64%) 0 0 / 44px 14px repeat-x; }
+        .xmas-lights span { width: 8px; height: 12px; border-radius: 50% 50% 45% 45%; margin-top: 5px; animation: xmasTwinkle 1.6s infinite; }
+        .xmas-lights span:nth-child(4n+1) { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+        .xmas-lights span:nth-child(4n+2) { background: #22c55e; box-shadow: 0 0 8px #22c55e; animation-delay: .4s; }
+        .xmas-lights span:nth-child(4n+3) { background: #facc15; box-shadow: 0 0 8px #facc15; animation-delay: .8s; }
+        .xmas-lights span:nth-child(4n) { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; animation-delay: 1.2s; }
+        @keyframes xmasTwinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+        .xmas-hat { position: absolute; left: -0.55em; top: -0.72em; width: 1.05em; transform: rotate(-24deg); pointer-events: none; }
+        body.holiday #btnStartGame { box-shadow: 0 0 0 3px #f8fafc, 0 0 0 6px #16a34a, 0 10px 30px rgba(220, 38, 38, 0.35); }
+        body.holiday #titleScreen h1 .text-rose-500 { color: #ef4444; text-shadow: 0 0 18px rgba(239, 68, 68, 0.55); }
         * {
             box-sizing: border-box;
             user-select: none;
@@ -317,7 +335,9 @@
 
     <!-- TITLE SCREEN OVERLAY -->
     <div id="titleScreen" class="fixed inset-0 z-40 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-between p-4 sm:p-6 overflow-y-auto">
+        <canvas id="titleSnow" class="xmas-only fixed inset-0 w-full h-full pointer-events-none"></canvas>
         <div class="w-full max-w-xl my-auto flex flex-col items-center text-center gap-4 sm:gap-5">
+            <div class="xmas-only xmas-lights" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
             <!-- Strobe Badge -->
             <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-slate-700 siren-bg text-xs font-display font-bold tracking-widest uppercase text-slate-200">
                 <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
@@ -328,11 +348,12 @@
             <!-- Title -->
             <div>
                 <h1 class="font-display font-bold text-4xl sm:text-6xl tracking-tight text-white uppercase drop-shadow-lg">
-                    METRO <span class="text-rose-500">DISPATCH</span>
+                    <span class="relative inline-block">M<svg class="xmas-only xmas-hat" viewBox="0 0 40 34" aria-hidden="true"><path d="M4 26 L33 24 L24 4 Q14 0 4 26Z" fill="#dc2626"/><rect x="1" y="23" width="36" height="8" rx="4" fill="#f8fafc"/><circle cx="25" cy="5" r="4.5" fill="#f8fafc"/></svg></span>ETRO <span class="text-rose-500">DISPATCH</span>
                 </h1>
                 <p class="font-display font-semibold text-sm sm:text-lg tracking-widest uppercase text-sky-400 mt-1">
                     First Responders • City Emergency RTS
                 </p>
+                <p class="xmas-only font-display font-bold text-xs sm:text-sm tracking-widest uppercase text-emerald-300 mt-1.5">🎄 Happy Holidays • Drive safe on the ice 🎄</p>
                 <p class="text-xs sm:text-sm font-semibold text-amber-400/90 mt-1.5 tracking-wide">
                     a game by Head Trauma, inc.
                 </p>
@@ -352,6 +373,7 @@
                 </div>
                 <button id="btnAccount" class="shrink-0 px-3 py-2 min-h-[36px] rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-display font-bold text-[11px] uppercase tracking-wider transition">Sign in</button>
             </div>
+            <button id="btnHoliday" class="px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-emerald-700/70 text-emerald-200 font-display font-bold text-[11px] uppercase tracking-wider transition active:scale-95">❄️ Holiday Theme: On</button>
 
             <!-- Campaign -->
             <button id="btnCampaign" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-violet-700 to-indigo-700 hover:from-violet-600 hover:to-indigo-600 active:scale-[0.98] border border-violet-400/50 shadow-lg shadow-violet-700/30 flex items-center justify-between gap-3 transition">
@@ -763,6 +785,7 @@
                     <p>Every victim has a health bar that drains while they wait: <span class="text-emerald-400">green</span> → <span class="text-amber-400">amber</span> → <span class="text-rose-400">red</span> (blinking means critical). A P1 patient lasts about a minute. Trapped victims (orange ring) fade a little slower, and a heat wave makes everyone fade faster.</p>
                     <ul class="list-disc pl-5 mt-1 space-y-0.5">
                         <li>While a paramedic is working on a patient, their health holds steady.</li>
+                        <li><b class="text-white">Holiday season</b> (Dec 1 – Jan 6, or switch it on from the title screen): snow and icy roads, plus holiday calls in every mode. Christmas Tree Fires burn hot and spread fast, Cold Exposure patients get worse quickly, and a Runaway Reindeer needs a Patrol car to corral it. Tap Santa's sleigh when it flies over for a $100 present.</li>
                         <li>Trapped victims need an Engine or a Heavy Rescue to cut them out first. Then an Ambulance can take them. A Rescue crew frees someone in about 1½ seconds; an Engine crew takes about 5½ (about 2 in the Campaign).</li>
                         <li>Losing a victim: <b class="text-rose-400">-5% reputation</b> and that call's payout drops by 40%.</li>
                         <li>Delivering a patient to Metro General pays <b class="text-amber-300">$48–$120</b>, depending on how healthy they were when picked up.</li>
@@ -1094,6 +1117,69 @@ class SoundSystem {
         src.stop(now + dur + 0.02);
     }
 
+    // Sleigh bells: a shimmer of high jingles
+    playSleighBells() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        for (let i = 0; i < 14; i++) {
+            const t = now + i * 0.11 + (i % 2) * 0.03;
+            for (const f of [2637, 3520, 4186]) {
+                const osc = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = f * (1 + (Math.random() - 0.5) * 0.02);
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.exponentialRampToValueAtTime(0.022, t + 0.005);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+                osc.connect(g);
+                this.connectOut(g, 0);
+                osc.start(t);
+                osc.stop(t + 0.2);
+            }
+        }
+    }
+
+    // "Ho ho ho!" plus a little chime
+    playHoHo() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [0, 0.24, 0.48].forEach(d => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, now + d);
+            osc.frequency.exponentialRampToValueAtTime(115, now + d + 0.17);
+            const f = this.ctx.createBiquadFilter();
+            f.type = 'lowpass';
+            f.frequency.value = 700;
+            g.gain.setValueAtTime(0.0001, now + d);
+            g.gain.exponentialRampToValueAtTime(0.09, now + d + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + d + 0.18);
+            osc.connect(f); f.connect(g);
+            this.connectOut(g, 0);
+            osc.start(now + d);
+            osc.stop(now + d + 0.2);
+        });
+        [1568, 2093, 2637].forEach((fq, i) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            const t = now + 0.75 + i * 0.09;
+            osc.type = 'sine';
+            osc.frequency.value = fq;
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(0.05, t + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+            osc.connect(g);
+            this.connectOut(g, 0);
+            osc.start(t);
+            osc.stop(t + 0.55);
+        });
+    }
+
     playRadioAck() {
         this.playTone(1200, 'sine', 0.06, 0.1, 0);
         this.playTone(1500, 'sine', 0.08, 0.1, 0.07);
@@ -1373,7 +1459,8 @@ const WEATHER = {
     CLEAR: { icon: '☀️', label: 'CLEAR', speed: 1, spread: 1, drain: 1, msg: 'Skies clearing. Normal conditions.' },
     RAIN: { icon: '🌧️', label: 'RAIN', speed: 0.85, spread: 1.6, drain: 1, msg: 'Heavy rain moving in. Slick roads slow units; fires spread slower.' },
     FOG: { icon: '🌫️', label: 'FOG', speed: 0.92, spread: 1, drain: 1, msg: 'Dense fog rolling in. Visibility limited to around your units.' },
-    HEAT: { icon: '🌡️', label: 'HEAT WAVE', speed: 1, spread: 0.7, drain: 1.3, msg: 'Heat advisory. Expect more medical calls and faster-spreading fires.' }
+    HEAT: { icon: '🌡️', label: 'HEAT WAVE', speed: 1, spread: 0.7, drain: 1.3, msg: 'Heat advisory. Expect more medical calls and faster-spreading fires.' },
+    SNOW: { icon: '❄️', label: 'SNOW', speed: 0.85, spread: 1.4, drain: 1.2, msg: 'Snow coming down. Icy roads slow units and cause crashes, and people out in the cold get worse faster.' }
 };
 
 const CREW_NAMES = ['Reyes', 'Okafor', 'Lindqvist', 'Tran', 'Morales', 'Kowalski', 'Haddad', 'Brennan', 'Nakamura', 'Silva',
@@ -2015,6 +2102,7 @@ function chooseCategory(rng) {
     const w = { FIRE: 1, MEDICAL: 1, CRASH: 1, POLICE: 1 };
     if (state.weather.type === 'HEAT') w.MEDICAL = 2.5;
     if (state.weather.type === 'RAIN') w.CRASH = 1.7;
+    if (state.weather.type === 'SNOW') { w.CRASH = 1.6; w.MEDICAL = 1.3; }
     if (getDarkness() > 0.3) w.POLICE = 1.4;
     const total = Object.values(w).reduce((a, b) => a + b, 0);
     let roll = rng() * total;
@@ -2072,11 +2160,12 @@ function spawnScenario(forcedCategory = null) {
     }
     if (!loc) return;
 
-    let titlePool = CALL_TYPES[category];
+    let titlePool = holidayCallPool(category, rng) || CALL_TYPES[category];
     const prWeights = lvl('priorities', null);
     if (prWeights) {
         const wanted = Number(weightedPick(prWeights, rng));
-        const matching = titlePool.filter(t => t[1] === wanted);
+        let matching = titlePool.filter(t => t[1] === wanted);
+        if (!matching.length) matching = CALL_TYPES[category].filter(t => t[1] === wanted); // no holiday call at that priority
         if (matching.length) titlePool = matching;
     }
     const [title, priority] = pick(titlePool, rng);
@@ -2143,6 +2232,7 @@ function spawnScenario(forcedCategory = null) {
         const victimChance = (priority === 1 ? 0.6 : priority === 2 ? 0.35 : 0) * extraVictims;
         if (rng() < victimChance) inc.victims.push(makeVictim(loc.x - 24, loc.y + 20));
     }
+    applyHolidayCall(inc, rng);
 
     announceIncident(inc);
 }
@@ -2394,6 +2484,7 @@ function spawnMajorIncident(forcedKind = null) {
             inc.victims.push(makeVictim(v.x, v.y, true));
         }
     }
+    holidayMajorTitle(inc, kind);
     inc.subtitle = kind === 'RIOT'
         ? 'Police perimeter • Riot Control disperses the crowd • Fire, EMS, Tow'
         : 'ALL UNITS: Fire, EMS, Police perimeter, then Tow';
@@ -2543,14 +2634,15 @@ function incidentDone(inc) {
 }
 
 function updateWeather(dt) {
-    if (lvl('weather', null)) return; // campaign level with locked weather
+    if (lvl('weather', null)) return; // campaign level with locked weather (snow in the holidays)
     const w = state.weather;
     w.timer -= dt;
     if (w.timer > 0) return;
     const rng = streamRng('weather', w.n++);
     const roll = rng();
     let next = roll < 0.4 ? 'CLEAR' : roll < 0.65 ? 'RAIN' : roll < 0.85 ? 'FOG' : 'HEAT';
-    if (next === w.type) next = w.type === 'CLEAR' ? 'RAIN' : 'CLEAR';
+    if (HOLIDAY) next = roll < 0.35 ? 'CLEAR' : roll < 0.8 ? 'SNOW' : 'FOG';
+    if (next === w.type) next = w.type === 'CLEAR' ? (HOLIDAY ? 'SNOW' : 'RAIN') : 'CLEAR';
     w.type = next;
     w.timer = 50 + rng() * 35;
     radioLog(WEATHER[next].icon, 'WEATHER', WEATHER[next].msg, '#fde68a');
@@ -2623,6 +2715,7 @@ function updateSimulation(dt) {
     wind.y += (wind.ty - wind.y) * Math.min(1, dt * 0.3);
 
     updateWeather(dt);
+    updateSleigh(dt);
 
     // Civilian traffic: pulls over for responding patrol cars, stops at crashes and near working units
     const patrols = state.units.filter(u => u.type === 'POLICE' && u.state === 'RESPONDING');
@@ -2869,7 +2962,7 @@ function updateSimulation(dt) {
         }
 
         // Victims get worse while they wait; paramedics working on them hold them steady
-        const drain = PRIORITY[inc.priority].drain * WEATHER[state.weather.type].drain * lvl('drainMult', 1);
+        const drain = PRIORITY[inc.priority].drain * WEATHER[state.weather.type].drain * lvl('drainMult', 1) * (inc.cold ? 1.6 : 1);
         for (let v = inc.victims.length - 1; v >= 0; v--) {
             const vic = inc.victims[v];
             if (vic.treating) continue;
@@ -2899,7 +2992,7 @@ function updateSimulation(dt) {
                 inc.spreadTimer = Math.max(0, inc.spreadTimer - dt * 2);
             } else {
                 inc.spreadTimer += dt;
-                if (inc.spreadTimer >= spreadDelay()) {
+                if (inc.spreadTimer >= spreadDelay() * (inc.fastSpread ? 0.55 : 1)) {
                     inc.spreadTimer = 0;
                     if (state.incidents.length < 9) spreadFire(inc);
                 }
@@ -3005,8 +3098,8 @@ function crewArrest(unit, member, inc, suspect, rate, dt) {
             suspect.arrested = true;
             state.stats.arrests++;
             grantXp(unit, 1, inc);
-            radioLog(unit.spec.icon, unit.name, suspect.ringleader ? 'Ringleader in custody.' : 'Suspect in custody.', unit.spec.accent);
-            spawnFloatingText(suspect.x, suspect.y - 16, suspect.ringleader ? 'Ringleader Arrested!' : 'Suspect Arrested!', '#60a5fa');
+            radioLog(unit.spec.icon, unit.name, suspect.reindeer ? 'Reindeer corralled. Somebody call the North Pole.' : suspect.ringleader ? 'Ringleader in custody.' : 'Suspect in custody.', unit.spec.accent);
+            spawnFloatingText(suspect.x, suspect.y - 16, suspect.reindeer ? 'Reindeer Corralled!' : suspect.ringleader ? 'Ringleader Arrested!' : 'Suspect Arrested!', '#60a5fa');
         }
     }
 }
@@ -3358,7 +3451,7 @@ function prismFor(b) {
 // ---- Static scene parts (built once per map) ----
 let scene25 = null;
 function scene25Key() {
-    return (isReal() ? REAL.id : 'metro') + ':' + state.buildings.filter(b => b.burnt).length + ':' + (state.station2 ? 1 : 0);
+    return (isReal() ? REAL.id : 'metro') + ':' + state.buildings.filter(b => b.burnt).length + ':' + (state.station2 ? 1 : 0) + ':' + (HOLIDAY ? 'x' : '');
 }
 
 function classicHQPrisms() {
@@ -3429,7 +3522,7 @@ function realRoofGroups() {
     for (const it of scene25.items) {
         const b = it.b, pr = it.pr;
         const h = currentHeight(b);
-        const roofCol = b.burnt ? '#1c1917' : pr.roof, trimCol = b.burnt ? '#292524' : pr.trim;
+        const roofCol = b.burnt ? '#1c1917' : (HOLIDAY ? snowRoof(pr.roof) : pr.roof), trimCol = b.burnt ? '#292524' : (HOLIDAY ? pr.roof : pr.trim);
         const gk = `${h}|${roofCol}|${trimCol}`;
         let g = groups.get(gk);
         if (!g) { g = { h, roof: roofCol, trim: trimCol, path: new Path2D() }; groups.set(gk, g); }
@@ -3452,6 +3545,7 @@ function drawScene25Batched(sc) {
         if (Math.abs(it.cx - cam.x) > hw || Math.abs(it.cy - cam.y) > hh) continue;
         const b = it.b, pr = it.pr;
         const k = liftK(currentHeight(b));
+        if (HOLIDAY && !b.burnt && hasLights(b)) addLights(pr.poly.map(q => ({ x: q.x + (q.x - cam.x) * k, y: q.y + (q.y - cam.y) * k })));
         // Near the middle of the screen the walls are hidden under the roof: skip them
         if (k * Math.hypot(it.cx - cam.x, it.cy - cam.y) * z < 1.5) continue;
         const pts = [];
@@ -3481,7 +3575,7 @@ function drawScene25Batched(sc) {
 // Shadows first (one fill), then everything tall from the outside in, so nearer roofs overlap correctly
 function drawScene25() {
     const sc = buildScene25();
-    ctx.fillStyle = 'rgba(2, 6, 15, 0.32)';
+    ctx.fillStyle = HOLIDAY ? 'rgba(30, 41, 90, 0.3)' : 'rgba(2, 6, 15, 0.32)';
     ctx.fill(sc.shadow);
     if (isReal()) { drawScene25Batched(sc); return; }
 
@@ -3500,6 +3594,11 @@ function drawScene25() {
     for (const it of vis) {
         if (it.type === 'tree') {
             const t = it.t;
+            if (HOLIDAY) {
+                const tt = buildHolidayScene().tree;
+                if (!(tt && Math.hypot(t.x - tt.x, t.y - tt.y) < 60)) drawPine(t.x, t.y, t.h + 10, t.r * 2.1);
+                continue;
+            }
             const p = liftPt(t.x, t.y, t.h);
             ctx.strokeStyle = '#3f2d1e';
             ctx.lineWidth = 4;
@@ -3525,8 +3624,9 @@ function drawScene25() {
         }
         const b = it.b;
         const h = currentHeight(b);
-        const roof = drawPrism(it.pr, h, { burnt: b.burnt, windows });
+        const roof = drawPrism(it.pr, h, HOLIDAY ? { burnt: b.burnt, windows, roof: snowRoof(it.pr.roof), trim: it.pr.roof } : { burnt: b.burnt, windows });
         if (b.burnt) continue;
+        if (HOLIDAY && hasLights(b)) addLights(roof);
         if (!isReal() && b.hasAC) {
             // Rooftop AC unit
             const p = roof[0];
@@ -3589,6 +3689,566 @@ document.addEventListener('keydown', e => {
 });
 
 // ============================================================================
+// HOLIDAY THEME (v1.8): on automatically Dec 1 – Jan 6 (Pacific time), with a title-screen
+// switch, same as Grove Defender. Snow, winter colours, Christmas lights, a town tree,
+// snowmen, Santa's sleigh, decorated rigs, and holiday calls in every game mode.
+// ============================================================================
+const HOLIDAY_KEY = 'hti_dispatch_holiday'; // 'on' | 'off' | (unset = automatic)
+function holidaySeason() {
+    const [m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', month: '2-digit', day: '2-digit' })
+        .format(new Date()).split('-').map(Number);
+    return m === 12 || (m === 1 && d <= 6);
+}
+function holidayPref() { try { return localStorage.getItem(HOLIDAY_KEY); } catch (e) { return null; } }
+let HOLIDAY = holidayPref() === 'on' || (holidayPref() !== 'off' && holidaySeason());
+
+// The Daily Challenge follows the calendar, not the switch, so everyone gets the same calls that day
+function holidayCalls() {
+    return state.mode === 'daily' ? holidaySeason() : HOLIDAY;
+}
+
+// Winter palette
+const HG = {
+    ground: '#7f90a4', lot: '#95a5b8', park: '#b8c5d3', water: '#2c5f93', ice: 'rgba(226, 238, 250, 0.55)',
+    roof: '#e4ebf3', bank: '#d5dee8', realBg: '#8797ab', realPark: '#b8c5d3', realRoofs: ['#dbe3ec', '#d3dbe4', '#d8e0ea']
+};
+const LIGHT_COLORS = ['#ef4444', '#22c55e', '#facc15', '#38bdf8'];
+
+// Snow on a roof, tinted by the roof underneath so every building still looks different
+const snowRoofCache = {};
+function snowRoof(hex) {
+    if (snowRoofCache[hex]) return snowRoofCache[hex];
+    const n = parseInt(hex.slice(1), 16);
+    const mix = (c, w) => Math.round(c * 0.3 + w * 0.7);
+    const out = `rgb(${mix((n >> 16) & 255, 232)}, ${mix((n >> 8) & 255, 238)}, ${mix(n & 255, 245)})`;
+    return (snowRoofCache[hex] = out);
+}
+
+function applyHolidayClass() {
+    document.body.classList.toggle('holiday', HOLIDAY);
+    const btn = document.getElementById('btnHoliday');
+    if (btn) btn.textContent = `❄️ Holiday Theme: ${HOLIDAY ? 'On' : 'Off'}`;
+}
+function setHoliday(on) {
+    HOLIDAY = on;
+    // Back on the calendar's choice? Then follow the calendar again next year
+    try { localStorage.setItem(HOLIDAY_KEY, on === holidaySeason() ? '' : (on ? 'on' : 'off')); } catch (e) {}
+    if (typeof scene25 !== 'undefined') scene25 = null;
+    holidayScene = null;
+    applyHolidayClass();
+    if (on) titleSnowStart();
+}
+
+// Holiday weather stands in for rain and heat waves (same idea: slower roads, faster patient drain)
+function holidayWeather(t) {
+    if (!HOLIDAY) return t;
+    return t === 'RAIN' || t === 'HEAT' ? 'SNOW' : t;
+}
+
+// ---- Holiday calls ----
+const HOLIDAY_CALL_TYPES = {
+    FIRE: [['Christmas Tree Fire', 1], ['Overloaded Light Display', 2], ['Chimney Fire', 3]],
+    MEDICAL: [['Cold Exposure', 1], ['Fall From Ladder Hanging Lights', 2], ['Mall Santa Fainted', 2], ['Too Many Cookies', 3]],
+    CRASH: [['Black Ice Pileup', 1], ['Snowplow Collision', 2], ['Slid Into a Snowbank', 3]],
+    POLICE: [['Present Thief', 2], ['Porch Pirate', 3], ['Runaway Reindeer', 3]]
+};
+
+function holidayCallPool(category, rng) {
+    if (!holidayCalls() || !HOLIDAY_CALL_TYPES[category]) return null;
+    return rng() < 0.45 ? HOLIDAY_CALL_TYPES[category] : null;
+}
+
+// Extra behaviour for a holiday call (runs after the normal set-up)
+function applyHolidayCall(inc, rng) {
+    const loc = inc;
+    switch (inc.title) {
+        case 'Christmas Tree Fire':
+            inc.subtitle = 'Dry trees burn fast and spread quickly • Engine + EMS';
+            inc.fastSpread = true;
+            for (const f of inc.fires) { f.hp = f.maxHp = 125; }
+            if (!inc.victims.length) inc.victims.push(makeVictim(loc.x + 28, loc.y + 24));
+            break;
+        case 'Overloaded Light Display':
+            inc.subtitle = 'Too many lights on one plug • Engine';
+            break;
+        case 'Chimney Fire':
+            inc.subtitle = 'Somebody forgot to sweep the chimney • Engine';
+            break;
+        case 'Cold Exposure':
+            inc.subtitle = 'Freezing outside: they get worse fast • Ambulance';
+            inc.cold = true;
+            break;
+        case 'Fall From Ladder Hanging Lights':
+            inc.subtitle = 'Fell off the roof decorating • Ambulance';
+            break;
+        case 'Mall Santa Fainted':
+            inc.subtitle = 'Ho-ho-hold on! • Ambulance';
+            inc.santa = true;
+            break;
+        case 'Too Many Cookies':
+            inc.subtitle = 'Stomach ache of the season • Ambulance';
+            break;
+        case 'Black Ice Pileup':
+            inc.subtitle = 'Three cars on black ice • Fire + EMS + Tow';
+            inc.wrecks.push({ x: loc.x + 4, y: loc.y + 30, hp: 100, maxHp: 100, angle: 0.9, color: '#a3e635' });
+            inc.victims.push(makeVictim(loc.x - 26, loc.y + 26));
+            break;
+        case 'Snowplow Collision':
+            if (inc.wrecks[1]) inc.wrecks[1].color = '#f59e0b';
+            inc.subtitle = 'Car versus snowplow • Fire + EMS + Tow';
+            break;
+        case 'Slid Into a Snowbank':
+            inc.subtitle = 'Stuck in the snow, a little shaken up • EMS + Tow';
+            break;
+        case 'Present Thief':
+            inc.subtitle = 'Grabbed a sack of presents and ran • Police';
+            for (const s of inc.suspects) s.gift = true;
+            break;
+        case 'Porch Pirate':
+            inc.subtitle = 'Stealing packages off porches • Police';
+            for (const s of inc.suspects) s.gift = true;
+            break;
+        case 'Runaway Reindeer':
+            inc.subtitle = 'A reindeer is loose in traffic! Police to corral it';
+            for (const s of inc.suspects) { s.reindeer = true; s.vx *= 1.6; s.vy *= 1.6; }
+            inc.victims.length = 0;
+            break;
+    }
+}
+
+const HOLIDAY_MAJOR_TITLES = { COLLAPSE: 'Snow-Load Roof Collapse', RIOT: 'Toy Store Stampede' };
+function holidayMajorTitle(inc, kind) {
+    if (!holidayCalls()) return;
+    if (HOLIDAY_MAJOR_TITLES[kind]) inc.title = HOLIDAY_MAJOR_TITLES[kind];
+    else if (kind === 'BRIDGE') inc.title = isReal() ? `${(REAL.motorway[0] && REAL.motorway[0].name) || 'Freeway'} Black Ice Pileup` : 'Black Ice Bridge Pileup';
+}
+
+// ---- Decorations placed once per map: town tree, snowmen ----
+let holidayScene = null;
+function buildHolidayScene() {
+    const key = (isReal() ? REAL.id : 'metro') + (state.station2 ? 1 : 0);
+    if (holidayScene && holidayScene.key === key) return holidayScene;
+    const snowmen = [];
+    let tree = null;
+    if (isReal()) {
+        const parks = (REAL.d.parks || []).map(p => {
+            let x = 0, y = 0;
+            const n = p.length / 2;
+            for (let i = 0; i < p.length; i += 2) { x += p[i]; y += p[i + 1]; }
+            return { x: x / n, y: y / n, size: n };
+        }).filter(p => p.x > 40 && p.y > 40 && p.x < REAL.w - 40 && p.y < REAL.h - 40);
+        const hq = REAL.hq.center;
+        const dist = p => Math.hypot(p.x - hq[0], p.y - hq[1]);
+        parks.sort((a, b) => dist(a) - dist(b));
+        const treePark = parks.find(p => dist(p) > 320) || parks[0];
+        tree = treePark ? { x: treePark.x, y: treePark.y } : { x: hq[0] + 400, y: hq[1] };
+        parks.filter(p => p !== treePark && dist(p) > 160).slice(0, 8).forEach((p, i) => snowmen.push({ x: p.x + (i % 2 ? 14 : -14), y: p.y + 10 }));
+    } else {
+        let first = true;
+        for (let r = 0; r < MAP_ROWS; r++) for (let c = 0; c < MAP_COLS; c++) {
+            if (state.grid[r][c] !== T_PARK) continue;
+            const x = c * TILE_SIZE, y = r * TILE_SIZE;
+            if (first) { tree = { x: x + 48, y: y + 48 }; first = false; continue; }
+            if ((r + c) % 2 === 0) snowmen.push({ x: x + 46, y: y + 30 });
+        }
+    }
+    holidayScene = { key, tree, snowmen };
+    return holidayScene;
+}
+
+// ---- Christmas lights: collected while buildings are drawn, painted in one go ----
+let lightDots = [];
+function addLights(pts, closed = true, spacing = 13) {
+    const n = pts.length;
+    let idx = 0;
+    for (let i = 0; i < (closed ? n : n - 1); i++) {
+        const a = pts[i], b = pts[(i + 1) % n];
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        const steps = Math.max(1, Math.floor(len / spacing));
+        for (let s = 0; s < steps; s++) {
+            const t = s / steps;
+            lightDots.push(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, idx++);
+        }
+    }
+}
+function hasLights(b) {
+    return isReal() ? (b.c % 3 === 0) : ((b.c + b.r) % 2 === 0);
+}
+function drawLightDots() {
+    if (!lightDots.length) return;
+    const phase = Math.floor(performance.now() / 450);
+    const paths = LIGHT_COLORS.map(() => new Path2D());
+    for (let i = 0; i < lightDots.length; i += 3) {
+        const ci = (lightDots[i + 2] + phase) % 4;
+        paths[ci].rect(lightDots[i] - 1.6, lightDots[i + 1] - 1.6, 3.2, 3.2);
+    }
+    paths.forEach((p, i) => { ctx.fillStyle = LIGHT_COLORS[i]; ctx.fill(p); });
+}
+// At night the lights glow
+function drawLightGlow(night) {
+    if (!lightDots.length || night < 0.05) return;
+    const phase = Math.floor(performance.now() / 450);
+    const paths = LIGHT_COLORS.map(() => new Path2D());
+    for (let i = 0; i < lightDots.length; i += 3) {
+        const ci = (lightDots[i + 2] + phase) % 4;
+        paths[ci].moveTo(lightDots[i] + 5, lightDots[i + 1]);
+        paths[ci].arc(lightDots[i], lightDots[i + 1], 5, 0, Math.PI * 2);
+    }
+    ctx.globalAlpha = 0.45 * night;
+    paths.forEach((p, i) => { ctx.fillStyle = LIGHT_COLORS[i]; ctx.fill(p); });
+    ctx.globalAlpha = 1;
+}
+
+// Flat (top-down) building lights along the footprint
+function flatBuildingLights() {
+    for (const b of state.buildings) {
+        if (b.burnt || !hasLights(b)) continue;
+        if (b.poly) {
+            if (inView25(b.cx, b.cy)) addLights(b.poly);
+        } else if (inView25(b.x + b.w / 2, b.y + b.h / 2)) {
+            addLights([{ x: b.x + 3, y: b.y + 3 }, { x: b.x + b.w - 3, y: b.y + 3 }, { x: b.x + b.w - 3, y: b.y + b.h - 3 }, { x: b.x + 3, y: b.y + b.h - 3 }]);
+        }
+    }
+}
+
+// ---- Town tree and snowmen ----
+// A pine seen from above: tiers of spiky green rings, smaller as they rise (lifted in 2.5D), dusted with snow.
+// Returns the tip of the tree (where a star goes).
+function drawPine(x, y, h, w, opts = {}) {
+    const tiers = opts.tiers || 3;
+    let tip = { x, y };
+    for (let i = 0; i < tiers; i++) {
+        const f = i / tiers;
+        const c = VIEW25 ? liftPt(x, y, h * (0.25 + f * 0.75)) : { x, y: y - f * w * 0.12 };
+        const r = (w / 2) * (1 - f * 0.28);
+        const spikes = 9;
+        ctx.fillStyle = ['#14532d', '#166534', '#15803d', '#16a34a'][Math.min(3, i)];
+        ctx.beginPath();
+        for (let k = 0; k < spikes * 2; k++) {
+            const a = (k / (spikes * 2)) * Math.PI * 2 + i * 0.3;
+            const rr = k % 2 ? r * 0.72 : r;
+            ctx.lineTo(c.x + Math.cos(a) * rr, c.y + Math.sin(a) * rr);
+        }
+        ctx.closePath();
+        ctx.fill();
+        if (opts.snow !== false) {
+            ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+            ctx.beginPath();
+            for (let k = 0; k < 4; k++) {
+                const a = -2.3 + k * 0.55;
+                const sx = c.x + Math.cos(a) * r * 0.62, sy = c.y + Math.sin(a) * r * 0.62;
+                ctx.moveTo(sx + r * 0.14, sy);
+                ctx.arc(sx, sy, r * 0.14, 0, Math.PI * 2);
+            }
+            ctx.fill();
+        }
+        if (opts.lights) {
+            const phase = Math.floor(performance.now() / 450);
+            for (let k = 0; k < 10; k++) {
+                const a = (k / 10) * Math.PI * 2 + i;
+                ctx.fillStyle = LIGHT_COLORS[(k + i + phase) % 4];
+                ctx.beginPath();
+                ctx.arc(c.x + Math.cos(a) * r * 0.8, c.y + Math.sin(a) * r * 0.8, Math.max(1.8, r * 0.07), 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        tip = c;
+    }
+    return VIEW25 ? liftPt(x, y, h) : { x: tip.x, y: tip.y };
+}
+
+function drawTownTree() {
+    const sc = buildHolidayScene();
+    if (!sc.tree || !inView25(sc.tree.x, sc.tree.y, 200)) return;
+    const { x, y } = sc.tree;
+    ctx.fillStyle = HOLIDAY ? 'rgba(30, 41, 90, 0.3)' : 'rgba(2, 6, 15, 0.3)';
+    ctx.beginPath();
+    ctx.ellipse(x + (VIEW25 ? SUN.x * 30 : 6), y + (VIEW25 ? SUN.y * 30 : 8), 34, 30, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    const top = drawPine(x, y, 80, 74, { tiers: 4, lights: true });
+    drawStar(top.x, top.y, 10, '#fde047');
+    if (state.camera.zoom > 0.6 && !isPhone()) {
+        ctx.font = 'bold 11px Chakra Petch, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText('TOWN CHRISTMAS TREE', x + 1, y + 52);
+        ctx.fillStyle = '#fef9c3';
+        ctx.fillText('TOWN CHRISTMAS TREE', x, y + 51);
+    }
+}
+
+function drawStar(x, y, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5;
+        const rr = i % 2 ? r * 0.45 : r;
+        ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath();
+    ctx.fill();
+}
+
+function drawSnowmen() {
+    const sc = buildHolidayScene();
+    for (const s of sc.snowmen) {
+        if (!inView25(s.x, s.y)) continue;
+        const head = VIEW25 ? liftPt(s.x, s.y, 16) : { x: s.x, y: s.y - 11 };
+        const mid = VIEW25 ? liftPt(s.x, s.y, 8) : { x: s.x, y: s.y - 4 };
+        if (VIEW25) {
+            ctx.fillStyle = 'rgba(30, 41, 80, 0.28)';
+            ctx.beginPath(); ctx.ellipse(s.x + SUN.x * 12, s.y + SUN.y * 12, 9, 6, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        for (const [p, r] of [[{ x: s.x, y: s.y + 3 }, 8], [mid, 6], [head, 4.5]]) {
+            ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(head.x - 4, head.y - 7, 8, 2);
+        ctx.fillRect(head.x - 2.5, head.y - 11, 5, 4);
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(head.x, head.y - 0.5, 4, 1.5);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(mid.x - 5, mid.y - 6, 10, 2);
+    }
+}
+
+// ---- Falling snow (screen space) ----
+function drawSnowfall(vw, vh, heavy) {
+    const n = heavy ? (isPhone() ? 90 : 170) : (isPhone() ? 30 : 55);
+    const t = performance.now() / 1000;
+    const drift = Math.max(-30, Math.min(30, state.wind.x * 0.8));
+    ctx.save();
+    if (heavy) {
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.1)';
+        ctx.fillRect(0, 0, vw, vh);
+    }
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+        const fx = (i * 0.6180339) % 1, fy = (i * 0.3819660) % 1;
+        const speed = 40 + (i % 5) * 14;
+        const sway = Math.sin(t * 1.3 + i) * 14;
+        const x = (((fx * vw + t * drift + sway) % (vw + 20)) + vw + 20) % (vw + 20) - 10;
+        const y = ((fy * vh + t * speed) % (vh + 20)) - 10;
+        const r = 1 + (i % 3) * 0.7;
+        ctx.moveTo(x + r, y);
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    ctx.restore();
+}
+
+// ---- Santa's sleigh: flies over now and then. Tap it for a present (+$100). ----
+const SLEIGH_GIFT = 100;
+function updateSleigh(dt) {
+    if (!HOLIDAY) { state.sleigh = null; return; }
+    if (state.sleigh) {
+        state.sleigh.t += dt;
+        if (state.sleigh.t >= state.sleigh.dur) state.sleigh = null;
+        return;
+    }
+    if (state.sleighTimer === undefined) state.sleighTimer = 40;
+    state.sleighTimer -= dt;
+    if (state.sleighTimer > 0) return;
+    const rng = streamRng('sleigh', state.sleighN = (state.sleighN || 0) + 1);
+    state.sleighTimer = 70 + rng() * 60;
+    state.sleigh = { t: 0, dur: 9, yf: 0.16 + rng() * 0.2, dir: rng() < 0.5 ? 1 : -1, gift: true };
+    sound.playSleighBells();
+    radioLog('🎅', 'NORAD', 'Unidentified sleigh crossing the city. Tap it for a present!', '#fca5a5');
+}
+
+function sleighPos(vw, vh) {
+    const s = state.sleigh;
+    const f = s.t / s.dur;
+    const x = s.dir > 0 ? -160 + f * (vw + 320) : vw + 160 - f * (vw + 320);
+    const y = vh * s.yf + Math.sin(f * Math.PI * 2) * 18;
+    return { x, y };
+}
+
+function drawSleigh(vw, vh) {
+    const s = state.sleigh;
+    if (!s) return;
+    const { x, y } = sleighPos(vw, vh);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s.dir, 1);
+    const t = performance.now() / 120;
+    // reindeer team (ahead of the sleigh)
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(24, 0); ctx.lineTo(120, -6); ctx.stroke();
+    for (let i = 0; i < 4; i++) {
+        const rx = 44 + i * 22, ry = -4 - i * 1.5 + Math.sin(t + i) * 2;
+        ctx.fillStyle = '#92400e';
+        ctx.beginPath(); ctx.ellipse(rx, ry, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(rx + 9, ry - 4, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#a16207';
+        ctx.beginPath(); ctx.moveTo(rx + 9, ry - 7); ctx.lineTo(rx + 7, ry - 12); ctx.moveTo(rx + 10, ry - 7); ctx.lineTo(rx + 13, ry - 12); ctx.stroke();
+        ctx.strokeStyle = '#92400e';
+        ctx.beginPath(); ctx.moveTo(rx - 4, ry + 3); ctx.lineTo(rx - 6 + Math.sin(t + i) * 2, ry + 8); ctx.moveTo(rx + 4, ry + 3); ctx.lineTo(rx + 6 - Math.sin(t + i) * 2, ry + 8); ctx.stroke();
+        if (i === 3) { ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(rx + 12, ry - 3, 1.8, 0, Math.PI * 2); ctx.fill(); }
+    }
+    // sleigh
+    ctx.fillStyle = '#b91c1c';
+    ctx.beginPath();
+    ctx.moveTo(-26, -8); ctx.lineTo(18, -8); ctx.quadraticCurveTo(26, -8, 26, 2); ctx.lineTo(-22, 4); ctx.quadraticCurveTo(-30, 2, -26, -8);
+    ctx.fill();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-28, 9); ctx.lineTo(24, 9); ctx.quadraticCurveTo(32, 9, 30, 3); ctx.stroke();
+    // sack of presents and Santa
+    ctx.fillStyle = '#a16207';
+    ctx.beginPath(); ctx.arc(-16, -12, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath(); ctx.arc(4, -14, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fde2c8';
+    ctx.beginPath(); ctx.arc(6, -24, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath(); ctx.arc(7, -21, 3.5, 0, Math.PI); ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath(); ctx.moveTo(1, -27); ctx.lineTo(11, -27); ctx.lineTo(3, -35); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath(); ctx.arc(3, -35, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    if (s.gift) {
+        ctx.font = 'bold 11px Chakra Petch, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText('🎁 TAP FOR A PRESENT', x + 1, y + 27);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillText('🎁 TAP FOR A PRESENT', x, y + 26);
+    }
+}
+
+// Returns true when the tap caught the sleigh's present
+function tapSleigh(clientX, clientY) {
+    const s = state.sleigh;
+    if (!s || !s.gift) return false;
+    const { x, y } = sleighPos(window.innerWidth, window.innerHeight);
+    if (Math.abs(clientX - (x + s.dir * 40)) > 95 || Math.abs(clientY - y) > 45) return false;
+    s.gift = false;
+    state.budget += SLEIGH_GIFT;
+    sound.playHoHo();
+    buzz([20, 30, 20]);
+    const w = screenToWorld(clientX, clientY);
+    spawnFloatingText(w.x, w.y, `🎁 +$${SLEIGH_GIFT} from Santa!`, '#fde047');
+    radioLog('🎅', 'SANTA', `Ho ho ho! A little something for the crews, Dispatch. +$${SLEIGH_GIFT}`, '#fca5a5');
+    updateHUD();
+    return true;
+}
+
+// ---- Little touches on units and people ----
+function drawSantaHat(x, y, s = 1) {
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.moveTo(x - 5 * s, y - 3 * s); ctx.lineTo(x + 5 * s, y - 3 * s); ctx.lineTo(x + 3 * s, y - 11 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(x - 5.5 * s, y - 4 * s, 11 * s, 2.5 * s);
+    ctx.beginPath(); ctx.arc(x + 3 * s, y - 11 * s, 1.8 * s, 0, Math.PI * 2); ctx.fill();
+}
+
+// Vehicle decorations, drawn in the vehicle's own frame (front is +x)
+function drawVehicleDecor(u, len, wid, lx, ly) {
+    if (u.type === 'POLICE' || u.type === 'RIOT') {
+        // reindeer antlers and a red nose
+        ctx.strokeStyle = '#a16207';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (const sgn of [-1, 1]) {
+            const bx = len / 2 - 14 + lx, by = sgn * (wid / 2 - 3) + ly;
+            ctx.moveTo(bx, by); ctx.lineTo(bx - 6, by + sgn * 8);
+            ctx.moveTo(bx - 3, by + sgn * 4); ctx.lineTo(bx + 1, by + sgn * 8);
+        }
+        ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(len / 2 + 1, 0, 3, 0, Math.PI * 2); ctx.fill();
+    } else {
+        // wreath on the grille
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(len / 2 - 3, 0, 4, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(len / 2 - 4.5, -5.5, 3, 3);
+        // string of lights along the roof
+        const phase = Math.floor(performance.now() / 400);
+        for (let i = 0; i < 5; i++) {
+            ctx.fillStyle = LIGHT_COLORS[(i + phase) % 4];
+            ctx.fillRect(-len / 2 + 6 + i * ((len - 16) / 4) + lx, -wid / 2 + 1 + ly, 2.5, 2.5);
+            ctx.fillRect(-len / 2 + 6 + i * ((len - 16) / 4) + lx, wid / 2 - 3.5 + ly, 2.5, 2.5);
+        }
+    }
+}
+
+// Reindeer (Runaway Reindeer calls)
+function drawReindeer(x, y, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = '#92400e';
+    ctx.beginPath(); ctx.ellipse(0, 0, 9, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#a16207';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(10, -3); ctx.lineTo(7, -9); ctx.moveTo(8.5, -6); ctx.lineTo(12, -9);
+    ctx.moveTo(10, 3); ctx.lineTo(7, 9); ctx.moveTo(8.5, 6); ctx.lineTo(12, 9);
+    ctx.stroke();
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath(); ctx.arc(13.5, 0, 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+}
+
+function drawGiftBox(x, y) {
+    ctx.fillStyle = '#16a34a';
+    ctx.fillRect(x - 4, y - 4, 8, 8);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(x - 1, y - 4, 2, 8);
+    ctx.fillRect(x - 4, y - 1, 8, 2);
+}
+
+// ---- Title screen snow ----
+let titleSnowRunning = false;
+function titleSnowStart() {
+    if (titleSnowRunning) return;
+    const cv = document.getElementById('titleSnow');
+    if (!cv) return;
+    titleSnowRunning = true;
+    const c2 = cv.getContext('2d');
+    const flakes = Array.from({ length: 90 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.2, s: 18 + Math.random() * 40, p: Math.random() * 6 }));
+    let last = performance.now();
+    const step = now => {
+        const title = document.getElementById('titleScreen');
+        if (!HOLIDAY || !title || title.classList.contains('hidden')) {
+            titleSnowRunning = false;
+            c2.clearRect(0, 0, cv.width, cv.height);
+            return;
+        }
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        const w = cv.clientWidth, h = cv.clientHeight;
+        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+        c2.clearRect(0, 0, w, h);
+        c2.fillStyle = 'rgba(255, 255, 255, 0.8)';
+        c2.beginPath();
+        for (const f of flakes) {
+            f.y += (f.s * dt) / h;
+            if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+            const x = f.x * w + Math.sin(now / 900 + f.p) * 12;
+            c2.moveTo(x + f.r, f.y * h);
+            c2.arc(x, f.y * h, f.r, 0, Math.PI * 2);
+        }
+        c2.fill();
+        requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+}
+
+// ============================================================================
 // 9. CANVAS RENDERING (Top-Down Vector City, Units, Effects, Minimap)
 // ============================================================================
 const canvas = document.getElementById('gameCanvas');
@@ -3622,6 +4282,7 @@ function render() {
     ctx.save();
     applyCameraTransform(vw, vh, shakeX, shakeY);
 
+    lightDots = [];
     if (isReal()) renderRealBase();
     else for (let r = 0; r < MAP_ROWS; r++) {
         for (let c = 0; c < MAP_COLS; c++) {
@@ -3632,6 +4293,15 @@ function render() {
             if (t === T_ROAD) {
                 ctx.fillStyle = '#1e293b';
                 ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                if (HOLIDAY) {
+                    // Plowed snow banked along the kerbs
+                    const roadAt = (rr, cc) => { const g = state.grid[rr] && state.grid[rr][cc]; return g === T_ROAD || g === T_BRIDGE || g === T_HQ || g === T_LOT || g === T_STATION2; };
+                    ctx.fillStyle = HG.bank;
+                    if (!roadAt(r - 1, c)) ctx.fillRect(x, y, TILE_SIZE, 5);
+                    if (!roadAt(r + 1, c)) ctx.fillRect(x, y + TILE_SIZE - 5, TILE_SIZE, 5);
+                    if (!roadAt(r, c - 1)) ctx.fillRect(x, y, 5, TILE_SIZE);
+                    if (!roadAt(r, c + 1)) ctx.fillRect(x + TILE_SIZE - 5, y, 5, TILE_SIZE);
+                }
                 ctx.strokeStyle = '#475569';
                 ctx.lineWidth = 2;
                 ctx.setLineDash([10, 10]);
@@ -3647,8 +4317,16 @@ function render() {
                 ctx.stroke();
                 ctx.setLineDash([]);
             } else if (t === T_WATER) {
-                ctx.fillStyle = '#0369a1';
+                ctx.fillStyle = HOLIDAY ? HG.water : '#0369a1';
                 ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                if (HOLIDAY) {
+                    // Ice floes
+                    ctx.fillStyle = HG.ice;
+                    ctx.beginPath();
+                    ctx.ellipse(x + 30 + (r % 3) * 12, y + 34, 18, 9, 0.3, 0, Math.PI * 2);
+                    ctx.ellipse(x + 70 - (c % 2) * 10, y + 72, 13, 7, -0.4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
                 ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
                 const wave = Math.sin(state.elapsed * 2 + r) * 8;
                 ctx.fillRect(x + 14 + wave, y + 20, 40, 4);
@@ -3660,9 +4338,15 @@ function render() {
                 ctx.fillRect(x, y + 6, TILE_SIZE, 6);
                 ctx.fillRect(x, y + TILE_SIZE - 12, TILE_SIZE, 6);
             } else if (t === T_PARK) {
-                ctx.fillStyle = '#14532d';
+                ctx.fillStyle = HOLIDAY ? HG.park : '#14532d';
                 ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-                if (!VIEW25) {
+                if (HOLIDAY && !VIEW25) {
+                    const tt = buildHolidayScene().tree;
+                    if (!(tt && tt.x === x + 48 && tt.y === y + 48)) { // the town tree's spot
+                        drawPine(x + 28, y + 30, 22, 34);
+                        drawPine(x + 68, y + 64, 26, 38);
+                    }
+                } else if (!VIEW25) {
                     ctx.fillStyle = '#166534';
                     ctx.beginPath();
                     ctx.arc(x + 28, y + 30, 16, 0, Math.PI * 2);
@@ -3673,9 +4357,9 @@ function render() {
                 ctx.fillStyle = '#1e293b';
                 ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
             } else {
-                ctx.fillStyle = '#1e293b';
+                ctx.fillStyle = HOLIDAY ? HG.ground : '#1e293b';
                 ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-                ctx.fillStyle = '#162032';
+                ctx.fillStyle = HOLIDAY ? HG.lot : '#162032';
                 ctx.fillRect(x + 4, y + 4, TILE_SIZE - 8, TILE_SIZE - 8);
             }
         }
@@ -3700,12 +4384,12 @@ function render() {
     if (!isReal() && !VIEW25) for (const b of state.buildings) {
         ctx.fillStyle = 'rgba(0,0,0,0.35)';
         ctx.fillRect(b.x + 6, b.y + 6, b.w, b.h);
-        ctx.fillStyle = b.burnt ? '#1c1917' : b.roof;
+        ctx.fillStyle = b.burnt ? '#1c1917' : (HOLIDAY ? snowRoof(b.roof) : b.roof);
         ctx.beginPath();
         ctx.roundRect(b.x, b.y, b.w, b.h, 8);
         ctx.fill();
-        ctx.strokeStyle = b.burnt ? '#292524' : b.trim;
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = b.burnt ? '#292524' : (HOLIDAY ? b.roof : b.trim);
+        ctx.lineWidth = HOLIDAY ? 4 : 2;
         ctx.stroke();
 
         if (b.burnt) {
@@ -3772,11 +4456,20 @@ function render() {
         ctx.restore();
     }
 
-    for (const civ of state.civilians) {
+    if (HOLIDAY) {
+        if (!VIEW25) flatBuildingLights();
+        drawLightDots();
+        drawSnowmen();
+        drawTownTree();
+    }
+
+    for (let ci = 0; ci < state.civilians.length; ci++) {
+        const civ = state.civilians[ci];
         ctx.fillStyle = civ.color;
         ctx.beginPath();
         ctx.arc(civ.x, civ.y, 4, 0, Math.PI * 2);
         ctx.fill();
+        if (HOLIDAY && ci % 3 === 0) drawSantaHat(civ.x, civ.y - 2, 0.55);
     }
 
     for (const inc of state.incidents) {
@@ -3830,6 +4523,7 @@ function render() {
     ctx.restore();
 
     drawWeather(vw, vh, shakeX, shakeY);
+    if (HOLIDAY) drawSleigh(vw, vh);
 
     ctx.save();
     applyCameraTransform(vw, vh, shakeX, shakeY);
@@ -3864,6 +4558,8 @@ function drawWeather(vw, vh, shakeX, shakeY) {
         ctx.fillStyle = 'rgba(251, 146, 60, 0.08)';
         ctx.fillRect(0, 0, vw, vh);
     } else if (t === 'FOG') drawFog(vw, vh, shakeX, shakeY);
+    if (t === 'SNOW') drawSnowfall(vw, vh, true);
+    else if (HOLIDAY) drawSnowfall(vw, vh, false);
 }
 
 function drawRain(vw, vh) {
@@ -4043,6 +4739,11 @@ function drawLights(dark) {
     const night = dark / NIGHT_DARKNESS; // 0 = full day, 1 = full night
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
+    if (HOLIDAY && night > 0.02) {
+        drawLightGlow(night);
+        const sc = buildHolidayScene();
+        if (sc.tree) glow(sc.tree.x, sc.tree.y - 30, 90, `rgba(253, 224, 71, ${0.28 * night})`);
+    }
 
     if (night > 0.02) {
         if (isReal()) drawRealNightLights(night);
@@ -4262,6 +4963,15 @@ function drawIncident(inc) {
         ctx.strokeStyle = v.trapped ? '#fb923c' : '#ffffff';
         ctx.lineWidth = 2;
         ctx.stroke();
+        if (inc.cold) {
+            // Freezing: icy ring that pulses
+            ctx.strokeStyle = `rgba(125, 211, 252, ${0.6 + Math.sin(state.elapsed * 6) * 0.3})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(v.x, v.y, 15, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        if (inc.santa) drawSantaHat(v.x, v.y - 5, 0.9);
 
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 10px Inter, sans-serif';
@@ -4284,6 +4994,18 @@ function drawIncident(inc) {
     if (inc.crowd > 0) drawCrowd(inc);
 
     for (const s of inc.suspects) {
+        if (s.reindeer) {
+            drawReindeer(s.x, s.y, Math.atan2(s.vy || 0, s.vx || 1));
+            if (!s.arrested) {
+                ctx.fillStyle = '#fde68a';
+                ctx.font = 'bold 10px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                if (!isPhone()) ctx.fillText('REINDEER', s.x, s.y - 13);
+                drawProgressRing(s.x, s.y, 13, 1 - s.hp / s.maxHp, '#60a5fa');
+            }
+            continue;
+        }
+        if (s.gift && !s.arrested) drawGiftBox(s.x + 8, s.y - 6);
         ctx.fillStyle = s.arrested ? '#64748b' : '#3b82f6';
         ctx.beginPath();
         ctx.arc(s.x, s.y, 7, 0, Math.PI * 2);
@@ -4371,7 +5093,7 @@ function drawIncident(inc) {
 
     // Fire about to spread: orange fuse under the timer
     if (inc.building && inc.fires.length > 0 && inc.spreadTimer > 0) {
-        const sp = Math.min(1, inc.spreadTimer / spreadDelay());
+        const sp = Math.min(1, inc.spreadTimer / (spreadDelay() * (inc.fastSpread ? 0.55 : 1)));
         ctx.fillStyle = inc.beingFought ? '#78350f' : '#fb923c';
         ctx.fillRect(inc.x - barW / 2, top + 23, barW * sp, 2);
     }
@@ -4416,6 +5138,7 @@ function drawUnit(u) {
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 1.5;
             ctx.stroke();
+            if (HOLIDAY) drawSantaHat(c.x, c.y - 3, 0.8);
             if (u.type === 'RIOT') {
                 // Shield facing the scene
                 const inc = state.incidents.find(i => i.id === u.targetIncidentId);
@@ -4503,6 +5226,8 @@ function drawUnit(u) {
         ctx.lineWidth = 1;
         ctx.stroke();
     }
+
+    if (HOLIDAY) drawVehicleDecor(u, len, wid, lx, ly);
 
     if (u.state === 'RESPONDING' || u.state === 'ON_SCENE' || u.state === 'TRANSPORTING') {
         const flash = Math.sin(u.sirenPhase) > 0;
@@ -4699,6 +5424,7 @@ function cancelPendingTap() {
 
 function handleMapTap(clientX, clientY) {
     if (!state.running || state.paused) return;
+    if (HOLIDAY && tapSleigh(clientX, clientY)) return;
     hidePopover();
     const worldPos = screenToWorld(clientX, clientY);
     const hitUnit = unitAt(worldPos);
@@ -5618,6 +6344,9 @@ function startGame() {
     state.incidents = [];
     state.particles = [];
     state.waterStreams = [];
+    state.sleigh = null;
+    state.sleighTimer = 35;
+    state.sleighN = 0;
     state.floatingTexts = [];
     state.elapsed = 0;
     state.resolvedCount = 0;
@@ -5635,7 +6364,7 @@ function startGame() {
     state.stats = freshStats();
     state.shake = 0;
     state.wind = { x: 10, y: -4, tx: 10, ty: -4, timer: 6, n: 0 };
-    state.weather = { type: lvl('weather', 'CLEAR'), timer: 45, n: 0 };
+    state.weather = { type: holidayWeather(lvl('weather', HOLIDAY ? 'SNOW' : 'CLEAR')), timer: 45, n: 0 };
     state.hintIdx = 0;
     document.getElementById('radioLog').innerHTML = '';
     state.selectedUnitId = null;
@@ -5938,7 +6667,7 @@ document.getElementById('btnRestart').addEventListener('click', () => {
     // Clear the old shift so nothing is left frozen behind the title screen
     clearTimeout(state.firstCallTimeout);
     state.firstCallTimeout = null;
-    state.weather = { type: 'CLEAR', timer: 45, n: 0 };
+    state.weather = { type: HOLIDAY ? 'SNOW' : 'CLEAR', timer: 45, n: 0 };
     state.station2 = false;
     state.paused = false;
     state.pausedByUpgrades = false;
@@ -5951,6 +6680,9 @@ document.getElementById('btnRestart').addEventListener('click', () => {
     state.incidents = [];
     state.particles = [];
     state.waterStreams = [];
+    state.sleigh = null;
+    state.sleighTimer = 35;
+    state.sleighN = 0;
     state.floatingTexts = [];
     state.selectedUnitId = null;
     state.bannerTimer = 0;
@@ -6982,18 +7714,18 @@ const REAL_ROAD_STYLE = [
 
 function renderRealBase() {
     const R = REAL;
-    ctx.fillStyle = '#131c2e';
+    ctx.fillStyle = HOLIDAY ? HG.realBg : '#131c2e';
     ctx.fillRect(0, 0, R.w, R.h);
-    ctx.fillStyle = '#14532d';
+    ctx.fillStyle = HOLIDAY ? HG.realPark : '#14532d';
     ctx.fill(R.parkPath);
-    ctx.fillStyle = '#0369a1';
+    ctx.fillStyle = HOLIDAY ? HG.water : '#0369a1';
     ctx.fill(R.waterPath);
     ctx.strokeStyle = '#0284c7';
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     for (const s of R.streams) { ctx.lineWidth = s.w; ctx.stroke(s.p); }
     if (!VIEW25) {
-        ['#334155', '#3f3f46', '#3b4252'].forEach((col, i) => {
+        (HOLIDAY ? HG.realRoofs : ['#334155', '#3f3f46', '#3b4252']).forEach((col, i) => {
             ctx.fillStyle = col;
             ctx.fill(R.bldPaths[i]);
         });
@@ -7003,8 +7735,8 @@ function renderRealBase() {
     }
     // Road casings, then surfaces, then centre lines (small roads first so main roads sit on top)
     for (let cls = 5; cls >= 0; cls--) {
-        ctx.strokeStyle = '#0b1220';
-        ctx.lineWidth = REAL_ROAD_STYLE[cls].w + 4;
+        ctx.strokeStyle = HOLIDAY ? HG.bank : '#0b1220';
+        ctx.lineWidth = REAL_ROAD_STYLE[cls].w + (HOLIDAY ? 7 : 4);
         ctx.stroke(R.roadPaths[cls]);
     }
     ctx.strokeStyle = '#94a3b8';
@@ -7311,13 +8043,28 @@ async function playRealMap(id, btn) {
 
 document.getElementById('btnRealLife').addEventListener('click', openRealDirectory);
 document.getElementById('btnView25').addEventListener('click', () => { setView25(!VIEW25); render(); });
+document.getElementById('btnHoliday').addEventListener('click', () => { setHoliday(!HOLIDAY); render(); });
+applyHolidayClass();
+titleSnowStart();
+// Back on the title screen (e.g. after Main Menu): start the snow again
+setInterval(() => { if (HOLIDAY && !titleSnowRunning) titleSnowStart(); }, 1500);
 setView25(VIEW25);
 
 // ============================================================================
 // VERSION & WHAT'S NEW
 // ============================================================================
-const GAME_VERSION = '1.7';
+const GAME_VERSION = '1.8';
 const CHANGELOG = [
+    { v: '1.8', title: 'Holiday Update 🎄', items: [
+        'Snow on the ground, snowy rooftops, frozen rivers and plowed snowbanks on Metro City and Coburg.',
+        'Snowfall weather: icy roads slow units and cause more crashes, and people out in the cold get worse faster.',
+        'Christmas lights twinkle on the buildings and glow at night, plus a town Christmas tree and snowmen in the parks.',
+        'Holiday calls in every mode: Christmas Tree Fire, Chimney Fire, Cold Exposure, Mall Santa Fainted, Black Ice Pileup, Porch Pirate, Runaway Reindeer and more.',
+        'Holiday majors: Snow-Load Roof Collapse, Black Ice Pileup and the Toy Store Stampede.',
+        "Santa's sleigh flies over now and then. Tap it for a $100 present.",
+        'Wreaths on the engines, reindeer antlers on the patrol cars, and Santa hats on the crews.',
+        'On automatically Dec 1 to Jan 6. Switch it on or off from the title screen.'
+    ] },
     { v: '1.7', title: '2.5D view', items: [
         'Buildings stand up: walls and roofs lean away from the middle of the screen, like looking down from a drone.',
         'Shadows under buildings, trees and vehicles.',
