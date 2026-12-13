@@ -714,7 +714,16 @@
        features  any of: 'leaderboard', 'saves', 'coop'
        art       cover picture for the featured card (games/covers/<id>.svg or .png)
        isNew     true shows a NEW label (remove it once it's not new)
+
+       HOLIDAY is true from Dec 1 to Jan 6 (Pacific time); use it to give a
+       card a seasonal look that switches back on its own.
        ===================================================================== */
+    const HOLIDAY = (() => {
+        const [m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', month: '2-digit', day: '2-digit' })
+            .format(new Date()).split('-').map(Number);
+        return m === 12 || (m === 1 && d <= 6);
+    })();
+
     const GAMES = [
         // ---- Runners ----
         {
@@ -762,11 +771,13 @@
 
         // ---- Strategy ----
         {
-            id: 'grove', file: 'games/grove.html', title: "Coconut Eddie's Grove Defender", icon: '🌴',
-            category: 'strategy', tag: '16-Bit Tower Defense', color: '#4ade80',
+            id: 'grove', file: 'games/grove.html', title: "Coconut Eddie's Grove Defender", icon: HOLIDAY ? '🎄' : '🌴',
+            category: 'strategy', tag: HOLIDAY ? '🎄 Holiday Update · 16-Bit TD' : '16-Bit Tower Defense', color: HOLIDAY ? '#ef4444' : '#4ade80',
             features: ['leaderboard', 'saves', 'coop'], isNew: true,
-            art: 'games/grove/eddie.jpg',
-            desc: 'Coconut Eddie calls in the ohana! Hire Uncle Kimo, Kai the Surfer, Auntie Malia, tiki torches and slipper-lobbing Tutu to stop waves of crabs, General Cluck, and The Big Kahuna across 3 islands.'
+            art: HOLIDAY ? 'games/grove/eddie_xmas.jpg' : 'games/grove/eddie.jpg',
+            desc: HOLIDAY
+                ? "Mele Kalikimaka! Snow has fallen on the grove and the crabs are wearing Santa hats. Team up with Kanakaloka, a Snowman and an Elf, plus Eddie, Masha and the ohana, in solo, co-op or endless Survival."
+                : 'Coconut Eddie and Masha call in the ohana! Command Eddie, charm crabs with Masha\'s accordion, and hire Maui, Kimo, Kai, Malia, Tutu and more to stop crabs, General Cluck and The Big Kahuna. Solo, 2–4 player co-op, Daily Island and endless Survival.'
         },
         {
             id: 'unicorntd', file: 'games/unicorntd.html', title: 'Unicorn Rainbow Defense', icon: '🦄',
