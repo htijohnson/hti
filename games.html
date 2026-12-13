@@ -787,6 +787,13 @@
             desc: "A talking tower defense for little kids! Put unicorns on the flowers, drag Biscuit the Bear into the action, and let Zuzu the Fairy turn grumpy Gloomies into butterflies across 4 magical lands. No reading needed, and you can't really lose."
         },
         {
+            id: 'xmastd', file: 'games/xmastd.html', title: "Santa's Christmas Defense", icon: '🎅',
+            category: 'strategy', tag: '🎄 Kids Tower Defense', color: '#ef4444',
+            features: [], isNew: true,
+            art: 'games/covers/xmastd.png',
+            desc: "The Humbugs are after the presents and Santa is NOT having it! Put Christmas trees, snowmen, elves and Mrs. Claus on the wreaths, drag a fired-up Santa into the action, and let Rudolph's nose turn Humbugs nice. Talking, no reading needed, with a guided Elf School for beginners."
+        },
+        {
             id: 'dispatch', file: 'games/dispatch.html', title: 'Metro Dispatch', icon: HOLIDAY ? '🎄' : '🚨',
             category: 'strategy', tag: HOLIDAY ? '🎄 Holiday Update · 911 RTS' : '911 Tactical RTS', color: HOLIDAY ? '#ef4444' : '#fb7185',
             features: ['leaderboard', 'saves'],
@@ -881,13 +888,20 @@
             id: 'unicorns', label: '🦄 Unicorns',
             blurb: 'Rainbows, sparkles and unicorns.',
             games: ['uni', 'unicorntd']
-        }
+        },
+        ...(HOLIDAY ? [{
+            id: 'christmas', label: '🎄 Christmas',
+            blurb: 'Holiday games and holiday updates.',
+            games: ['xmastd', 'grove', 'dispatch']
+        }] : [])
     ];
 
     /* The big card at the top rotates through these game ids, in this order.
        It starts on a random one each visit. Leave the list empty ([]) to
        rotate through every game; put one id in it to stop rotating. */
-    const FEATURED = ['grove', 'quackwell', 'pump', 'unicorntd', 'dispatch', 'farm'];
+    const FEATURED = HOLIDAY
+        ? ['xmastd', 'grove', 'quackwell', 'pump', 'unicorntd', 'dispatch', 'farm']
+        : ['grove', 'quackwell', 'pump', 'unicorntd', 'dispatch', 'farm'];
 
     /* Seconds each featured game stays up. */
     const FEATURED_SECONDS = 7;
