@@ -849,6 +849,13 @@
 
         // ---- Arcade ----
         {
+            id: 'code3', file: 'games/code3.html', title: 'Code 3 Crossing 64', icon: '🚒',
+            category: 'arcade', tag: '64-Bit Hopper', color: '#f97316',
+            features: ['leaderboard'], isNew: true,
+            art: 'games/covers/code3.jpg',
+            desc: "The engine's stuck in gridlock, so it's on you. Hop across traffic, ride logs over rivers, dodge trains and time your way through burning brush to reach the fire, then knock it down before the building is lost. Unlock new firefighters with badges."
+        },
+        {
             id: 'paper', file: 'games/paper.html', title: "Morning Route '85", icon: '📰',
             category: 'arcade', tag: '8-Bit Delivery', color: '#f43f5e',
             features: ['leaderboard'],
@@ -877,7 +884,7 @@
         {
             id: 'responders', label: '🚒 First Responders',
             blurb: 'Fire, EMS and police games, from the canyon to the pump panel.',
-            games: ['fire', 'dispatch', 'pump', 'cops']
+            games: ['fire', 'dispatch', 'pump', 'code3', 'cops']
         },
         {
             id: 'eddie', label: '🥥 Coconut Eddie',
@@ -900,8 +907,8 @@
        It starts on a random one each visit. Leave the list empty ([]) to
        rotate through every game; put one id in it to stop rotating. */
     const FEATURED = HOLIDAY
-        ? ['xmastd', 'grove', 'quackwell', 'pump', 'unicorntd', 'dispatch', 'farm']
-        : ['grove', 'quackwell', 'pump', 'unicorntd', 'dispatch', 'farm'];
+        ? ['code3', 'xmastd', 'grove', 'quackwell', 'pump', 'unicorntd', 'dispatch', 'farm']
+        : ['code3', 'grove', 'quackwell', 'pump', 'unicorntd', 'dispatch', 'farm'];
 
     /* Seconds each featured game stays up. */
     const FEATURED_SECONDS = 7;
