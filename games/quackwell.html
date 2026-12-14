@@ -66,10 +66,16 @@ svg.i{width:18px;height:18px;flex:none}
 .bb.poor .cost{color:#ff9d93}
 #cancel{flex:0 0 auto;background:var(--coral);display:none;box-shadow:0 3px 0 #b6413a}
 #toast{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:#0d262cee;padding:8px 16px;border-radius:20px;font-size:14px;z-index:8;pointer-events:none;opacity:0;transition:opacity .3s;max-width:80vw;text-align:center;border:2px solid #24555f}
-#panel{position:fixed;right:10px;top:56px;width:240px;background:var(--panel);border:2px solid #2a6470;border-radius:16px;padding:12px;z-index:7;display:none;font-size:13px;box-shadow:0 6px 0 #0b2227}
-#panel h3{margin:0 0 6px;font-size:17px}
+#panel{position:fixed;right:max(8px,env(safe-area-inset-right));top:52px;bottom:80px;width:min(250px,34vw);overflow-y:auto;background:var(--panel);border:2px solid #2a6470;border-radius:16px;padding:10px 12px;z-index:7;display:none;font-size:13px;box-shadow:0 6px 0 #0b2227;touch-action:pan-y}
+#panel h3{margin:0 0 4px;font-size:17px;line-height:1.15}
+#panel .pimg{display:block;width:100%;height:40px;object-fit:contain;background:#0d262c;border-radius:10px;margin-bottom:6px}
+#panel .desc{margin:2px 0 6px;color:#fff6e5;font-size:13px;line-height:1.25}
+#panel .tip{margin-top:6px;font-size:12px;color:#9fd3d6}
+#panel .meter{height:8px;background:#0d262c;border-radius:4px;overflow:hidden;margin:2px 0 6px}
+#panel .meter i{display:block;height:100%}
 #panel .row{display:flex;justify-content:space-between;gap:8px;margin:3px 0;color:#cdeeee}
-#panel .acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+#panel .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;position:sticky;bottom:-10px;background:var(--panel);padding:6px 0 8px}
+@media (max-height:430px){#panel .pimg{display:none}}
 #panel .acts .btn{flex:1;font-size:12px;padding:7px 6px}
 </style>
 <div id="bar" class="hidden"><button class="btn" id="cancel">✕ Cancel</button></div>
@@ -207,6 +213,22 @@ const DZ={
   frz: {name:'Brain Freeze',  room:'thaw',    fee:950},
   back:{name:'Backwards Walk',room:'flip',    fee:1200},
 };
+const INFO={
+  desk:'Every patient checks in here first. Build it close to the entrance, and add a second desk when the line gets long.',
+  checkup:"Dr. Quack's office. He figures out what is wrong with every patient before they can be treated. Earns $60 for each checkup.",
+  pills:'Cures Echo Hiccups and Polka-Dot Pox with a spoonful of fruity medicine.',
+  unnoodle:'Stretches wobbly Noodle Knees back into strong, straight legs. Boing!',
+  kazoo:'Tunes up Kazoo Throat patients so their voices sound normal again.',
+  dimmer:'Turns down Glow Nose so patients can finally sleep in the dark.',
+  thaw:'Warms Brain Freeze patients from their toes all the way up to their ice-cube heads.',
+  flip:'Spins Backwards Walk patients around until they face the right way.',
+  bench:'A comfy seat for waiting patients. Each bench makes everyone a little more patient, up to 8 benches.',
+  janitor:'A janitor who mops up one mess every 5 seconds, keeping your reputation squeaky clean.',
+  plant:"A potted plant. It makes the hospital cheerful, but you can't build on top of it.",
+  pillar:'A stone pillar that holds up the roof. Build your rooms around it.',
+};
+const DZINFO={hic:'Hiccups that echo! Hic... hic... hic.',pox:'Bright red polka dots all over.',nood:'Legs as floppy as cooked spaghetti.',
+  kaz:'Every word comes out as a buzzy kazoo sound.',glow:'A nose that glows like a night-light.',frz:'A head so cold it grew an ice cube.',back:'Can only walk backwards. Watch out for walls!'};
 const BASE=['desk','checkup','pills','bench'];
 // obstacles: [col,row,'plant'|'pillar']
 const LEVELS=[
@@ -244,7 +266,7 @@ const HAIR=['#2b1d0e','#6b3e1f','#c58b3a','#e8c06a','#1c1c1c','#9b9b9b','#b5562b
 
 /* ===================== state ===================== */
 let LV=null, LI=0, COLS=14, ROWS=8, ENT={c:0,r:4}, RESERVED=new Set();
-let S=null, occ=[], blocked=[], patients=[], floats=[], speed=1, buildType=null, ghost=null, selRoom=null, running=false;
+let S=null, occ=[], blocked=[], patients=[], floats=[], speed=1, buildType=null, ghost=null, selRoom=null, selPat=null, running=false;
 let T=32, OX=0, OY=0, DPR=1, spawnT=2, nextId=1, audio=null, last=0, now=0;
 let g=null; // current drawing context
 const cv=$('c'), cx=cv.getContext('2d'); g=cx;
@@ -821,7 +843,7 @@ function draw(){
   for(const rm of S.rooms){
     items.push({z:rm.r+rm.h-.01,f:()=>{
       const pop=Math.min(1,(now-(rm.born||0))*4);
-      g.save();if(pop<1){const cxr=px(rm.c)+rm.w*T/2,cyr=py(rm.r)+rm.h*T;g.translate(cxr,cyr);g.scale(.8+.2*pop,.8+.2*pop);g.translate(-cxr,-cyr);}
+      g.save();if(moving&&moving.started&&moving.rm===rm)g.globalAlpha=.35;if(pop<1){const cxr=px(rm.c)+rm.w*T/2,cyr=py(rm.r)+rm.h*T;g.translate(cxr,cyr);g.scale(.8+.2*pop,.8+.2*pop);g.translate(-cxr,-cyr);}
       drawRoomArt(rm.type,px(rm.c),py(rm.r),rm.w*T,rm.h*T,T,{side:doorSide(rm),door:rm.door,busy:!!rm.cur,label:!RT[rm.type].deco,level:rm.level});
       g.restore();
       if(selRoom===rm){g.strokeStyle='#ffc94a';g.lineWidth=3;rr(px(rm.c)-2,py(rm.r)-2,rm.w*T+4,rm.h*T+4,T*.1);g.stroke();}
@@ -840,6 +862,13 @@ function draw(){
     g.fillStyle=ok?'rgba(95,211,182,.35)':'rgba(255,107,91,.45)';g.fillRect(px(ghost.c),py(ghost.r),d.w*T,d.h*T);
     g.strokeStyle=ok?'#5fd3b6':'#ff6b5b';g.lineWidth=3;g.setLineDash([6,4]);g.strokeRect(px(ghost.c),py(ghost.r),d.w*T,d.h*T);g.setLineDash([]);
   }
+  if(moving&&moving.started&&ghost){
+    const rm=moving.rm,ok=ghost.ok;
+    g.globalAlpha=.8;drawRoomArt(rm.type,px(ghost.c),py(ghost.r),rm.w*T,rm.h*T,T,{});g.globalAlpha=1;
+    g.fillStyle=ok?'rgba(95,211,182,.3)':'rgba(255,107,91,.45)';g.fillRect(px(ghost.c),py(ghost.r),rm.w*T,rm.h*T);
+    g.strokeStyle=ok?'#5fd3b6':'#ff6b5b';g.lineWidth=3;g.setLineDash([6,4]);g.strokeRect(px(ghost.c),py(ghost.r),rm.w*T,rm.h*T);g.setLineDash([]);
+  }
+  if(selPat&&!selPat.dead){g.strokeStyle='#ffc94a';g.lineWidth=3;g.beginPath();g.ellipse(px(selPat.x),py(selPat.y)+T*.3,T*.28,T*.12,0,0,7);g.stroke();}
   // floats
   for(const f of floats){
     g.globalAlpha=Math.min(1,f.life*1.6);
@@ -884,7 +913,7 @@ function hud(){
   $('lvname').textContent=LV.endless?(S.goal<ENDLESS_GOALS.length?'Goal: '+ENDLESS_GOALS[S.goal].t:'All goals done!'):`Cure ${LV.target} by day ${LV.days}`;
   if(now-lastHud>.25){lastHud=now;
     for(const b of document.querySelectorAll('.bb')){const d=RT[b.dataset.t];b.classList.toggle('poor',S.cash<d.cost);b.classList.toggle('sel',buildType===b.dataset.t);}
-    if(selRoom) renderPanel();}
+    if(selRoom||selPat) renderPanel();}
 }
 const THUMB={};
 function thumb(type){
@@ -901,33 +930,66 @@ function buildBar(){
     b.innerHTML=`<img alt="" src="${thumb(k)}"><div class="nm">${d.name}</div><div class="cost">${fmt(d.cost)}</div>`;
     b.addEventListener('click',()=>{ensureAudio();primeVoice();
       buildType=buildType===k?null:k;ghost=null;closePanel();$('cancel').style.display=buildType?'block':'none';
-      if(buildType) toast(`Drag on the floor, lift to place the ${d.name}`);});
+      if(buildType){toast(`Drag on the floor, lift to place the ${d.name}`);showBuildInfo(k);}});
     bar.appendChild(b);
   }
 }
-$('cancel').onclick=()=>{buildType=null;ghost=null;$('cancel').style.display='none';};
+$('cancel').onclick=()=>{buildType=null;ghost=null;$('cancel').style.display='none';closePanel();};
+const treatsOf=type=>Object.values(DZ).filter(z=>z.room===type).map(z=>z.name).join(', ');
+function panelShell(img,title,desc,body,acts){
+  return `${img?`<img class="pimg" alt="" src="${img}">`:''}<h3>${title}</h3><p class="desc">${desc}</p>${body||''}
+    <div class="acts">${acts||''}<button class="btn" id="closeB" aria-label="Close">✕ Close</button></div>`;
+}
+function showBuildInfo(type){
+  selRoom=null;selPat=null;const d=RT[type],t=treatsOf(type);
+  $('panel').innerHTML=panelShell(thumb(type),d.name,INFO[type],
+    `${t?`<div class="row"><span>Treats</span><span style="text-align:right">${t}</span></div>`:''}
+     <div class="row"><span>Cost</span><span>${fmt(d.cost)}</span></div>
+     <div class="row"><span>Wage per day</span><span>${fmt(d.wage)}</span></div>
+     <div class="tip">Drag on the floor and lift your finger to place it.</div>`,'');
+  $('panel').style.display='block';$('closeB').onclick=closePanel;
+}
+function showThingInfo(kind){
+  selRoom=null;selPat=null;
+  $('panel').innerHTML=panelShell('',kind==='plant'?'Potted plant':'Stone pillar',INFO[kind],'','');
+  $('panel').style.display='block';$('closeB').onclick=closePanel;
+}
+function patientStatus(p){
+  if(p.cured) return 'Cured and heading home happy!';
+  if(p.angry) return 'Got tired of waiting and is going home upset.';
+  const need=RT[p.plan[p.step]].name;
+  if(p.state==='served') return `Being seen at the ${need}.`;
+  if(p.state==='idle') return `Waiting for you to build a ${need}!`;
+  return p.state==='queue'?`Waiting in line for the ${need}.`:`Walking to the ${need}.`;
+}
 function renderPanel(){
-  const rm=selRoom,d=RT[rm.type],pn=$('panel');
-  const treats=Object.values(DZ).filter(z=>z.room===rm.type).map(z=>z.name).join(', ');
-  const up=upgradeCost(rm);
-  pn.innerHTML=`<h3>${d.name}${rm.level>1?' '+'★'.repeat(rm.level-1):''}</h3>
-    ${treats?`<div class="row"><span>Treats</span><span style="text-align:right">${treats}</span></div>`:''}
-    ${rm.type==='checkup'?'<div class="row"><span>Diagnoses every patient</span></div>':''}
-    ${!d.deco?`<div class="row"><span>Waiting</span><span>${rm.queue.length}</span></div><div class="row"><span>Seen</span><span>${rm.served}</span></div>`:''}
-    ${rm.type==='bench'?'<div class="row"><span>Waiting patients stay calmer</span></div>':''}
-    ${rm.type==='janitor'?'<div class="row"><span>Mops a mess every 5 seconds</span></div>':''}
-    <div class="row"><span>Wage per day</span><span>${fmt(wageOf(rm))}</span></div>
-    <div class="acts">
-      ${!d.deco&&rm.level<4?`<button class="btn" id="upB" style="${S.cash<up?'opacity:.5':''}">Faster ${fmt(up)}</button>`:''}
-      <button class="btn" id="sellB" style="background:#8c3b35">Sell +${fmt(d.cost*.5)}</button>
-      <button class="btn" id="closeB" aria-label="Close">✕</button>
-    </div>`;
+  const pn=$('panel');
+  if(selPat){
+    const p=selPat; if(p.dead){closePanel();return;}
+    const z=DZ[p.dz], pat=Math.max(0,Math.round(p.patience));
+    pn.innerHTML=panelShell('','Patient',p.known?`<b>${z.name}:</b> ${DZINFO[p.dz]}`:'Something silly is going on. Dr. Quack will find out what it is at the Checkup Room.',
+      `<div class="row"><span>Status</span></div><div class="desc" style="margin:0 0 6px">${patientStatus(p)}</div>
+       ${p.known&&!p.cured?`<div class="row"><span>Cured at</span><span>${RT[z.room].name}</span></div><div class="row"><span>Pays when cured</span><span>${fmt(z.fee)}</span></div>`:''}
+       ${!p.cured&&!p.angry?`<div class="row"><span>Patience</span><span>${pat}%</span></div><div class="meter"><i style="width:${pat}%;background:${pat<25?'#ff6b5b':pat<55?'#ffc94a':'#5fd3b6'}"></i></div>`:''}`,'');
+    $('closeB').onclick=closePanel; return;
+  }
+  const rm=selRoom; if(!rm) return;
+  const d=RT[rm.type],t=treatsOf(rm.type),up=upgradeCost(rm);
+  pn.innerHTML=panelShell(thumb(rm.type),d.name+(rm.level>1?' '+'★'.repeat(rm.level-1):''),INFO[rm.type],
+    `${t?`<div class="row"><span>Treats</span><span style="text-align:right">${t}</span></div>`:''}
+     ${!d.deco?`<div class="row"><span>Waiting</span><span>${rm.queue.length}</span></div><div class="row"><span>Seen</span><span>${rm.served}</span></div>
+     ${rm.level>1?`<div class="row"><span>Speed</span><span>+${Math.round(35*(rm.level-1))}%</span></div>`:''}`:''}
+     <div class="row"><span>Wage per day</span><span>${fmt(wageOf(rm))}</span></div>
+     <div class="tip">Drag to move it. Moving is free.</div>`,
+    `${!d.deco&&rm.level<4?`<button class="btn" id="upB" style="${S.cash<up?'opacity:.5':''}">Faster ${fmt(up)}</button>`:''}
+     <button class="btn" id="sellB" style="background:#8c3b35">Sell +${fmt(d.cost*.5)}</button>`);
   const u=$('upB'); if(u) u.onclick=()=>{if(S.cash>=up){S.cash-=up;rm.level++;beep(700,.08);toast(`${d.name} upgraded!`);
-    say(Math.random()<.5?'doc_upgrade':'ann_upgrade',{tag:'upgrade',cd:15});}else toast('Not enough cash');};
+    say(Math.random()<.5?'doc_upgrade':'ann_upgrade',{tag:'upgrade',cd:15});renderPanel();}else toast('Not enough cash');};
   $('sellB').onclick=()=>sell(rm); $('closeB').onclick=closePanel;
 }
-function openPanel(rm){selRoom=rm;$('panel').style.display='block';renderPanel();}
-function closePanel(){selRoom=null;$('panel').style.display='none';}
+function openPanel(rm){selPat=null;selRoom=rm;$('panel').style.display='block';renderPanel();}
+function openPatient(p){selRoom=null;selPat=p;$('panel').style.display='block';renderPanel();}
+function closePanel(){selRoom=null;selPat=null;$('panel').style.display='none';}
 let toastTO;
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toastTO);toastTO=setTimeout(()=>e.style.opacity=0,2600);}
 function hintCheck(){
@@ -935,24 +997,65 @@ function hintCheck(){
   const has=t=>S.rooms.some(r=>r.type===t);
   if(S.hint===0&&has('desk')){S.hint=1;toast('Nice! Now build a Checkup Room so Dr. Quack can diagnose patients.');}
   if(S.hint===1&&has('checkup')){S.hint=2;toast('Add a Pill Counter to cure Echo Hiccups and Polka-Dot Pox.');}
-  if(S.hint===2&&has('pills')){S.hint=3;setTimeout(()=>toast('Tap a room to upgrade it. Tap green messes to mop them.'),2800);}
+  if(S.hint===2&&has('pills')){S.hint=3;setTimeout(()=>toast('Tap a room to see what it does, or drag it to move it. Tap green messes to mop them.'),2800);}
 }
 function tileAt(e){return {c:Math.floor((e.clientX-OX)/T),r:Math.floor((e.clientY-OY)/T)};}
-let downAt=null;
+let downAt=null, moving=null;
+function canMove(rm,c,r){
+  const saved=S.rooms; S.rooms=saved.filter(x=>x!==rm); rebuildOcc();
+  const res=canPlace(rm.type,c,r); S.rooms=saved; rebuildOcc(); return res;
+}
+function relocate(rm,c,r,door){
+  rm.c=c;rm.r=r;rm.door=door;rm.born=now; rebuildOcc();
+  S.messes=S.messes.filter(m=>!occ[m.r][m.c]);
+  if(rm.cur){const s=SPOTS[rm.type];rm.cur.x=c+rm.w*s[0];rm.cur.y=r+rm.h*s[1];}
+  for(const p of rm.queue){p.arrived=false;p.state='walk';}
+  for(const p of patients){
+    if(p.state==='served') continue;
+    const pc=Math.floor(p.x),pr=Math.floor(p.y);
+    if(inB(pc,pr)&&occ[pr][pc]){const t=nearestFree(pc,pr);p.x=t.c+.5;p.y=t.r+.55;}
+    if(p.state==='walk'||p.state==='exit'||(p.path&&p.path.length)) repath(p);
+  }
+  for(let i=0;i<10;i++) floats.push({x:c+Math.random()*rm.w,y:r+Math.random()*rm.h,dust:1,vx:(Math.random()-.5)*1.5,life:.6+Math.random()*.4});
+  beep(440,.06);setTimeout(()=>beep(660,.08),70);
+}
+function patientAt(e){
+  const fx=(e.clientX-OX)/T, fy=(e.clientY-OY)/T; let best=null,bd=.5;
+  for(const p of patients){if(p.dead||p.state==='served') continue;const d=Math.hypot(p.x-fx,(p.y-.2)-fy);if(d<bd){bd=d;best=p;}}
+  return best;
+}
 cv.addEventListener('pointerdown',e=>{
   if(!running) return; ensureAudio(); primeVoice();
-  const t=tileAt(e); downAt=t;
-  if(buildType){const d=RT[buildType];ghost={c:t.c-Math.floor((d.w-1)/2),r:t.r-Math.floor((d.h-1)/2)};}
+  const t=tileAt(e); downAt=t; moving=null;
+  if(buildType){const d=RT[buildType];ghost={c:t.c-Math.floor((d.w-1)/2),r:t.r-Math.floor((d.h-1)/2)};return;}
+  if(inB(t.c,t.r)&&occ[t.r][t.c]>0){const rm=S.rooms.find(r=>r.id===occ[t.r][t.c]);
+    if(rm){moving={rm,oc:t.c-rm.c,or:t.r-rm.r,sc:t.c,sr:t.r,started:false};try{cv.setPointerCapture(e.pointerId);}catch(_){}}}
 });
 cv.addEventListener('pointermove',e=>{
+  if(moving&&downAt){
+    const t=tileAt(e);
+    if(!moving.started&&(t.c!==moving.sc||t.r!==moving.sr)){moving.started=true;closePanel();toast(`Moving the ${RT[moving.rm.type].name}`);}
+    if(moving.started){const c=t.c-moving.oc,r=t.r-moving.or;
+      if(!ghost||ghost.c!==c||ghost.r!==r){const chk=canMove(moving.rm,c,r);ghost={c,r,ok:!!chk,door:chk&&chk.door};}}
+    return;
+  }
   if(!buildType||!downAt) return;
   const t=tileAt(e),d=RT[buildType];ghost={c:t.c-Math.floor((d.w-1)/2),r:t.r-Math.floor((d.h-1)/2)};
 });
 cv.addEventListener('pointerup',e=>{
   if(!running||!downAt) return;
   const t=tileAt(e); downAt=null;
+  if(moving){
+    const mv=moving; moving=null;
+    if(mv.started){
+      if(ghost&&ghost.ok&&(ghost.c!==mv.rm.c||ghost.r!==mv.rm.r)){relocate(mv.rm,ghost.c,ghost.r,ghost.door);openPanel(mv.rm);}
+      else if(ghost&&!ghost.ok){toast("Can't move it there. Keep a path to every door.");beep(180,.12);}
+      ghost=null; return;
+    }
+    ghost=null; openPanel(mv.rm); return;
+  }
   if(buildType){
-    if(ghost&&place(buildType,ghost.c,ghost.r)&&(!RT[buildType].deco||S.cash<RT[buildType].cost)){buildType=null;$('cancel').style.display='none';}
+    if(ghost&&place(buildType,ghost.c,ghost.r)&&(!RT[buildType].deco||S.cash<RT[buildType].cost)){buildType=null;$('cancel').style.display='none';closePanel();}
     ghost=null; return;
   }
   if(!inB(t.c,t.r)){closePanel();return;}
@@ -960,6 +1063,8 @@ cv.addEventListener('pointerup',e=>{
   if(mi>=0){S.messes.splice(mi,1);S.rep=Math.min(100,S.rep+.3);for(let i=0;i<6;i++)floats.push({x:t.c+.5,y:t.r+.5,spark:1,vx:(Math.random()-.5)*2,vy:-Math.random()*1.5,life:.7});beep(1000,.04);return;}
   const id=occ[t.r][t.c];
   if(id>0){const rm=S.rooms.find(r=>r.id===id);if(rm){openPanel(rm);return;}}
+  const pt=patientAt(e); if(pt){openPatient(pt);return;}
+  if(blocked[t.r][t.c]){showThingInfo(blocked[t.r][t.c]);return;}
   closePanel();
 });
 document.querySelectorAll('#speed .btn').forEach(b=>b.onclick=()=>{
