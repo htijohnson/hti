@@ -143,7 +143,9 @@ const SV=new Set(Object.values(SUF)),DV=new Set(['n','s','e','w']);
 const toks=s=>{s=s.toLowerCase().replace(/interstate/g,'i').replace(/\bi\s*-?\s*5\b/g,'i 5').replace(/\bmc\s+/g,'mc').replace(/[^a-z0-9]+/g,' ').trim();return s?s.split(' ').map(t=>SUF[t]||DIR[t]||MISC[t]||t):[]};
 const core=t=>{t=[...t];while(t.length>1&&DV.has(t[0]))t.shift();while(t.length>1&&DV.has(t[t.length-1]))t.pop();if(t.length>1&&SV.has(t[t.length-1]))t.pop();return t.join(' ')};
 const nos=s=>s.replace(/ /g,'');
-const NN=N.map(n=>nos(toks(n).join(' '))),NC=N.map(n=>nos(core(toks(n))));
+/* North/South/East/West can go before or after the name: "Coburg Industrial Way South" = "South Coburg Industrial Way" */
+const canon=t=>{t=[...t];const d=[];while(t.length>1&&DV.has(t[0]))d.push(t.shift());while(t.length>1&&DV.has(t[t.length-1]))d.push(t.pop());return nos(d.sort().join('')+' '+t.join(' '))};
+const NN=N.map(n=>canon(toks(n))),NC=N.map(n=>nos(core(toks(n))));
 let strict=false,autoZoom=true,showDest=false;
 try{strict=localStorage.getItem('cmt-strict')==='1'}catch(e){}
 function osa(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>3)return 9;const d=[];for(let i=0;i<=m;i++){d[i]=[i];for(let j=1;j<=n;j++)d[i][j]=i?0:j}
@@ -153,7 +155,7 @@ const ND=N.map(n=>dirs(toks(n)));
 function dirs(t){const s=new Set();if(DV.has(t[0]))s.add(t[0]);if(t.length>1&&DV.has(t[t.length-1]))s.add(t[t.length-1]);return s}
 const byDir=(ids,d)=>{if(!d.size)return ids;const f=ids.filter(i=>[...d].every(x=>ND[i].has(x)));return f.length?f:ids};
 /* exact (abbreviations ok) → same road ignoring N/S and St/Rd → spelling slips (whole name first, then the core) */
-function lookup(txt){const t=toks(txt);if(!t.length)return{ex:[],cl:[],fz:[]};const f=nos(t.join(' ')),c=nos(core(t)),d=dirs(t);
+function lookup(txt){const t=toks(txt);if(!t.length)return{ex:[],cl:[],fz:[]};const f=canon(t),c=nos(core(t)),d=dirs(t);
  const ids=N.map((_,i)=>i),ex=ids.filter(i=>NN[i]===f);
  if(ex.length)return{ex,cl:[],fz:[]};
  const cl=byDir(ids.filter(i=>NC[i]===c),d);
