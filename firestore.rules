@@ -10,6 +10,8 @@ rules_version = '2';
 //   users/{uid}/saves/{gameId}    cloud save for one game → { data, clientTime, updatedAt, meta }
 //   rooms/{CODE}                  co-op lobby (registered players only) → { hostUid, hostName, game, max, createdAt }
 //   rooms/{CODE}/peers/{uid}      one guest's WebRTC offer, plus the host's answer
+//   plays/{game}, plays/{game}/days/{date}  play counts (admin reads)
+//   reports/{id}                  "report a wrong answer" from a game (anyone writes, admin reads)
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -217,6 +219,44 @@ service cloud.firestore {
         allow update: if nextPlay(resource.data, request.resource.data);
         allow delete: if false;
       }
+    }
+
+    // ---- Wrong-answer reports (e.g. games/coburgmap.html) ----
+    // Anyone on the site may send one report at a time, always as status "new".
+    // Only the admin account may read them, mark them done or delete them.
+    match /reports/{reportId} {
+      allow read: if isAdmin();
+
+      allow create: if request.resource.data.keys().hasOnly(['game', 'mode', 'question', 'answer', 'expected', 'suggestion', 'where', 'player', 'uid', 'status', 'createdAt'])
+                    && request.resource.data.game is string
+                    && request.resource.data.game.matches('^[a-z0-9_-]{2,24}$')
+                    && request.resource.data.mode is string
+                    && request.resource.data.mode.size() <= 16
+                    && request.resource.data.question is string
+                    && request.resource.data.question.size() <= 500
+                    && request.resource.data.answer is string
+                    && request.resource.data.answer.size() <= 500
+                    && request.resource.data.expected is string
+                    && request.resource.data.expected.size() <= 1000
+                    && request.resource.data.suggestion is string
+                    && request.resource.data.suggestion.size() >= 3
+                    && request.resource.data.suggestion.size() <= 1000
+                    && (!('where' in request.resource.data)
+                        || (request.resource.data.where is list && request.resource.data.where.size() == 2))
+                    && request.resource.data.player is string
+                    && request.resource.data.player.size() <= 24
+                    // a uid, if sent, must be the sender's own (guest or registered)
+                    && (!('uid' in request.resource.data)
+                        || (signedIn() && request.resource.data.uid == request.auth.uid))
+                    && request.resource.data.status == 'new'
+                    && request.resource.data.createdAt == request.time;
+
+      // the admin can only flip the status (new / done)
+      allow update: if isAdmin()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+                    && request.resource.data.status in ['new', 'done'];
+
+      allow delete: if isAdmin();
     }
   }
 }
