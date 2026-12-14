@@ -84,6 +84,17 @@ header .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 
 <style>
 #lines{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.lever{grid-column:1/-1;justify-self:center;position:relative;width:160px;height:150px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;
+ background:radial-gradient(circle at 22px calc(100% - 22px),transparent 98px,#0a0c10 99px 101px,transparent 102px);border-bottom:3px solid #000}
+.lever.drag{cursor:grabbing}
+@media(min-width:760px){.ln.dg{grid-column:1/-1;grid-template-columns:96px minmax(0,1fr) 190px}
+ .ln.dg>.vl{grid-column:3;grid-row:1;align-self:start}.ln.dg>.lever{grid-column:3;grid-row:1;margin-top:34px}}
+.lever .arm{position:absolute;left:22px;bottom:22px;width:104px;height:16px;transform-origin:0 50%;transform:translateY(-50%);
+ background:linear-gradient(#f4f6f8,#9aa1aa 55%,#50555e);border:3px solid #000;box-shadow:3px 3px 0 #000}
+.lever .arm i{position:absolute;right:-12px;top:50%;width:30px;height:30px;transform:translateY(-50%);background:var(--hot);border:3px solid #000;box-shadow:inset -5px -5px 0 rgba(0,0,0,.3)}
+.lever .piv{position:absolute;left:8px;bottom:8px;width:28px;height:28px;background:#2b2f37;border:3px solid #000}
+.lever .lo,.lever .ls{position:absolute;font-size:17px;color:var(--dim)}
+.lever .lo{left:44px;top:10px}.lever .ls{right:0;bottom:30px}
 .ln{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px 10px;align-items:start}
 .ln canvas{width:96px;aspect-ratio:1;image-rendering:pixelated}
 .ln .tag{display:inline-block;background:var(--c);color:#000;border:2px solid #000;padding:0 6px;font-size:20px}
@@ -163,7 +174,8 @@ input:disabled{opacity:.45;cursor:not-allowed}
     <p><b style="color:var(--amb);font-weight:400">CALL 1</b> · Residential structure fire · 1240 Maple St. Night shift. You're the engineer on Engine 1.</p>
     <ol>
       <li>On scene: set the parking brake, keep the throttle at idle, shift to PUMP and wait for OK TO PUMP.</li>
-      <li>Open tank to pump. When a crew calls for a line, open that discharge and throttle up to the right pump pressure.</li>
+      <li>Open tank to pump. The chief will want a quick hit with the deck gun first: throw its lever and pump it, then shut it down before crews go inside.</li>
+      <li>When a crew calls for a line, open that discharge and throttle up to the right pump pressure.</li>
       <li>One pump feeds every line: pump to the line that needs the most, then gate the others down with their valves.</li>
       <li>Get onto the hydrant before the 500-gallon tank runs dry.</li>
       <li>Close valves slowly, don't let the intake drop below zero, and don't spin the pump with nothing flowing.</li>
@@ -184,6 +196,7 @@ input:disabled{opacity:.45;cursor:not-allowed}
       <li><b>C</b>: 1¾" = 15.5 · 2½" = 2 · 5" = 0.08</li>
       <li><b>Nozzle pressure</b>: fog 100 psi · smooth-bore handline 50 psi</li>
       <li><b>Elevation</b>: 5 psi per floor above the first</li>
+      <li><b>Deck gun</b>: smooth-bore master stream 80 psi, plus about 25 psi lost in the piping and monitor. No hose, so no friction loss.</li>
       <li>Watch the line gauges, not just the master: a gated line reads lower than the pump.</li>
       <li>On a hydrant keep the intake above ~20 psi. Below 0 the pump cavitates.</li>
     </ul>
@@ -197,33 +210,40 @@ input:disabled{opacity:.45;cursor:not-allowed}
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const LINES=[
- {name:'Line 1',crew:'Capt. Ruiz',col:'#ff7a1a',dia:'1¾"',noz:'fog',C:15.5,L0:200,NPr:100,Qr:150,band:[88,112],knock:150},
- {name:'Line 2',crew:'FF Ortiz',col:'#e8283a',dia:'1¾"',noz:'fog',C:15.5,L0:200,NPr:100,Qr:150,band:[88,112],knock:150},
- {name:'2½ line',crew:'Lt. Hale',col:'#ffd21f',dia:'2½"',noz:'1⅛" smooth bore',C:2,L0:200,NPr:50,Qr:265,band:[44,56],knock:80}
+ {name:'Line 1',say:'line 1',crew:'Capt. Ruiz',col:'#ff7a1a',dia:'1¾"',noz:'fog',C:15.5,L0:200,NPr:100,Qr:150,band:[88,112],knock:150},
+ {name:'Line 2',say:'line 2',crew:'FF Ortiz',col:'#e8283a',dia:'1¾"',noz:'fog',C:15.5,L0:200,NPr:100,Qr:150,band:[88,112],knock:150},
+ {name:'2½ line',say:'the 2½',crew:'Lt. Hale',col:'#ffd21f',dia:'2½"',noz:'1⅛" smooth bore',C:2,L0:200,NPr:50,Qr:265,band:[44,56],knock:80},
+ {name:'Deck gun',say:'the deck gun',crew:'Chief 1',col:'#c8ccd2',noz:'1¼" smooth bore',C:0,L0:0,app:25,NPr:80,Qr:400,band:[70,90],knock:1e9,dg:true}
 ];
 LINES.forEach((l,i)=>l.id=i);
-const RN=l=>l.NPr/(l.Qr*l.Qr), RH=l=>l.C*l.L/1e6;
+const RN=l=>l.NPr/(l.Qr*l.Qr), RH=l=>l.C*l.L/1e6+(l.app||0)/(l.Qr*l.Qr);
 const kv=v=>v<0.02?1e9:0.0006*(1/(v*v)-1);
-const target=l=>Math.round(l.NPr+l.C*(l.Qr/100)**2*(l.L/100)+l.elev);
+const target=l=>Math.round(l.NPr+l.C*(l.Qr/100)**2*(l.L/100)+(l.app||0)+l.elev);
+// the deck gun has no shutoff at the tip: its lever is the shutoff, so it flows whenever it's open
+const flowing=l=>l.st==='flow'||(l.dg&&(l.st==='shutreq'||l.st==='done'));
 let S,mode='probie',best=0,muted=false;
 try{best=+localStorage.getItem('pumpPanelBest')||0}catch(e){}
 
-$('lines').innerHTML=LINES.map((l,i)=>`<div class="card ln" style="--c:${l.col}">
+$('lines').innerHTML=LINES.map((l,i)=>`<div class="card ln${l.dg?' dg':''}" style="--c:${l.col}">
  <canvas id="g${i}" width="64" height="64"></canvas>
  <div><span class="tag">${l.name}</span><span class="spec" id="sp${i}"></span><span class="st" id="st${i}">IN BED</span>
  <div class="ro"><span class="lcd" id="p${i}">0</span>psi <span class="lcd" id="q${i}">0</span>gpm</div></div>
- <label class="vl" for="v${i}">Discharge valve <span id="vp${i}">closed</span></label>
- <input type="range" id="v${i}" min="0" max="100" value="0">
+ ${l.dg?`<div class="vl"><span>Lever</span><span id="vp${i}">closed</span></div>
+ <div class="lever" id="v${i}" role="slider" tabindex="0" aria-label="Deck gun valve lever" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <span class="lo">OPEN</span><span class="ls">SHUT</span><div class="arm" id="arm"><i></i></div><b class="piv"></b>
+ </div>`:`<label class="vl" for="v${i}">Discharge valve <span id="vp${i}">closed</span></label>
+ <input type="range" id="v${i}" min="0" max="100" value="0">`}
 </div>`).join('');
 
-function spec(i){const l=LINES[i];$('sp'+i).innerHTML=`${l.L}' ${l.dia} · ${l.noz} · ${l.Qr} gpm @ ${l.NPr}${l.elev?` · ${l.elev/5+1}nd floor`:''}`+(mode==='probie'?` · <em>pump ≈ ${target(l)}</em>`:'')}
+function spec(i){const l=LINES[i];$('sp'+i).innerHTML=(l.dg?`Deck monitor · ${l.noz} · ${l.Qr} gpm @ ${l.NPr} + ${l.app} appliance`:`${l.L}' ${l.dia} · ${l.noz} · ${l.Qr} gpm @ ${l.NPr}${l.elev?` · ${l.elev/5+1}nd floor`:''}`)+(mode==='probie'?` · <em>pump ≈ ${target(l)}</em>`:'')}
 
 function reset(){
- S={phase:'title',t:0,drive:0,rpm:700,thr:0,brake:false,engaged:false,shifting:0,tank:500,temp:100,dmg:0,intake:0,P:0,Qt:0,
-  iv:0,ttp:0,fill:0,hyd:false,laid:false,fire:45,cav:false,shake:0,ev:0,ttw:null,onHydT:null,knocked:false,endT:null,
+ S={phase:'title',t:0,drive:0,rpm:700,thr:0,brake:false,engaged:false,shifting:0,tank:500,temp:100,dmg:0,intake:0,P:0,Qt:0,dgCut:false,
+  iv:0,ttp:0,fill:0,hyd:false,laid:false,fire:55,cav:false,shake:0,ev:0,ttw:null,onHydT:null,knocked:false,endT:null,
   pen:{grind:0,hammer:0,cav:0,heat:0,dry:0,knock:0,bed:0,late:0},dry:false,log:[],puffs:[],drops:[],beepT:0};
  LINES.forEach(l=>Object.assign(l,{L:l.L0,elev:0,v:0,q:0,gp:0,np:0,st:'stowed',stT:0,chg:0,hist:[],evalT:0,hamT:-9,knockT:-99,bed:false,nagT:-99,good:0,flowT:0,ok:false}));
  ['iv','ttp','fill','thr','v0','v1','v2'].forEach(id=>$(id).value=0);
+ if(window.leverUI)leverUI();
  LINES.forEach((l,i)=>spec(i));
  $('radio').innerHTML='<p><b>Radio</b> standing by…</p>';
 }
@@ -277,14 +297,27 @@ const req=i=>{const l=LINES[i];l.st='req';l.stT=0;l.chg=0};
 const shutReq=i=>{const l=LINES[i];if(['req','flow','kd'].includes(l.st)){l.st='shutreq';l.stT=0}};
 
 const EV=[
- [0,()=>{req(0);radio('Capt. Ruiz','Engine 1 on scene, two-story residential, fire showing side Bravo. Stretching line 1. Get us water, engineer.')}],
- [5,()=>{S.laid=true;radio('FF Lee','Laying 5-inch from the hydrant at Maple and 3rd. Stand by for supply.')}],
- [35,()=>{req(1);radio('FF Ortiz','Backup crew on line 2. Charge it when you can.')}],
- [62,()=>{S.hyd=true;radio('FF Lee','Hydrant is open, supply line is charged. Open your 5-inch intake.')}],
- [95,()=>{const l=LINES[0];l.L=250;l.elev=5;spec(0);radio('Capt. Ruiz','Line 1 pushing up to the second floor. We added a 50-foot length.')}],
- [118,()=>{req(2);radio('Chief 1','Engine 1, charge the 2½ for exposure protection, side Delta.')}],
- [160,()=>{shutReq(1);radio('FF Ortiz','Backup crew rotating out. Shutting our nozzle, shut down line 2.')}]
+ [0,()=>{req(3);radio('Chief 1','Engine 1 on scene, two-story residential, fire through the roof side Bravo. Engineer, give me a quick hit with the deck gun.')}],
+ [4,()=>radio('Capt. Ruiz','Stretching line 1. We make entry after the deck gun is shut down.')],
+ [8,()=>{S.laid=true;radio('FF Lee','Laying 5-inch from the hydrant at Maple and 3rd. Stand by for supply.')}],
+ [60,()=>{req(1);radio('FF Ortiz','Backup crew on line 2. Charge it when you can.')}],
+ [75,()=>{S.hyd=true;radio('FF Lee','Hydrant is open, supply line is charged. Open your 5-inch intake.')}],
+ [115,()=>{const l=LINES[0];l.L=250;l.elev=5;spec(0);radio('Capt. Ruiz','Line 1 pushing up to the second floor. We added a 50-foot length.')}],
+ [140,()=>{req(2);radio('Chief 1','Engine 1, charge the 2½ for exposure protection, side Delta.')}],
+ [180,()=>{shutReq(1);radio('FF Ortiz','Backup crew rotating out. Shutting our nozzle, shut down line 2.')}]
 ];
+
+function script(){
+ const dg=LINES[3],l1=LINES[0];
+ if(!S.dgCut&&dg.st==='flow'&&dg.stT>18){S.dgCut=true;shutReq(3);radio('Chief 1','Good hit! Shut down the deck gun, crews are going interior.')}
+ if(!S.dgCut&&S.t>45&&dg.st==='req'){S.dgCut=true;dg.st=dg.v<0.03?'done':'shutreq';dg.stT=0;radio('Chief 1','Forget the deck gun, we are going interior.')}
+ if(l1.st==='stowed'&&S.dgCut&&(dg.st==='done'||S.t>70)){req(0);radio('Capt. Ruiz','Making entry. Charge line 1!')}
+ if(dg.q>50&&LINES.some(l=>!l.dg&&l.st==='flow'&&l.id<2)){
+  S.pen.late+=20/60;
+  if(S.t-dg.nagT>10){dg.nagT=S.t;radio('Capt. Ruiz','Shut that deck gun down! You are pushing fire onto us!')}
+ }
+ if(dg.st==='done'&&dg.v>0.25&&S.t-dg.nagT>10&&!LINES.some(l=>l.id<2&&l.st==='flow')){dg.nagT=S.t;S.pen.late+=100;radio('Chief 1','Engineer, the deck gun is done. Shut it!')}
+}
 
 /* ---------- controls ---------- */
 function valve(l,v){
@@ -293,11 +326,26 @@ function valve(l,v){
  const mx=Math.max(l.v,...l.hist.map(h=>h[1]));
  if(S.phase==='scene'&&mx-v>0.45&&l.q>60&&now-l.hamT>1.5){
   l.hamT=now;S.pen.hammer+=200;S.dmg+=8;S.shake=.6;sfx('thunk');
-  radio(l.crew,`WATER HAMMER on ${l.name}! Close it slow, engineer!`);
+  radio(l.crew,`WATER HAMMER on ${l.say}! Close it slow, engineer!`);
  }
  l.v=v;
 }
-LINES.forEach((l,i)=>$('v'+i).addEventListener('input',e=>valve(l,e.target.value/100)));
+LINES.forEach((l,i)=>{if(!l.dg)$('v'+i).addEventListener('input',e=>valve(l,e.target.value/100))});
+{ // deck gun lever: quarter turn, flat = shut, straight up = open
+ const lev=$('v3'),dg=LINES[3];
+ const set=v=>{if(S.phase!=='scene')return;valve(dg,clamp(v,0,1))};
+ const fromPt=e=>{const r=lev.getBoundingClientRect(),px=r.left+22,py=r.bottom-22;
+  set(Math.atan2(py-e.clientY,e.clientX-px)/(Math.PI/2))};
+ lev.addEventListener('pointerdown',e=>{if(S.phase!=='scene')return;lev.setPointerCapture(e.pointerId);lev.classList.add('drag');fromPt(e)});
+ lev.addEventListener('pointermove',e=>{if(lev.classList.contains('drag'))fromPt(e)});
+ const up=()=>lev.classList.remove('drag');
+ lev.addEventListener('pointerup',up);lev.addEventListener('pointercancel',up);
+ lev.addEventListener('keydown',e=>{
+  const d={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05,PageUp:.25,PageDown:-.25,Home:-1,End:1}[e.key];
+  if(d==null)return;e.preventDefault();e.stopPropagation();set(dg.v+d);
+ });
+ window.leverUI=()=>{$('arm').style.transform=`translateY(-50%) rotate(${-dg.v*90}deg)`;lev.setAttribute('aria-valuenow',Math.round(dg.v*100))};
+}
 $('iv').addEventListener('input',e=>S.iv=e.target.value/100);
 $('ttp').addEventListener('input',e=>S.ttp=e.target.value/100);
 $('fill').addEventListener('input',e=>S.fill=e.target.value/100);
@@ -350,7 +398,7 @@ function physics(dt){
  let sum=0;
  LINES.forEach(l=>{
   const K=kv(l.v);let q=0,gp=l.v>0.02?S.P:0;
-  if(l.st==='flow'){const a=S.P-l.elev,R=RN(l)+RH(l)+K;q=a>0?Math.sqrt(a/R)*f:0;gp=S.P-K*q*q}
+  if(flowing(l)){const a=S.P-l.elev,R=RN(l)+RH(l)+K;q=a>0?Math.sqrt(a/R)*f:0;gp=S.P-K*q*q}
   l.q+=(q-l.q)*Math.min(1,dt*5);l.gp+=(gp-l.gp)*Math.min(1,dt*8);l.np=l.q*l.q*RN(l);sum+=l.q;
  });
  const qf=S.engaged&&primed&&Pn>5?90*S.fill:0;
@@ -371,38 +419,38 @@ function physics(dt){
 function crews(dt){
  LINES.forEach(l=>{
   l.stT+=dt;
-  if(l.st==='stowed'){
-   if(l.v>0.25&&!l.bed){l.bed=true;S.pen.bed+=150;S.shake=.3;radio('Capt. Ruiz',`Engineer! You just charged ${l.name} in the hose bed. Close it!`)}
+  if(l.st==='stowed'&&!l.dg){
+   if(l.v>0.25&&!l.bed){l.bed=true;S.pen.bed+=150;S.shake=.3;radio('Capt. Ruiz',`Engineer! You just charged ${l.say} in the hose bed. Close it!`)}
    if(l.v<0.05)l.bed=false;
   }else if(l.st==='req'){
-   if(l.gp>40){l.chg+=dt;if(l.chg>1.2){l.st='flow';l.stT=0;l.evalT=0;if(S.ttw==null)S.ttw=S.t;radio(l.crew,`Water on ${l.name}. Bleeding air, opening up.`)}}else l.chg=0;
-   if(l.stT>25&&S.t-l.nagT>15){l.nagT=S.t;S.pen.late+=50;radio(l.crew,`Engineer, where's my water on ${l.name}?!`)}
+   if(l.gp>40){l.chg+=dt;if(l.chg>1.2){l.st='flow';l.stT=0;l.evalT=0;if(S.ttw==null)S.ttw=S.t;radio(l.crew,l.dg?`Good stream from the deck gun. Keep it on that window.`:`Water on ${l.say}. Bleeding air, opening up.`)}}else l.chg=0;
+   if(l.stT>25&&S.t-l.nagT>15){l.nagT=S.t;S.pen.late+=50;radio(l.crew,`Engineer, where's my water on ${l.say}?!`)}
   }else if(l.st==='flow'){
    l.flowT+=dt;if(l.np>=l.band[0]&&l.np<=l.band[1])l.good+=dt;
-   if(l.np>l.knock&&S.t-l.knockT>8){l.knockT=S.t;S.pen.knock+=300;l.st='kd';l.stT=0;S.shake=.3;radio(l.crew,`Whoa! The nozzle got away from us on ${l.name}! Back it down!`);return}
+   if(l.np>l.knock&&S.t-l.knockT>8){l.knockT=S.t;S.pen.knock+=300;l.st='kd';l.stT=0;S.shake=.3;radio(l.crew,`Whoa! The nozzle got away from us on ${l.say}! Back it down!`);return}
    l.evalT+=dt;
    if(l.evalT>7&&l.stT>3){l.evalT=0;
-    if(l.np<l.band[0]*0.94){l.ok=false;radio(l.crew,`Need more pressure on ${l.name}!`)}
-    else if(l.np>l.band[1]*1.05){l.ok=false;radio(l.crew,`Too much pressure on ${l.name}, back it down!`)}
-    else if(!l.ok){l.ok=true;radio(l.crew,`Good water on ${l.name}.`)}}
+    if(l.np<l.band[0]*0.94){l.ok=false;radio(l.crew,`Need more pressure on ${l.say}!`)}
+    else if(l.np>l.band[1]*1.05){l.ok=false;radio(l.crew,`Too much pressure on ${l.say}, back it down!`)}
+    else if(!l.ok){l.ok=true;radio(l.crew,`Good water on ${l.say}.`)}}
   }else if(l.st==='kd'){
    if(l.stT>4){l.st='flow';l.stT=0;l.evalT=0}
   }else if(l.st==='shutreq'){
-   if(l.v<0.03){l.st='done';radio(l.crew,`${l.name} shut down.`)}
-   else if(l.stT>20&&S.t-l.nagT>15){l.nagT=S.t;S.pen.late+=50;radio(l.crew,`Engineer, shut down ${l.name}!`)}
+   if(l.v<0.03){l.st='done';radio(l.crew,`Copy, ${l.say} is shut down.`)}
+   else if(l.stT>20&&S.t-l.nagT>15){l.nagT=S.t;S.pen.late+=50;radio(l.crew,`Engineer, shut down ${l.say}!`)}
   }
  });
 }
 
 function fire(dt){
  let k=0;
- LINES.forEach(l=>{if(l.st==='flow'){const e=clamp(1-Math.abs(l.np/l.NPr-1)*2,0.15,1);k+=e*l.q*(l.id===2?0.6:1)}});
+ LINES.forEach(l=>{if(flowing(l)){const e=clamp(1-Math.abs(l.np/l.NPr-1)*2,0.15,1);k+=e*l.q*(l.id===2?0.6:1)}});
  S.knock=k;
  S.fire+=(0.3-k/150*0.5)*dt;
- if(S.t<168)S.fire=Math.max(S.fire,12);
+ if(S.t<193)S.fire=Math.max(S.fire,12);
  S.fire=Math.max(0,S.fire);
  if(S.fire>=100)end('lost');
- if(!S.knocked&&S.t>170&&S.fire<=0.5){S.knocked=true;LINES.forEach((l,i)=>shutReq(i));radio('Chief 1','Fire is knocked down. All crews shut down your lines.')}
+ if(!S.knocked&&S.t>195&&S.fire<=0.5){S.knocked=true;LINES.forEach((l,i)=>shutReq(i));radio('Chief 1','Fire is knocked down. All crews shut down your lines.')}
  if(S.knocked&&S.endT==null&&LINES.every(l=>(l.st==='stowed'||l.st==='done')&&l.v<0.03))S.endT=S.t+2.5;
  if(S.endT!=null&&S.t>=S.endT)end('ok');
 }
@@ -413,7 +461,7 @@ function end(kind){
  const flowT=LINES.reduce((a,l)=>a+l.flowT,0),good=LINES.reduce((a,l)=>a+l.good,0),acc=flowT?good/flowT:0;
  const ttw=S.ttw==null?0:Math.round(clamp(1000-Math.max(0,S.ttw-25)*12,0,1000));
  const ap=Math.round(2000*acc);
- const sp=S.onHydT==null?0:Math.round(clamp(500-Math.max(0,S.onHydT-70)*6,0,500));
+ const sp=S.onHydT==null?0:Math.round(clamp(500-Math.max(0,S.onHydT-85)*6,0,500));
  const P=S.pen,pens=Object.values(P).reduce((a,b)=>a+b,0);
  const raw=Math.max(0,Math.round(ttw+ap+sp-pens));
  const fail=kind!=='ok';
@@ -487,6 +535,13 @@ function draw(){
  c.fillStyle='#111';c.fillRect(ex+6,92,10,6);c.fillRect(ex+46,92,10,6);
  // attack lines
  LINES.forEach((l,i)=>{
+  if(l.dg){
+   if(S.drive<1)return;
+   c.fillStyle='#c8ccd2';c.fillRect(ex+30,66,3,6);c.fillStyle='#e6e9ed';c.fillRect(ex+30,64,8,3);
+   if(flowing(l)&&l.q>20){const sp=1.3+l.np/80;for(let k=0;k<4;k++)S.drops.push({x:ex+38,y:64,vx:sp*(.95+Math.random()*.1),vy:-sp*.75-Math.random()*.15});
+    if(S.fire>0&&Math.random()<.5)S.puffs.push({x:180+Math.random()*50,y:40,r:1,a:.5,st:true})}
+   return;
+  }
   if(l.st==='stowed'&&!l.bed)return;
   const [nx,ny]=NOZ[i](),sx=ex+44,y=95+i*2,th=l.gp>30?2:1;
   c.fillStyle=l.col;
@@ -527,8 +582,9 @@ function ui(){
  LINES.forEach((l,i)=>{
   gauge('g'+i,l.gp+j+cj,0,400,300);
   $('p'+i).textContent=Math.round(l.gp);$('q'+i).textContent=Math.round(l.q);
-  const st=$('st'+i);st.textContent=l.bed?'CHARGED IN THE BED!':STL[l.st];st.className='st '+(l.bed?'kd':l.st);
+  const st=$('st'+i);st.textContent=l.bed?'CHARGED IN THE BED!':l.dg&&l.q>20?'FLOWING':l.dg&&l.st==='stowed'?'STANDBY':STL[l.st];st.className='st '+(l.bed?'kd':l.st);
   $('vp'+i).textContent=pct(l.v);
+  if(l.dg)leverUI();
  });
  $('ivp').textContent=S.hyd?pct(S.iv):(S.laid?'supply not charged':'no supply');
  $('ttpp').textContent=pct(S.ttp);$('fillp').textContent=pct(S.fill);
@@ -552,7 +608,7 @@ function loop(now){
  if(S.phase==='scene'){
   S.t+=dt;
   while(S.ev<EV.length&&S.t>=EV[S.ev][0]){EV[S.ev][1]();S.ev++}
-  physics(dt);crews(dt);fire(dt);
+  physics(dt);crews(dt);script();fire(dt);
  }else if(S.phase==='over')physics(dt);
  S.shake=Math.max(0,S.shake-dt);
  draw();ui();audio();
@@ -563,5 +619,7 @@ $('bestT').textContent=best?'Best score on this device: '+best:'';
 requestAnimationFrame(loop);
 }
 </script>
+    <!-- Counts plays for the arcade Analytics tab -->
+    <script type="module" src="./plays.js"></script>
 </body>
 </html>

@@ -188,6 +188,58 @@
         .featured-body .game-desc { margin: 0; font-size: 14.5px; }
         .featured-body .card-footer { border-top: none; padding-top: 4px; }
 
+        /* Rotating featured: all slides share one grid cell, so the box keeps
+           the tallest slide's height and nothing below jumps. */
+        .featured-stage { display: grid; touch-action: pan-y; }
+        .featured-stage > .featured {
+            grid-area: 1 / 1;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s ease, visibility 0s linear 0.25s, transform 0.16s ease, box-shadow 0.16s ease;
+        }
+        .featured-stage > .featured.active {
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.35s ease 0.25s, visibility 0s linear 0.25s, transform 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .featured-dots {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            margin-top: 10px;
+        }
+        .featured-dots:empty { display: none; }
+        .featured-dot {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: none;
+            background: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .featured-dot::before {
+            content: '';
+            width: 9px;
+            height: 9px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.4);
+            transition: all 0.2s ease;
+        }
+        .featured-dot[aria-current="true"]::before {
+            width: 22px;
+            background: #fde047;
+        }
+        .featured-dot:focus-visible { outline: 3px solid #fde047; outline-offset: 1px; border-radius: 999px; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .featured-stage > .featured,
+            .featured-stage > .featured.active { transition: none; }
+        }
+
         /* ---------- Filter bar ---------- */
         .filter-bar {
             position: sticky;
@@ -280,6 +332,50 @@
         }
 
         .filter-blurb:empty { display: none; }
+
+        /* ---------- Admin analytics tab ---------- */
+        .filter-pill.admin { border-color: rgba(250, 204, 21, 0.55); color: #fde047; }
+        .analytics-wrap { margin-bottom: 32px; }
+        .an-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+        .an-note { margin: 0; font-size: 13px; color: var(--text-muted); }
+        .an-note.err { color: #fca5a5; }
+        .an-refresh {
+            flex-shrink: 0; min-height: 36px; padding: 6px 14px; border-radius: 999px;
+            border: 1.5px solid rgba(148, 163, 184, 0.28); background: rgba(15, 23, 42, 0.85);
+            color: #cbd5e1; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+        }
+        .an-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 22px; }
+        .an-tile {
+            display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 16px;
+            background: var(--bg-card); border: 1px solid var(--border-subtle);
+        }
+        .an-tile-v { font-size: 26px; font-weight: 900; color: var(--text-main); font-variant-numeric: tabular-nums; }
+        .an-tile-l { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+        .an-tile-s { font-size: 11.5px; color: var(--text-muted); opacity: 0.8; }
+        .an-sub { margin: 0 0 10px; font-size: 13px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+        .an-chart {
+            display: flex; align-items: flex-end; gap: 3px; height: 140px; padding: 10px;
+            border-radius: 16px; background: var(--bg-card); border: 1px solid var(--border-subtle);
+        }
+        .an-bar { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+        .an-bar span { display: block; width: 100%; border-radius: 3px 3px 0 0; background: #38bdf8; }
+        .an-bar:last-child span { background: #fde047; }
+        .an-axis { display: flex; justify-content: space-between; margin: 6px 4px 22px; font-size: 11.5px; color: var(--text-muted); }
+        .an-table-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--border-subtle); background: var(--bg-card); }
+        .an-table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+        .an-table th, .an-table td { padding: 10px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border-subtle); }
+        .an-table th { font-size: 11.5px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+        .an-table th:first-child, .an-table td.an-game { text-align: left; }
+        .an-table tbody tr:last-child td { border-bottom: none; }
+        .an-table tr.an-zero td { opacity: 0.5; }
+        .an-game { font-weight: 700; color: var(--text-main); }
+        .an-muted { color: var(--text-muted); }
+        .an-spark { width: 120px; height: 28px; display: block; margin-left: auto; }
+        @media (max-width: 640px) {
+            .an-trend, .an-today, .an-last { display: none; }
+            .an-table th, .an-table td { padding: 9px 8px; }
+            .an-table td.an-game { white-space: normal; }
+        }
 
         /* ---------- Card grid ---------- */
         .games-grid {
@@ -571,7 +667,8 @@
         <!-- Featured game (filled from FEATURED below) -->
         <section class="featured-wrap" id="featured-wrap" aria-labelledby="featured-label">
             <h2 class="section-label" id="featured-label">⭐ Featured</h2>
-            <div id="featured"></div>
+            <div class="featured-stage" id="featured" aria-roledescription="carousel" aria-live="off"></div>
+            <div class="featured-dots" id="featured-dots" role="group" aria-label="Choose featured game"></div>
         </section>
 
         <!-- Recently played on this device (filled from localStorage) -->
@@ -589,6 +686,12 @@
             <div class="games-grid" id="games-grid"></div>
         </main>
 
+        <!-- Admin-only play counts (shown to the htijohnson account) -->
+        <section class="analytics-wrap" id="analytics-wrap" hidden>
+            <h2 class="section-label">📊 Analytics</h2>
+            <div id="analytics"></div>
+        </section>
+
         <footer>
             <span>A Game Portal By Head Trauma, inc.</span><br>
             htijohnson.github.io/hti/games
@@ -597,6 +700,8 @@
 
     <!-- Shared arcade accounts (guest or registered) -->
     <script type="module" src="games/account.js"></script>
+    <!-- Counts visits to this page for the Analytics tab -->
+    <script type="module" src="games/plays.js?game=arcade"></script>
 
     <script>
     /* =====================================================================
@@ -607,105 +712,161 @@
        tag       short label on the card (art style + type)
        color     accent color (hex); the card's tint and glow are made from it
        features  any of: 'leaderboard', 'saves', 'coop'
+       art       cover picture for the featured card (games/covers/<id>.svg or .png)
        isNew     true shows a NEW label (remove it once it's not new)
+
+       HOLIDAY is true from Dec 1 to Jan 6 (Pacific time); use it to give a
+       card a seasonal look that switches back on its own.
        ===================================================================== */
+    const HOLIDAY = (() => {
+        const [m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', month: '2-digit', day: '2-digit' })
+            .format(new Date()).split('-').map(Number);
+        return m === 12 || (m === 1 && d <= 6);
+    })();
+
     const GAMES = [
         // ---- Runners ----
         {
             id: 'fire', file: 'games/fire.html', title: 'Firebreak Rush', icon: '🚒',
             category: 'runner', tag: 'Crowd Runner', color: '#f97316',
             features: ['leaderboard'],
+            art: 'games/covers/fire.svg',
             desc: 'Command a Fire Truck water cannon up a winding canyon! Multiply your firefighter squad through gates, blast burning log barricades, and extinguish advancing Wildfire Bosses.'
         },
         {
             id: 'cops', file: 'games/cops.html', title: 'Precinct Rush', icon: '🚓',
             category: 'runner', tag: 'Tactical Runner', color: '#38bdf8',
             features: ['leaderboard'],
+            art: 'games/covers/cops.svg',
             desc: 'Deploy armed SWAT officers from your interceptor cruiser down a city highway! Thread multiplier gates, breach gang barricades, and bust Crime Bosses with 120 BPM metalcore riffs.'
         },
         {
             id: 'ice', file: 'games/ice.html', title: 'Borderline Rush', icon: '🛡️',
             category: 'runner', tag: 'Crowd Runner', color: '#60a5fa',
             features: ['leaderboard'],
+            art: 'games/covers/ice.svg',
             desc: 'Lead ICE Tactical Agents and HSI Heavy Captains down the avenue to clear barricades, unlock loop-charged cruiser buffs, and push back waves of rioters and ringleaders.'
         },
         {
             id: 'jrush', file: 'games/jrush.html', title: 'Klezmer Rush', icon: '✡️',
             category: 'runner', tag: 'Klezmer Arcade', color: '#facc15',
             features: ['leaderboard'],
+            art: 'games/covers/jrush.svg',
             desc: 'Drive the Mitzvah Tank up a Jerusalem stone promenade to an upbeat Freygish klezmer clarinet soundtrack, multiplying heroes and unleashing the Great Shofar Blast.'
         },
         {
             id: 'uni', file: 'games/uni.html', title: 'Unicorn Rush', icon: '🦄',
             category: 'runner', tag: 'Pastel Fantasy', color: '#f472b6',
             features: ['leaderboard'],
+            art: 'games/covers/uni.svg',
             desc: 'Gallop across a bright pastel cloud kingdom in a Rainbow Chariot! Summon magical unicorns, trigger loop-synced Rainbow Power-Ups, and banish Shadow Goblins to harp melodies.'
         },
         {
             id: 'coconut', file: 'games/coconut.html', title: 'Coconut Eddie', icon: '🥥',
             category: 'runner', tag: 'Island Runner', color: '#2dd4bf',
             features: ['leaderboard'],
+            art: 'games/covers/coconut.svg',
             desc: "Hurl coconuts down the beach to save Eddie's palm grove from coconut crabs! Multiply through gates, ride the Tidal Wave, and outwit a sneaky mongoose, a gate-flipping myna bird, General Cluck, and The Big Kahuna—all to mellow island ukulele."
         },
 
         // ---- Strategy ----
         {
-            id: 'grove', file: 'games/grove.html', title: "Coconut Eddie's Grove Defender", icon: '🌴',
-            category: 'strategy', tag: '16-Bit Tower Defense', color: '#4ade80',
+            id: 'grove', file: 'games/grove.html', title: "Coconut Eddie's Grove Defender", icon: HOLIDAY ? '🎄' : '🌴',
+            category: 'strategy', tag: HOLIDAY ? '🎄 Holiday Update · 16-Bit TD' : '16-Bit Tower Defense', color: HOLIDAY ? '#ef4444' : '#4ade80',
             features: ['leaderboard', 'saves', 'coop'], isNew: true,
-            art: 'games/grove/eddie.jpg',
-            desc: 'Coconut Eddie calls in the ohana! Hire Uncle Kimo, Kai the Surfer, Auntie Malia, tiki torches and slipper-lobbing Tutu to stop waves of crabs, General Cluck, and The Big Kahuna across 3 islands.'
+            art: HOLIDAY ? 'games/grove/eddie_xmas.jpg' : 'games/grove/eddie.jpg',
+            desc: HOLIDAY
+                ? "Mele Kalikimaka! Snow has fallen on the grove and the crabs are wearing Santa hats. Team up with Kanakaloka, a Snowman and an Elf, plus Eddie, Masha and the ohana, in solo, co-op or endless Survival."
+                : 'Coconut Eddie and Masha call in the ohana! Command Eddie, charm crabs with Masha\'s accordion, and hire Maui, Kimo, Kai, Malia, Tutu and more to stop crabs, General Cluck and The Big Kahuna. Solo, 2–4 player co-op, Daily Island and endless Survival.'
         },
         {
-            id: 'dispatch', file: 'games/dispatch.html', title: 'Metro Dispatch', icon: '🚨',
-            category: 'strategy', tag: '911 Tactical RTS', color: '#fb7185',
+            id: 'unicorntd', file: 'games/unicorntd.html', title: 'Unicorn Rainbow Defense', icon: '🦄',
+            category: 'strategy', tag: 'Kids Tower Defense', color: '#f472b6',
+            features: [], isNew: true,
+            art: 'games/covers/unicorntd.svg',
+            desc: "A talking tower defense for little kids! Put unicorns on the flowers, drag Biscuit the Bear into the action, and let Zuzu the Fairy turn grumpy Gloomies into butterflies across 4 magical lands. No reading needed, and you can't really lose."
+        },
+        {
+            id: 'xmastd', file: 'games/xmastd.html', title: "Santa's Christmas Defense", icon: '🎅',
+            category: 'strategy', tag: '🎄 Kids Tower Defense', color: '#ef4444',
+            features: [], isNew: true,
+            art: 'games/covers/xmastd.png',
+            desc: "The Humbugs are after the presents and Santa is NOT having it! Put Christmas trees, snowmen, elves and Mrs. Claus on the wreaths, drag a fired-up Santa into the action, and let Rudolph's nose turn Humbugs nice. Talking, no reading needed, with a guided Elf School for beginners."
+        },
+        {
+            id: 'dispatch', file: 'games/dispatch.html', title: 'Metro Dispatch', icon: HOLIDAY ? '🎄' : '🚨',
+            category: 'strategy', tag: HOLIDAY ? '🎄 Holiday Update · 911 RTS' : '911 Tactical RTS', color: HOLIDAY ? '#ef4444' : '#fb7185',
             features: ['leaderboard', 'saves'],
-            desc: 'Command Fire Engines, Ambulances, Police Cruisers, and Heavy Tow rigs across a live city map! Extinguish blazes, extract crash victims, and protect city reputation.'
+            art: HOLIDAY ? 'games/covers/dispatch_xmas.svg' : 'games/covers/dispatch.svg',
+            desc: HOLIDAY
+                ? "Snow has fallen on Metro City! Race Engines, Ambulances, Patrol cars, Heavy Rescue and Tow rigs over icy roads to Christmas tree fires, black ice pileups, cold exposure calls and a runaway reindeer. Tap Santa's sleigh for a present."
+                : 'Command Fire Engines, Ambulances, Police Cruisers, and Heavy Tow rigs across a live city map! Extinguish blazes, extract crash victims, and protect city reputation.'
         },
         {
             id: 'tictactoe', file: 'games/tictactoe.html', title: 'Ultimate Tic-Tac-Toe', icon: '🧩',
             category: 'strategy', tag: 'Meta Strategy', color: '#34d399',
             features: [],
+            art: 'games/covers/tictactoe.svg',
             desc: 'Nine mini-boards nested inside one 9×9 grid—every square you claim steers your opponent into the matching board next. Challenge Smart AI or play 2-Player locally.'
         },
 
         // ---- Sims & Cozy ----
         {
+            id: 'quackwell', file: 'games/quackwell.html', title: 'Quackwell General', icon: '🦆',
+            category: 'sim', tag: 'Hospital Tycoon', color: '#8fd3f4',
+            features: ['leaderboard'], isNew: true,
+            art: 'games/covers/quackwell.jpg',
+            desc: "Six silly hospitals and one very qualified duck. Build wacky clinics, cure Noodle Knees, Kazoo Throat and Glow Nose, earn three stars in every town, then take on endless Grand Quackwell. Best played on a phone held sideways."
+        },
+        {
             id: 'pump', file: 'games/pump.html', title: 'Pump Panel', icon: '🧯',
             category: 'sim', tag: '32-Bit Pump Sim', color: '#ef4444',
             features: [], isNew: true,
+            art: 'games/covers/pump.svg',
             desc: "You're the engineer on Engine 1. Shift to pump, charge lines as crews call for water, work the throttle to hit the right pressures, and switch to the hydrant before the tank runs dry—without cavitating, water-hammering, or cooking the pump."
         },
         {
             id: 'farm', file: 'games/farm.html', title: 'Harvest Valley 8-Bit', icon: '🌻',
             category: 'sim', tag: '8-Bit Farm Sim', color: '#a3e635',
             features: ['leaderboard', 'saves'],
+            art: 'games/covers/farm.png',
             desc: 'Plow fields, sow heirloom crops, raise livestock, unlock Tractors &amp; Combine Harvesters, and ship town market orders to an 8-bit chiptune country soundtrack.'
         },
         {
             id: 'kitty', file: 'games/kitty.html', title: 'GIGACAT 8-Bit', icon: '🐱',
             category: 'sim', tag: '8-Bit Pet Sim', color: '#fbbf24',
             features: ['leaderboard'],
+            art: 'games/covers/kitty.png',
             desc: 'Adopt a kitten, pick its breed, and raise it into a GIGACAT! Keep the feeder full, break out the catnip, watch your cats grow up, and adopt even more for a whole 8-bit cat crew.'
         },
         {
             id: 'whisker', file: 'games/whisker.html', title: 'Whisker Manor', icon: '🏚️',
             category: 'sim', tag: 'Cozy Sim', color: '#a78bfa',
             features: ['leaderboard'],
+            art: 'games/covers/whisker.svg',
             desc: "You're Millie Purrkins, a retired librarian who just inherited a house full of cats. Keep them fed, brushed, and happy, hit each week's Purr Point goal, and survive 5 weeks of grumpy neighbor Gerald."
         },
 
         // ---- Arcade ----
         {
+            id: 'code3', file: 'games/code3.html', title: 'Code 3 Crossing 64', icon: '🚒',
+            category: 'arcade', tag: '64-Bit Hopper', color: '#f97316',
+            features: ['leaderboard'], isNew: true,
+            art: 'games/covers/code3.jpg',
+            desc: "The engine's stuck in gridlock, so it's on you. Hop across traffic, ride logs over rivers, dodge trains and time your way through burning brush to reach the fire, then knock it down before the building is lost. Unlock new firefighters with badges."
+        },
+        {
             id: 'paper', file: 'games/paper.html', title: "Morning Route '85", icon: '📰',
             category: 'arcade', tag: '8-Bit Delivery', color: '#f43f5e',
             features: ['leaderboard'],
+            art: 'games/covers/paper.png',
             desc: 'Pedal your BMX down an angled NES-style suburban street! Nail subscriber porches and mailboxes, dodge cars and lawnmowers, and conquer the BMX Training Course.'
         },
         {
             id: 'peakshred', file: 'games/peakshred.html', title: 'Peak Shredder 8-Bit', icon: '🚵',
             category: 'arcade', tag: '8-Bit Hill Climb', color: '#c084fc',
             features: ['leaderboard'],
+            art: 'games/covers/peakshred.png',
             desc: 'Shred steep alpine ridges on a physics-driven mountain bike! Balance your pitch, land 360° backflips and frontflips, grab Turbo &amp; Gyro boosts, and pick your 8-bit soundtrack.'
         }
     ];
@@ -723,17 +884,34 @@
         {
             id: 'responders', label: '🚒 First Responders',
             blurb: 'Fire, EMS and police games, from the canyon to the pump panel.',
-            games: ['fire', 'dispatch', 'pump', 'cops']
+            games: ['fire', 'dispatch', 'pump', 'code3', 'cops']
         },
         {
             id: 'eddie', label: '🥥 Coconut Eddie',
             blurb: "Everything set in Eddie's coconut grove.",
             games: ['coconut', 'grove']
-        }
+        },
+        {
+            id: 'unicorns', label: '🦄 Unicorns',
+            blurb: 'Rainbows, sparkles and unicorns.',
+            games: ['uni', 'unicorntd']
+        },
+        ...(HOLIDAY ? [{
+            id: 'christmas', label: '🎄 Christmas',
+            blurb: 'Holiday games and holiday updates.',
+            games: ['xmastd', 'grove', 'dispatch']
+        }] : [])
     ];
 
-    /* The big card at the top. */
-    const FEATURED = 'grove';
+    /* The big card at the top rotates through these game ids, in this order.
+       It starts on a random one each visit. Leave the list empty ([]) to
+       rotate through every game; put one id in it to stop rotating. */
+    const FEATURED = HOLIDAY
+        ? ['code3', 'xmastd', 'grove', 'quackwell', 'pump', 'unicorntd', 'dispatch', 'farm']
+        : ['code3', 'grove', 'quackwell', 'pump', 'unicorntd', 'dispatch', 'farm'];
+
+    /* Seconds each featured game stays up. */
+    const FEATURED_SECONDS = 7;
 
     const FEATURE_LABELS = {
         leaderboard: '🏆 Leaderboard',
@@ -844,7 +1022,58 @@
                     </button>`;
         }).join('');
 
+        /* ---- Admin analytics tab (htijohnson only; Firestore rules guard the data) ---- */
+        const ADMIN_USERNAME = 'htijohnson';
+        const analyticsWrap = document.getElementById('analytics-wrap');
+        const mainEl = document.querySelector('main');
+        let isAdmin = false;
+        let wantAnalytics = location.hash === '#analytics';
+
+        function checkAdmin(state) {
+            const admin = !!state && state.status === 'registered' &&
+                String(state.username || '').toLowerCase() === ADMIN_USERNAME;
+            if (admin === isAdmin) return;
+            isAdmin = admin;
+            bar.querySelectorAll('.admin-only').forEach(n => n.remove());
+            if (admin) {
+                bar.insertAdjacentHTML('beforeend',
+                    '<span class="filter-divider admin-only" aria-hidden="true"></span>' +
+                    '<button type="button" class="filter-pill admin admin-only" data-filter="analytics" aria-pressed="false">📊 Analytics</button>');
+                if (wantAnalytics) applyFilter('analytics');
+            } else {
+                if (!analyticsWrap.hidden) applyFilter('all');
+            }
+        }
+
+        function showAnalytics() {
+            bar.querySelectorAll('.filter-pill').forEach(p =>
+                p.setAttribute('aria-pressed', String(p.dataset.filter === 'analytics')));
+            featuredWrap.hidden = true;
+            recentWrap.hidden = true;
+            mainEl.hidden = true;
+            blurb.textContent = '';
+            analyticsWrap.hidden = false;
+            if (location.hash !== '#analytics') history.replaceState(null, '', location.pathname + location.search + '#analytics');
+            import('./games/analytics.js')
+                .then(() => window.HTI_ANALYTICS.render(document.getElementById('analytics'), GAMES))
+                .catch(() => { document.getElementById('analytics').innerHTML = '<p class="an-note err">Couldn\'t load the analytics code.</p>'; });
+        }
+
+        window.addEventListener('hti:account', e => checkAdmin(e.detail));
+        checkAdmin(window.HTI_ACCOUNT && window.HTI_ACCOUNT.state);
+
         function applyFilter(id) {
+            if (id === 'analytics') {
+                if (isAdmin) { showAnalytics(); return; }
+                // Not signed in yet (or not the admin): show everything, and
+                // switch to the tab if the admin account finishes loading.
+                applyFilter('all');
+                wantAnalytics = true;
+                return;
+            }
+            wantAnalytics = false;
+            analyticsWrap.hidden = true;
+            mainEl.hidden = false;
             const f = filters.find(x => x !== 'divider' && x.id === id) || filters[0];
             bar.querySelectorAll('.filter-pill').forEach(p =>
                 p.setAttribute('aria-pressed', String(p.dataset.filter === f.id)));
@@ -897,10 +1126,99 @@
             if (link) rememberGame(link.dataset.game);
         });
 
+        /* ---- Rotating featured game ---- */
+        function startFeatured() {
+            const ids = FEATURED.length ? FEATURED : GAMES.map(g => g.id);
+            const list = ids.map(id => byId[id]).filter(Boolean);
+            if (!list.length) { featuredWrap.remove(); return; }
+
+            const stage = document.getElementById('featured');
+            const dotsBox = document.getElementById('featured-dots');
+            stage.innerHTML = list.map(featuredHTML).join('');
+            const slides = [...stage.children];
+            slides.forEach((s, i) => {
+                s.setAttribute('aria-roledescription', 'slide');
+                s.setAttribute('aria-label', `${i + 1} of ${slides.length}: ${list[i].title}`);
+            });
+
+            if (list.length > 1) {
+                dotsBox.innerHTML = list.map((g, i) =>
+                    `<button type="button" class="featured-dot" data-i="${i}" aria-label="Show ${g.title}"></button>`
+                ).join('');
+            }
+            const dots = [...dotsBox.children];
+
+            let current = Math.floor(Math.random() * slides.length);
+            function show(i) {
+                current = (i + slides.length) % slides.length;
+                slides.forEach((s, n) => {
+                    const on = n === current;
+                    s.classList.toggle('active', on);
+                    s.setAttribute('aria-hidden', String(!on));
+                    s.tabIndex = on ? 0 : -1;
+                });
+                dots.forEach((d, n) => d.setAttribute('aria-current', String(n === current)));
+            }
+            show(current);
+            if (slides.length < 2) return;
+
+            // Auto-advance, pausing while the pointer or keyboard focus is on the
+            // card, while the tab is hidden, or when the "All" view isn't showing.
+            // People who ask for reduced motion get the dots but no auto-advance.
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let hovering = false, focused = false, timer = null;
+            function restart() {
+                clearInterval(timer);
+                timer = null;
+                if (reduceMotion) return;
+                timer = setInterval(() => {
+                    if (hovering || focused || document.hidden || featuredWrap.hidden) return;
+                    show(current + 1);
+                }, FEATURED_SECONDS * 1000);
+            }
+
+            featuredWrap.addEventListener('mouseenter', () => { hovering = true; });
+            featuredWrap.addEventListener('mouseleave', () => { hovering = false; });
+            featuredWrap.addEventListener('focusin', () => { focused = true; });
+            featuredWrap.addEventListener('focusout', () => { focused = featuredWrap.contains(document.activeElement); });
+
+            dotsBox.addEventListener('click', e => {
+                const dot = e.target.closest('.featured-dot');
+                if (!dot) return;
+                show(Number(dot.dataset.i));
+                restart();
+            });
+
+            // Swipe left/right on phones.
+            let startX = null, startY = 0;
+            stage.addEventListener('touchstart', e => {
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+                delete stage.dataset.swiped;
+            }, { passive: true });
+            stage.addEventListener('touchend', e => {
+                if (startX === null) return;
+                const dx = e.changedTouches[0].clientX - startX;
+                const dy = e.changedTouches[0].clientY - startY;
+                startX = null;
+                if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                    show(current + (dx < 0 ? 1 : -1));
+                    restart();
+                }
+            });
+            // A swipe shouldn't also open the game.
+            stage.addEventListener('click', e => {
+                if (stage.dataset.swiped) { e.preventDefault(); e.stopPropagation(); delete stage.dataset.swiped; }
+            }, true);
+            stage.addEventListener('touchmove', e => {
+                if (startX !== null && Math.abs(e.touches[0].clientX - startX) > 10) stage.dataset.swiped = '1';
+            }, { passive: true });
+
+            restart();
+        }
+
         /* ---- Start ---- */
-        const featured = byId[FEATURED];
-        if (featured) document.getElementById('featured').innerHTML = featuredHTML(featured);
-        else featuredWrap.remove();
+        startFeatured();
 
         applyFilter(location.hash.slice(1) || 'all');
     })();

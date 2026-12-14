@@ -610,6 +610,54 @@ const api = {
     validateUsername
 };
 
+// ---------------------------------------------------------------------------
+// Leaderboard name boxes: any <input data-hti-name-input> shows the signed-in
+// player's username (locked), and gets a sign-in pill under its row so guests
+// can sign in before posting.
+// ---------------------------------------------------------------------------
+function syncNameInputs() {
+    const reg = isRegistered() && !!account.username;
+    document.querySelectorAll('input[data-hti-name-input]').forEach((inp) => {
+        if (reg) {
+            const name = account.username.toUpperCase();
+            if (inp.value !== name) inp.value = name;
+            inp.readOnly = true;
+            inp.dataset.htiLocked = '1';
+            inp.title = 'Signed in: scores post under your arcade username';
+        } else if (inp.dataset.htiLocked) {
+            delete inp.dataset.htiLocked;
+            inp.readOnly = false;
+            inp.value = '';
+            inp.title = '';
+        }
+        const row = inp.parentElement;
+        if (row && !inp.dataset.htiBar) {
+            inp.dataset.htiBar = '1';
+            const bar = document.createElement('div');
+            bar.setAttribute('data-hti-account-bar', '');
+            bar.style.cssText = 'margin:6px 0;transform:scale(.85);transform-origin:left center;';
+            row.insertAdjacentElement('afterend', bar);
+            mountBar(bar);
+        }
+    });
+}
+
+let nameSyncQueued = false;
+function queueNameSync() {
+    if (nameSyncQueued) return;
+    nameSyncQueued = true;
+    requestAnimationFrame(() => { nameSyncQueued = false; syncNameInputs(); });
+}
+
+if (document.querySelector('input[data-hti-name-input]')) {
+    listeners.add(queueNameSync);
+    // Games refill the name box when a results screen opens; re-apply after that.
+    new MutationObserver(queueNameSync).observe(document.body, {
+        attributes: true, attributeFilter: ['class', 'style', 'hidden'], subtree: true
+    });
+    queueNameSync();
+}
+
 window.HTI_ACCOUNT = api;
 // Any element with data-hti-account-bar becomes a sign-in/status pill
 document.querySelectorAll('[data-hti-account-bar]').forEach(mountBar);

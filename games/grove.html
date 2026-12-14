@@ -151,6 +151,10 @@
     .lb .r span:first-child { color: #7dd3fc; width: 28px; }
     .lb .r span:nth-child(2) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .lb .r span:last-child { color: var(--gold); }
+    .xmas { color: #fca5a5; margin-top: 6px; font-size: 10px; text-shadow: 2px 2px 0 #14532d; }
+    body:not(.holiday) .xmas { display: none; }
+    body.holiday .logo { text-shadow: 3px 3px 0 #b91c1c, 6px 6px 0 #14532d; }
+    body.holiday .card { box-shadow: 0 0 0 4px #b91c1c, 0 0 0 8px #15803d, 0 20px 40px rgba(0,0,0,.5); }
     .newb { background: #fb7185; color: #fff; font-size: 7px; padding: 2px 4px; margin-left: 4px; vertical-align: middle; }
     .notes .ver { color: var(--gold); font-size: 10px; margin: 14px 0 4px; }
     .notes .ver:first-child { margin-top: 6px; }
@@ -229,13 +233,14 @@
             <div class="card">
                 <img class="hero" src="grove/eddie.jpg" alt="Coconut Eddie holding a coconut on the beach">
                 <div class="logo">COCONUT EDDIE'S<br>GROVE DEFENDER</div>
-                <div class="sub">A 16-BIT TOWER DEFENSE<br>Stop the crabs. Save the grove.</div>
+                <div class="sub">A 16-BIT TOWER DEFENSE<br>Stop the crabs. Save the grove.<div id="xmas-line" class="xmas">🎄 MELE KALIKIMAKA! 🎄</div></div>
                 <div class="cast" id="title-cast"></div>
                 <div class="menu">
                     <button class="pbtn gold" id="btn-play">▶ PLAY</button>
                     <button class="pbtn" id="btn-coop">🤝 CO-OP (2–4 PLAYERS)</button>
                     <button class="pbtn" id="btn-help">HOW TO PLAY</button>
                     <button class="pbtn blue" id="btn-top">🏆 TOP 10</button>
+                    <button class="pbtn" id="btn-holiday">❄️ HOLIDAY THEME: ON</button>
                     <button class="pbtn" id="btn-notes">📜 WHAT'S NEW <span id="notes-badge" class="newb" hidden>NEW</span></button>
                 </div>
                 <div class="acct" data-hti-account-bar></div>
@@ -343,8 +348,20 @@
     // =========================================================
     const GAME_ID = 'grove';
     const NOTES_KEY = 'hti_grove_notes_seen';
+    const HOLIDAY_KEY = 'hti_grove_holiday'; // 'on' | 'off' | (unset = automatic Dec 1 – Jan 6)
+    function holidaySeason() {
+        const [m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', month: '2-digit', day: '2-digit' }).format(new Date()).split('-').map(Number);
+        return m === 12 || (m === 1 && d <= 6);
+    }
+    function holidayPref() { try { return localStorage.getItem(HOLIDAY_KEY); } catch (e) { return null; } }
+    let HOLIDAY = holidayPref() === 'on' || (holidayPref() !== 'off' && holidaySeason());
     // newest first; bump GAME_VERSION and add an entry for every update
     const VERSION_NOTES = [
+        { v: '2.0', d: 'Dec 12, 2026', items: [
+            'HOLIDAY UPDATE 🎄 Snow falls on the grove, palms twinkle with lights, and plenty of crabs (plus General Cluck and the Big Kahuna) wear Santa hats.',
+            'NEW for the season: Kanakaloka 🎅 (Hawaiian Santa) lobs presents at several crabs at once. 🐚220, one per player.',
+            'NEW: Snowman ⛄ throws slowing snowballs (level 3 freezes) and the Elf 🧝 fires rapid candy canes.',
+            'Sleigh bells and chimes in the music. On automatically Dec 1 to Jan 6; switch it on or off from the title screen.'] },
         { v: '1.9.1', d: 'Dec 11, 2026', items: [
             'Fixed: Eddie froze in place (and his nap paused) when General Cluck stunned his empty hut.',
             'General Cluck\'s crow now dizzies Eddie himself when he\'s close.',
@@ -737,6 +754,62 @@
         'tttttttttttttttt'
     ]);
 
+    // ---- Holiday defenders ----
+    SPR.snowman = fromRows([
+        '................',
+        '......kkk.......',
+        '......kkk.......',
+        '.....kkkkk......',
+        '......www.......',
+        '.....wkwkw......',
+        '.....wwoww......',
+        '......www.......',
+        '....rrrrrr......',
+        '.....wwwwwr.....',
+        '..n.wwkwwww.n...',
+        '...nwwwwwwwn....',
+        '....wwwkwww.....',
+        '....wwwwwww.....',
+        '.....wwwww......',
+        '................'
+    ]);
+    SPR.elf = fromRows([
+        '.........w......',
+        '........gg......',
+        '.......ggg......',
+        '......gggg......',
+        '.....wwwwww.....',
+        '....ffkffkff....',
+        '.....ffffff.....',
+        '......frrf......',
+        '.....gggggg..r..',
+        '....fgYggYgf.rw.',
+        '.....gggggg..w..',
+        '.....kkYYkk..r..',
+        '.....rr..rr..w..',
+        '.....rr..rr.....',
+        '....gg....gg....',
+        '...g........g...'
+    ]);
+    SPR.santa = fromRows([
+        '........w.......',
+        '.......rr.......',
+        '......rrrr......',
+        '.....rrrrrr.....',
+        '....wwwwwwww....',
+        '.....fkffkf.....',
+        '....wwffffww....',
+        '....wwwwwwww....',
+        '.....wwwwww.....',
+        '...frrwrrwrrf...',
+        '..frrrrwrrrrrf..',
+        '..f.rwrrrrwr.yg.',
+        '....rrrrrrrr.gy.',
+        '.....bbbbbb.....',
+        '.....ff..ff.....',
+        '....kk....kk....'
+    ]);
+
     // ---- Crab generator ----
     function makeCrab(o, frame) {
         const G = makeGrid(o.w, o.h);
@@ -968,7 +1041,10 @@
         ball: fromRows(['.bb.', 'bwwb', 'bwwb', 'bbbb', 'bwbb', 'bbbb', '.bb.']),
         water: fromRows(['.c.', 'cwc', '.c.']),
         net: fromRows(['t.t.t', '.t.t.', 't.t.t', '.t.t.', 't.t.t']),
-        lavab: fromRows(['.o.', 'oyo', '.r.'])
+        lavab: fromRows(['.o.', 'oyo', '.r.']),
+        cane: fromRows(['rw', 'wr', 'r.', 'w.']),
+        snow: fromRows(['.w.', 'www', '.w.']),
+        gift: fromRows(['rrgrr', 'rrgrr', 'ggggg', 'rrgrr', 'rrgrr'])
     };
 
     function spriteURL(spr, scale = 3) {
@@ -1047,6 +1123,33 @@
                 { range: 6, rate: 5, charms: 3, dur: 10, dps: 16 }
             ]
         },
+        santa: {
+            name: 'KANAKALOKA', short: 'SANTA', role: 'Hawaiian Santa', cost: 220, air: true, special: true, unique: true, holiday: true, up: [170, 250],
+            desc: 'Mele Kalikimaka! Lobs presents at several crabs at once; each one bursts for splash damage. One per player.',
+            lv: [
+                { range: 3.8, rate: 6, gifts: 3, dmg: 30, splash: 0.8 },
+                { range: 4.2, rate: 5, gifts: 4, dmg: 45, splash: 0.9 },
+                { range: 4.6, rate: 4.5, gifts: 5, dmg: 70, splash: 1.0 }
+            ]
+        },
+        snowman: {
+            name: 'SNOWMAN', short: 'SNOWMAN', role: 'Snowball Slinger', cost: 90, air: true, holiday: true, up: [70, 120],
+            desc: 'Snowballs slow crabs (and birds). At level 3 every third hit freezes a crab solid.',
+            lv: [
+                { range: 2.6, rate: 1.0, dmg: 4, slow: 0.4, slowT: 2 },
+                { range: 2.8, rate: 0.9, dmg: 7, slow: 0.5, slowT: 2.5 },
+                { range: 3.0, rate: 0.8, dmg: 12, slow: 0.6, slowT: 3, freeze: 0.6 }
+            ]
+        },
+        elf: {
+            name: 'ELF', short: 'ELF', role: 'Candy Cane Thrower', cost: 60, air: true, holiday: true, up: [50, 90],
+            desc: 'A blur of candy canes: tiny hits, very fast. Hits birds.',
+            lv: [
+                { range: 2.2, rate: 0.35, dmg: 3 },
+                { range: 2.4, rate: 0.3, dmg: 5 },
+                { range: 2.6, rate: 0.25, dmg: 8 }
+            ]
+        },
         plantation: {
             name: 'DOLL PLANTATION', short: 'PLANTATION', role: 'Pineapple Farm', cost: 250, air: false, special: true, up: [150, 220],
             desc: 'Grows a pineapple during waves. Tap it within 15s to claim 200 shells!',
@@ -1071,7 +1174,8 @@
             ]
         }
     };
-    const TOWER_ORDER = ['eddie', 'masha', 'maui', 'kimo', 'tiki', 'kai', 'malia', 'cannon', 'volcano', 'plantation'];
+    const TOWER_ORDER = ['eddie', 'masha', 'maui', 'santa', 'snowman', 'elf', 'kimo', 'tiki', 'kai', 'malia', 'cannon', 'volcano', 'plantation'];
+    const pickerOrder = () => TOWER_ORDER.filter((k) => HOLIDAY || !TOWERS[k].holiday);
     const COUPLE_RANGE = 3; // tiles: Eddie and Masha boost each other inside this
     const PINE_VALUE = 200, PINE_LIFE = 15, HERO_NAP = 45;
     // how hard a charmed crab hits its old friends (per second), scaled by Masha's level
@@ -1298,6 +1402,10 @@
                 // drums only while a wave is running
                 const inten = this.intensity;
                 if (pos % 2 === 0) this.noise(t, 0.03, inten ? 0.035 : 0.015, out, 'highpass', 8000);
+                if (HOLIDAY) {
+                    if (pos % 4 === 2) { this.noise(t, 0.06, 0.04, out, 'bandpass', 9500, 6); this.noise(t + 0.03, 0.05, 0.03, out, 'bandpass', 11000, 6); }
+                    for (const [st, m] of M[bar]) if (st === pos) this.voice('sine', mtf(m + 24), t, spb * 2.5, 0.025, out);
+                }
                 if (inten) {
                     if (pos === 0 || pos === 8 || (inten > 1 && pos === 10)) this.voice('sine', 120, t, 0.12, 0.22, out, 45);
                     if (pos === 4 || pos === 12) this.noise(t, 0.1, 0.09, out, 'bandpass', 1800, 0.9);
@@ -1338,6 +1446,8 @@
                         .forEach(([d, a, b, l]) => this.voice('sawtooth', a, now + d, l, 0.07, o, b)); break;
                     case 'win': [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => this.voice(0.25, f, now + i * 0.11, 0.2, 0.08, o)); break;
                     case 'lose': [392, 330, 262, 196].forEach((f, i) => this.voice('triangle', f, now + i * 0.18, 0.3, 0.14, o)); break;
+                    case 'hoho': [0, 0.22, 0.44].forEach((d) => { this.voice('sawtooth', 150, now + d, 0.16, 0.09, o, 120); this.noise(now + d, 0.1, 0.03, o, 'bandpass', 600, 2); });
+                        [1568, 2093].forEach((f, i) => this.voice('sine', f, now + 0.7 + i * 0.08, 0.3, 0.04, o)); break;
                     case 'charm': [523, 659, 784, 659, 880].forEach((f, i) => { this.voice(0.25, f, now + i * 0.09, 0.12, 0.05, o); this.voice(0.125, f * 1.005, now + i * 0.09, 0.12, 0.03, o); }); break;
                     case 'clear': [784, 988, 1175].forEach((f, i) => this.voice(0.25, f, now + i * 0.08, 0.15, 0.07, o)); break;
                 }
@@ -1546,6 +1656,32 @@
                 if (!isP(r, col + 1)) g.fillRect(x + T - 1, y, 1, T);
             }
         }
+        // a smooth blanket of snow (the path stays trampled; a little grass and sand peek through)
+        if (HOLIDAY) {
+            const SR = rng(((isl.seed != null ? isl.seed : isl.id) * 131 + 17) >>> 0);
+            for (let r = 2; r < ROWS; r++) for (let col = 0; col < COLS; col++) {
+                const kind = S.tiles[r][col], x = col * T, y = r * T;
+                if (kind === 'water' || kind === 'shallows') continue;
+                if (kind === 'path') {
+                    for (let i = 0; i < 5; i++) { g.fillStyle = '#f1f5f9'; g.fillRect(x + Math.floor(SR() * T), y + Math.floor(SR() * T), 1, 1); }
+                    continue;
+                }
+                g.fillStyle = '#e9f1f9'; g.fillRect(x, y, T, T);
+                for (let i = 0; i < 7; i++) { g.fillStyle = SR() < 0.5 ? '#d6e4f2' : '#ffffff'; g.fillRect(x + Math.floor(SR() * T), y + Math.floor(SR() * T), SR() < 0.5 ? 2 : 1, 1); }
+                if (kind === 'grove') {
+                    for (let i = 0; i < 6; i++) { g.fillStyle = isl.grass[0]; g.fillRect(x + Math.floor(SR() * T), y + Math.floor(SR() * T), 1, 2); }
+                } else if (SR() < 0.35) {
+                    g.fillStyle = isl.sand[1]; g.fillRect(x + Math.floor(SR() * 13), y + Math.floor(SR() * 14), 2, 1);
+                }
+                // soft blue shading where snow meets the path
+                g.fillStyle = '#cbdcee';
+                const isP = (rr, cc) => rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS && S.tiles[rr][cc] === 'path';
+                if (isP(r - 1, col)) g.fillRect(x, y, T, 1);
+                if (isP(r + 1, col)) g.fillRect(x, y + T - 1, T, 1);
+                if (isP(r, col - 1)) g.fillRect(x, y, 1, T);
+                if (isP(r, col + 1)) g.fillRect(x + T - 1, y, 1, T);
+            }
+        }
         // path continuing into the grove
         const last = isl.wp[isl.wp.length - 1];
         g.fillStyle = isl.path[0];
@@ -1570,6 +1706,11 @@
                 g.fillStyle = '#d4dae2'; g.fillRect(x + 5, y + 6, 3, 2);
                 g.fillStyle = '#f2b5d4'; g.fillRect(x + 11, y + 12, 3, 2); g.fillStyle = '#b8378a'; g.fillRect(x + 12, y + 12, 1, 1);
             }
+        }
+        // snow caps on rocks and bushes
+        if (HOLIDAY) for (const d of S.decor) {
+            const x = d.c * T, y = d.r * T;
+            g.fillStyle = '#f8fafc'; g.fillRect(x + 4, y + 3, 8, 2); g.fillRect(x + 3, y + 5, 3, 1); g.fillRect(x + 10, y + 5, 2, 1);
         }
         return c;
     }
@@ -1731,7 +1872,7 @@
         if (!def || !S.tiles[r] || S.tiles[r][c] === undefined) return;
         if (wal(uid) < def.cost) { fail(uid, 'Not enough shells 🐚'); return; }
         if (S.tiles[r][c] !== 'sand' || towerAt(c, r)) { fail(uid, 'That spot is taken.'); return; }
-        if (def.unique && S.towers.some((x) => x.type === type && (x.owner || NET.me) === uid)) { fail(uid, `You already have ${type === 'eddie' ? 'Eddie' : 'Masha'}!`); return; }
+        if (def.unique && S.towers.some((x) => x.type === type && (x.owner || NET.me) === uid)) { fail(uid, `You already have ${{ eddie: 'Eddie', masha: 'Masha', santa: 'Kanakaloka' }[type] || 'one'}!`); return; }
         addWal(uid, -def.cost);
         const t = { id: nextId++, type, c, r, x: c * T + 8, y: r * T + 8, lvl: 0, cd: 0.2, spent: def.cost, target: 'first', stun: 0, anim: 0, aimDx: 1, owner: uid };
         if (type === 'eddie') {
@@ -1848,6 +1989,14 @@
             if (t.stun > 0) { t.stun -= dt; if (t.hero) { heroUpdate(t, TOWERS.eddie.lv[t.lvl], dt, 1); } continue; }
             const def = TOWERS[t.type], L = def.lv[t.lvl], R = L.range * T;
             if (t.type === 'plantation') { plantUpdate(t, L, dt); continue; }
+            if (t.type === 'santa') {
+                t.cd -= dt * rateMult;
+                if (t.cd > 0) continue;
+                if (!pickTarget(t, L.range * T, true)) continue;
+                t.cd = L.rate; t.anim = 0.4;
+                fireTower(t, L, null);
+                continue;
+            }
             if (t.type === 'masha') {
                 const love = coupleNear(t.x, t.y, 'hero');
                 t.love = love;
@@ -1925,7 +2074,7 @@
             }
             if (p.lob) {
                 p.t += dt;
-                const f = Math.min(1, p.t / p.dur);
+                const f = Math.max(0, Math.min(1, p.t / p.dur));
                 p.x = p.sx + (p.tx - p.sx) * f;
                 p.y = p.sy + (p.ty - p.sy) * f - Math.sin(f * Math.PI) * p.h;
                 if (f >= 1) land(p);
@@ -2379,6 +2528,29 @@
     }
 
     function fireTower(t, L, tgt) {
+        if (t.type === 'elf') {
+            addProj({ kind: 'cane', x: t.x, y: t.y - 8, tx: tgt.x, ty: tgt.y, target: tgt, speed: 210, dmg: L.dmg, by: t.owner });
+            audio.play('toss');
+            return;
+        }
+        if (t.type === 'snowman') {
+            t.hits = (t.hits || 0) + 1;
+            addProj({ kind: 'snow', x: t.x, y: t.y - 8, tx: tgt.x, ty: tgt.y, target: tgt, speed: 150, dmg: L.dmg, slow: L.slow, slowT: L.slowT,
+                freeze: L.freeze && t.hits % 3 === 0 ? L.freeze : 0, by: t.owner });
+            audio.play('toss');
+            return;
+        }
+        if (t.type === 'santa') {
+            // presents for the strongest crabs in range (one each), tossed one after another
+            const R = L.range * T;
+            const picks = S.enemies.filter((e) => !e.dead && e.dist >= 0 && !(e.charmT > 0) && inRange(t, e, R)).sort((a, b) => b.hp - a.hp).slice(0, L.gifts);
+            picks.forEach((e, i) => {
+                const lead = posAt(e.dist + (e.stunT > 0 || e.held ? 0 : e.spd * T * (0.8 + i * 0.12)));
+                addProj({ kind: 'gift', lob: true, sx: t.x, sy: t.y - 12, x: t.x, y: t.y - 12, tx: lead.x, ty: lead.y, t: -i * 0.12, dur: 0.8, h: 34, dmg: L.dmg, splash: L.splash, by: t.owner });
+            });
+            audio.play('hoho');
+            return;
+        }
         if (t.type === 'maui') {
             const targets = [tgt];
             if (L.multi > 1) { const t2 = pickTarget(t, L.range * T, true, tgt); if (t2) targets.push(t2); }
@@ -2402,6 +2574,19 @@
         p.done = true;
         if (p.kind === 'coconut') {
             if (p.target && !p.target.dead) { hurt(p.target, p.dmg, { proj: true, by: p.by }); audio.play('hit'); addPart(p.x, p.y, '#8a5a2b', 30); }
+        } else if (p.kind === 'cane') {
+            if (p.target && !p.target.dead) { hurt(p.target, p.dmg, { proj: true, by: p.by }); addPart(p.x, p.y, '#ef4444', 25); }
+        } else if (p.kind === 'snow') {
+            const e = p.target;
+            if (e && !e.dead) {
+                hurt(e, p.dmg, { proj: true, by: p.by });
+                const amt = e.boss ? p.slow * 0.6 : p.slow;
+                if (e.slowT <= 0 || amt >= e.slowAmt) e.slowAmt = amt;
+                e.slowT = Math.max(e.slowT, p.slowT);
+                if (p.freeze && !e.boss) { e.stunT = Math.max(e.stunT, p.freeze); addFloat(e.x, e.y - 12, 'FROZEN!', '#bfdbfe'); }
+                for (let i = 0; i < 5; i++) addPart(p.x, p.y, '#ffffff', 30);
+                audio.play('hit');
+            }
         } else if (p.kind === 'water') {
             const R = p.splash * T;
             fx({ kind: 'ring', x: p.x, y: p.y, r: 2, max: R, color: '#bdf3ff', life: 0.5 });
@@ -2425,7 +2610,7 @@
             S.zones.push({ kind: 'puddle', x: p.tx, y: p.ty, r: p.r * T, dps: p.dps, t: p.life, max: p.life, by: p.by });
             for (let i = 0; i < 8; i++) addPart(p.x, p.y, i % 2 ? '#f28c28' : '#d93838', 45);
             audio.play('burn');
-        } else if (p.kind === 'ball') {
+        } else if (p.kind === 'ball' || p.kind === 'gift') {
             const R = p.splash * T;
             fx({ kind: 'boom', x: p.x, y: p.y, r: R, life: 0.4 });
             for (let i = 0; i < 12; i++) addPart(p.x, p.y, i % 2 ? '#3b7dd8' : '#f7d038', 70);
@@ -2496,7 +2681,7 @@
         for (let x = 0; x < W; x += 2) if ((x + Math.floor(S.time * 6)) % 6 < 4) ctx.fillRect(x, fy, 2, 1);
     }
 
-    function drawPalm(x, y, coconuts, sway) {
+    function drawPalm(x, y, coconuts, sway, star = false) {
         const s = Math.round(Math.sin(S.time * 1.4 + x) * 1 * sway);
         // trunk (slight lean)
         for (let i = 0; i < 20; i++) {
@@ -2522,6 +2707,23 @@
                 ctx.fillStyle = k % 2 ? '#4fb85a' : '#6fd36f'; ctx.fillRect(px, py, 2, 1);
             });
         }
+        if (HOLIDAY) {
+            const LIGHTS = ['#ef4444', '#22c55e', '#facc15', '#3b82f6', '#f472b6'];
+            fronds.forEach((f, fi) => pts(f).forEach(([px, py], k) => {
+                if (k % 3 === 0 && k > 0) { ctx.fillStyle = '#f8fafc'; ctx.fillRect(px, py - 1, 2, 1); }
+                if (k % 3 === 2) {
+                    const on = (Math.floor(S.time * 3) + k + fi) % 3 !== 0;
+                    ctx.fillStyle = on ? LIGHTS[(k + fi) % LIGHTS.length] : '#3a3d4d';
+                    ctx.fillRect(px, py + 1, 1, 1);
+                }
+            }));
+            if (star) {
+                const sy = cy - 10, tw = Math.floor(S.time * 4) % 2;
+                ctx.fillStyle = OUT; ctx.fillRect(cx - 1, sy - 2, 5, 5);
+                ctx.fillStyle = '#facc15'; ctx.fillRect(cx, sy - 1, 3, 3); ctx.fillRect(cx + 1, sy - 2, 1, 5); ctx.fillRect(cx - 1, sy, 5, 1);
+                if (tw) { ctx.fillStyle = '#fff'; ctx.fillRect(cx + 1, sy, 1, 1); }
+            }
+        }
         // coconuts tucked under the crown
         const spots = [[-3, 1], [1, 1], [-1, 3], [-4, 3], [2, 3]];
         for (let i = 0; i < coconuts; i++) {
@@ -2537,7 +2739,7 @@
         const per = Math.ceil(START_LIVES / 4);
         for (let i = 0; i < 4; i++) {
             const left = Math.max(0, Math.min(per, S.lives - i * per));
-            drawPalm(xs[i], 285, Math.min(5, left), 1);
+            drawPalm(xs[i], 285, Math.min(5, left), 1, i === 1);
         }
         // coconut pile at the end of the path
         const lp = S.path.pts[S.path.pts.length - 1];
@@ -2641,6 +2843,23 @@
         return frames[f];
     }
 
+    function drawSantaHat(x, y, w, dir = 1) {
+        const h = Math.max(3, Math.round(w * 0.6));
+        // dark outline, red cone leaning to one side, white band and pom-pom
+        ctx.fillStyle = OUT;
+        ctx.fillRect(x - 1, y - 1, w + 2, 4);
+        for (let i = 1; i <= h; i++) { const cw = Math.max(1, Math.round(w * (1 - i / (h + 1)))); ctx.fillRect(x + (dir > 0 ? i : w - cw - i) - 1, y - i - 1, cw + 2, 2); }
+        for (let i = 1; i <= h; i++) {
+            const cw = Math.max(1, Math.round(w * (1 - i / (h + 1))));
+            ctx.fillStyle = i === 1 ? '#b91c1c' : '#dc2626';
+            ctx.fillRect(x + (dir > 0 ? i : w - cw - i), y - i, cw, 1);
+        }
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(x, y, w, 2);
+        const px = dir > 0 ? x + h + 1 : x + w - h - 2;
+        ctx.fillStyle = OUT; ctx.fillRect(px - 1, y - h - 2, 3, 3);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(px, y - h - 1, 1, 1);
+    }
+
     function drawEnemy(e) {
         let spr = enemySprite(e);
         const flipped = (e.type === 'mongoose' || e.type === 'cluck') && e.dx < 0;
@@ -2656,6 +2875,14 @@
         if (alpha < 1) ctx.globalAlpha = alpha;
         ctx.drawImage(e.flash > 0 ? whiteOf(spr) : spr, x, y);
         ctx.globalAlpha = 1;
+        // Santa hats for the holidays (bosses always; about 4 in 10 of everyone else; the King keeps his crown)
+        if (HOLIDAY && e.type !== 'king' && (e.boss || e.mini || e.id % 5 < 2)) {
+            const big = spr.width >= 22;
+            const hw = big ? 10 : spr.width >= 15 ? 7 : 5;
+            const hx = Math.round(e.x - hw / 2 + zig + (e.type === 'cluck' ? (flipped ? -2 : 2) : 0));
+            const hy = y + (e.type === 'cluck' || e.type === 'mongoose' || e.air ? 1 : big ? 2 : 0);
+            drawSantaHat(hx, hy, hw, flipped ? -1 : 1);
+        }
         // status effects
         if (e.stunT > 0) {
             ctx.fillStyle = 'rgba(232, 200, 143, 0.9)';
@@ -2833,6 +3060,15 @@
                 ctx.drawImage(spr, Math.round(d.x - spr.width / 2), Math.round(d.y - spr.height - (1 - f * f) * 90));
             }
         }
+        if (HOLIDAY) {
+            for (let i = 0; i < 70; i++) {
+                const sp = 9 + (i % 5) * 3;
+                const fx = ((i * 37.3 + Math.sin(S.time * 0.7 + i) * 6) % W + W) % W;
+                const fy = ((i * 53.7 + S.time * sp) % (H + 10)) - 5;
+                ctx.fillStyle = i % 3 ? '#ffffff' : '#dbeafe';
+                ctx.fillRect(Math.round(fx), Math.round(fy), i % 4 === 0 ? 2 : 1, i % 4 === 0 ? 2 : 1);
+            }
+        }
         for (const f of S.floats) drawText(ctx, f.text, f.x, f.y, f.color);
         // active buff timers
         let by = 36;
@@ -2917,7 +3153,7 @@
 
     function buildBuildGrid() {
         const grid = $('build-grid'); grid.innerHTML = '';
-        for (const type of TOWER_ORDER) {
+        for (const type of pickerOrder()) {
             const d = TOWERS[type];
             const b = document.createElement('button');
             b.className = 'bopt'; b.dataset.type = type;
@@ -2992,6 +3228,8 @@
         const lines = [`<span class="stars">${stars}</span> ${d.role.toUpperCase()}`];
         if (L.dmg) lines.push(`DMG ${L.dmg}${L.multi > 1 ? ' x2' : ''} · EVERY ${L.rate}s`);
         if (L.dps) lines.push(`${t.type === 'kimo' ? 'STING' : 'BURN'} ${L.dps}/s${t.type !== 'kimo' ? ' · PIERCES SHELLS' : ''}`);
+        if (t.type === 'santa') lines.push(`🎁 ${L.gifts} PRESENTS · SPLASH ${L.splash}`);
+        if (L.freeze) lines.push(`EVERY 3RD HIT FREEZES ${L.freeze}s`);
         if (t.type === 'masha') lines.push(`♪ CHARMS ${L.charms} CRABS · ${L.dur}s · EVERY ${L.rate}s`, t.love ? '💕 EDDIE IS NEAR: +15% TEMPO, +1.5s CHARM' : 'PUT EDDIE NEARBY FOR A BOOST 💕');
         if (t.type === 'plantation') lines.push(`🍍 EVERY ${L.every}s DURING WAVES · ${PINE_VALUE} SHELLS`);
         if (t.hero) {
@@ -3095,6 +3333,7 @@
         }
         h += '<h4>POWER-UPS</h4>Clear a wave to earn a charge for each power-up you have unlocked (hold up to 2). After you use one, it recharges for 60 seconds.<br><br>';
         for (const k of POWER_ORDER) { const d = POWERS[k]; h += `<div class="hrow"><img src="${PICONS[k]}"><div><b>${d.name}</b>${d.need > 1 ? ` · unlocks after Island ${d.need - 1}` : ''}<br>${d.desc}</div></div>`; }
+        h += '<h4>HOLIDAYS 🎄</h4>From Dec 1 to Jan 6 the grove gets snow, twinkling palm lights, Santa-hatted crabs and three seasonal defenders: Kanakaloka, the Snowman and the Elf. Turn it on or off from the title screen.';
         h += '<h4>COUPLE BONUS 💕</h4>Coconut Eddie and Masha are a couple. When Eddie is within 3 tiles of a Masha he punches 15% harder and heals twice as fast, and she plays 15% faster with charms lasting 1.5s longer.';
         h += '<h4>SURVIVAL</h4>Pick ♾ SURVIVAL on the island list (or in a co-op lobby). Waves never stop: the next one rolls in 8s after you clear a wave, or 25s after the last crab appears. Crabs get tougher every wave, bosses arrive every 10 waves, and after wave 30 they come in pairs and trios. Power-ups unlock as you survive: Musubi after wave 2, Pineapple after 5, Crab Pot after 10, Poi Pounder after 15 and Pele after 20. How far can you get?';
         h += '<h4>MUSIC</h4>Drop a <b>music.ogg</b> or <b>music.mp3</b> into the <b>games/grove/</b> folder and it plays instead of the built-in chiptune.';
@@ -3381,7 +3620,7 @@
             }
             if (p.lob) {
                 p.t += dt;
-                const f = Math.min(1, p.t / p.dur);
+                const f = Math.max(0, Math.min(1, p.t / p.dur));
                 p.x = p.sx + (p.tx - p.sx) * f; p.y = p.sy + (p.ty - p.sy) * f - Math.sin(f * Math.PI) * p.h;
                 if (f >= 1) p.done = true;
             } else {
@@ -3513,6 +3752,13 @@
         if (room) { C.prefill = room.toUpperCase().slice(0, 5); setTimeout(openCoop, 300); }
     }
 
+    function applyHolidayUI() {
+        document.body.classList.toggle('holiday', HOLIDAY);
+        $('btn-holiday').textContent = `❄️ HOLIDAY THEME: ${HOLIDAY ? 'ON' : 'OFF'}`;
+        buildBuildGrid();
+        if (S.island || S.tiles.length) S.bg = renderBackground(S.island || ISLANDS[0]); // re-snow (or thaw) the backdrop
+    }
+
     function showBoard(board) {
         for (const tb of document.querySelectorAll('#top-tabs .tab')) tb.classList.toggle('on', tb.dataset.board === board);
         renderLB($('top-lb'), board === 'daily' ? `grove-d-${pacificDate()}` : board);
@@ -3602,6 +3848,12 @@
         $('btn-top').addEventListener('click', () => { audio.init(); audio.play('click'); showScreen('scr-top'); showBoard('grove'); });
         for (const tb of document.querySelectorAll('#top-tabs .tab')) tb.addEventListener('click', () => { audio.play('click'); showBoard(tb.dataset.board); });
         $('btn-coop').addEventListener('click', () => { audio.init(); audio.play('click'); openCoop(); });
+        $('btn-holiday').addEventListener('click', () => {
+            audio.init(); audio.play('click');
+            HOLIDAY = !HOLIDAY;
+            try { localStorage.setItem(HOLIDAY_KEY, HOLIDAY ? 'on' : 'off'); } catch (e) {}
+            applyHolidayUI();
+        });
         $('btn-notes').addEventListener('click', () => {
             audio.init(); audio.play('click');
             try { localStorage.setItem(NOTES_KEY, GAME_VERSION); } catch (e) {}
@@ -3640,7 +3892,7 @@
             if (e.code === 'Space') { e.preventDefault(); act('wave'); }
             if (e.key === 'Escape') closeSheets();
             const n = parseInt(e.key, 10);
-            if (S.buildTile && n >= 1 && n <= 9) { act('place', { type: TOWER_ORDER[n - 1], c: S.buildTile.c, r: S.buildTile.r }); if (NET.mode === 'guest') closeSheets(); }
+            if (S.buildTile && n >= 1 && n <= 9) { act('place', { type: pickerOrder()[n - 1], c: S.buildTile.c, r: S.buildTile.r }); if (NET.mode === 'guest') closeSheets(); }
             if (S.selTower && e.key.toLowerCase() === 'u') act('upgrade', { id: S.selTower.id });
         });
         document.addEventListener('visibilitychange', () => {
@@ -3678,10 +3930,12 @@
         TICONS.eddie = spriteURL(HERO_SPR, 3);
         for (const k in PW_SPR) PICONS[k] = spriteURL(PW_SPR[k], 3);
         const cast = $('title-cast');
-        for (const k of ['eddie', 'masha', 'maui', 'kimo', 'kai', 'malia', 'cannon']) { const i = new Image(); i.src = TICONS[k]; cast.appendChild(i); }
+        for (const k of HOLIDAY ? ['eddie', 'masha', 'santa', 'snowman', 'elf', 'maui', 'cannon'] : ['eddie', 'masha', 'maui', 'kimo', 'kai', 'malia', 'cannon']) { const i = new Image(); i.src = TICONS[k]; cast.appendChild(i); }
         buildBuildGrid();
         helpBody();
         $('ver').textContent = `v${GAME_VERSION}`;
+        document.body.classList.toggle('holiday', HOLIDAY);
+        $('btn-holiday').textContent = `❄️ HOLIDAY THEME: ${HOLIDAY ? 'ON' : 'OFF'}`;
         $('notes-body').innerHTML = VERSION_NOTES.map((n) => `<div class="ver">v${n.v}<small>${n.d}</small></div><ul>${n.items.map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>`).join('');
         try { $('notes-badge').hidden = localStorage.getItem(NOTES_KEY) === GAME_VERSION; } catch (e) {}
         wireUI();
@@ -3702,5 +3956,7 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 </script>
+    <!-- Counts plays for the arcade Analytics tab -->
+    <script type="module" src="./plays.js"></script>
 </body>
 </html>
