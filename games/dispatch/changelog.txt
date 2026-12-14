@@ -1,6 +1,6 @@
 METRO DISPATCH: FIRST RESPONDERS — CHANGELOG
 a game by Head Trauma, inc.
-Updated 2026-12-11 — current version: v1.9
+Updated 2026-12-14 — current version: v1.9.1
 
 VERSIONS (shown in the game under "What's New" on the title screen)
      v1.0  First release (the original index.html)
@@ -13,6 +13,7 @@ VERSIONS (shown in the game under "What's New" on the title screen)
      v1.7  2.5D view ................. section 12
      v1.8  Holiday Update ............ section 13
      v1.9  Big City Update ........... section 14
+     v1.9.1 Steadier Screen .......... section 15
 
 From: the original index.html (2,954 lines)
 To:   the updated dispatch.html (served at /hti/games/dispatch.html)
@@ -658,3 +659,30 @@ New files (in /hti/games/dispatch/maps/):
      Battalion Chief (28 stars) and Fire Chief (34). Level 2's goal now
      says "a hospital".
 14.10 Manual, What's New v1.9.
+
+=====================================================================
+15. STEADIER SCREEN (v1.9.1)
+=====================================================================
+
+15.1 Active Calls stay put: the call log now hangs from the top of the
+     screen (under the HUD bar, and under the objective in the
+     campaign) instead of sitting on top of the dock. Radio messages
+     appear below the calls, newest first, so messages fading out, the
+     selected-unit bar opening or the dock tray changing size no longer
+     move the calls. While the mouse is over the list, or for 1.5 s
+     after a tap, the list doesn't reorder: new calls wait and cleared
+     calls grey out in place.
+15.2 Dock tabs: the unit cards are grouped into four tabs.
+       Fire & Rescue  Engine, Ladder, Heavy Rescue, Water Tender,
+                      Battalion Chief
+       EMS            Ambulance, Medical Bus
+       Police         Patrol, Riot Control
+       Tow            Tow truck
+     Each tab shows ready/total units, status dots and a red badge for
+     calls still needing one of its unit types. Opening a tab lists all
+     its units (available first) with a buy button per unit type, and
+     one line naming the types you don't have yet (the full tip is on
+     the buy button). The campaign still only shows what the level
+     allows.
+15.3 Manual and What's New updated.
+

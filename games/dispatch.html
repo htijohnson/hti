@@ -271,7 +271,7 @@
     </div>
 
     <!-- CALL LOG (bottom-left): clickable active calls + radio chatter -->
-    <div id="leftPanel" class="hidden fixed left-2 z-20 w-64 max-w-[74vw] flex flex-col gap-1.5" style="bottom: 11rem">
+    <div id="leftPanel" class="hidden fixed left-2 z-20 w-64 max-w-[74vw] flex flex-col gap-1.5" style="top: 5.5rem">
         <div id="activeCalls" class="shrink-0 pointer-events-auto bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl shadow-xl overflow-hidden">
             <button id="activeCallsHeader" class="w-full flex items-center justify-between px-3 py-1.5 text-[10px] font-display font-bold uppercase tracking-wider text-slate-300 hover:bg-slate-800/60">
                 <span class="flex items-center gap-1.5">📟 Active Calls <span id="activeCallsCount" class="px-1.5 rounded-md bg-slate-700 text-white">0</span></span>
@@ -281,7 +281,7 @@
                 <div id="activeCallsEmpty" class="text-[11px] text-slate-500 px-2 pb-1">No active calls. Stand by.</div>
             </div>
         </div>
-        <div id="radioLog" class="min-h-0 overflow-hidden pointer-events-none flex flex-col justify-end gap-1"></div>
+        <div id="radioLog" class="min-h-0 overflow-hidden pointer-events-none flex flex-col-reverse justify-end gap-1"></div>
     </div>
 
     <!-- SELECTED UNIT ACTION BAR (Contextual) -->
@@ -720,7 +720,7 @@
                     <p>You're the dispatcher for Metro City. 911 calls pop up around the map, and each one has a countdown. Send the right units before time runs out.</p>
                     <ol class="list-decimal pl-5 mt-2 space-y-1">
                         <li>A call comes in. The banner at the top and the <b class="text-white">Active Calls</b> list tell you what and where.</li>
-                        <li>Open a unit group in the dock (🚒 🚑 🚓 🏗️), tap a unit that's <span class="text-emerald-400 font-semibold">available</span>, then tap the call on the map.</li>
+                        <li>Open a tab in the dock (🚒 Fire &amp; Rescue, 🚑 EMS, 🚓 Police, 🏗️ Tow), tap a unit that's <span class="text-emerald-400 font-semibold">available</span>, then tap the call on the map.</li>
                         <li>The crew steps out and works the scene on its own. When everything is handled, the call clears and pays out.</li>
                         <li>Let a call time out and you lose <b class="text-rose-400">15% City Reputation</b>. Hit 0% and the shift is over.</li>
                     </ol>
@@ -6559,6 +6559,25 @@ function attachLongPress(card, u) {
 
 // ---- Fleet dock: one expandable card per unit type, available units listed first ----
 const GROUP_ORDER = ['FIRE', 'LADDER', 'TENDER', 'EMS', 'MEDBUS', 'POLICE', 'TOW', 'RESCUE', 'RIOT', 'CHIEF'];
+// The dock's tabs: each opens to show every unit of those types, with a buy button per type
+const DOCK_GROUPS = [
+    { key: 'FIRE', label: 'Fire & Rescue', icon: '🚒', types: ['FIRE', 'LADDER', 'RESCUE', 'TENDER', 'CHIEF'] },
+    { key: 'EMS', label: 'EMS', icon: '🚑', types: ['EMS', 'MEDBUS'] },
+    { key: 'POLICE', label: 'Police', icon: '🚓', types: ['POLICE', 'RIOT'] },
+    { key: 'TOW', label: 'Tow', icon: '🏗️', types: ['TOW'] }
+];
+function groupOf(type) {
+    const g = DOCK_GROUPS.find(g => g.types.includes(type));
+    return g ? g.key : type;
+}
+// Types this tab shows right now (a campaign level only offers some)
+function groupTypes(g) {
+    if (state.mode === 'campaign' && state.level) return g.types.filter(t => state.level.buy.includes(t) || state.units.some(u => u.type === t));
+    return g.types;
+}
+function groupUnits(g) {
+    return groupTypes(g).flatMap(t => sortedUnits(t));
+}
 const GROUP_LABELS = { FIRE: 'Engines', EMS: 'Ambulances', POLICE: 'Patrol', TOW: 'Tow', RESCUE: 'Rescue', RIOT: 'Riot', LADDER: 'Ladders', TENDER: 'Tenders', MEDBUS: 'Med Bus', CHIEF: 'Command' };
 const EMPTY_GROUP_NOTE = {
     TOW: 'No tow trucks yet — crashes and majors can\'t clear without one',
@@ -6612,16 +6631,16 @@ function updateFleetUI() {
     const scroll = container.scrollLeft;
     container.innerHTML = '';
 
-    const shownTypes = state.mode === 'campaign' && state.level
-        ? GROUP_ORDER.filter(t => state.level.buy.includes(t) || state.units.some(u => u.type === t))
-        : GROUP_ORDER;
-    for (const type of shownTypes) {
-        const spec = UNIT_SPECS[type];
-        const units = sortedUnits(type);
+    for (const g of DOCK_GROUPS) {
+        const types = groupTypes(g);
+        if (!types.length) continue;
+        const type = g.key;
+        const units = groupUnits(g);
         const ready = units.filter(isAvailable).length;
         const open = state.expandedGroup === type;
         const hasSel = units.some(u => u.id === state.selectedUnitId);
-        const need = unansweredNeeds(type);
+        const need = types.reduce((n, t) => n + unansweredNeeds(t), 0);
+        const cheapest = Math.min(...types.map(t => UNIT_SPECS[t].cost));
         const readyCls = units.length === 0 ? 'text-slate-500' : ready > 0 ? 'text-emerald-400' : 'text-amber-400';
         const dots = units.map(u => `<span class="w-1.5 h-1.5 rounded-full ${STATE_DOT[u.state] || 'bg-slate-500'}"></span>`).join('');
 
@@ -6633,10 +6652,10 @@ function updateFleetUI() {
                  : 'bg-slate-900/90 border-slate-700 hover:border-slate-500'
         }`;
         card.innerHTML = `
-            <span class="text-xl">${spec.icon}</span>
+            <span class="text-xl">${g.icon}</span>
             <div class="text-left">
-                <div class="font-display font-bold text-xs text-white leading-tight">${GROUP_LABELS[type]}</div>
-                <div class="text-[10px] font-bold ${readyCls} leading-tight">${units.length === 0 ? `None • $${spec.cost}` : `${ready}/${units.length} ready`}</div>
+                <div class="font-display font-bold text-xs text-white leading-tight">${g.label}</div>
+                <div class="text-[10px] font-bold ${readyCls} leading-tight">${units.length === 0 ? `None • from $${cheapest}` : `${ready}/${units.length} ready`}</div>
                 <div class="flex gap-0.5 mt-0.5 h-1.5">${dots}</div>
             </div>
             <span class="text-slate-400 text-[10px] ml-0.5">${open ? '▾' : '▴'}</span>
@@ -6711,38 +6730,45 @@ function updateFleetUI() {
 // The expanded group: available units first, then busy ones, plus a buy button for that type
 function renderFleetTray() {
     const tray = document.getElementById('fleetTray');
-    const type = state.expandedGroup;
-    if (!type) {
+    const g = DOCK_GROUPS.find(x => x.key === state.expandedGroup);
+    if (!g) {
         tray.className = 'hidden';
         tray.innerHTML = '';
         return;
     }
-    const spec = UNIT_SPECS[type];
-    const units = sortedUnits(type);
+    const types = groupTypes(g);
+    const units = groupUnits(g);
     const avail = units.filter(isAvailable);
     const busy = units.filter(u => !isAvailable(u));
     const cap = lvl('maxFleet', 8);
-    const allowed = state.mode !== 'campaign' || state.level.buy.includes(type);
-    const canBuy = allowed && state.budget >= spec.cost && state.units.length < cap;
-    const buyLabel = !allowed ? 'Not available' : state.units.length >= cap ? `Fleet full (${cap})` : `+ ${spec.short} $${spec.cost}`;
+    const fleetCount = state.units.filter(u => !u.mutual).length;
+
+    // One buy button per unit type in this tab
+    const buyButtons = types.map(t => {
+        const spec = UNIT_SPECS[t];
+        const allowed = state.mode !== 'campaign' || state.level.buy.includes(t);
+        const canBuy = allowed && state.budget >= spec.cost && fleetCount < cap;
+        const label = !allowed ? `${spec.short}: n/a` : `+ ${spec.short} $${spec.cost}`;
+        const tip = units.some(u => u.type === t) ? spec.label : (EMPTY_GROUP_NOTE[t] || spec.label);
+        return `<button data-buy="${t}" ${canBuy ? '' : 'disabled'} title="${escapeHtml(tip)}" class="shrink-0 px-2 py-1 rounded-lg text-[10px] font-display font-bold uppercase whitespace-nowrap ${
+            canBuy ? 'bg-amber-400 hover:bg-amber-300 text-slate-950' : 'bg-slate-800 text-slate-500'
+        }">${spec.icon} ${label}</button>`;
+    }).join('');
 
     tray.className = 'bg-slate-900/85 border border-slate-700/80 rounded-2xl p-2 flex flex-col gap-1.5';
     tray.innerHTML = `
         <div class="flex items-center justify-between gap-2">
             <div class="font-display font-bold text-[11px] uppercase tracking-wider text-slate-300 truncate">
-                ${spec.icon} ${GROUP_LABELS[type]}
+                ${g.icon} ${g.label}
                 <span class="text-emerald-400 ml-1">${avail.length} available</span>
                 ${busy.length ? `<span class="text-slate-500 ml-1">• ${busy.length} busy</span>` : ''}
+                ${fleetCount >= cap ? `<span class="text-amber-400 ml-1">• fleet full (${cap})</span>` : ''}
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-                <button id="trayBuy" ${canBuy ? '' : 'disabled'} class="px-2.5 py-1 rounded-lg text-[10px] font-display font-bold uppercase ${
-                    canBuy ? 'bg-amber-400 hover:bg-amber-300 text-slate-950' : 'bg-slate-800 text-slate-500'
-                }">${buyLabel}</button>
-                <button id="trayClose" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 text-[10px] font-bold" title="Collapse">✕</button>
-            </div>
+            <button id="trayClose" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 text-[10px] font-bold" title="Collapse">✕</button>
         </div>
+        <div class="flex ${isPhone() ? 'flex-nowrap overflow-x-auto no-scrollbar' : 'flex-wrap'} gap-1.5">${buyButtons}</div>
         <div id="trayGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 max-h-[30vh] overflow-y-auto no-scrollbar"></div>`;
-    tray.querySelector('#trayBuy').onclick = () => buyUnit(type);
+    tray.querySelectorAll('[data-buy]').forEach(btn => { btn.onclick = () => buyUnit(btn.dataset.buy); });
     tray.querySelector('#trayClose').onclick = () => {
         state.expandedGroup = null;
         updateFleetUI();
@@ -6755,10 +6781,14 @@ function renderFleetTray() {
         el.textContent = text;
         grid.appendChild(el);
     };
-    if (units.length === 0) {
-        label(EMPTY_GROUP_NOTE[type] || `No ${GROUP_LABELS[type].toLowerCase()} in service`, 'text-amber-400');
+    // Types in this tab you don't have yet: one compact line (the full note is on each buy button)
+    const missing = types.filter(t => !units.some(u => u.type === t));
+    if (units.length === 0 && missing.length === 1) {
+        label(EMPTY_GROUP_NOTE[missing[0]] || `No ${GROUP_LABELS[missing[0]].toLowerCase()} in service`, 'text-amber-400');
         return;
     }
+    if (missing.length) label(`Not in service: ${missing.map(t => UNIT_SPECS[t].short).join(', ')}`, 'text-amber-400/80');
+    if (units.length === 0) return;
     const addUnit = (u, available) => {
         const isSel = u.id === state.selectedUnitId;
         const lvl = crewLevel(u);
@@ -6792,10 +6822,10 @@ function renderFleetTray() {
 }
 
 function updateNeedBadges() {
-    for (const type of GROUP_ORDER) {
-        const el = document.querySelector(`[data-need="${type}"]`);
+    for (const g of DOCK_GROUPS) {
+        const el = document.querySelector(`[data-need="${g.key}"]`);
         if (!el) continue;
-        const n = unansweredNeeds(type);
+        const n = groupTypes(g).reduce((sum, t) => sum + unansweredNeeds(t), 0);
         el.textContent = n;
         el.classList.toggle('hidden', n === 0);
     }
@@ -6810,15 +6840,22 @@ function layoutOverlays() {
     const bar = document.getElementById('selectedUnitBar');
     bar.style.bottom = `${dockH + 8}px`;
     const panel = document.getElementById('leftPanel');
-    // On narrower screens the centered unit bar would overlap the call log, so stack them
-    const barH = !bar.classList.contains('hidden') && window.innerWidth < 1100 ? bar.offsetHeight + 8 : 0;
-    const bottom = dockH + 8 + barH;
-    panel.style.bottom = `${bottom}px`;
-    // Stay below the HUD, and below the minimap too when the screen is narrow enough to overlap it
-    let topLimit = document.getElementById('topHud').getBoundingClientRect().bottom;
+    // The call log hangs from the top (under the HUD, or the minimap on narrow screens), so the
+    // calls never move when the dock, the unit bar or the radio chatter below them change size
+    // (the HUD bar only — banners and goal strips that come and go under it simply overlay the map)
+    let top = document.getElementById('hudBar').getBoundingClientRect().bottom + 8;
+    // campaign: always leave room for the objective pill so the list doesn't hop when it shows
+    if (state.mode === 'campaign') {
+        const pill = document.getElementById('objectivePill');
+        top += (pill && pill.offsetHeight ? pill.offsetHeight : 26) + 8;
+    }
     const mini = document.getElementById('minimapContainer').getBoundingClientRect();
-    if (8 + panel.offsetWidth > mini.left) topLimit = Math.max(topLimit, mini.bottom);
-    panel.style.maxHeight = `${Math.max(80, window.innerHeight - bottom - topLimit - 8)}px`;
+    if (8 + panel.offsetWidth > mini.left) top = Math.max(top, mini.bottom + 8);
+    panel.style.top = `${Math.round(top)}px`;
+    panel.style.bottom = 'auto';
+    // ...and only its height is limited, by the dock and (on narrower screens) the unit bar
+    const barH = !bar.classList.contains('hidden') && window.innerWidth < 1100 ? bar.offsetHeight + 8 : 0;
+    panel.style.maxHeight = `${Math.max(80, window.innerHeight - (dockH + 8 + barH) - top - 8)}px`;
     panel.style.overflow = 'hidden';
 }
 
@@ -6833,8 +6870,21 @@ function callNeedsHtml(inc) {
     }).join('');
 }
 
+let callsHover = false;
+let callsFrozenUntil = 0;
+function callsFrozen() {
+    return callsHover || performance.now() < callsFrozenUntil;
+}
+
 function renderActiveCalls() {
     const list = document.getElementById('activeCallsList');
+    if (!list.dataset.freezeHooked) {
+        list.dataset.freezeHooked = '1';
+        list.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') callsHover = true; });
+        list.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { callsHover = false; renderActiveCalls(); } });
+        list.addEventListener('pointerdown', () => { callsFrozenUntil = performance.now() + 1500; setTimeout(renderActiveCalls, 1600); });
+    }
+    const frozen = callsFrozen();
     const count = document.getElementById('activeCallsCount');
     const incs = [...state.incidents].sort((a, b) =>
         ((b.category === 'MAJOR') - (a.category === 'MAJOR')) || (a.timeLeft - b.timeLeft));
@@ -6851,6 +6901,7 @@ function renderActiveCalls() {
     const ordered = [];
     for (const inc of incs) {
         let row = existing.get(inc.id);
+        if (!row && frozen) continue;
         if (!row) {
             const pr = PRIORITY[inc.priority];
             row = document.createElement('button');
@@ -6886,6 +6937,15 @@ function renderActiveCalls() {
         }
         ordered.push(row);
     }
+    if (frozen) {
+        // Nothing moves under the pointer: cleared calls grey out in place, new ones wait
+        for (const el of existing.values()) {
+            el.classList.add('opacity-40', 'pointer-events-none');
+            const t = el.querySelector('.ac-timer');
+            if (t) { t.textContent = 'CLEARED'; t.style.color = '#64748b'; }
+        }
+        return;
+    }
     for (const el of existing.values()) el.remove();
     // Only touch DOM order when it actually changed (so taps aren't interrupted)
     const current = [...list.querySelectorAll('[data-inc]')];
@@ -6902,7 +6962,7 @@ function focusIncident(id) {
     if (isPhone()) {
         // Jump straight to picking a unit: open the first unit type this call still needs
         const need = incidentNeeds(inc).find(n => !n.optional && n.ready && !state.units.some(u => u.type === n.type && isAssignedTo(u, inc)));
-        if (need) state.expandedGroup = need.type;
+        if (need) state.expandedGroup = groupOf(need.type);
         setSheetTab('units');
         updateFleetUI();
     }
@@ -7115,7 +7175,7 @@ function startGame() {
     if (state.mode === 'campaign') {
         state.units.forEach(u => { u.fuel = state.level.fuelStart; u.lowFuelWarned = u.fuel < 25; });
         applyVeteranCrews();
-        state.expandedGroup = startFleet[0];
+        state.expandedGroup = groupOf(startFleet[0]);
     }
     state.selectedUnitId = null;
 
@@ -8841,8 +8901,13 @@ setView25(VIEW25);
 // ============================================================================
 // VERSION & WHAT'S NEW
 // ============================================================================
-const GAME_VERSION = '1.9';
+const GAME_VERSION = '1.9.1';
 const CHANGELOG = [
+    { v: '1.9.1', title: 'Steadier Screen', items: [
+        'The Active Calls list no longer jumps up and down when units change status or radio messages come and go, so tapping a call hits the call you meant.',
+        'Units are grouped in four tabs: Fire & Rescue (engines, ladders, heavy rescues, tenders, the chief), EMS (ambulances and the Medical Bus), Police (patrol and riot units) and Tow.',
+        'Each tab has its own buy button for every unit type in it.'
+    ] },
     { v: '1.9', title: 'Big City Update', items: [
         'Ladder trucks: rescue people from upper-floor windows, master streams on high-rise fires, and roof ventilation.',
         'Multi-alarm fires: fires left burning go to a 2nd and 3rd Alarm, with more fire, more patients and more time.',
@@ -9160,12 +9225,14 @@ function applyLayoutMode() {
     if (phone) {
         document.getElementById('paneCalls').appendChild(calls);
         document.getElementById('paneLog').appendChild(log);
+        log.classList.replace('flex-col-reverse', 'flex-col');
         document.getElementById('sheetHeader').appendChild(bar);
         bar.style.bottom = '';
     } else {
         const panel = document.getElementById('leftPanel');
         panel.appendChild(calls);
         panel.appendChild(log);
+        log.classList.replace('flex-col', 'flex-col-reverse');
         document.body.insertBefore(bar, document.getElementById('bottomDock'));
         while (log.children.length > 4) log.removeChild(log.firstChild);
         document.body.classList.remove('map-open', 'sheet-collapsed');
