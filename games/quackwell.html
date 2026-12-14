@@ -947,12 +947,12 @@ function showBuildInfo(type){
      <div class="row"><span>Cost</span><span>${fmt(d.cost)}</span></div>
      <div class="row"><span>Wage per day</span><span>${fmt(d.wage)}</span></div>
      <div class="tip">Drag on the floor and lift your finger to place it.</div>`,'');
-  $('panel').style.display='block';$('closeB').onclick=closePanel;
+  $('panel')._h='';$('panel').style.display='block';$('closeB').onclick=closePanel;
 }
 function showThingInfo(kind){
   selRoom=null;selPat=null;
   $('panel').innerHTML=panelShell('',kind==='plant'?'Potted plant':'Stone pillar',INFO[kind],'','');
-  $('panel').style.display='block';$('closeB').onclick=closePanel;
+  $('panel')._h='';$('panel').style.display='block';$('closeB').onclick=closePanel;
 }
 function patientStatus(p){
   if(p.cured) return 'Cured and heading home happy!';
@@ -967,29 +967,30 @@ function renderPanel(){
   if(selPat){
     const p=selPat; if(p.dead){closePanel();return;}
     const z=DZ[p.dz], pat=Math.max(0,Math.round(p.patience));
-    pn.innerHTML=panelShell('','Patient',p.known?`<b>${z.name}:</b> ${DZINFO[p.dz]}`:'Something silly is going on. Dr. Quack will find out what it is at the Checkup Room.',
+    setPanel(panelShell('','Patient',p.known?`<b>${z.name}:</b> ${DZINFO[p.dz]}`:'Something silly is going on. Dr. Quack will find out what it is at the Checkup Room.',
       `<div class="row"><span>Status</span></div><div class="desc" style="margin:0 0 6px">${patientStatus(p)}</div>
        ${p.known&&!p.cured?`<div class="row"><span>Cured at</span><span>${RT[z.room].name}</span></div><div class="row"><span>Pays when cured</span><span>${fmt(z.fee)}</span></div>`:''}
-       ${!p.cured&&!p.angry?`<div class="row"><span>Patience</span><span>${pat}%</span></div><div class="meter"><i style="width:${pat}%;background:${pat<25?'#ff6b5b':pat<55?'#ffc94a':'#5fd3b6'}"></i></div>`:''}`,'');
-    $('closeB').onclick=closePanel; return;
+       ${!p.cured&&!p.angry?`<div class="row"><span>Patience</span><span>${pat}%</span></div><div class="meter"><i style="width:${pat}%;background:${pat<25?'#ff6b5b':pat<55?'#ffc94a':'#5fd3b6'}"></i></div>`:''}`,''),
+      ()=>{$('closeB').onclick=closePanel;}); return;
   }
   const rm=selRoom; if(!rm) return;
   const d=RT[rm.type],t=treatsOf(rm.type),up=upgradeCost(rm);
-  pn.innerHTML=panelShell(thumb(rm.type),d.name+(rm.level>1?' '+'★'.repeat(rm.level-1):''),INFO[rm.type],
+  setPanel(panelShell(thumb(rm.type),d.name+(rm.level>1?' '+'★'.repeat(rm.level-1):''),INFO[rm.type],
     `${t?`<div class="row"><span>Treats</span><span style="text-align:right">${t}</span></div>`:''}
      ${!d.deco?`<div class="row"><span>Waiting</span><span>${rm.queue.length}</span></div><div class="row"><span>Seen</span><span>${rm.served}</span></div>
      ${rm.level>1?`<div class="row"><span>Speed</span><span>+${Math.round(35*(rm.level-1))}%</span></div>`:''}`:''}
      <div class="row"><span>Wage per day</span><span>${fmt(wageOf(rm))}</span></div>
      <div class="tip">Drag to move it. Moving is free.</div>`,
     `${!d.deco&&rm.level<4?`<button class="btn" id="upB" style="${S.cash<up?'opacity:.5':''}">Faster ${fmt(up)}</button>`:''}
-     <button class="btn" id="sellB" style="background:#8c3b35">Sell +${fmt(d.cost*.5)}</button>`);
-  const u=$('upB'); if(u) u.onclick=()=>{if(S.cash>=up){S.cash-=up;rm.level++;beep(700,.08);toast(`${d.name} upgraded!`);
-    say(Math.random()<.5?'doc_upgrade':'ann_upgrade',{tag:'upgrade',cd:15});renderPanel();}else toast('Not enough cash');};
-  $('sellB').onclick=()=>sell(rm); $('closeB').onclick=closePanel;
+     <button class="btn" id="sellB" style="background:#8c3b35">Sell +${fmt(d.cost*.5)}</button>`),()=>{
+    const u=$('upB'); if(u) u.onclick=()=>{const cost=upgradeCost(rm);if(rm.level<4&&S.cash>=cost){S.cash-=cost;rm.level++;beep(700,.08);toast(`${d.name} upgraded!`);
+      say(Math.random()<.5?'doc_upgrade':'ann_upgrade',{tag:'upgrade',cd:15});renderPanel();}else toast('Not enough cash');};
+    $('sellB').onclick=()=>sell(rm); $('closeB').onclick=closePanel;});
 }
-function openPanel(rm){selPat=null;selRoom=rm;$('panel').style.display='block';renderPanel();}
-function openPatient(p){selRoom=null;selPat=p;$('panel').style.display='block';renderPanel();}
-function closePanel(){selRoom=null;selPat=null;$('panel').style.display='none';}
+function setPanel(html,bind){const pn=$('panel');if(pn._h===html) return;pn.innerHTML=html;pn._h=html;bind();}
+function openPanel(rm){selPat=null;selRoom=rm;$('panel')._h='';$('panel').style.display='block';renderPanel();}
+function openPatient(p){selRoom=null;selPat=p;$('panel')._h='';$('panel').style.display='block';renderPanel();}
+function closePanel(){selRoom=null;selPat=null;$('panel').style.display='none';$('panel')._h='';}
 let toastTO;
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toastTO);toastTO=setTimeout(()=>e.style.opacity=0,2600);}
 function hintCheck(){
@@ -1029,12 +1030,12 @@ cv.addEventListener('pointerdown',e=>{
   const t=tileAt(e); downAt=t; moving=null;
   if(buildType){const d=RT[buildType];ghost={c:t.c-Math.floor((d.w-1)/2),r:t.r-Math.floor((d.h-1)/2)};return;}
   if(inB(t.c,t.r)&&occ[t.r][t.c]>0){const rm=S.rooms.find(r=>r.id===occ[t.r][t.c]);
-    if(rm){moving={rm,oc:t.c-rm.c,or:t.r-rm.r,sc:t.c,sr:t.r,started:false};try{cv.setPointerCapture(e.pointerId);}catch(_){}}}
+    if(rm){moving={rm,oc:t.c-rm.c,or:t.r-rm.r,sc:t.c,sr:t.r,sx:e.clientX,sy:e.clientY,started:false};try{cv.setPointerCapture(e.pointerId);}catch(_){}}}
 });
 cv.addEventListener('pointermove',e=>{
   if(moving&&downAt){
     const t=tileAt(e);
-    if(!moving.started&&(t.c!==moving.sc||t.r!==moving.sr)){moving.started=true;closePanel();toast(`Moving the ${RT[moving.rm.type].name}`);}
+    if(!moving.started&&(t.c!==moving.sc||t.r!==moving.sr)&&Math.hypot(e.clientX-moving.sx,e.clientY-moving.sy)>14){moving.started=true;closePanel();toast(`Moving the ${RT[moving.rm.type].name}`);}
     if(moving.started){const c=t.c-moving.oc,r=t.r-moving.or;
       if(!ghost||ghost.c!==c||ghost.r!==r){const chk=canMove(moving.rm,c,r);ghost={c,r,ok:!!chk,door:chk&&chk.door};}}
     return;
@@ -1048,9 +1049,9 @@ cv.addEventListener('pointerup',e=>{
   if(moving){
     const mv=moving; moving=null;
     if(mv.started){
-      if(ghost&&ghost.ok&&(ghost.c!==mv.rm.c||ghost.r!==mv.rm.r)){relocate(mv.rm,ghost.c,ghost.r,ghost.door);openPanel(mv.rm);}
+      if(ghost&&ghost.ok&&(ghost.c!==mv.rm.c||ghost.r!==mv.rm.r)) relocate(mv.rm,ghost.c,ghost.r,ghost.door);
       else if(ghost&&!ghost.ok){toast("Can't move it there. Keep a path to every door.");beep(180,.12);}
-      ghost=null; return;
+      ghost=null; openPanel(mv.rm); return;
     }
     ghost=null; openPanel(mv.rm); return;
   }
