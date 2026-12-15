@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b3b52">
-<title>Coconut Eddie's Grove Defender — a game by Head Trauma, inc.</title>
+<title>Coconut Eddie's Grove Defender 64 — a game by Head Trauma, inc.</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -47,6 +47,9 @@
     #stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
     #game { image-rendering: pixelated; image-rendering: crisp-edges; display: block; border: 3px solid var(--ink);
         box-shadow: 0 8px 30px rgba(0,0,0,.45); touch-action: none; }
+    /* 64-bit 2.5D mode: WebGL canvas underneath, the old canvas becomes a transparent HUD layer on top */
+    #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; z-index: 0; touch-action: none; }
+    #stage.g3 #game { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; box-shadow: none; background: transparent; z-index: 1; }
     #toast { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); font-size: 10px; line-height: 1.5;
         background: rgba(16, 41, 58, .95); border: 3px solid var(--ink); padding: 8px 10px; text-align: center;
         pointer-events: none; opacity: 0; transition: opacity .25s; max-width: 92%; }
@@ -233,7 +236,7 @@
             <div class="card">
                 <img class="hero" src="grove/eddie.jpg" alt="Coconut Eddie holding a coconut on the beach">
                 <div class="logo">COCONUT EDDIE'S<br>GROVE DEFENDER</div>
-                <div class="sub">A 16-BIT TOWER DEFENSE<br>Stop the crabs. Save the grove.<div id="xmas-line" class="xmas">🎄 MELE KALIKIMAKA! 🎄</div></div>
+                <div class="sub">A 64-BIT TOWER DEFENSE<br>Stop the crabs. Save the grove.<div id="xmas-line" class="xmas">🎄 MELE KALIKIMAKA! 🎄</div></div>
                 <div class="cast" id="title-cast"></div>
                 <div class="menu">
                     <button class="pbtn gold" id="btn-play">▶ PLAY</button>
@@ -336,6 +339,7 @@
     </footer>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script type="module" src="./leaderboard.js"></script>
 <script type="module" src="./account.js"></script>
 <script type="module" src="./coop.js"></script>
@@ -357,6 +361,11 @@
     let HOLIDAY = holidayPref() === 'on' || (holidayPref() !== 'off' && holidaySeason());
     // newest first; bump GAME_VERSION and add an entry for every update
     const VERSION_NOTES = [
+        { v: '3.0', d: 'Dec 15, 2026', items: [
+            '64-BIT 2.5D UPDATE 🎮 The grove now looks like an N64 game: a tilted 3D camera over a low-poly island with sloped beaches, foggy sea, real 3D palm trees and chunky filtered pixels.',
+            'Defenders, crabs and Eddie stand up as paper-cutout sprites in the 3D world. Tap a defender\'s sprite itself to select it.',
+            'Snow falls in 3D, palm lights twinkle, and the coconut pile is now real coconuts.',
+            'If your device can\'t do WebGL the classic flat 16-bit view is used automatically.'] },
         { v: '2.0', d: 'Dec 12, 2026', items: [
             'HOLIDAY UPDATE 🎄 Snow falls on the grove, palms twinkle with lights, and plenty of crabs (plus General Cluck and the Big Kahuna) wear Santa hats.',
             'NEW for the season: Kanakaloka 🎅 (Hawaiian Santa) lobs presents at several crabs at once. 🐚220, one per player.',
@@ -1460,7 +1469,7 @@
     // 5. STATE
     // =========================================================
     const canvas = document.getElementById('game');
-    const ctx = canvas.getContext('2d');
+    let ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
 
     const S = {
@@ -2134,7 +2143,7 @@
                     if (ab === 'crow') {
                         e.abilT = 6;
                         audio.play('crow');
-                        fx({ kind: 'ring', x: e.x, y: e.y - 8, r: 4, max: 2.5 * T, color: '#fcd34d', life: 1 });
+                        fx({ kind: 'ring', x: e.x, y: e.y - 8, oy: 8, r: 4, max: 2.5 * T, color: '#fcd34d', life: 1 });
                         let n = 0;
                         for (const t of S.towers) {
                             if (t.hero) {
@@ -2148,7 +2157,7 @@
                     } else if (ab === 'surge') {
                         e.abilT = 7;
                         audio.play('splash');
-                        fx({ kind: 'ring', x: e.x, y: e.y - 4, r: 4, max: 2 * T, color: '#5fd4e6', life: 1 });
+                        fx({ kind: 'ring', x: e.x, y: e.y - 4, oy: 4, r: 4, max: 2 * T, color: '#5fd4e6', life: 1 });
                         for (let i = 0; i < 5; i++) spawnEnemy('baby', Math.max(-4, e.dist - 4 - Math.random() * 14));
                         addFloat(e.x, e.y - 26, 'COWABUNGA!', '#5fd4e6');
                     }
@@ -2913,7 +2922,7 @@
         }
     }
 
-    function render() {
+    function render2D() {
         ctx.save();
         if (S.shake > 0.2) ctx.translate(Math.round((Math.random() - 0.5) * S.shake), Math.round((Math.random() - 0.5) * S.shake));
         ctx.fillStyle = '#0b3b52'; ctx.fillRect(-4, -4, W + 8, H + 8);
@@ -3786,16 +3795,24 @@
         const x = (ev.clientX - r.left) / r.width * W, y = (ev.clientY - r.top) / r.height * H;
         return { c: Math.floor(x / T), r: Math.floor(y / T) };
     }
+    function flatPoint(ev) {
+        const rr = canvas.getBoundingClientRect();
+        return { x: (ev.clientX - rr.left) / rr.width * W, y: (ev.clientY - rr.top) / rr.height * H };
+    }
     canvas.addEventListener('pointerdown', (ev) => {
         audio.init();
         if (S.screen !== 'play' || S.over) return;
-        const rr = canvas.getBoundingClientRect();
-        const mx = (ev.clientX - rr.left) / rr.width * W, my = (ev.clientY - rr.top) / rr.height * H;
+        const gp = G3.ok ? groundPoint(ev) : flatPoint(ev);
+        if (!gp) return;
+        const mx = gp.x, my = gp.y;
         if (S.aimHero) {
             const am = S.aimHero;
             if (am.cmd === 'charge') {
-                let best = null, bd = 16 * 16;
-                for (const e of S.enemies) { if (e.air) continue; const d = (e.x - mx) ** 2 + (e.y - 4 - my) ** 2; if (d < bd) { bd = d; best = e; } }
+                let best = G3.ok ? pickBody(ev, 'enemy') : null;
+                if (!best) {
+                    let bd = 16 * 16;
+                    for (const e of S.enemies) { if (e.air) continue; const d = (e.x - mx) ** 2 + (e.y - 4 - my) ** 2; if (d < bd) { bd = d; best = e; } }
+                }
                 if (!best) { audio.play('error'); toast('Tap right on a crab (not a bird).'); return; }
                 act('hero', { id: am.id, cmd: 'charge', eid: best.id });
             } else act('hero', { id: am.id, cmd: am.cmd, x: Math.round(mx), y: Math.round(my) });
@@ -3804,10 +3821,13 @@
         }
         if (S.aiming) { aimPower(mx, my); return; }
         // tap a pineapple to claim it
-        const pine = S.pines.find((p) => (p.x - mx) ** 2 + (p.y - 4 - my) ** 2 <= 12 * 12);
+        const pine = G3.ok ? pickBody(ev, 'pine') : S.pines.find((p) => (p.x - mx) ** 2 + (p.y - 4 - my) ** 2 <= 12 * 12);
         if (pine) { act('claim', { id: pine.id }); return; }
-        const { c, r } = tileFromEvent(ev);
-        if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return;
+        const c = Math.floor(mx / T), r = Math.floor(my / T);
+        // in 3D the defenders stand up, so tap the sprite itself, not the tile it casts onto
+        const tw = G3.ok ? pickBody(ev, 'tower') : null;
+        if (tw) { audio.play('click'); if (S.selTower === tw) closeSheets(); else openInfo(tw); return; }
+        if (c < 0 || r < 0 || c >= COLS || r >= ROWS) { closeSheets(); return; }
         const t = towerAt(c, r);
         if (t) { audio.play('click'); if (S.selTower === t) closeSheets(); else openInfo(t); return; }
         if (S.tiles[r][c] === 'sand') {
@@ -3817,6 +3837,7 @@
     });
 
     function fitCanvas() {
+        if (G3.ok) { fit3D(); return; }
         const st = $('stage').getBoundingClientRect();
         let s = Math.min((st.width - 10) / W, (st.height - 10) / H);
         if (s >= 3) s = Math.floor(s);
@@ -3901,6 +3922,766 @@
     }
 
     // =========================================================
+    // 10b. 64-BIT 2.5D RENDERER (three.js, N64 style)
+    //   low-res framebuffer, bilinear textures, fog, Gouraud-lit
+    //   low-poly island, upright "paper" sprites. If three.js or
+    //   WebGL is missing the old flat 2D renderer is used instead.
+    // =========================================================
+    const G3 = { ok: false, frame: 0, ents: new Map(), pj: [], ov: [], bodies: { tower: [], enemy: [], pine: [] }, bgRef: null, hats: {}, colors: {}, palms: [], H: null };
+    const MX = 3, MB = 3, GS = 2;                       // margin tiles (sides / bottom) and ground-texture scale
+    const NC = COLS + MX * 2, NR = ROWS + MB, GW = NC * T, GH = NR * T;
+    const KH = { water: -4, shallows: -2.8, path: -2.4, sand: 0, decor: 0, grove: 0.6 };
+    const BBT = 0.36, VS = 1.12, COS_T = Math.cos(BBT), SIN_T = Math.sin(BBT);   // sprite lean-back and stretch
+    let PITCH = 44 * Math.PI / 180;
+    const FOV = 38;
+    let bbGeo, shGeo, shMat;
+
+    function kindAt(c, r) {
+        if (c >= 0 && c < COLS && r >= 0 && r < ROWS) return S.tiles[r][c];
+        if (c <= -MX || c >= COLS + MX - 1 || r >= ROWS + MB - 1 || r < 2) return 'water';
+        return r >= 16 ? 'grove' : 'sand';
+    }
+    const isLand = (k) => k !== 'water' && k !== 'shallows';
+
+    function hAt(x, z) {
+        const H = G3.H; if (!H) return 0;
+        const VW = NC + 1;
+        let fx = (x + MX * T) / T, fz = z / T;
+        fx = Math.max(0, Math.min(NC - 0.001, fx)); fz = Math.max(0, Math.min(NR - 0.001, fz));
+        const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+        const a = H[j * VW + i], b = H[j * VW + i + 1], c = H[(j + 1) * VW + i], d = H[(j + 1) * VW + i + 1];
+        return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+    }
+
+    function texOf(c) {
+        if (c._tex) return c._tex;
+        const t = new THREE.CanvasTexture(c);
+        t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
+        c._tex = t; return t;
+    }
+    function colorOf(hex) { return G3.colors[hex] || (G3.colors[hex] = new THREE.Color(hex)); }
+
+    // ---------- init ----------
+    function init3D() {
+        if (!window.THREE) return false;
+        let glc = null;
+        try {
+            glc = document.createElement('canvas'); glc.id = 'gl';
+            $('stage').insertBefore(glc, canvas);
+            const r = new THREE.WebGLRenderer({ canvas: glc, antialias: false, powerPreference: 'high-performance' });
+            r.setPixelRatio(1);
+            G3.r = r;
+            const sc = G3.scene = new THREE.Scene();
+            G3.cam = new THREE.PerspectiveCamera(FOV, 0.6, 5, 5000);
+            sc.fog = new THREE.Fog(0x8fd8ee, 400, 1200);
+            sc.background = new THREE.Color(0x8fd8ee);
+            sc.add(new THREE.AmbientLight(0xffffff, 0.72));
+            const sun = new THREE.DirectionalLight(0xfff4dd, 0.35); sun.position.set(-0.3, 0.8, 0.5); sc.add(sun);
+
+            bbGeo = new THREE.PlaneGeometry(1, 1); bbGeo.translate(0, 0.5, 0);
+            shGeo = new THREE.CircleGeometry(1, 10); shGeo.rotateX(-Math.PI / 2);
+            shMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
+
+            // ground texture (all the flat stuff: water, sand, decals, ranges) re-drawn each frame
+            G3.gcv = document.createElement('canvas'); G3.gcv.width = GW * GS; G3.gcv.height = GH * GS;
+            G3.gctx = G3.gcv.getContext('2d');
+            G3.gtex = new THREE.CanvasTexture(G3.gcv);
+            G3.gtex.magFilter = THREE.LinearFilter; G3.gtex.minFilter = THREE.LinearFilter; G3.gtex.generateMipmaps = false;
+            G3.terrain = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ map: G3.gtex }));
+            sc.add(G3.terrain);
+
+            // endless scrolling sea around the island
+            G3.seaCv = document.createElement('canvas'); G3.seaCv.width = G3.seaCv.height = 64;
+            G3.seaTex = new THREE.CanvasTexture(G3.seaCv);
+            G3.seaTex.wrapS = G3.seaTex.wrapT = THREE.RepeatWrapping; G3.seaTex.repeat.set(100, 100);
+            G3.sea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: G3.seaTex }));
+            G3.sea.position.set(96, -4.3, 150);
+            sc.add(G3.sea);
+
+            // coconut pile at the end of the path
+            const cg = new THREE.SphereGeometry(2.2, 6, 5), cm = new THREE.MeshPhongMaterial({ color: 0x7a4a1e, flatShading: true, specular: 0x000000, shininess: 0 });
+            G3.pile = [];
+            for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(cg, cm); sc.add(m); G3.pile.push(m); }
+
+            // particles
+            const PN = 420;
+            G3.pN = PN; G3.pPos = new Float32Array(PN * 3); G3.pCol = new Float32Array(PN * 3);
+            const pg = new THREE.BufferGeometry();
+            pg.setAttribute('position', new THREE.BufferAttribute(G3.pPos, 3).setUsage(THREE.DynamicDrawUsage));
+            pg.setAttribute('color', new THREE.BufferAttribute(G3.pCol, 3).setUsage(THREE.DynamicDrawUsage));
+            G3.parts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, vertexColors: true, fog: false }));
+            G3.parts.frustumCulled = false; sc.add(G3.parts);
+
+            // snow
+            const SN = 160;
+            G3.sN = SN; G3.sPos = new Float32Array(SN * 3);
+            const sg = new THREE.BufferGeometry();
+            sg.setAttribute('position', new THREE.BufferAttribute(G3.sPos, 3).setUsage(THREE.DynamicDrawUsage));
+            G3.snow = new THREE.Points(sg, new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, color: 0xffffff, fog: false }));
+            G3.snow.frustumCulled = false; sc.add(G3.snow);
+
+            // palm trees: four in the grove (they show how many coconuts are left) and a few around the shore
+            G3.bulbMats = ['#ef4444', '#22c55e', '#facc15', '#3b82f6', '#f472b6'].map((c) => new THREE.MeshBasicMaterial({ color: c }));
+            G3.bulbOff = new THREE.MeshBasicMaterial({ color: 0x3a3d4d });
+            const grove = [[18, 285], [56, 285], [136, 285], [174, 285]];
+            grove.forEach(([x, z], i) => G3.palms.push(makePalm(x, z, 1.3, i === 1, i)));
+            [[-20, 70], [-24, 135], [-19, 200], [-22, 255], [212, 60], [216, 128], [211, 195], [214, 250], [-8, 312], [200, 312]]
+                .forEach(([x, z], i) => G3.palms.push(makePalm(x, z, 1.25, false, -1, i + 4)));
+
+            G3.rc = new THREE.Raycaster();
+            G3.ndc = new THREE.Vector2();
+            G3.camBase = new THREE.Vector3();
+            G3.tgt = new THREE.Vector3(96, 0, 150);
+            $('stage').classList.add('g3');
+            return true;
+        } catch (e) {
+            console.warn('3D renderer unavailable, using flat 2D', e);
+            if (glc && glc.parentNode) glc.parentNode.removeChild(glc);
+            return false;
+        }
+    }
+
+    function makePalm(x, z, scale, star, groveIdx, phase) {
+        const grp = new THREE.Group(), crown = new THREE.Group();
+        const tg = new THREE.CylinderGeometry(1.1, 1.8, 22, 5, 4);
+        tg.translate(0, 11, 0);
+        const pos = tg.attributes.position, col = new Float32Array(pos.count * 3);
+        for (let i = 0; i < pos.count; i++) {
+            const y = pos.getY(i);
+            pos.setX(i, pos.getX(i) + y * y * 0.006);
+            const band = Math.floor((y + 0.1) / 5.5) % 2;
+            col[i * 3] = band ? 0.42 : 0.55; col[i * 3 + 1] = band ? 0.26 : 0.36; col[i * 3 + 2] = band ? 0.13 : 0.18;
+        }
+        tg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        tg.computeVertexNormals();
+        grp.add(new THREE.Mesh(tg, new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, specular: 0x000000, shininess: 0 })));
+        crown.position.set(22 * 22 * 0.006, 22, 0);
+        const fg = new THREE.ConeGeometry(2.4, 14, 4); fg.translate(0, 7, 0); fg.scale(0.35, 1, 1); fg.rotateZ(-(Math.PI / 2 + 0.5));
+        const fm = [new THREE.MeshPhongMaterial({ color: 0x2f9a3c, flatShading: true, specular: 0x000000, shininess: 0, side: THREE.DoubleSide }), new THREE.MeshPhongMaterial({ color: 0x57c25f, flatShading: true, specular: 0x000000, shininess: 0, side: THREE.DoubleSide })];
+        const bulbs = [], bulbGeo = new THREE.BoxGeometry(1.4, 1.4, 1.4), bulbGroup = new THREE.Group();
+        for (let i = 0; i < 6; i++) {
+            const pv = new THREE.Group(); pv.rotation.y = i * Math.PI / 3 + 0.3;
+            pv.add(new THREE.Mesh(fg, fm[i % 2]));
+            for (const k of [4, 8, 12]) { const b = new THREE.Mesh(bulbGeo, G3.bulbOff); b.position.set(k * 0.878, -k * 0.479 - 1.3, 0); pv.add(b); bulbs.push(b); }
+            crown.add(pv);
+        }
+        const cg = new THREE.SphereGeometry(1.5, 5, 4), cm = new THREE.MeshPhongMaterial({ color: 0x7a4a1e, flatShading: true, specular: 0x000000, shininess: 0 });
+        const nuts = [[-2.4, -2.5, 1], [1.6, -2.4, 2], [0, -3.4, -1.8], [-2.8, -3.2, -1.6], [2.6, -3.0, -1.4]].map(([a, b, c]) => { const m = new THREE.Mesh(cg, cm); m.position.set(a, b, c); crown.add(m); return m; });
+        let st = null;
+        if (star) { st = new THREE.Mesh(new THREE.OctahedronGeometry(1.9), new THREE.MeshBasicMaterial({ color: 0xfacc15 })); st.position.set(0, 9, 0); crown.add(st); }
+        grp.add(crown);
+        grp.scale.setScalar(scale);
+        grp.position.set(x, 0, z);
+        G3.scene.add(grp);
+        return { grp, crown, bulbs, nuts, star: st, x, z, ph: phase != null ? phase * 1.7 : x, gi: groveIdx };
+    }
+
+    // ---------- scene (re)build when the island or theme changes ----------
+    function buildBgExt(isl) {
+        const c = document.createElement('canvas'); c.width = GW; c.height = GH;
+        const g = c.getContext('2d');
+        const R = rng((((isl.seed != null ? isl.seed : isl.id) * 53 + 11) >>> 0));
+        for (let r = 0; r < NR; r++) for (let ci = 0; ci < NC; ci++) {
+            const cc = ci - MX;
+            if (cc >= 0 && cc < COLS && r < ROWS) continue;
+            const k = kindAt(cc, r);
+            if (k === 'water') continue;
+            const x = ci * T, y = r * T;
+            if (k === 'grove') {
+                g.fillStyle = isl.grass[0]; g.fillRect(x, y, T, T);
+                for (let i = 0; i < 14; i++) { g.fillStyle = isl.grass[1]; g.fillRect(x + Math.floor(R() * T), y + Math.floor(R() * T), 1, 2); }
+            } else {
+                g.fillStyle = isl.sand[0]; g.fillRect(x, y, T, T);
+                for (let i = 0; i < 10; i++) { g.fillStyle = R() < 0.5 ? isl.sand[1] : isl.sand[2]; g.fillRect(x + Math.floor(R() * T), y + Math.floor(R() * T), 1, 1); }
+            }
+            if (HOLIDAY) {
+                g.fillStyle = '#e9f1f9'; g.fillRect(x, y, T, T);
+                for (let i = 0; i < 7; i++) { g.fillStyle = R() < 0.5 ? '#d6e4f2' : '#ffffff'; g.fillRect(x + Math.floor(R() * T), y + Math.floor(R() * T), R() < 0.5 ? 2 : 1, 1); }
+                if (k === 'grove') for (let i = 0; i < 6; i++) { g.fillStyle = isl.grass[0]; g.fillRect(x + Math.floor(R() * T), y + Math.floor(R() * T), 1, 2); }
+            }
+        }
+        g.drawImage(S.bg, MX * T, 0);
+        return c;
+    }
+
+    function rebuild3D() {
+        const isl = S.island || ISLANDS[0];
+        G3.bgRef = S.bg; G3.isl = isl;
+        // vertex heights = average of the (up to 4) tiles around each corner -> smooth beach slopes
+        const VW = NC + 1, VH = NR + 1, H = new Float32Array(VW * VH);
+        for (let j = 0; j < VH; j++) for (let i = 0; i < VW; i++) {
+            let s = 0, n = 0;
+            for (const [a, b] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]]) {
+                if (a < 0 || a >= NC || b < 0 || b >= NR) continue;
+                s += KH[kindAt(a - MX, b)] || 0; n++;
+            }
+            H[j * VW + i] = n ? s / n : -4;
+        }
+        G3.H = H;
+        const pos = new Float32Array(VW * VH * 3), uv = new Float32Array(VW * VH * 2), idx = [];
+        for (let j = 0; j < VH; j++) for (let i = 0; i < VW; i++) {
+            const k = j * VW + i;
+            pos[k * 3] = (i - MX) * T; pos[k * 3 + 1] = H[k]; pos[k * 3 + 2] = j * T;
+            uv[k * 2] = i / NC; uv[k * 2 + 1] = 1 - j / NR;
+        }
+        for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) {
+            const a = j * VW + i, b = a + 1, c = a + VW, d = c + 1;
+            if ((i + j) % 2) idx.push(a, c, b, b, c, d); else idx.push(a, c, d, a, d, b);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        geo.setIndex(idx); geo.computeVertexNormals();
+        G3.terrain.geometry.dispose(); G3.terrain.geometry = geo;
+
+        G3.bgExt = buildBgExt(isl);
+        // shoreline foam segments
+        G3.shore = [];
+        for (let r = 0; r < NR; r++) for (let ci = 0; ci < NC; ci++) {
+            const cc = ci - MX;
+            if (isLand(kindAt(cc, r))) continue;
+            const x = cc * T, y = r * T;
+            if (r > 0 && isLand(kindAt(cc, r - 1))) G3.shore.push([x, y, T, 1.5]);
+            if (isLand(kindAt(cc, r + 1)) && r + 1 < NR + 5) G3.shore.push([x, y + T - 1.5, T, 1.5]);
+            if (isLand(kindAt(cc - 1, r))) G3.shore.push([x, y, 1.5, T]);
+            if (isLand(kindAt(cc + 1, r))) G3.shore.push([x + T - 1.5, y, 1.5, T]);
+        }
+        // sea tile texture
+        const sg = G3.seaCv.getContext('2d');
+        sg.fillStyle = isl.water[0]; sg.fillRect(0, 0, 64, 64);
+        const SR = rng(7);
+        for (let i = 0; i < 26; i++) { sg.fillStyle = i % 2 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.12)'; sg.fillRect(Math.floor(SR() * 56), Math.floor(SR() * 64), 6 + Math.floor(SR() * 6), 1); }
+        G3.seaTex.needsUpdate = true;
+        const fogC = colorOf(isl.water[1]);
+        G3.scene.fog.color.copy(fogC); G3.scene.background = fogC;
+        // coconut pile
+        const lp = S.path.pts[S.path.pts.length - 1];
+        const pile = [[0, 0], [-4, 0], [4, 0], [-2, -3], [2, -3], [-6, 1], [6, 1], [0, -6], [-4, -3], [4, -3]];
+        G3.pile.forEach((m, i) => {
+            const [dx, dy] = pile[i];
+            m.position.set(lp.x + dx * 1.2, hAt(lp.x, lp.y + 8) + 2 + (dy < -2 ? 2.2 : 0) + (dy < -5 ? 2 : 0), lp.y + 6 + dy);
+        });
+        G3.palms.forEach((p) => { p.grp.position.y = hAt(p.x, p.z); });
+    }
+
+    // ---------- camera ----------
+    function fit3D() {
+        const st = $('stage').getBoundingClientRect();
+        const sw = Math.max(100, st.width), sh = Math.max(100, st.height);
+        const bh = Math.round(Math.max(300, Math.min(460, sh / 2))), k = bh / sh, bw = Math.round(sw * k);
+        G3.bw = bw; G3.bh = bh;
+        G3.r.setSize(bw, bh, false);
+        canvas.width = bw; canvas.height = bh;
+        canvas.style.width = '100%'; canvas.style.height = '100%';
+        ctx.imageSmoothingEnabled = false;
+        const cam = G3.cam;
+        cam.aspect = bw / bh; cam.fov = FOV; cam.updateProjectionMatrix();
+        G3.focal = (bh / 2) / Math.tan(FOV * Math.PI / 360);
+        PITCH = (bw / bh < 0.8 ? 37 : 45) * Math.PI / 180;   // flatter angle on tall phone screens so the island fills more of the height
+        G3.tgt.set(96, 0, 150);
+        const tgt = G3.tgt, dir = new THREE.Vector3(0, Math.sin(PITCH), Math.cos(PITCH));
+        const pts = [[-6, 0, -10], [198, 0, -10], [-6, 0, 296], [198, 0, 296], [-6, 30, 300], [198, 30, 300], [30, 30, 296]].map((p) => new THREE.Vector3(...p));
+        const v = new THREE.Vector3();
+        const place = (d) => { cam.position.copy(tgt).addScaledVector(dir, d); cam.lookAt(tgt); cam.updateMatrixWorld(true); };
+        const fits = (d) => { place(d); for (const p of pts) { v.copy(p).project(cam); if (Math.abs(v.x) > 0.97 || Math.abs(v.y) > 0.95) return false; } return true; };
+        let hi = 3000;
+        for (let pass = 0; pass < 4; pass++) {
+            let lo = 60; hi = 3000;
+            for (let i = 0; i < 26; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
+            place(hi);
+            let mn = 9, mx = -9;
+            for (const p of pts) { v.copy(p).project(cam); mn = Math.min(mn, v.y); mx = Math.max(mx, v.y); }
+            if (pass < 3) tgt.z -= ((mn + mx) / 2) * hi * 0.45;      // re-centre the island vertically, then fit again
+        }
+        G3.dist = hi;
+        G3.camBase.copy(tgt).addScaledVector(dir, hi);
+        cam.position.copy(G3.camBase); cam.lookAt(tgt); cam.updateMatrixWorld(true);
+        G3.scene.fog.near = hi * 1.3; G3.scene.fog.far = hi * 3.2;
+    }
+
+    let _pvec = null;
+    function proj(x, y, z) {
+        if (!_pvec) _pvec = new THREE.Vector3();
+        _pvec.set(x, y, z).applyMatrix4(G3.cam.matrixWorldInverse);
+        const d = -_pvec.z; if (d < 1) return null;
+        const k = G3.focal / d;
+        return { x: G3.bw / 2 + _pvec.x * k, y: G3.bh / 2 - _pvec.y * k, s: k };
+    }
+    // screen position of the top of an upright sprite (feet at x, y, z; height hh in sprite pixels)
+    const projTop = (x, y, z, hh) => proj(x, y + hh * VS * COS_T, z - hh * VS * SIN_T);
+
+    // ---------- picking ----------
+    function setRay(ev) {
+        const r = canvas.getBoundingClientRect();
+        G3.ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -(((ev.clientY - r.top) / r.height) * 2 - 1));
+        G3.rc.setFromCamera(G3.ndc, G3.cam);
+    }
+    function groundPoint(ev) {
+        setRay(ev);
+        const o = G3.rc.ray.origin, d = G3.rc.ray.direction;
+        if (d.y > -1e-4) return null;
+        const t = -o.y / d.y;
+        return { x: o.x + d.x * t, y: o.z + d.z * t };
+    }
+    function pickBody(ev, kind) {
+        setRay(ev);
+        const hits = G3.rc.intersectObjects(G3.bodies[kind], false);
+        for (const h of hits) { const u = h.object.userData[kind]; if (u && !(kind === 'enemy' && u.air)) return u; }
+        return null;
+    }
+
+    // ---------- billboard entities ----------
+    function newEnt(tex, o = {}) {
+        const g = new THREE.Group();
+        const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.45, transparent: !!o.alpha, opacity: o.alpha || 1 });
+        const body = new THREE.Mesh(bbGeo, mat); body.rotation.x = -BBT; g.add(body);
+        const sh = new THREE.Mesh(shGeo, shMat); sh.position.y = 0.3; g.add(sh);
+        G3.scene.add(g);
+        return { g, body, mat, sh, f: 0 };
+    }
+    function ent(key, spr, f, o) {
+        let en = G3.ents.get(key);
+        if (!en) { en = newEnt(texOf(spr), o); G3.ents.set(key, en); }
+        en.f = f; return en;
+    }
+    function setBody(en, spr, lift, sc = 1) {
+        const b = en.body;
+        b.scale.set(spr.width * sc, spr.height * sc * VS, 1);
+        b.position.y = lift || 0;
+        en.mat.map = texOf(spr);
+    }
+    function hatCanvas(w, dir) {
+        const key = w + '|' + dir;
+        if (G3.hats[key]) return G3.hats[key];
+        const h = Math.max(3, Math.round(w * 0.6));
+        const c = document.createElement('canvas'); c.width = w + 8; c.height = h + 9;
+        const old = ctx; ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false;
+        try { drawSantaHat(4, h + 4, w, dir); } finally { ctx = old; }
+        return (G3.hats[key] = c);
+    }
+    function childBB(en, name, tex) {
+        if (!en[name]) {
+            const m = new THREE.Mesh(bbGeo, new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.3 }));
+            m.rotation.x = -BBT; en.g.add(m); en[name] = m;
+        }
+        return en[name];
+    }
+
+    function updateEntities() {
+        const f = ++G3.frame, ov = G3.ov, B = G3.bodies;
+        // ---- defenders ----
+        for (const t of S.towers) {
+            const spr = SPR[t.type]; if (!spr) continue;
+            const en = ent('t' + t.id, spr, f);
+            const flip = (t.type === 'kai' || t.type === 'maui' || t.type === 'malia') && t.aimDx < 0;
+            const fz = t.y + 7, fy = hAt(t.x, fz);
+            en.g.position.set(t.x, fy, fz);
+            setBody(en, flip ? flipOf(spr) : spr, t.anim > 0 && t.type !== 'tiki' ? 1.2 : 0);
+            en.sh.scale.set(6.5, 1, 3.2);
+            en.body.userData.tower = t; B.tower.push(en.body);
+            if (t.type === 'tiki') {
+                if (!en.flc) { en.flc = document.createElement('canvas'); en.flc.width = en.flc.height = 12; en.flt = new THREE.CanvasTexture(en.flc); en.flt.minFilter = en.flt.magFilter = THREE.LinearFilter; en.flt.generateMipmaps = false; }
+                const fm = childBB(en, 'fl', en.flt), fg = en.flc.getContext('2d');
+                fg.clearRect(0, 0, 12, 12);
+                for (let i = 0; i < 7; i++) {
+                    const h = 3 + Math.floor(Math.random() * (t.anim > 0 ? 6 : 4));
+                    fg.fillStyle = i % 3 === 0 ? '#f7d038' : (i % 3 === 1 ? '#f28c28' : '#d93838');
+                    fg.fillRect(2 + i, 11 - h, 1, h);
+                }
+                en.flt.needsUpdate = true;
+                const top = spr.height - 3;
+                fm.position.set(0, top * VS * COS_T, -top * VS * SIN_T); fm.scale.set(12, 12 * VS, 1);
+                if (Math.random() < 0.3) S.fx.push({ kind: 'ember', x: t.x + Math.random() * 6 - 3, y: t.y - 1, life: 0.6, h0: 16 });
+            }
+            if (t.type === 'masha' && (t.anim > 0 || t.love) && Math.random() < 0.06) S.fx.push({ kind: 'note', x: t.x + (Math.random() * 10 - 5), y: t.y - 10, life: 1, h0: 14 });
+            if (t.type === 'volcano' && t.anim > 0 && Math.random() < 0.6) S.fx.push({ kind: 'ember', x: t.x - 1 + Math.random() * 3, y: t.y - 1, life: 0.6, h0: 15 });
+            ov.push({ k: 't', t, x: t.x, y: fy, z: fz, h: spr.height });
+        }
+        // ---- Eddie walking around ----
+        for (const t of S.towers) {
+            const h = t.hero; if (!h) continue;
+            const en = ent('h' + t.id, HERO_SPR, f);
+            const nap = h.state === 'nap';
+            const fz = h.y + 6, fy = hAt(h.x, fz);
+            const step = h.state === 'walk' ? Math.round(Math.abs(Math.sin(S.time * 12))) : 0;
+            const lunge = h.punch > 0 ? 2 * h.face : 0;
+            const spr = h.face < 0 ? flipOf(HERO_SPR) : HERO_SPR;
+            en.g.position.set(h.x + lunge + (nap ? -spr.height * VS * 0.5 : 0), fy, fz);
+            setBody(en, spr, nap ? 2 : step);
+            en.body.rotation.z = nap ? -Math.PI / 2 : 0;
+            en.sh.scale.set(5, 1, 2.6);
+            en.body.userData.tower = t; B.tower.push(en.body);
+            ov.push({ k: 'h', t, h, x: h.x, y: fy, z: fz, ht: spr.height, nap });
+        }
+        // ---- crabs and birds ----
+        for (const e of S.enemies) {
+            if (e.dead) continue;
+            let spr = enemySprite(e);
+            const flipped = (e.type === 'mongoose' || e.type === 'cluck') && e.dx < 0;
+            if (flipped) spr = flipOf(spr);
+            const alpha = ENEMIES[e.type].alpha || 0;
+            const en = ent('e' + e.id, spr, f, { alpha });
+            const zig = e.type === 'mongoose' ? Math.round(Math.sin(S.time * 9 + e.phase) * 2) : 0;
+            const hover = e.air ? 10 + Math.round(Math.sin(S.time * 5 + e.phase) * 2) : 0;
+            const fz = e.y + 4, fy = hAt(e.x, fz);
+            en.g.position.set(e.x + zig, fy, fz);
+            setBody(en, e.flash > 0 ? whiteOf(spr) : spr, hover);
+            en.sh.scale.set(Math.max(3.5, (spr.width - 4) / 2), 1, Math.max(1.8, spr.width / 6));
+            en.sh.position.y = 0.3 - hover;   // shadow stays on the ground even when the body hovers
+            en.mat.color.setHex(e.charmT > 0 ? 0xffa8d4 : e.stunT > 0 ? 0xffe2a0 : e.burn > 0 ? 0xffa070 : (e.auraSlow > 0 || e.slowT > 0) ? 0xb8d4ff : 0xffffff);
+            en.body.userData.enemy = e; B.enemy.push(en.body);
+            // santa hats
+            const hatOn = HOLIDAY && e.type !== 'king' && (e.boss || e.mini || e.id % 5 < 2);
+            if (hatOn) {
+                const big = spr.width >= 22, hw = big ? 10 : spr.width >= 15 ? 7 : 5;
+                const hc = hatCanvas(hw, flipped ? -1 : 1);
+                const hm = childBB(en, 'hat', texOf(hc)); hm.visible = true; hm.material.map = texOf(hc);
+                const offs = e.type === 'cluck' || e.type === 'mongoose' || e.air ? 1 : big ? 2 : 0;
+                const base = spr.height - offs - 5;
+                hm.position.set(e.type === 'cluck' ? (flipped ? -2 : 2) : 0, hover + base * VS * COS_T, -base * VS * SIN_T);
+                hm.scale.set(hc.width, hc.height * VS, 1);
+            } else if (en.hat) en.hat.visible = false;
+            ov.push({ k: 'e', e, x: e.x + zig, y: fy, z: fz, w: spr.width, h: spr.height, hover });
+        }
+        // ---- pineapples ----
+        for (const p of S.pines) {
+            const spr = PW_SPR.pineapple;
+            const en = ent('p' + p.id, spr, f);
+            const blink = p.t < 4 && Math.floor(S.time * 8) % 2;
+            en.g.visible = !blink;
+            const bob = Math.round(Math.sin(S.time * 5 + p.id) * 1.5), fz = p.y + 6, fy = hAt(p.x, fz);
+            en.g.position.set(p.x, fy, fz);
+            setBody(en, spr, 1 + bob, 1.3);
+            en.sh.scale.set(4.5, 1, 2.2);
+            en.body.userData.pine = p;
+            if (!blink) B.pine.push(en.body);
+            ov.push({ k: 'p', p, x: p.x, y: fy, z: fz, h: spr.height * 1.3 + bob });
+        }
+        for (const [k, en] of G3.ents) {
+            if (en.f !== f) { G3.scene.remove(en.g); en.mat.dispose(); G3.ents.delete(k); }
+        }
+    }
+
+    function poolBB(i, spr, x, y, z, sc, rot) {
+        let m = G3.pj[i];
+        if (!m) { m = new THREE.Mesh(bbGeo, new THREE.MeshBasicMaterial({ map: texOf(spr), alphaTest: 0.4 })); G3.scene.add(m); G3.pj[i] = m; }
+        m.visible = true; m.material.map = texOf(spr);
+        m.scale.set(spr.width * sc, spr.height * sc * VS, 1);
+        m.rotation.set(-BBT, 0, rot || 0);
+        m.position.set(x, y - spr.height * sc * VS * 0.5, z);
+    }
+    function updateProjectiles() {
+        let n = 0;
+        for (const p of S.projs) {
+            if (p.kind === 'tune') continue;
+            const spr = PSPR[p.kind]; if (!spr) continue;
+            let gx, gz, gy;
+            if (p.lob) {
+                const f = Math.max(0, Math.min(1, p.t / p.dur));
+                gx = p.sx + (p.tx - p.sx) * f;
+                gz = (p.sy + 10) + (p.ty - (p.sy + 10)) * f;
+                gy = 10 * (1 - f) + 2 * f + Math.sin(f * Math.PI) * p.h;
+            } else { gx = p.x; gz = p.y + 8; gy = 8; }
+            poolBB(n++, spr, gx, hAt(gx, gz) + gy, gz, 1.25, p.kind === 'ball' ? Math.floor((p.t || 0) * 14) % 4 * Math.PI / 2 : 0);
+        }
+        for (const d of S.drops) {
+            if (d.done) continue;
+            const f = Math.min(1, d.t / d.dur);
+            poolBB(n++, PW_SPR.poi, d.x, hAt(d.x, d.y) + (1 - f * f) * 90 + 6, d.y, 1.4, 0);
+        }
+        for (let j = n; j < G3.pj.length; j++) G3.pj[j].visible = false;
+    }
+
+    function updateParticles() {
+        let n = 0;
+        const P = G3.pPos, C = G3.pCol;
+        for (const p of S.parts) {
+            if (n >= G3.pN) break;
+            if (p.y0 == null) p.y0 = p.y;
+            const z = p.y0 + 6, y = Math.max(0.6, hAt(p.x, z) + 5 + (p.y0 - p.y));
+            P[n * 3] = p.x; P[n * 3 + 1] = y; P[n * 3 + 2] = z;
+            const c = colorOf(p.color);
+            C[n * 3] = c.r; C[n * 3 + 1] = c.g; C[n * 3 + 2] = c.b;
+            n++;
+        }
+        G3.parts.geometry.setDrawRange(0, n);
+        G3.parts.geometry.attributes.position.needsUpdate = true;
+        G3.parts.geometry.attributes.color.needsUpdate = true;
+    }
+
+    const BULB_ORDER = [0, 1, 2, 3, 4];
+    function updateEnv() {
+        const t = S.time;
+        G3.seaTex.offset.set(t * 0.012, t * 0.007);
+        // palms
+        const per = Math.ceil(START_LIVES / 4);
+        for (const p of G3.palms) {
+            p.crown.rotation.z = Math.sin(t * 1.4 + p.ph) * 0.05;
+            if (p.gi >= 0) { const left = Math.max(0, Math.min(per, S.lives - p.gi * per)); p.nuts.forEach((m, i) => { m.visible = i < Math.min(5, left); }); }
+            if (p.star) { p.star.visible = HOLIDAY; p.star.rotation.y = t * 2; }
+            for (let i = 0; i < p.bulbs.length; i++) {
+                const b = p.bulbs[i];
+                b.visible = HOLIDAY;
+                if (HOLIDAY) { const on = (Math.floor(t * 3) + i) % 3 !== 0; b.material = on ? G3.bulbMats[(i * 2) % 5] : G3.bulbOff; }
+            }
+        }
+        const lives = S.lives, shown = Math.min(10, Math.ceil(lives / 2));
+        G3.pile.forEach((m, i) => { m.visible = i < shown; });
+        // snow
+        G3.snow.visible = HOLIDAY;
+        if (HOLIDAY) {
+            const A = G3.sPos;
+            for (let i = 0; i < G3.sN; i++) {
+                const sp = 9 + (i % 5) * 3;
+                A[i * 3] = -40 + ((i * 37.3) % 270) + Math.sin(t * 0.7 + i) * 5;
+                A[i * 3 + 1] = 110 - ((i * 53.7 + t * sp) % 110);
+                A[i * 3 + 2] = -30 + ((i * 91.1) % 360);
+            }
+            G3.snow.geometry.attributes.position.needsUpdate = true;
+        }
+    }
+
+    // ---------- the flat part of the world: water, land, decals ----------
+    function drawGround() {
+        const isl = S.island, g = G3.gctx, old = ctx;
+        ctx = g;
+        try {
+            g.setTransform(GS, 0, 0, GS, MX * T * GS, 0);
+            g.imageSmoothingEnabled = false; g.globalAlpha = 1;
+            g.fillStyle = isl.water[0]; g.fillRect(-MX * T, 0, GW, GH);
+            g.fillStyle = isl.water[1];
+            for (let r = 0; r < 2; r++) for (let c = 0; c < COLS; c++) if (S.tiles[r][c] === 'shallows') g.fillRect(c * T, r * T, T, T);
+            // moving foam streaks
+            for (let i = 0; i < Math.floor(GH / 9); i++) {
+                const y = 4 + i * 9 + Math.round(Math.sin(S.time * 1.5 + i) * 1.5);
+                g.fillStyle = i % 2 ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.2)';
+                for (let x = ((S.time * 8 * (i % 2 ? 1 : -1)) % 24 + 24) % 24 - 24 - MX * T; x < W + MX * T; x += 24) g.fillRect(Math.round(x), y, 9, 1);
+            }
+            g.drawImage(G3.bgExt, -MX * T, 0);
+            // shore foam
+            for (let i = 0; i < G3.shore.length; i++) {
+                const s = G3.shore[i];
+                g.fillStyle = `rgba(255,255,255,${(0.55 + 0.35 * Math.sin(S.time * 3 + i * 0.7)).toFixed(2)})`;
+                g.fillRect(s[0], s[1], s[2], s[3]);
+            }
+            // build / selection highlight
+            if (S.buildTile) {
+                const { c, r } = S.buildTile;
+                const blink = Math.floor(S.time * 4) % 2;
+                g.fillStyle = blink ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.2)';
+                g.fillRect(c * T, r * T, T, T);
+                pxCircle(g, c * T + 8, r * T + 8, 7.5, '#ffffff');
+                if (S.previewType) {
+                    const L = TOWERS[S.previewType].lv[0];
+                    g.fillStyle = 'rgba(255,255,255,0.12)';
+                    g.beginPath(); g.arc(c * T + 8, r * T + 8, L.range * T, 0, Math.PI * 2); g.fill();
+                    pxCircle(g, c * T + 8, r * T + 8, L.range * T, '#ffffff', true);
+                }
+            }
+            if (S.selTower && S.selTower.hero) {
+                const h = S.selTower.hero, L = TOWERS.eddie.lv[S.selTower.lvl];
+                const R = (h.mode === 'patrol' ? 2.5 : L.range) * T;
+                g.fillStyle = 'rgba(96, 165, 250, 0.14)';
+                g.beginPath(); g.arc(h.gx, h.gy, R, 0, Math.PI * 2); g.fill();
+                pxCircle(g, h.gx, h.gy, R, '#93c5fd', true);
+                g.fillStyle = OUT; g.fillRect(Math.round(h.gx), Math.round(h.gy) - 9, 1, 10);
+                g.fillStyle = '#d93838'; g.fillRect(Math.round(h.gx) + 1, Math.round(h.gy) - 9, 4, 3);
+            } else if (S.selTower) {
+                const t = S.selTower, L = TOWERS[t.type].lv[t.lvl];
+                g.fillStyle = 'rgba(253, 224, 71, 0.12)';
+                g.beginPath(); g.arc(t.x, t.y, L.range * T, 0, Math.PI * 2); g.fill();
+                pxCircle(g, t.x, t.y, L.range * T, '#fcd34d', true);
+            }
+            // power-up zones
+            for (const z of S.zones) {
+                const fade = Math.min(1, z.t / 1.2);
+                if (z.kind === 'lava') {
+                    for (const [a, b] of z.tiles) {
+                        const x = a * T, y = b * T;
+                        g.fillStyle = `rgba(120, 30, 10, ${0.55 * fade})`; g.fillRect(x, y, T, T);
+                        for (let i = 0; i < 4; i++) {
+                            const rx = x + ((a * 7 + b * 3 + i * 5) % 12) + 1, ry = y + ((a * 5 + b * 11 + i * 7) % 11) + 2;
+                            g.fillStyle = OUT; g.fillRect(rx - 1, ry - 1, 5, 4);
+                            g.fillStyle = '#3a3d4d'; g.fillRect(rx, ry, 3, 2);
+                            const glow = (Math.sin(S.time * 6 + i + a) + 1) / 2;
+                            g.fillStyle = glow > 0.5 ? '#f7d038' : '#f28c28'; g.fillRect(rx + (i % 2), ry + 1, 1, 1);
+                        }
+                    }
+                } else if (z.kind === 'puddle') {
+                    const r = Math.round(z.r * (0.7 + 0.3 * fade));
+                    g.fillStyle = `rgba(217, 56, 56, ${0.75 * fade})`;
+                    g.beginPath(); g.ellipse(z.x, z.y + 2, r, r * 0.6, 0, 0, Math.PI * 2); g.fill();
+                    g.fillStyle = `rgba(242, 140, 40, ${0.9 * fade})`;
+                    g.beginPath(); g.ellipse(z.x, z.y + 2, r * 0.6, r * 0.35, 0, 0, Math.PI * 2); g.fill();
+                    if (Math.floor(S.time * 6 + z.x) % 3 === 0) { g.fillStyle = '#f7d038'; g.fillRect(Math.round(z.x - r / 2 + ((S.time * 37 + z.y) % r)), Math.round(z.y + 1), 1, 1); }
+                } else if (z.kind === 'pot') {
+                    g.fillStyle = `rgba(147, 197, 253, ${0.15 * fade})`;
+                    g.beginPath(); g.arc(z.x, z.y, z.r, 0, Math.PI * 2); g.fill();
+                    pxCircle(g, z.x, z.y, z.r, `rgba(191, 219, 254, ${0.8 * fade})`, true);
+                    const spr = PW_SPR.pot;
+                    g.drawImage(spr, Math.round(z.x - spr.width / 2), Math.round(z.y - spr.height / 2));
+                }
+            }
+            for (const t of S.towers) {
+                if (t.type === 'kimo' && t.anim > 0) pxCircle(g, t.x, t.y, TOWERS.kimo.lv[t.lvl].range * T * (1 - t.anim * 2), 'rgba(147,197,253,0.55)', true);
+            }
+            // ground effects
+            for (const f of S.fx) {
+                if (f.kind === 'ring') pxCircle(g, f.x, f.y + (f.oy || 0), f.r, f.color);
+                else if (f.kind === 'boom') {
+                    const r = f.r * (1 - f.life * 1.5 + 0.6);
+                    g.fillStyle = 'rgba(247, 208, 56, 0.35)';
+                    g.beginPath(); g.arc(f.x, f.y, Math.max(1, r), 0, Math.PI * 2); g.fill();
+                    pxCircle(g, f.x, f.y, Math.max(1, r), '#f28c28');
+                } else if (f.kind === 'netfx') {
+                    g.fillStyle = `rgba(232, 200, 143, ${Math.min(1, f.life * 1.6)})`;
+                    const r = Math.round(f.r);
+                    for (let i = -r; i <= r; i += 3) g.fillRect(Math.round(f.x + i), Math.round(f.y - r * 0.6), 1, Math.round(r * 1.2));
+                    for (let j = -Math.round(r * 0.6); j <= r * 0.6; j += 3) g.fillRect(Math.round(f.x - r), Math.round(f.y + j), r * 2, 1);
+                }
+            }
+            for (const d of S.drops) {
+                const f = Math.min(1, d.t / d.dur), sw = Math.round(4 + f * 10);
+                g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(Math.round(d.x - sw / 2), Math.round(d.y + 2), sw, 3);
+            }
+            if (S.aimHero && S.screen === 'play') { g.fillStyle = 'rgba(96, 165, 250, 0.16)'; g.fillRect(0, 32, W, 224); }
+            if (S.aiming && S.screen === 'play') { g.fillStyle = 'rgba(245, 158, 11, 0.18)'; g.fillRect(0, 32, W, 224); }
+        } finally { ctx = old; }
+    }
+
+    // ---------- the 2D layer on top: health bars, numbers, notes ----------
+    function ovDo(P, fn, extra) {
+        if (!P) return;
+        ctx.save(); ctx.translate(Math.round(P.x), Math.round(P.y)); ctx.scale(P.s * (extra || 1), P.s * (extra || 1)); fn(); ctx.restore();
+    }
+    function stars(cx, cy, rad) {
+        for (let i = 0; i < 3; i++) { const a = S.time * 6 + i * 2.1; ctx.fillStyle = '#fcd34d'; ctx.fillRect(Math.round(cx + Math.cos(a) * rad), Math.round(cy + Math.sin(a) * 2), 2, 2); }
+    }
+    function drawOverlay() {
+        const g = ctx;
+        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, G3.bw, G3.bh); g.imageSmoothingEnabled = false;
+        const play = S.screen === 'play';
+        for (const o of G3.ov) {
+            if (o.k === 'e') {
+                const e = o.e, w = o.w;
+                const top = projTop(o.x, o.y + o.hover, o.z, o.h);
+                ovDo(top, () => {
+                    if (e.hp < e.maxHp) {
+                        const bw = e.boss ? 24 : (e.mini ? 16 : 10), bx = -bw / 2, by = -5;
+                        g.fillStyle = OUT; g.fillRect(bx - 1, by - 1, bw + 2, 3);
+                        g.fillStyle = '#7f1d1d'; g.fillRect(bx, by, bw, 1);
+                        g.fillStyle = e.boss ? '#f472b6' : '#4ade80'; g.fillRect(bx, by, Math.max(1, Math.round(bw * e.hp / e.maxHp)), 1);
+                    }
+                    if (e.auraSlow > 0 || e.slowT > 0) { g.fillStyle = '#93c5fd'; g.fillRect(Math.round(w / 2 - 2), 1, 2, 2); }
+                    if (e.charmT > 0) {
+                        const hy = -10 + Math.round(Math.sin(S.time * 6 + e.phase));
+                        g.fillStyle = '#f472b6'; g.fillRect(-2, hy, 2, 2); g.fillRect(1, hy, 2, 2); g.fillRect(-1, hy + 2, 3, 1); g.fillRect(0, hy + 3, 1, 1);
+                    }
+                    if (e.stunT > 0) stars(0, 3, 6);
+                    if (e.burn > 0) { g.fillStyle = Math.random() < 0.5 ? '#f28c28' : '#f7d038'; g.fillRect(Math.round(-w / 2 + 2 + Math.random() * (w - 4)), Math.round(Math.random() * 8), 1, 2); }
+                });
+            } else if (o.k === 't') {
+                const t = o.t;
+                ovDo(proj(o.x, o.y, o.z + 1), () => {
+                    for (let i = 0; i <= t.lvl; i++) { g.fillStyle = OUT; g.fillRect(-5 + i * 4, 2, 3, 3); g.fillStyle = '#fcd34d'; g.fillRect(-4 + i * 4, 3, 1, 1); }
+                    if (NET.mode !== 'solo' && t.owner) { g.fillStyle = OUT; g.fillRect(6, 1, 5, 4); g.fillStyle = NET.colors[t.owner] || '#ffffff'; g.fillRect(7, 2, 3, 2); }
+                });
+                if (t.type === 'plantation' && t.grow > 0) {
+                    const L = TOWERS.plantation.lv[t.lvl], f = Math.min(1, t.grow / L.every);
+                    ovDo(projTop(o.x, o.y, o.z, o.h), () => { g.fillStyle = OUT; g.fillRect(-7, -4, 14, 3); g.fillStyle = '#f7d038'; g.fillRect(-6, -3, Math.round(12 * f), 1); });
+                }
+                if (t.type === 'masha' && t.love && Math.floor(S.time * 2) % 4 === 0) {
+                    ovDo(projTop(o.x, o.y, o.z, o.h), () => { g.fillStyle = '#f472b6'; g.fillRect(6, -4, 1, 1); g.fillRect(8, -4, 1, 1); g.fillRect(6, -3, 3, 1); g.fillRect(7, -2, 1, 1); });
+                }
+                if (t.stun > 0) ovDo(projTop(o.x, o.y, o.z, o.h), () => stars(0, -3, 6));
+            } else if (o.k === 'h') {
+                const h = o.h, t = o.t;
+                if (o.nap) {
+                    ovDo(projTop(o.x, o.y, o.z, 8), () => {
+                        const zz = Math.floor(S.time * 2) % 3;
+                        g.save(); g.scale(1.3, 1.3); drawText(g, 'Z', 3 + zz * 2, -6 - zz * 3, '#bae6fd'); drawText(g, `${Math.ceil(h.napT)}`, 0, 4, '#bae6fd'); g.restore();
+                    });
+                } else {
+                    ovDo(projTop(o.x, o.y, o.z, o.ht), () => {
+                        if (h.stun > 0) stars(0, -2, 6);
+                        if (NET.mode !== 'solo' && t.owner) { g.fillStyle = OUT; g.fillRect(-1, -9, 3, 3); g.fillStyle = NET.colors[t.owner] || '#fff'; g.fillRect(0, -8, 1, 1); }
+                        const bw = 12, bx = -6, by = -4;
+                        g.fillStyle = OUT; g.fillRect(bx - 1, by - 1, bw + 2, 3);
+                        g.fillStyle = '#7f1d1d'; g.fillRect(bx, by, bw, 1);
+                        g.fillStyle = '#60a5fa'; g.fillRect(bx, by, Math.max(1, Math.round(bw * h.hp / h.maxHp)), 1);
+                    });
+                }
+            } else if (o.k === 'p') {
+                const p = o.p;
+                ovDo(projTop(o.x, o.y, o.z, o.h), () => {
+                    g.save(); g.scale(1.3, 1.3);
+                    drawText(g, `${Math.ceil(p.t)}`, 0, -5, p.t < 4 ? '#fca5a5' : '#fcd34d');
+                    if (Math.floor(S.time * 3) % 2) { g.fillStyle = '#fff'; g.fillRect(5, 0, 1, 1); }
+                    g.restore();
+                });
+            }
+        }
+        // Masha's notes drifting up the path
+        for (const p of S.projs) {
+            if (p.kind !== 'tune') continue;
+            for (let i = 0; i < 3; i++) {
+                const q = posAt(p.d + i * 7), bob = Math.sin(S.time * 10 + i) * 2;
+                ovDo(proj(q.x + (i - 1) * 2, hAt(q.x, q.y) + 9 + bob, q.y), () => drawText(g, '♪', 0, 0, i === 0 ? '#f9a8d4' : '#fbcfe8'), 1.5);
+            }
+        }
+        // floating notes / embers
+        for (const f of S.fx) {
+            if (f.kind !== 'note' && f.kind !== 'ember') continue;
+            if (f.y0 == null) f.y0 = f.y;
+            const z = f.y0 + 8, y = (f.h0 || 12) + (f.kind === 'ember' ? (0.6 - f.life) * 12 : f.y0 - f.y);
+            ovDo(proj(f.x, hAt(f.x, z) + y, z), () => {
+                if (f.kind === 'note') drawText(g, '♪', 0, 0, f.life > 0.5 ? '#bfdbfe' : '#93c5fd');
+                else { g.fillStyle = '#f7d038'; g.fillRect(0, 0, 1, 1); }
+            }, f.kind === 'note' ? 1.4 : 1);
+        }
+        // floating text
+        for (const f of S.floats) {
+            if (f.y0 == null) f.y0 = f.y;
+            const z = f.y0 + 10;
+            ovDo(proj(f.x, hAt(f.x, z) + 14 + (f.y0 - f.y), z), () => drawText(g, f.text, 0, 0, f.color), 1.35);
+        }
+        // power-up timers (top-left)
+        if (play) {
+            let by = 6;
+            for (const k of ['musubi', 'pineapple']) {
+                if (S.buffs && S.buffs[k] > 0) {
+                    const spr = PW_SPR[k];
+                    g.drawImage(spr, 5, by, spr.width * 2, spr.height * 2);
+                    g.save(); g.translate(5 + spr.width * 2 + 4, by + 8); g.scale(2, 2); drawText(g, `${Math.ceil(S.buffs[k])}`, 0, 0, '#fcd34d', OUT, 'left'); g.restore();
+                    by += spr.height * 2 + 4;
+                }
+            }
+            const msg = S.aimHero ? (S.aimHero.cmd === 'charge' ? 'TAP A CRAB' : S.aimHero.cmd === 'guard' ? 'TAP A SPOT TO GUARD' : 'TAP AN AREA TO PATROL')
+                : S.aiming ? (S.aiming === 'pele' ? 'TAP THE PATH' : 'TAP TO DROP') : null;
+            if (msg) { g.save(); g.translate(G3.bw / 2, 10); g.scale(2.4, 2.4); drawText(g, msg, 0, 0, S.aimHero ? '#bfdbfe' : '#fcd34d'); g.restore(); }
+            if (S.paused) {
+                g.fillStyle = 'rgba(6,30,44,0.5)'; g.fillRect(0, 0, G3.bw, G3.bh);
+                g.save(); g.translate(G3.bw / 2, G3.bh / 2 - 6); g.scale(3, 3); drawText(g, 'PAUSED', 0, 0, '#fcd34d'); g.restore();
+            }
+        }
+    }
+
+    function render3D() {
+        if (S.bg && G3.bgRef !== S.bg) rebuild3D();
+        if (!G3.bgRef) return;
+        G3.ov.length = 0; G3.bodies.tower.length = 0; G3.bodies.enemy.length = 0; G3.bodies.pine.length = 0;
+        drawGround(); G3.gtex.needsUpdate = true;
+        updateEntities(); updateProjectiles(); updateParticles(); updateEnv();
+        const cam = G3.cam;
+        cam.position.copy(G3.camBase);
+        if (S.shake > 0.2) cam.position.add(new THREE.Vector3((Math.random() - 0.5) * S.shake * 0.5, (Math.random() - 0.5) * S.shake * 0.5, 0));
+        cam.lookAt(G3.tgt); cam.updateMatrixWorld(true);
+        G3.r.render(G3.scene, cam);
+        drawOverlay();
+    }
+    function render() { if (G3.ok) render3D(); else render2D(); }
+
+    // =========================================================
     // 11. LOOP + BOOT
     // =========================================================
     let lastT = 0;
@@ -3931,6 +4712,7 @@
         for (const k in PW_SPR) PICONS[k] = spriteURL(PW_SPR[k], 3);
         const cast = $('title-cast');
         for (const k of HOLIDAY ? ['eddie', 'masha', 'santa', 'snowman', 'elf', 'maui', 'cannon'] : ['eddie', 'masha', 'maui', 'kimo', 'kai', 'malia', 'cannon']) { const i = new Image(); i.src = TICONS[k]; cast.appendChild(i); }
+        G3.ok = init3D();
         buildBuildGrid();
         helpBody();
         $('ver').textContent = `v${GAME_VERSION}`;
@@ -3947,11 +4729,12 @@
         fitCanvas();
         updateHUD(true);
         updateWaveBtn();
+        if (G3.ok && window.ResizeObserver) new ResizeObserver(() => fitCanvas()).observe($('stage'));
         requestAnimationFrame(loop);
     }
 
     // test/debug hook
-    window.GROVE = { S, C, NET, act, makeIsland, pacificDate, tick: update, buildMap, tapPower, aimPower, startIsland, startNextWave, placeTower, upgradeTower, TOWERS, ENEMIES, WAVES, ISLANDS };
+    window.GROVE = { G3, S, C, NET, act, makeIsland, pacificDate, tick: update, buildMap, tapPower, aimPower, startIsland, startNextWave, placeTower, upgradeTower, TOWERS, ENEMIES, WAVES, ISLANDS };
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
