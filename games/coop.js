@@ -1,5 +1,6 @@
 // hti/games/coop.js
 // Shared co-op rooms for the HTI Browser Arcade: 2–4 players, registered accounts only.
+// Pass { max: 2 } to create() for a two-player game (default 4).
 //
 // How it works
 //  • Firestore is only used to introduce players: the host creates rooms/{CODE},
@@ -196,7 +197,8 @@ function waitIce(pc, ms = 2500) {
 // ---------------------------------------------------------------------------
 // Session
 // ---------------------------------------------------------------------------
-function create({ game, onEvent }) {
+function create({ game, onEvent, max }) {
+    const ROOM_MAX = Math.max(2, Math.min(MAX_PLAYERS, (max | 0) || MAX_PLAYERS));
     const emit = (type, data) => { try { onEvent && onEvent(type, data); } catch (e) { console.warn('[HTI_COOP] handler', e); } };
     const S = {
         role: null, code: null, status: 'idle', me: me(),
@@ -229,7 +231,7 @@ function create({ game, onEvent }) {
         for (let i = 0; i < 6 && !code; i++) {
             const c = newCode();
             if (await signal.getRoom(c).catch(() => null)) continue;
-            await signal.createRoom(c, { hostUid: S.me.uid, hostName: S.me.name, game, max: MAX_PLAYERS });
+            await signal.createRoom(c, { hostUid: S.me.uid, hostName: S.me.name, game, max: ROOM_MAX });
             code = c;
         }
         if (!code) throw new Error('Could not create a room. Try again.');
@@ -256,7 +258,7 @@ function create({ game, onEvent }) {
         if (S.handled.has(key)) return;
         S.handled.add(key);
         const openCount = [...S.peers.values()].filter((p) => p.open).length;
-        if (openCount >= MAX_PLAYERS - 1 && !S.peers.has(entry.uid)) {
+        if (openCount >= ROOM_MAX - 1 && !S.peers.has(entry.uid)) {
             await signal.writeAnswer(S.code, entry.uid, 'FULL').catch(() => {});
             return;
         }
@@ -346,7 +348,7 @@ function create({ game, onEvent }) {
             const cleanup = () => { clearTimeout(timer); if (unsub) unsub(); };
             unsub = signal.watchPeer(code, S.me.uid, async (d) => {
                 if (!d || !d.answer || pc.remoteDescription) return;
-                if (d.answer === 'FULL') { cleanup(); reject(new Error('That room is full (4 players).')); return; }
+                if (d.answer === 'FULL') { cleanup(); reject(new Error(`That room is full (${room.max || MAX_PLAYERS} players).`)); return; }
                 try { await pc.setRemoteDescription(JSON.parse(d.answer)); } catch (e) { cleanup(); reject(e); }
             });
             dc.onopen = () => { cleanup(); resolve(); };
@@ -418,7 +420,7 @@ function create({ game, onEvent }) {
         S.handled = new Set();
         S.expected = new Set(expect);
         S.code = code;
-        await signal.createRoom(code, { hostUid: S.me.uid, hostName: S.me.name, game, max: MAX_PLAYERS });
+        await signal.createRoom(code, { hostUid: S.me.uid, hostName: S.me.name, game, max: ROOM_MAX });
         openRoomWatch(code);
         setStatus('playing');
         pushRoster();
@@ -492,7 +494,7 @@ function create({ game, onEvent }) {
     const api = {
         get code() { return S.code; }, get role() { return S.role; }, get status() { return S.status; },
         get roster() { return S.roster; }, get settings() { return S.settings; }, get me() { return S.me; },
-        get migrating() { return S.migrating; }, get lastState() { return S.lastState; },
+        get migrating() { return S.migrating; }, get lastState() { return S.lastState; }, get max() { return ROOM_MAX; },
         host, join, setReady, setSettings, kick, canStart, start, sendState, broadcast, sendTo, sendToHost, leave
     };
     window.addEventListener('pagehide', leave);

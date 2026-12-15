@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -252,6 +251,20 @@
             opacity: 0.45;
             cursor: not-allowed;
         }
+
+        /* Online lobby */
+        .room-code { font-family: 'JetBrains Mono', monospace; font-size: 34px; font-weight: 700; letter-spacing: 8px; color: #facc15; text-align: center; margin: 2px 0 8px; }
+        .code-input { font-family: 'JetBrains Mono', monospace; letter-spacing: 6px; text-transform: uppercase; text-align: center; font-size: 20px; font-weight: 700;
+            background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-macro); border-radius: 12px; padding: 8px; min-width: 0; flex: 1; }
+        .slot { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--bg-primary); border: 1px solid var(--border-micro); font-size: 14px; margin-bottom: 6px; }
+        .slot.empty { background: transparent; border-style: dashed; opacity: .6; }
+        .slot .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+        .btn-gold { background: linear-gradient(90deg, #f59e0b, #eab308); color: #0f172a; }
+        .btn-gold:disabled { opacity: .45; cursor: not-allowed; }
+        #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none; z-index: 60;
+            background: var(--bg-secondary); border: 1px solid var(--border-macro); color: var(--text-primary); padding: 10px 16px; border-radius: 14px;
+            font-size: 14px; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,.35); transition: all .25s ease; max-width: 90vw; text-align: center; }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     </style>
 </head>
 <body class="antialiased selection:bg-sky-500 selection:text-white">
@@ -352,7 +365,7 @@
             <!-- Game Mode & AI Difficulty Card -->
             <div class="p-4 rounded-2xl border shadow-sm" style="background-color: var(--bg-secondary); border-color: var(--border-micro);">
                 <h2 class="text-xs font-bold uppercase tracking-wider opacity-70 mb-3">Game Mode</h2>
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <button data-mode="pvp" class="mode-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all text-center">
                         2 Players
                     </button>
@@ -362,6 +375,13 @@
                     <button data-mode="ai-smart" class="mode-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all text-center">
                         vs AI (Smart)
                     </button>
+                    <button data-mode="online" class="mode-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all text-center">
+                        🌐 Online
+                    </button>
+                </div>
+                <div id="online-strip" class="hidden mt-3 flex items-center justify-between gap-2 text-xs px-3 py-2 rounded-xl" style="background-color: var(--bg-primary);">
+                    <span id="online-strip-text" class="truncate"></span>
+                    <button id="btn-leave-online" class="px-2.5 py-1 rounded-lg font-bold text-white bg-rose-600 hover:bg-rose-500 shrink-0">Leave</button>
                 </div>
 
                 <!-- Scoreboard -->
@@ -398,6 +418,21 @@
         </div>
     </main>
 
+    <!-- Online Lobby Modal (shared co-op rooms from ./coop.js) -->
+    <div id="online-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="w-full max-w-sm rounded-2xl border p-5 shadow-2xl relative"
+             style="background-color: var(--bg-secondary); border-color: var(--border-macro);">
+            <div class="flex items-center justify-between pb-3 border-b" style="border-color: var(--border-micro);">
+                <h3 class="text-lg font-extrabold">🌐 Play Online</h3>
+                <button id="btn-close-online" class="p-1.5 rounded-lg hover:bg-slate-700/40 transition-colors" aria-label="Close">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div id="online-body" class="mt-4 text-sm"></div>
+        </div>
+    </div>
+    <div id="toast"></div>
+
     <!-- Collapsible Rules Modal -->
     <div id="rules-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
         <div class="w-full max-w-lg rounded-2xl border p-6 shadow-2xl relative animate-[popIn_0.2s_ease-out]"
@@ -420,6 +455,7 @@
                 <p><strong>3. Highlighted Targets:</strong> Valid small boards where you are allowed to move are highlighted with a glowing yellow border.</p>
                 <p><strong>4. The "Free Move" Rule:</strong> If you are sent to a small board that has <strong>already been won or is completely full</strong>, you gain a <em>Free Move</em> and may play in any open square on the entire 9×9 board!</p>
                 <p><strong>5. Winning Small Boards:</strong> Getting 3-in-a-row inside a small board claims that entire board for you. Even if a small board is won, no further moves can be played inside it.</p>
+                <p><strong>6. Online:</strong> Tap <em>🌐 Online</em>, host a room and send the code or invite link to a friend (both need a registered arcade account). X always moves first, and you swap X and O every game.</p>
             </div>
             <div class="mt-6 flex justify-end">
                 <button id="btn-got-it" class="px-5 py-2.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 shadow">
@@ -463,7 +499,7 @@
             history: [], // stack of previous states for Undo
             moveLog: [], // human-readable move records
             lastMove: null, // { boardIdx, cellIdx }
-            mode: 'ai-smart', // 'pvp' | 'ai-easy' | 'ai-smart'
+            mode: 'ai-smart', // 'pvp' | 'ai-easy' | 'ai-smart' | 'online'
             scores: { X: 0, O: 0, D: 0 },
             soundEnabled: true,
             aiThinking: false
@@ -562,6 +598,7 @@
             if (state.macroStatus[boardIdx] !== null) return false;
             if (state.boards[boardIdx][cellIdx] !== null) return false;
             if (state.activeBoard !== null && state.activeBoard !== boardIdx) return false;
+            if (state.mode === 'online' && state.currentPlayer !== ON.myMark) return false;
             return true;
         }
 
@@ -634,12 +671,14 @@
                 state.activeBoard = null;
                 state.aiThinking = false;
 
-                if (macroResult.winner === 'X') state.scores.X++;
+                if (state.mode === 'online') onlineScore(macroResult.winner);
+                else if (macroResult.winner === 'X') state.scores.X++;
                 else if (macroResult.winner === 'O') state.scores.O++;
                 else state.scores.D++;
 
                 AudioEngine.macroWin();
                 renderAll();
+                onlineAfterMove();
                 return;
             }
 
@@ -655,9 +694,10 @@
             state.currentPlayer = player === 'X' ? 'O' : 'X';
 
             renderAll();
+            onlineAfterMove();
 
             // Trigger AI if applicable
-            if (!state.winner && state.currentPlayer === 'O' && state.mode !== 'pvp') {
+            if (!state.winner && state.currentPlayer === 'O' && state.mode.startsWith('ai')) {
                 state.aiThinking = true;
                 updateStatusBanner();
                 aiTimeoutId = setTimeout(() => {
@@ -864,7 +904,7 @@
                     cell.className = 'micro-cell';
                     cell.dataset.board = bIdx;
                     cell.dataset.cell = cIdx;
-                    cell.addEventListener('click', () => makeMove(bIdx, cIdx));
+                    cell.addEventListener('click', () => onCellClick(bIdx, cIdx));
                     localBoard.appendChild(cell);
                 }
 
@@ -948,6 +988,8 @@
             const iconEl = document.getElementById('turn-indicator-icon');
             const badgeEl = document.getElementById('free-move-badge');
 
+            if (state.mode === 'online') { onlineStatusBanner(titleEl, subEl, iconEl, badgeEl); return; }
+
             if (state.winner) {
                 badgeEl.classList.add('hidden');
                 if (state.winner === 'T') {
@@ -992,16 +1034,32 @@
         }
 
         function updateControlsAndScores() {
-            document.getElementById('score-x').textContent = state.scores.X;
-            document.getElementById('score-o').textContent = state.scores.O;
-            document.getElementById('score-draw').textContent = state.scores.D;
-
-            document.getElementById('label-o').textContent = state.mode === 'pvp'
-                ? 'Human'
-                : (state.mode === 'ai-easy' ? 'AI (Easy)' : 'AI (Smart)');
+            if (state.mode === 'online') {
+                const xIsHost = ON.hostMark === 'X';
+                const xWins = xIsHost ? ON.wins.host : ON.wins.guest, oWins = xIsHost ? ON.wins.guest : ON.wins.host;
+                document.getElementById('score-x').textContent = xWins;
+                document.getElementById('score-o').textContent = oWins;
+                document.getElementById('score-draw').textContent = ON.wins.D;
+                document.getElementById('label-x').textContent = markName('X') + (ON.myMark === 'X' ? ' (you)' : '');
+                document.getElementById('label-o').textContent = markName('O') + (ON.myMark === 'O' ? ' (you)' : '');
+            } else {
+                document.getElementById('score-x').textContent = state.scores.X;
+                document.getElementById('score-o').textContent = state.scores.O;
+                document.getElementById('score-draw').textContent = state.scores.D;
+                document.getElementById('label-x').textContent = 'Human';
+                document.getElementById('label-o').textContent = state.mode === 'pvp'
+                    ? 'Human'
+                    : (state.mode === 'ai-easy' ? 'AI (Easy)' : 'AI (Smart)');
+            }
 
             const undoBtn = document.getElementById('btn-undo');
-            undoBtn.disabled = state.history.length === 0 || Boolean(state.winner) || state.aiThinking;
+            undoBtn.disabled = state.mode === 'online' || state.history.length === 0 || Boolean(state.winner) || state.aiThinking;
+
+            const strip = document.getElementById('online-strip');
+            strip.classList.toggle('hidden', state.mode !== 'online');
+            strip.classList.toggle('flex', state.mode === 'online');
+            if (state.mode === 'online') document.getElementById('online-strip-text').innerHTML =
+                `🌐 Online vs <b>${escapeHtml(ON.oppName)}</b> · You are <b style="color:${ON.myMark === 'X' ? 'var(--x-color)' : 'var(--o-color)'}">${ON.myMark}</b>`;
 
             // Update mode buttons active appearance
             document.querySelectorAll('.mode-btn').forEach(btn => {
@@ -1046,13 +1104,21 @@
 
         // --- Event Listeners Setup ---
         function initEventListeners() {
-            document.getElementById('btn-new-game').addEventListener('click', resetGame);
+            document.getElementById('btn-new-game').addEventListener('click', () => {
+                if (state.mode === 'online') onlineNewGameClick();
+                else resetGame();
+            });
             document.getElementById('btn-undo').addEventListener('click', undoMove);
 
             // Mode switching
             document.querySelectorAll('.mode-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const selectedMode = btn.dataset.mode;
+                    if (selectedMode === 'online') { openOnline(); return; }
+                    if (state.mode === 'online') {
+                        if (!confirm('Leave the online match?')) return;
+                        leaveOnline();
+                    }
                     if (state.mode !== selectedMode) {
                         state.mode = selectedMode;
                         state.scores = { X: 0, O: 0, D: 0 };
@@ -1096,15 +1162,347 @@
             });
         }
 
+        // =========================================================
+        // ONLINE 1v1 (registered players only; rooms from ./coop.js,
+        // the same system Grove Defender uses for co-op).
+        // The host is in charge: the guest sends its move, the host checks
+        // it, plays it and sends the whole board back.
+        // =========================================================
+        const GAME_ID = 'tictactoe';
+        const ON = {
+            session: null, view: 'menu', err: '', busy: false, ready: false, prefill: '',
+            active: false, role: null, myMark: null, hostMark: 'X', gameNo: 0,
+            names: { host: '', guest: '' }, oppName: '', wins: { host: 0, guest: 0, D: 0 }
+        };
+        const otherMark = (m) => (m === 'X' ? 'O' : 'X');
+        const markName = (m) => (m === ON.hostMark ? ON.names.host : ON.names.guest) || `Player ${m}`;
+
+        function escapeHtml(v) {
+            return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        let toastTimer = null;
+        function toast(html, ms = 2800) {
+            const el = document.getElementById('toast');
+            el.innerHTML = html;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+        }
+
+        function onlineAccount() {
+            if (window.HTI_COOP && window.HTI_COOP.testMode) return window.HTI_COOP.me();
+            const a = window.HTI_ACCOUNT && window.HTI_ACCOUNT.state;
+            return { ok: !!(a && a.status === 'registered' && a.username && !a.needsUsername), status: a ? a.status : 'loading', name: a && a.username };
+        }
+
+        // ---- moves ----
+        function onCellClick(bIdx, cIdx) {
+            if (state.mode !== 'online') return makeMove(bIdx, cIdx);
+            if (!ON.session || !isCellPlayable(bIdx, cIdx)) return;
+            if (ON.role === 'host') makeMove(bIdx, cIdx);
+            else {
+                ON.session.sendToHost({ t: 'move', b: bIdx, c: cIdx });
+                makeMove(bIdx, cIdx); // show it right away; the host's board replaces it
+            }
+        }
+
+        function onlineScore(winner) {
+            if (ON.role !== 'host') return; // the host keeps score and sends it
+            if (winner === 'T') ON.wins.D++;
+            else if (winner === ON.hostMark) ON.wins.host++;
+            else ON.wins.guest++;
+        }
+
+        function onlineSnap() {
+            return {
+                boards: state.boards, macroStatus: state.macroStatus, currentPlayer: state.currentPlayer,
+                activeBoard: state.activeBoard, winner: state.winner, winLine: state.winLine,
+                moveLog: state.moveLog, lastMove: state.lastMove,
+                hostMark: ON.hostMark, gameNo: ON.gameNo, wins: ON.wins, names: ON.names
+            };
+        }
+        function onlineAfterMove() {
+            if (state.mode === 'online' && ON.role === 'host' && ON.session) ON.session.sendState(onlineSnap());
+        }
+
+        function applyOnlineState(s) {
+            if (!s || ON.role !== 'guest' || !ON.active) return;
+            const newGame = s.gameNo !== ON.gameNo;
+            const prevLen = newGame ? 0 : state.moveLog.length;
+            const hadWinner = !newGame && state.winner;
+            state.boards = s.boards.map((b) => [...b]);
+            state.macroStatus = [...s.macroStatus];
+            state.currentPlayer = s.currentPlayer;
+            state.activeBoard = s.activeBoard;
+            state.winner = s.winner;
+            state.winLine = s.winLine;
+            state.moveLog = s.moveLog || [];
+            state.lastMove = s.lastMove;
+            state.history = [];
+            ON.hostMark = s.hostMark; ON.myMark = otherMark(s.hostMark);
+            ON.gameNo = s.gameNo; ON.wins = s.wins || ON.wins; ON.names = s.names || ON.names;
+            // sounds for the opponent's move (ours already played when we tapped)
+            if (state.moveLog.length > prevLen) {
+                const last = state.moveLog[state.moveLog.length - 1];
+                if (state.winner && !hadWinner) AudioEngine.macroWin();
+                else if (/\[Won /.test(last.text)) AudioEngine.localWin();
+                else last.player === 'X' ? AudioEngine.moveX() : AudioEngine.moveO();
+            }
+            if (newGame) announceGame();
+            renderAll();
+        }
+
+        function announceGame() {
+            const first = ON.myMark === 'X';
+            toast(first ? `New game: you're <b style="color:var(--x-color)">X</b> and go first` : `New game: you're <b style="color:var(--o-color)">O</b>. ${escapeHtml(ON.oppName)} goes first`);
+        }
+
+        // ---- new games ----
+        function hostNewGame() {
+            if (ON.role !== 'host' || !ON.session) return;
+            ON.gameNo++;
+            if (ON.gameNo > 1) ON.hostMark = otherMark(ON.hostMark); // swap who goes first
+            ON.myMark = ON.hostMark;
+            resetGame();
+            ON.session.sendState(onlineSnap());
+            announceGame();
+        }
+        function onlineNewGameClick() {
+            if (!state.winner) { toast('Finish this game first (or Leave the match).'); return; }
+            if (ON.role === 'host') hostNewGame();
+            else { ON.session.sendToHost({ t: 'rematch' }); toast('Asked for a rematch…'); }
+        }
+
+        function launchOnline(payload) {
+            const sess = ON.session;
+            if (!sess) return;
+            ON.role = sess.role; ON.active = true;
+            const me = sess.me.uid, opp = sess.roster.find((p) => p.uid !== me) || {};
+            const host = sess.roster.find((p) => p.host) || {}, guest = sess.roster.find((p) => !p.host) || {};
+            ON.names = { host: host.name || 'Host', guest: guest.name || 'Guest' };
+            ON.oppName = opp.name || 'your opponent';
+            ON.wins = { host: 0, guest: 0, D: 0 }; ON.gameNo = 0; ON.hostMark = 'X';
+            if (aiTimeoutId) { clearTimeout(aiTimeoutId); aiTimeoutId = null; }
+            state.mode = 'online';
+            closeOnline();
+            if (ON.role === 'host') hostNewGame();
+            else { ON.myMark = 'O'; resetGame(); }
+        }
+
+        function opponentLeft(msg) {
+            const name = ON.oppName;
+            if (ON.session) ON.session.leave();
+            ON.session = null; ON.active = false; ON.view = 'menu'; ON.ready = false;
+            if (state.mode === 'online') { state.mode = 'pvp'; state.scores = { X: 0, O: 0, D: 0 }; renderAll(); }
+            toast(msg || `${escapeHtml(name)} left the match. Switched to 2 Players on this device.`, 4500);
+        }
+
+        function leaveOnline() {
+            if (ON.session) ON.session.leave();
+            ON.session = null; ON.active = false; ON.view = 'menu'; ON.ready = false; ON.busy = false;
+            if (state.mode === 'online') { state.mode = 'pvp'; state.scores = { X: 0, O: 0, D: 0 }; resetGame(); }
+        }
+
+        function onlineEvents(type, data) {
+            if (type === 'roster') { renderOnline(); return; }
+            if (type === 'start') { launchOnline(data); return; }
+            if (type === 'state-update') { applyOnlineState(data); return; }
+            if (type === 'host-left') { ON.session = null; ON.view = 'menu'; ON.err = 'The host left the room.'; renderOnline(); return; }
+            if (type === 'kicked') { ON.session = null; ON.view = 'menu'; ON.err = 'You were removed from the room.'; renderOnline(); return; }
+            // a 1v1 match can't continue without both players
+            if (type === 'migrating' || type === 'migrate-failed') { if (ON.active) opponentLeft(); return; }
+            if (type !== 'message' || !data || !data.msg) return;
+            const m = data.msg;
+            if (m.t === '_left') {
+                if (ON.active) opponentLeft();
+                else renderOnline();
+            } else if (m.t === 'move' && ON.role === 'host' && ON.active) {
+                const guestMark = otherMark(ON.hostMark);
+                const ok = state.currentPlayer === guestMark && !state.winner && Number.isInteger(m.b) && Number.isInteger(m.c)
+                    && m.b >= 0 && m.b < 9 && m.c >= 0 && m.c < 9
+                    && state.macroStatus[m.b] === null && state.boards[m.b][m.c] === null
+                    && (state.activeBoard === null || state.activeBoard === m.b);
+                if (ok) makeMove(m.b, m.c); // sends the new board to the guest
+                else ON.session.sendState(onlineSnap()); // out of sync: resend the real board
+            } else if (m.t === 'rematch' && ON.role === 'host' && ON.active) {
+                if (state.winner) { toast(`${escapeHtml(ON.oppName)} wants a rematch!`); hostNewGame(); }
+            }
+        }
+
+        function onlineStatusBanner(titleEl, subEl, iconEl, badgeEl) {
+            badgeEl.classList.add('hidden');
+            if (state.winner) {
+                if (state.winner === 'T') {
+                    titleEl.textContent = "Game Over — It's a Draw!";
+                    iconEl.innerHTML = `<span class="text-slate-400 font-extrabold">=</span>`;
+                } else {
+                    titleEl.textContent = state.winner === ON.myMark ? 'You win the match! 🎉' : `${markName(state.winner)} wins the match`;
+                    iconEl.innerHTML = getPieceSVG(state.winner, false);
+                }
+                subEl.textContent = "Tap 'New Game' for a rematch (you'll swap X and O).";
+                return;
+            }
+            iconEl.innerHTML = getPieceSVG(state.currentPlayer, false);
+            const mine = state.currentPlayer === ON.myMark;
+            titleEl.textContent = mine ? `Your turn (${ON.myMark})` : `${markName(state.currentPlayer)}'s turn`;
+            const where = state.activeBoard === null ? 'anywhere open on the grid' : `in the ${BOARD_NAMES[state.activeBoard]} board`;
+            subEl.textContent = mine ? `Play ${where}` : `Waiting for their move ${where}…`;
+            if (mine && state.activeBoard === null && state.moveLog.length > 0) badgeEl.classList.remove('hidden');
+        }
+
+        // ---- lobby ----
+        function openOnline() {
+            if (!ON.session || ON.session.status === 'left') { ON.session = null; ON.view = 'menu'; ON.err = ''; }
+            const m = document.getElementById('online-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+            renderOnline();
+        }
+        function closeOnline() {
+            const m = document.getElementById('online-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+
+        function onlineError(e) {
+            const code = (e && e.code) || '';
+            const msg = `${code} ${(e && e.message) || ''}`;
+            const where = e && e.step ? ` (while ${e.step})` : '';
+            console.warn('[online]', e);
+            if (/permission|insufficient/i.test(msg)) return `Not allowed${where}. Make sure you're signed in.`;
+            if (/offline|unavailable|network|Failed to fetch|Importing a module/i.test(msg)) return `Couldn't reach the server${where}. Refresh and try again.`;
+            return (e && e.message) || 'Something went wrong.';
+        }
+
+        async function hostRoom() {
+            if (!window.HTI_COOP) { ON.err = 'Still loading… try again in a second.'; renderOnline(); return; }
+            ON.busy = true; ON.err = ''; renderOnline();
+            try {
+                ON.session = window.HTI_COOP.create({ game: GAME_ID, max: 2, onEvent: onlineEvents });
+                await ON.session.host();
+                ON.view = 'room';
+            } catch (e) {
+                ON.err = onlineError(e); if (ON.session) ON.session.leave(); ON.session = null;
+            }
+            ON.busy = false; renderOnline();
+        }
+
+        async function joinRoom(code) {
+            if (!window.HTI_COOP) { ON.err = 'Still loading… try again in a second.'; renderOnline(); return; }
+            ON.busy = true; ON.err = ''; ON.view = 'joining'; renderOnline();
+            try {
+                ON.session = window.HTI_COOP.create({ game: GAME_ID, max: 2, onEvent: onlineEvents });
+                await ON.session.join(code);
+                ON.view = 'room'; ON.ready = false;
+            } catch (e) {
+                ON.err = onlineError(e); if (ON.session) ON.session.leave(); ON.session = null; ON.view = 'menu';
+            }
+            ON.busy = false; renderOnline();
+        }
+
+        function renderOnline() {
+            const el = document.getElementById('online-body');
+            if (!el) return;
+            const acct = onlineAccount();
+            const err = `<div class="text-rose-400 text-xs min-h-[16px] mt-2">${escapeHtml(ON.err || '')}</div>`;
+            const btn = 'w-full py-2.5 px-4 rounded-xl font-bold text-sm shadow-sm transition-all';
+            if (ON.active && ON.session) {
+                el.innerHTML = `<p class="opacity-90">You're in a match with <b>${escapeHtml(ON.oppName)}</b>.</p>
+                    <button class="${btn} mt-4 text-white bg-rose-600 hover:bg-rose-500" data-on="leave">Leave match</button>`;
+                return;
+            }
+            if (!acct.ok) {
+                el.innerHTML = `<p class="opacity-90 leading-relaxed">Online play is for <b class="text-amber-400">registered players</b>.<br>
+                    ${acct.status === 'loading' ? 'Checking your account…' : 'Sign in or create a free arcade account (username, email and password), then come back here.'}</p>
+                    <button class="${btn} mt-4 btn-gold" data-on="signin">👤 Sign in / Register</button>${err}`;
+                return;
+            }
+            if (ON.view === 'joining' || (ON.busy && ON.view !== 'room')) {
+                el.innerHTML = `<p>Connecting…</p><p class="text-xs opacity-60 mt-1">This can take up to 20 seconds.</p>
+                    <button class="${btn} btn-control mt-4" data-on="cancel">Cancel</button>`;
+                return;
+            }
+            if (ON.view === 'room' && ON.session) {
+                const sess = ON.session, isHost = sess.role === 'host', roster = sess.roster || [];
+                let slots = '';
+                for (let i = 0; i < 2; i++) {
+                    const p = roster[i];
+                    if (!p) { slots += `<div class="slot empty">Waiting for a friend to join…</div>`; continue; }
+                    const isMe = p.uid === (sess.me && sess.me.uid);
+                    slots += `<div class="slot"><span>${p.host ? '👑' : '🎮'}</span><span class="nm">${escapeHtml(p.name)}${isMe ? ' (you)' : ''}</span>` +
+                        (p.host ? '<span class="text-xs opacity-60">HOST</span>' : (p.ready ? '<span class="text-xs font-bold text-emerald-400">READY</span>' : '<span class="text-xs font-bold text-rose-400">NOT READY</span>')) +
+                        (!p.host && p.ping ? `<span class="text-[10px] opacity-60">${p.ping}ms</span>` : '') +
+                        (isHost && !p.host ? `<button class="text-xs px-2 py-0.5 rounded bg-rose-700 text-white" data-kick="${escapeHtml(p.uid)}">✕</button>` : '') + `</div>`;
+                }
+                const actions = isHost
+                    ? `<button class="${btn} btn-gold" data-on="start" ${sess.canStart() ? '' : 'disabled'}>▶ Start match</button>
+                       <div class="text-xs opacity-60 mt-1.5 text-center">${roster.length < 2 ? 'Send the code or invite link to a friend.' : (sess.canStart() ? 'Ready! You play X first; you swap each game.' : 'Waiting for your friend to tap Ready.')}</div>`
+                    : `<button class="${btn} ${ON.ready ? 'btn-control' : 'btn-gold'}" data-on="ready">${ON.ready ? '✓ Ready (tap to undo)' : 'Tap when ready'}</button>
+                       <div class="text-xs opacity-60 mt-1.5 text-center">The host starts the match.</div>`;
+                el.innerHTML = `<div class="text-xs opacity-60 text-center uppercase tracking-wider">Room code</div>
+                    <div class="room-code">${sess.code}</div>
+                    <button class="${btn} btn-control mb-3" data-on="share">📤 Share invite link</button>
+                    ${slots}<div class="mt-3">${actions}</div>${err}
+                    <button class="${btn} mt-2 text-white bg-rose-600 hover:bg-rose-500" data-on="leave">Leave room</button>`;
+                return;
+            }
+            el.innerHTML = `<p class="opacity-90">Play a friend on another device. Signed in as <b class="text-emerald-400">${escapeHtml(acct.name || '')}</b>.</p>
+                <button class="${btn} mt-4 btn-gold" data-on="host" ${ON.busy ? 'disabled' : ''}>👑 Host a room</button>
+                <div class="text-xs opacity-60 mt-5 mb-2 uppercase tracking-wider">Or join with a code</div>
+                <div class="flex gap-2"><input id="online-code" class="code-input" maxlength="5" placeholder="CODE" autocomplete="off" value="${escapeHtml(ON.prefill || '')}">
+                <button class="px-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-sky-500 to-blue-600" data-on="join">Join</button></div>${err}`;
+        }
+
+        function wireOnline() {
+            const body = document.getElementById('online-body');
+            body.addEventListener('click', async (ev) => {
+                const b = ev.target.closest('button');
+                if (!b) return;
+                if (b.dataset.kick && ON.session) { ON.session.kick(b.dataset.kick); return; }
+                const a = b.dataset.on;
+                if (a === 'signin') { if (window.HTI_ACCOUNT) window.HTI_ACCOUNT.openPanel(); }
+                else if (a === 'host') hostRoom();
+                else if (a === 'join') { const v = (document.getElementById('online-code').value || '').trim(); ON.prefill = v; joinRoom(v); }
+                else if (a === 'cancel') { leaveOnline(); renderOnline(); }
+                else if (a === 'leave') { leaveOnline(); renderOnline(); }
+                else if (a === 'ready' && ON.session) { ON.ready = !ON.ready; ON.session.setReady(ON.ready); renderOnline(); }
+                else if (a === 'start' && ON.session && ON.session.canStart()) ON.session.start({ v: 1 });
+                else if (a === 'share' && ON.session) {
+                    const url = `${location.origin}${location.pathname}?room=${ON.session.code}`;
+                    try {
+                        if (navigator.share) await navigator.share({ title: 'Ultimate Tic-Tac-Toe', text: `Play me in Ultimate Tic-Tac-Toe! Room ${ON.session.code}`, url });
+                        else { await navigator.clipboard.writeText(url); toast('Invite link copied!'); }
+                    } catch (e) {}
+                }
+            });
+            body.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter' && ev.target.id === 'online-code') { ON.prefill = ev.target.value; joinRoom(ev.target.value); }
+            });
+            // closing the lobby keeps the room open in the background
+            const modal = document.getElementById('online-modal');
+            document.getElementById('btn-close-online').addEventListener('click', closeOnline);
+            modal.addEventListener('click', (e) => { if (e.target === modal) closeOnline(); });
+            document.getElementById('btn-leave-online').addEventListener('click', () => {
+                if (confirm('Leave the online match?')) leaveOnline();
+            });
+            window.addEventListener('hti:account', () => { if (!document.getElementById('online-modal').classList.contains('hidden')) renderOnline(); });
+            window.addEventListener('hti:coop-ready', renderOnline);
+            // invite links: ?room=CODE opens the lobby with the code filled in
+            const room = new URLSearchParams(location.search).get('room');
+            if (room) { ON.prefill = room.toUpperCase().slice(0, 5); setTimeout(openOnline, 300); }
+        }
+
         // --- Bootstrap Application ---
         window.addEventListener('DOMContentLoaded', () => {
             buildGridDOM();
             initEventListeners();
+            wireOnline();
             renderAll();
         });
     </script>
+    <!-- Arcade accounts + shared online rooms (same as Grove Defender co-op) -->
+    <script type="module" src="./leaderboard.js"></script>
+    <script type="module" src="./account.js"></script>
+    <script type="module" src="./coop.js"></script>
     <!-- Counts plays for the arcade Analytics tab -->
     <script type="module" src="./plays.js"></script>
 </body>
 </html>
-```
