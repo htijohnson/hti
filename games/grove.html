@@ -357,6 +357,11 @@
     let HOLIDAY = holidayPref() === 'on' || (holidayPref() !== 'off' && holidaySeason());
     // newest first; bump GAME_VERSION and add an entry for every update
     const VERSION_NOTES = [
+        { v: '2.1', d: 'Dec 16, 2026', items: [
+            'NEW: Fried Rice Cannon 🍚 unlocks at Survival wave 100. Fire it up and for 10s every bird you tap explodes.',
+            'Crab Pot and Blessing of Pele now work on birds, and birds don\'t get as absurdly tanky late game.',
+            'Birds shake off nets: no more stun locking them (3s immune after a stun).',
+            'Fixed late game crashes from too much on screen at once.'] },
         { v: '2.0', d: 'Dec 12, 2026', items: [
             'HOLIDAY UPDATE 🎄 Snow falls on the grove, palms twinkle with lights, and plenty of crabs (plus General Cluck and the Big Kahuna) wear Santa hats.',
             'NEW for the season: Kanakaloka 🎅 (Hawaiian Santa) lobs presents at several crabs at once. 🐚220, one per player.',
@@ -967,6 +972,19 @@
 
     // power-up icons
     const PW_SPR = {
+        rice: fromRows([
+            '................',
+            '.....yygyy......',
+            '...yyryyyygyy...',
+            '..ygyyyryyyyry..',
+            '.yyyygyyyygyyyy.',
+            '.LLLLLLLLLLLLLL.',
+            '.rrrrrrrrrrrrrr.',
+            '..rrrrrrrrrrrr..',
+            '...rrrrrrrrrr...',
+            '....rrrrrrrr....',
+            '.....LLLLLL.....'
+        ]),
         musubi: fromRows([
             '................',
             '................',
@@ -1194,9 +1212,10 @@
         pineapple: { name: 'PINEAPPLE POWER', short: 'PINEAPPLE', surv: 5, need: 1, aim: false, dur: 15, desc: 'All defender damage +20% for 15s.' },
         pot: { name: 'CRAB POT', short: 'CRAB POT', surv: 10, need: 2, aim: true, dur: 10, radius: 1.5, slow: 0.4, desc: 'Drop a pot that slows crabs nearby 40% for 10s.' },
         poi: { name: 'POI POUNDER', short: 'POI', surv: 15, need: 2, aim: true, radius: 1.1, dmg: 120, desc: 'Drop a giant poi pounder for big damage in a small area.' },
-        pele: { name: 'BLESSING OF PELE', short: 'PELE', surv: 20, need: 3, aim: true, dur: 8, pct: 0.15, desc: 'Lava rocks on a stretch of path burn 15% of crab health per second for 8s.' }
+        pele: { name: 'BLESSING OF PELE', short: 'PELE', surv: 20, need: 3, aim: true, dur: 8, pct: 0.15, desc: 'Lava rocks on a stretch of path burn 15% of crab health per second for 8s.' },
+        rice: { name: 'FRIED RICE CANNON', short: 'RICE', surv: 99, need: 99, aim: false, dur: 10, desc: 'For 10s, every bird you tap blows up. Survival only, unlocks at wave 100.' }
     };
-    const POWER_ORDER = ['musubi', 'pineapple', 'pot', 'poi', 'pele'];
+    const POWER_ORDER = ['musubi', 'pineapple', 'pot', 'poi', 'pele', 'rice'];
     const POWER_CD = 60, POWER_MAX_CHARGES = 2;
 
     const ENEMIES = {
@@ -1806,7 +1825,7 @@
         // survival: steady growth, then compounding after wave 20 so every defense eventually falls
         const waveF = S.island.endless ? (1 + 0.09 * w1 + 0.004 * w1 * w1) * Math.pow(1.035, Math.max(0, w1 - 20)) : 1 + 0.09 * w1;
         const bossEase = S.island.endless && (base.boss || base.mini) ? 0.8 : 1;
-        const hp = Math.round(base.hp * S.island.mult * waveF * NET.hpMult * bossEase);
+        const hp = Math.round(base.hp * S.island.mult * (base.air && S.island.endless ? Math.pow(waveF, 0.75) : waveF) * NET.hpMult * bossEase);
         const e = makeEnemy(type, nextId++, hp, hp, dist);
         S.enemies.push(e);
         if (e.boss || e.mini) {
@@ -1963,6 +1982,7 @@
         return best;
     }
 
+    const MAX_ENEMIES = 150, MAX_FLOATS = 80, MAX_FX = 150;
     function update(dt) {
         S.time += dt;
         if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 20);
@@ -1971,7 +1991,7 @@
 
         S.clock += dt;
         // spawning
-        while (S.queue.length && S.queue[0].at <= S.clock) spawnEnemy(S.queue.shift().type);
+        while (S.queue.length && S.queue[0].at <= S.clock && S.enemies.length < MAX_ENEMIES) spawnEnemy(S.queue.shift().type);
 
         for (const e of S.enemies) { e.auraSlow = 0; e.held = false; }
 
@@ -2095,7 +2115,8 @@
             if (e.boss) bossAlive = true;
             e.flash = Math.max(0, e.flash - dt);
             e.burn = Math.max(0, e.burn - dt);
-            if (e.stunT > 0) e.stunT -= dt;
+            if (e.stunT > 0) { e.stunT -= dt; if (e.air && e.stunT <= 0) e.stunImm = 3; }
+            else if (e.stunImm > 0) e.stunImm -= dt;
             if (e.slowT > 0) e.slowT -= dt;
             if (e.charmT > 0) {
                 e.charmT -= dt;
@@ -2228,7 +2249,7 @@
         audio.init();
         const p = S.pw && S.pw[k];
         if (!p) return;
-        if (!p.unlocked) { audio.play('error'); toast(S.island.endless ? `🔒 ${POWERS[k].name} unlocks after wave ${POWERS[k].surv}` : `🔒 Beat Island ${POWERS[k].need - 1} to unlock ${POWERS[k].name}`); return; }
+        if (!p.unlocked) { audio.play('error'); toast(k === 'rice' && !S.island.endless ? '🔒 FRIED RICE CANNON unlocks at wave 100 in Survival' : S.island.endless ? `🔒 ${POWERS[k].name} unlocks ${k === 'rice' ? 'at wave 100' : `after wave ${POWERS[k].surv}`}` : `🔒 Beat Island ${POWERS[k].need - 1} to unlock ${POWERS[k].name}`); return; }
         if (S.aiming === k) { S.aiming = null; refreshPowerBar(); toast('Cancelled'); return; }
         if (!canUsePower(k) || S.screen !== 'play') {
             audio.play('error');
@@ -2266,6 +2287,13 @@
             for (const t of S.towers) for (let i = 0; i < 4; i++) addPart(t.x, t.y - 4, k === 'musubi' ? '#f4f4f4' : '#f7d038', 40);
             return true;
         }
+        if (k === 'rice') {
+            spendPower(uid, k);
+            S.buffs.rice = POWERS.rice.dur;
+            audio.play('boom');
+            showBanner(POWERS.rice.name, 'TAP THE BIRDS!');
+            return true;
+        }
         x = +x || 0; y = +y || 0;
         const c = Math.floor(x / T), r = Math.floor(y / T);
         if (k === 'pele') {
@@ -2288,6 +2316,22 @@
         }
         refreshPowerBar();
         return true;
+    }
+
+    // Fried Rice Cannon: blow up the birds under the tap
+    const riceHit = (e, x, y) => e.air && !e.dead && e.dist >= 0 && (e.x - x) ** 2 + (e.y - 8 - y) ** 2 <= 18 * 18;
+    function riceBlast(uid, x, y) {
+        if (!(S.buffs.rice > 0) || S.over) return;
+        let n = 0;
+        for (const e of S.enemies) {
+            if (!riceHit(e, x, y)) continue;
+            e.lastBy = uid; kill(e); n++;
+            if (n <= 6) {
+                fx({ kind: 'boom', x: e.x, y: e.y - 6, r: 14, life: 0.4 });
+                for (let i = 0; i < 10; i++) addPart(e.x, e.y - 6, i % 3 ? '#fff7d6' : '#3fa34d', 90);
+            }
+        }
+        if (n) { addFloat(x, y - 16, 'FRIED!', '#fcd34d'); S.shake = Math.max(S.shake, 4); audio.play('boom'); }
     }
 
     function spendPower(uid, k) {
@@ -2314,6 +2358,7 @@
                 else if (ownsTower(t, uid) && TARGET_MODES.includes(d.v)) t.target = d.v;
             } else if (a === 'wave') startNextWave();
             else if (a === 'power') usePower(uid, String(d.k), d.x, d.y);
+            else if (a === 'rice') riceBlast(uid, +d.x || 0, +d.y || 0);
             else if (a === 'claim') claimPine(uid, d.id);
             else if (a === 'hero') commandHero(uid, d);
             else if (a === 'unlocks') { if (S.island.endless) return; const p = pwOf(uid); for (const k of POWER_ORDER) p[k].unlocked = (d.n | 0) >= POWERS[k].need; }
@@ -2339,7 +2384,7 @@
         for (const z of S.zones) {
             z.t -= dt;
             for (const e of S.enemies) {
-                if (e.dead || e.air || e.dist < 0) continue;
+                if (e.dead || e.dist < 0 || (e.air && z.kind === 'puddle')) continue;
                 if (z.kind === 'puddle') {
                     if ((e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= z.r * z.r) { e.burn = 0.25; hurt(e, z.dps * dt, { pierce: true, quiet: true, by: z.by }); }
                 } else if (z.kind === 'pot') {
@@ -2583,7 +2628,7 @@
                 const amt = e.boss ? p.slow * 0.6 : p.slow;
                 if (e.slowT <= 0 || amt >= e.slowAmt) e.slowAmt = amt;
                 e.slowT = Math.max(e.slowT, p.slowT);
-                if (p.freeze && !e.boss) { e.stunT = Math.max(e.stunT, p.freeze); addFloat(e.x, e.y - 12, 'FROZEN!', '#bfdbfe'); }
+                if (p.freeze && !e.boss && !(e.air && (e.stunT > 0 || e.stunImm > 0))) { e.stunT = Math.max(e.stunT, p.freeze); addFloat(e.x, e.y - 12, 'FROZEN!', '#bfdbfe'); }
                 for (let i = 0; i < 5; i++) addPart(p.x, p.y, '#ffffff', 30);
                 audio.play('hit');
             }
@@ -2604,7 +2649,7 @@
                 if (e.dead || (e.x - p.x) ** 2 + (e.y - p.y) ** 2 > R * R) continue;
                 hurt(e, p.dmg, { by: p.by });
                 if (e.boss) { e.slowT = p.stun; e.slowAmt = 0.5; }
-                else e.stunT = Math.max(e.stunT, p.stun);
+                else if (!(e.air && (e.stunT > 0 || e.stunImm > 0))) e.stunT = Math.max(e.stunT, p.stun);
             }
         } else if (p.kind === 'lavab') {
             S.zones.push({ kind: 'puddle', x: p.tx, y: p.ty, r: p.r * T, dps: p.dps, t: p.life, max: p.life, by: p.by });
@@ -2630,8 +2675,8 @@
         const a = Math.random() * Math.PI * 2, v = spd * (0.4 + Math.random() * 0.6);
         S.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - spd * 0.4, color, life: 0.4 + Math.random() * 0.3 });
     }
-    function addFloat(x, y, text, color) { rec(['f', Math.round(x), Math.round(y), text, color]); S.floats.push({ x, y, text, color, life: 1 }); }
-    function fx(o) { rec(['x', o]); S.fx.push(o); }
+    function addFloat(x, y, text, color) { if (S.floats.length >= MAX_FLOATS) return; rec(['f', Math.round(x), Math.round(y), text, color]); S.floats.push({ x, y, text, color, life: 1 }); }
+    function fx(o) { if (S.fx.length >= MAX_FX) return; rec(['x', o]); S.fx.push(o); }
 
     function updateFx(dt) {
         for (const p of S.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt; p.life -= dt; }
@@ -3072,7 +3117,7 @@
         for (const f of S.floats) drawText(ctx, f.text, f.x, f.y, f.color);
         // active buff timers
         let by = 36;
-        for (const k of ['musubi', 'pineapple']) {
+        for (const k of ['musubi', 'pineapple', 'rice']) {
             if (S.screen === 'play' && S.buffs && S.buffs[k] > 0) {
                 ctx.drawImage(PW_SPR[k], 2, by - 4);
                 drawText(ctx, `${Math.ceil(S.buffs[k])}`, 22, by + 2, '#fcd34d', OUT, 'left');
@@ -3193,7 +3238,7 @@
             if (!p) continue;
             b.classList.toggle('locked', !p.unlocked);
             b.classList.toggle('aiming', S.aiming === k);
-            b.querySelector('.chg').textContent = p.unlocked ? (p.charges > 0 ? `x${p.charges}` : '') : (S.island && S.island.endless ? `W${POWERS[k].surv}` : '🔒');
+            b.querySelector('.chg').textContent = p.unlocked ? (p.charges > 0 ? `x${p.charges}` : '') : (S.island && S.island.endless ? `W${k === 'rice' ? 100 : POWERS[k].surv}` : '🔒');
         }
         refreshPowerBarTimers(true);
     }
@@ -3214,7 +3259,7 @@
             b.classList.toggle('active', buff);
             b.querySelector('.cdv').style.height = p.cd > 0 ? `${(p.cd / POWER_CD) * 100}%` : '0';
             b.querySelector('.cdt').textContent = p.cd > 0 ? `${Math.ceil(p.cd)}` : '';
-            b.querySelector('.chg').textContent = p.unlocked ? (p.charges > 0 ? `x${p.charges}` : '') : (S.island && S.island.endless ? `W${POWERS[k].surv}` : '🔒');
+            b.querySelector('.chg').textContent = p.unlocked ? (p.charges > 0 ? `x${p.charges}` : '') : (S.island && S.island.endless ? `W${k === 'rice' ? 100 : POWERS[k].surv}` : '🔒');
         }
     }
 
@@ -3332,7 +3377,7 @@
             const e = ENEMIES[k]; h += `<div class="hrow"><img src="${ICONS[k]}"><div><b>${e.name.toUpperCase()}</b><br>${e.desc}</div></div>`;
         }
         h += '<h4>POWER-UPS</h4>Clear a wave to earn a charge for each power-up you have unlocked (hold up to 2). After you use one, it recharges for 60 seconds.<br><br>';
-        for (const k of POWER_ORDER) { const d = POWERS[k]; h += `<div class="hrow"><img src="${PICONS[k]}"><div><b>${d.name}</b>${d.need > 1 ? ` · unlocks after Island ${d.need - 1}` : ''}<br>${d.desc}</div></div>`; }
+        for (const k of POWER_ORDER) { const d = POWERS[k]; h += `<div class="hrow"><img src="${PICONS[k]}"><div><b>${d.name}</b>${d.need > 1 && d.need < 99 ? ` · unlocks after Island ${d.need - 1}` : ''}<br>${d.desc}</div></div>`; }
         h += '<h4>HOLIDAYS 🎄</h4>From Dec 1 to Jan 6 the grove gets snow, twinkling palm lights, Santa-hatted crabs and three seasonal defenders: Kanakaloka, the Snowman and the Elf. Turn it on or off from the title screen.';
         h += '<h4>COUPLE BONUS 💕</h4>Coconut Eddie and Masha are a couple. When Eddie is within 3 tiles of a Masha he punches 15% harder and heals twice as fast, and she plays 15% faster with charms lasting 1.5s longer.';
         h += '<h4>SURVIVAL</h4>Pick ♾ SURVIVAL on the island list (or in a co-op lobby). Waves never stop: the next one rolls in 8s after you clear a wave, or 25s after the last crab appears. Crabs get tougher every wave, bosses arrive every 10 waves, and after wave 30 they come in pairs and trios. Power-ups unlock as you survive: Musubi after wave 2, Pineapple after 5, Crab Pot after 10, Poi Pounder after 15 and Pele after 20. How far can you get?';
@@ -3803,6 +3848,7 @@
             return;
         }
         if (S.aiming) { aimPower(mx, my); return; }
+        if (S.buffs.rice > 0 && S.enemies.some((e) => riceHit(e, mx, my))) { act('rice', { x: Math.round(mx), y: Math.round(my) }); return; }
         // tap a pineapple to claim it
         const pine = S.pines.find((p) => (p.x - mx) ** 2 + (p.y - 4 - my) ** 2 <= 12 * 12);
         if (pine) { act('claim', { id: pine.id }); return; }
