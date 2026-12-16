@@ -1,270 +1,580 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HTi Control Room</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTi Remote Compressor Control</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
   <style>
     :root {
-      --bg-dark: #121417;
-      --panel-bg: #1c2026;
-      --panel-border: #323843;
-      --accent-green: #00ff66;
-      --accent-red: #ff3333;
-      --accent-amber: #ffaa00;
-      --text-main: #d0d7de;
+      --bg: #121417;
+      --panel: #1c2026;
+      --card: #08090a;
+      --border: #323843;
+      --text: #d0d7de;
+      --muted: #8b949e;
+      --green: #00ff66;
+      --red: #ff3333;
+      --amber: #ffaa00;
+      --blue: #63b3ed;
     }
 
+    * { box-sizing: border-box; }
+
     body {
-      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-      background-color: var(--bg-dark);
-      color: var(--text-main);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      margin: 0;
       display: flex;
       justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      margin: 0;
-      padding: 15px;
-      box-sizing: border-box;
     }
 
     .panel {
-      background: var(--panel-bg);
-      border: 2px solid var(--panel-border);
-      border-radius: 12px;
-      padding: 30px 20px;
       width: 100%;
-      max-width: 420px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.05);
-      position: relative;
+      max-width: 540px;
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
     }
 
-    .panel-header {
-      border-bottom: 2px solid var(--panel-border);
-      padding-bottom: 15px;
-      margin-bottom: 20px;
+    h1 {
+      color: #fff;
+      font-size: 20px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin: 0 0 4px 0;
       text-align: center;
     }
 
-    .panel-header h1 {
-      font-size: 22px;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      color: #ffffff;
-      margin: 0;
-    }
-
-    .panel-header .subtext {
-      font-size: 11px;
-      letter-spacing: 1.5px;
+    .sub {
       color: #6e7681;
-      text-transform: uppercase;
-      margin-top: 4px;
-    }
-
-    .broker-box {
-      margin-bottom: 18px;
-      text-align: left;
-    }
-
-    .broker-box label {
-      display: block;
-      font-size: 10px;
+      font-size: 11px;
       letter-spacing: 1px;
       text-transform: uppercase;
-      color: #8b949e;
-      margin-bottom: 5px;
+      text-align: center;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
     }
 
-    select {
-      background: #08090a;
-      border: 1px solid var(--panel-border);
-      color: var(--text-main);
-      padding: 10px 12px;
-      font-size: 13px;
-      border-radius: 6px;
-      width: 100%;
-      outline: none;
-      font-family: monospace;
-      box-sizing: border-box;
-      cursor: pointer;
+    .broker-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
     }
 
-    select:focus {
-      border-color: var(--accent-green);
-    }
-
-    .readout-box {
-      background: #08090a;
+    .broker-pill {
+      background: var(--card);
       border: 1px solid #2d333b;
       border-radius: 6px;
-      padding: 15px;
-      margin-bottom: 15px;
-      text-align: center;
-      box-shadow: inset 0 0 10px rgba(0,0,0,0.9);
-    }
-
-    .readout-label {
+      padding: 8px 10px;
       font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: #8b949e;
-      margin-bottom: 6px;
-    }
-
-    .status {
-      font-family: 'Courier New', Courier, monospace;
-      font-weight: bold;
-      font-size: 24px;
-      color: var(--accent-amber);
-      text-shadow: 0 0 8px rgba(255, 170, 0, 0.4);
-    }
-
-    .status.on {
-      color: var(--accent-green);
-      text-shadow: 0 0 10px rgba(0, 255, 102, 0.5);
-    }
-
-    .status.off {
-      color: #6e7681;
-      text-shadow: none;
-    }
-
-    #systemMessage {
-      min-height: 38px;
-      font-size: 12px;
-      font-weight: bold;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-      color: var(--accent-red);
-      margin-bottom: 20px;
       display: flex;
       align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 0 10px;
+      justify-content: space-between;
+      font-family: monospace;
     }
 
-    .input-box {
-      margin-bottom: 20px;
-      text-align: left;
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #484f58;
+      display: inline-block;
+      margin-right: 6px;
+    }
+    .dot.connected { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .dot.connecting { background: var(--amber); }
+    .dot.error { background: var(--red); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
     }
 
-    .input-box label {
-      display: block;
-      font-size: 11px;
-      letter-spacing: 1px;
+    .card {
+      background: var(--card);
+      border: 1px solid #2d333b;
+      border-radius: 6px;
+      padding: 12px 14px;
+    }
+
+    .lbl {
+      font-size: 10px;
       text-transform: uppercase;
-      color: #8b949e;
-      margin-bottom: 6px;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .val {
+      font-family: monospace;
+      font-size: 17px;
+      font-weight: bold;
+    }
+
+    .on { color: var(--green); }
+    .off { color: #6e7681; }
+    .warn { color: var(--amber); }
+    .err { color: var(--red); }
+    .info { color: var(--blue); }
+
+    .alert {
+      background: #2d1a1a;
+      border: 1px solid var(--red);
+      color: var(--amber);
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 14px;
+      display: none;
     }
 
     input[type="password"] {
-      background: #08090a;
-      border: 1px solid var(--panel-border);
-      color: var(--text-main);
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: #fff;
       padding: 12px;
-      font-size: 16px;
+      font-size: 15px;
       border-radius: 6px;
       width: 100%;
-      outline: none;
-      font-family: monospace;
-      box-sizing: border-box;
       text-align: center;
+      font-family: monospace;
+      margin-bottom: 12px;
+      outline: none;
     }
-
     input[type="password"]:focus {
-      border-color: var(--accent-green);
-    }
-
-    .controls {
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
+      border-color: var(--blue);
     }
 
     .btn {
-      padding: 16px;
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: 1.5px;
+      display: block;
+      width: 100%;
+      padding: 14px;
+      font-size: 14px;
+      font-weight: bold;
+      letter-spacing: 1px;
       text-transform: uppercase;
-      border: none;
       border-radius: 6px;
       cursor: pointer;
-      transition: all 0.15s ease;
-      box-shadow: 0 4px 0 rgba(0,0,0,0.5);
+      margin-bottom: 10px;
+      text-align: center;
+      transition: opacity 0.15s, transform 0.05s;
     }
-
-    .btn:active {
-      transform: translateY(2px);
-      box-shadow: 0 2px 0 rgba(0,0,0,0.5);
-    }
+    .btn:active { transform: scale(0.99); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn-on {
       background: #1a4d2e;
-      color: var(--accent-green);
-      border: 1px solid var(--accent-green);
-    }
-
-    .btn-on:hover {
-      background: #22663d;
-      box-shadow: 0 0 12px rgba(0, 255, 102, 0.3);
+      color: var(--green);
+      border: 1px solid var(--green);
     }
 
     .btn-off {
       background: #4d1a1a;
-      color: var(--accent-red);
-      border: 1px solid var(--accent-red);
-    }
-
-    .btn-off:hover {
-      background: #662222;
-      box-shadow: 0 0 12px rgba(255, 51, 51, 0.3);
-    }
-
-    .bypass-panel {
-      margin-top: 30px;
-      border-top: 1px dashed var(--panel-border);
-      padding-top: 20px;
+      color: var(--red);
+      border: 1px solid var(--red);
     }
 
     .btn-bypass {
       background: #322500;
-      color: var(--accent-amber);
-      border: 1px solid var(--accent-amber);
-      padding: 10px 14px;
+      color: var(--amber);
+      border: 1px solid var(--amber);
       font-size: 12px;
-      font-weight: bold;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      border-radius: 4px;
-      cursor: pointer;
-      width: 100%;
+      padding: 10px;
     }
 
-    .btn-bypass:hover {
-      background: #4d3800;
-      box-shadow: 0 0 8px rgba(255, 170, 0, 0.3);
+    .ota-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .btn-ota {
+      background: #1e293b;
+      color: var(--blue);
+      border: 1px solid #3182ce;
+      font-size: 12px;
+      padding: 10px;
+      margin-bottom: 0;
+    }
+
+    .term-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      margin-bottom: 6px;
+    }
+
+    .term-btn {
+      background: #21262d;
+      color: var(--muted);
+      border: 1px solid #30363d;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 10px;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+    .term-btn:hover { color: #fff; border-color: var(--muted); }
+
+    #terminal {
+      background: #050607;
+      border: 1px solid #2d333b;
+      border-radius: 6px;
+      padding: 10px;
+      height: 170px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #9da7b3;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
   </style>
 </head>
 <body>
 
-  <div class="panel">
-    <div class="panel-header">
-      <h1>HTi Control Room</h1>
-      <div class="subtext">120V Compressor Interface</div>
-    </div>
+<div class="panel">
+  <h1>HTi Compressor Control</h1>
+  <div class="sub">Dual-Broker Remote MQTT Telemetry</div>
 
-    <!-- MQTT Broker Selector -->
-    <div class="broker-box">
-      <label for="brokerSelect">MQTT Server</label>
-      <select id="brokerSelect" onchange="switchBroker()">
-        <option value="hivemq" selected>HiveMQ Cloud (Primary)</option>
-        <option value="emqx">EMQX Cloud (Secondary)</option>
-      </select>
+  <!-- Broker Connection Status -->
+  <div class="broker-bar">
+    <div class="broker-pill">
+      <span><span id="dot-emqx" class="dot connecting"></span>EMQX (Primary)</span>
+      <span id="txt-emqx" class="warn">INIT</span>
     </div>
+    <div class="broker-pill">
+      <span><span id="dot-hive" class="dot connecting"></span>HiveMQ (Backup)</span>
+      <span id="txt-hive" class="warn">INIT</span>
+    </div>
+  </div>
 
-    <!-- System Status Box (Wi-Fi Connection Status)
+  <!-- Device & Relay Telemetry -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="lbl">Compressor Relay (GPIO 4)</div>
+      <div id="relay-val" class="val off">UNKNOWN</div>
+    </div>
+    <div class="card">
+      <div class="lbl">Device / Wi-Fi Link</div>
+      <div id="wifi-val" class="val off">OFFLINE</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="lbl">Interlock / System Status</div>
+      <div id="sys-val" class="val on">WAITING...</div>
+    </div>
+    <div class="card">
+      <div class="lbl">Firmware & OTA</div>
+      <div id="ver-val" class="val info">v---</div>
+    </div>
+  </div>
+
+  <!-- Alert Banner -->
+  <div id="alert-box" class="alert"></div>
+
+  <!-- Operator Controls -->
+  <input type="password" id="op-key" placeholder="ENTER OPERATOR KEY" autocomplete="off" />
+
+  <button class="btn btn-on" onclick="sendRelayCmd('ON')">Start Compressor</button>
+  <button class="btn btn-off" onclick="sendRelayCmd('OFF')">Stop Compressor</button>
+  <button class="btn btn-bypass" onclick="sendRelayCmd('BYPASS')">Toggle Test Mode (Bypass Interlocks)</button>
+
+  <!-- OTA Controls -->
+  <div class="ota-row">
+    <button class="btn btn-ota" onclick="triggerOTA()">Trigger GitHub OTA</button>
+    <button class="btn btn-ota" onclick="reconnectBrokers()">Reconnect Brokers</button>
+  </div>
+
+  <!-- Live Event Log -->
+  <div class="term-hdr">
+    <span class="lbl" style="margin:0;">MQTT Event Stream</span>
+    <button class="term-btn" onclick="clearLog()">Clear</button>
+  </div>
+  <div id="terminal"></div>
+</div>
+
+<script>
+  // ==========================================
+  // BROKER & TOPIC CONFIGURATION
+  // ==========================================
+  const BROKERS = {
+    emqx: {
+      name: "EMQX",
+      host: "w41a38d3.ala.us-east-1.emqxsl.com",
+      port: 8084, // EMQX Cloud WSS WebSocket port
+      user: "hticompressor",
+      pass: "hti123",
+      client: null,
+      connected: false
+    },
+    hive: {
+      name: "HiveMQ",
+      host: "91edf0b43131429b9a2d60d852310ada.s1.eu.hivemq.cloud",
+      port: 8884, // HiveMQ Cloud WSS WebSocket port
+      user: "hticompressor",
+      pass: "90694link",
+      client: null,
+      connected: false
+    }
+  };
+
+  const TOPICS = {
+    WIFI_STATUS:   "esp32/wifi/status",
+    RELAY_STATUS:  "esp32/relay/status",
+    GPIO4_STATUS:  "esp32/gpio4/status",
+    RELAY_CONTROL: "esp32/relay/control",
+    OTA_CMD:       "esp32/ota/cmd",
+    OTA_STATUS:    "esp32/ota/status",
+    VERSION:       "esp32/version"
+  };
+
+  let firmwareVersion = "---";
+  let otaState = "";
+
+  // ==========================================
+  // LOGGING & UI HELPERS
+  // ==========================================
+  function log(msg) {
+    const term = document.getElementById("terminal");
+    const now = new Date().toLocaleTimeString("en-US", { hour12: false });
+    term.textContent += `[${now}] ${msg}\n`;
+    term.scrollTop = term.scrollHeight;
+  }
+
+  function clearLog() {
+    document.getElementById("terminal").textContent = "";
+    log("Console cleared.");
+  }
+
+  function showAlert(msg) {
+    const box = document.getElementById("alert-box");
+    if (!msg) {
+      box.style.display = "none";
+      return;
+    }
+    box.textContent = msg;
+    box.style.display = "block";
+  }
+
+  function setBrokerUI(key, state, label) {
+    const dot = document.getElementById(`dot-${key}`);
+    const txt = document.getElementById(`txt-${key}`);
+    dot.className = `dot ${state}`;
+    txt.textContent = label;
+    txt.className = state === "connected" ? "on" : (state === "connecting" ? "warn" : "err");
+  }
+
+  function updateVersionUI() {
+    const el = document.getElementById("ver-val");
+    el.textContent = otaState ? `v${firmwareVersion} (${otaState})` : `v${firmwareVersion}`;
+  }
+
+  // ==========================================
+  // MQTT MESSAGE HANDLER
+  // ==========================================
+  function handleIncomingMessage(brokerName, topic, payload) {
+    const val = payload.trim();
+    log(`[${brokerName}] ${topic} -> ${val}`);
+
+    switch (topic) {
+      case TOPICS.GPIO4_STATUS: {
+        const el = document.getElementById("relay-val");
+        if (val === "ON") {
+          el.textContent = "RUNNING (ON)";
+          el.className = "val on";
+        } else {
+          el.textContent = "STOPPED (OFF)";
+          el.className = "val off";
+        }
+        break;
+      }
+
+      case TOPICS.WIFI_STATUS: {
+        const el = document.getElementById("wifi-val");
+        if (val.toUpperCase().includes("ONLINE") || val.toUpperCase().includes("CONNECTED") || val === "1") {
+          el.textContent = val.toUpperCase();
+          el.className = "val on";
+        } else {
+          el.textContent = val.toUpperCase();
+          el.className = "val err";
+        }
+        break;
+      }
+
+      case TOPICS.RELAY_STATUS: {
+        const el = document.getElementById("sys-val");
+        if (val === "OK") {
+          el.textContent = "READY (OK)";
+          el.className = "val on";
+          showAlert(null);
+        } else if (val === "LOCKED_OUT") {
+          el.textContent = "LOCKED OUT (30M)";
+          el.className = "val err";
+          showAlert("CRITICAL: RAPID CYCLING LOCKOUT ENGAGED (30 MINUTES)");
+        } else if (val === "DELAY") {
+          el.textContent = "COOLDOWN (10S)";
+          el.className = "val warn";
+          showAlert("INTERLOCK: 10-SECOND COOLDOWN IN EFFECT");
+        } else if (val === "AUTH_FAILED") {
+          el.textContent = "AUTH FAILED";
+          el.className = "val err";
+          showAlert("ACCESS DENIED: INVALID OPERATOR KEY");
+        } else {
+          el.textContent = val;
+          el.className = "val warn";
+        }
+        break;
+      }
+
+      case TOPICS.VERSION: {
+        firmwareVersion = val.replace(/^v/i, "");
+        updateVersionUI();
+        break;
+      }
+
+      case TOPICS.OTA_STATUS: {
+        otaState = val;
+        updateVersionUI();
+        if (val.startsWith("ota_failed") || val === "ota_flash_error") {
+          showAlert(`OTA ERROR: ${val}`);
+        } else if (val === "ota_success_rebooting") {
+          showAlert("OTA COMPLETE: ESP32 REBOOTING...");
+        }
+        break;
+      }
+    }
+  }
+
+  // ==========================================
+  // MQTT CONNECTION MANAGER
+  // ==========================================
+  function connectBroker(key) {
+    const cfg = BROKERS[key];
+    if (cfg.client && cfg.connected) {
+      try { cfg.client.disconnect(); } catch (e) {}
+    }
+
+    setBrokerUI(key, "connecting", "CONN...");
+    const clientId = `hti_web_${key}_${Math.random().toString(16).substring(2, 8)}`;
+    const client = new Paho.MQTT.Client(cfg.host, cfg.port, "/mqtt", clientId);
+    cfg.client = client;
+
+    client.onConnectionLost = (responseObject) => {
+      cfg.connected = false;
+      setBrokerUI(key, "error", "OFFLINE");
+      log(`[${cfg.name}] Disconnected: ${responseObject.errorMessage || "Connection lost"}`);
+    };
+
+    client.onMessageArrived = (message) => {
+      handleIncomingMessage(cfg.name, message.destinationName, message.payloadString);
+    };
+
+    client.connect({
+      useSSL: true,
+      userName: cfg.user,
+      password: cfg.pass,
+      timeout: 8,
+      keepAliveInterval: 30,
+      onSuccess: () => {
+        cfg.connected = true;
+        setBrokerUI(key, "connected", "ONLINE");
+        log(`[${cfg.name}] Connected via WSS (${cfg.host}:${cfg.port})`);
+
+        // Subscribe to all device status topics
+        client.subscribe(TOPICS.WIFI_STATUS);
+        client.subscribe(TOPICS.RELAY_STATUS);
+        client.subscribe(TOPICS.GPIO4_STATUS);
+        client.subscribe(TOPICS.OTA_STATUS);
+        client.subscribe(TOPICS.VERSION);
+      },
+      onFailure: (err) => {
+        cfg.connected = false;
+        setBrokerUI(key, "error", "FAILED");
+        log(`[${cfg.name}] Connection failed: ${err.errorMessage}`);
+      }
+    });
+  }
+
+  function reconnectBrokers() {
+    log("Reconnecting to EMQX & HiveMQ brokers...");
+    connectBroker("emqx");
+    connectBroker("hive");
+  }
+
+  // ==========================================
+  // PUBLISH COMMANDS (PRIMARY + FAILOVER)
+  // ==========================================
+  function publishCommand(topic, payloadStr) {
+    // Send to primary EMQX if connected; fallback to HiveMQ if EMQX is down
+    // (Avoids sending duplicate commands simultaneously when both are online)
+    let sent = false;
+
+    if (BROKERS.emqx.connected) {
+      const msg = new Paho.MQTT.Message(payloadStr);
+      msg.destinationName = topic;
+      BROKERS.emqx.client.send(msg);
+      log(`[TX -> EMQX] ${topic}: ${topic === TOPICS.RELAY_CONTROL ? "PASS:****:" + payloadStr.split(":")[2] : payloadStr}`);
+      sent = true;
+    } else if (BROKERS.hive.connected) {
+      const msg = new Paho.MQTT.Message(payloadStr);
+      msg.destinationName = topic;
+      BROKERS.hive.client.send(msg);
+      log(`[TX -> HiveMQ] ${topic}: ${topic === TOPICS.RELAY_CONTROL ? "PASS:****:" + payloadStr.split(":")[2] : payloadStr}`);
+      sent = true;
+    }
+
+    if (!sent) {
+      showAlert("NO BROKER CONNECTED: CANNOT SEND COMMAND");
+      log("[ERROR] Command aborted — neither EMQX nor HiveMQ is connected.");
+    }
+  }
+
+  function sendRelayCmd(action) {
+    const pass = document.getElementById("op-key").value.trim();
+    if (!pass) {
+      showAlert("ENTER OPERATOR KEY FIRST");
+      document.getElementById("op-key").focus();
+      return;
+    }
+    showAlert(null);
+    publishCommand(TOPICS.RELAY_CONTROL, `PASS:${pass}:${action}`);
+  }
+
+  function triggerOTA() {
+    const pass = document.getElementById("op-key").value.trim();
+    if (!pass) {
+      showAlert("ENTER OPERATOR KEY TO AUTHORIZE OTA");
+      document.getElementById("op-key").focus();
+      return;
+    }
+    if (!confirm("Trigger GitHub encrypted OTA firmware update on the ESP32?")) return;
+    publishCommand(TOPICS.OTA_CMD, "UPDATE");
+  }
+
+  // Initialize connections on page load
+  window.addEventListener("DOMContentLoaded", () => {
+    connectBroker("emqx");
+    connectBroker("hive");
+  });
+</script>
+</body>
+</html>
