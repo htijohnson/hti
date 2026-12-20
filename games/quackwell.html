@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#12343b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Quackwell General</title>
-<meta name="claude:search" content="Quackwell General is a hospital management tycoon game for phones held in landscape. Play through six hospitals in a campaign, each adding a new treatment room and silly made-up ailment, earning up to three stars per level, then run an endless hospital. Build rooms, diagnose and cure patients, manage cash, reputation, wages and messes. Polished hand-drawn cartoon art with an original duck doctor, voices and an online leaderboard.">
+<meta name="claude:search" content="Quackwell General is a hospital management tycoon game for phones held in landscape. Play through nine hospitals in a campaign, each adding a new treatment room and silly made-up ailment, with expandable land, lab tests and multi-step cures, earning up to three stars per level, then run an endless hospital. Build rooms, diagnose and cure patients, manage cash, reputation, wages and messes. Polished hand-drawn cartoon art with an original duck doctor, voices and an online leaderboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -122,7 +122,7 @@ input{user-select:text;-webkit-user-select:text;font:inherit;font-size:16px;padd
 <div class="ov" id="title">
   <canvas id="logo" width="300" height="300"></canvas>
   <h1>Quackwell General</h1>
-  <p>Six silly hospitals. One very qualified duck. Build rooms, cure ridiculous ailments and earn three stars in every town.</p>
+  <p>Nine silly hospitals. One very qualified duck. Buy land, build rooms, cure ridiculous ailments and earn three stars in every town.</p>
   <div class="row">
     <button class="btn big" id="playBtn">Play</button>
     <button class="btn sec hidden" id="resumeBtn">Resume</button>
@@ -201,17 +201,26 @@ const RT={
   dimmer:  {name:'Dimmer Lab',  w:3,h:2,cost:3200,wage:140,time:6,  floor:'#fff1bf',wall:'#f1cf5a'},
   thaw:    {name:'Thaw Booth',  w:2,h:2,cost:3800,wage:150,time:6,  floor:'#ffe0cc',wall:'#f5a26c'},
   flip:    {name:'Flip Room',   w:3,h:3,cost:5000,wage:180,time:7,  floor:'#d3f5ea',wall:'#73d6b6'},
+  lab:     {name:'Sniffer Lab', w:2,h:2,cost:2200,wage:110,time:4,floor:'#e0f7fa',wall:'#4dd0e1',fee:80},
+  squish:  {name:'Squish Studio',w:2,h:2,cost:4200,wage:150,time:6,floor:'#f9fbe7',wall:'#c0ca33'},
+  static:  {name:'Static Salon', w:2,h:2,cost:4600,wage:160,time:6,floor:'#fff3e0',wall:'#ffb74d'},
+  ward:    {name:'Snooze Ward',  w:3,h:2,cost:3600,wage:170,time:9,cap:3,floor:'#e8eaf6',wall:'#9fa8da'},
+  tickle:  {name:'Tickle Tent',  w:3,h:2,cost:5200,wage:170,time:7,floor:'#fce4ec',wall:'#f06292'},
   bench:   {name:'Bench',       w:1,h:1,cost:60,  wage:0,  deco:true},
   janitor: {name:'Janitor',     w:1,h:1,cost:400, wage:50, deco:true},
 };
 const DZ={
-  hic: {name:'Echo Hiccups',  room:'pills',   fee:250},
-  pox: {name:'Polka-Dot Pox', room:'pills',   fee:300},
-  nood:{name:'Noodle Knees',  room:'unnoodle',fee:600},
-  kaz: {name:'Kazoo Throat',  room:'kazoo',   fee:700},
-  glow:{name:'Glow Nose',     room:'dimmer',  fee:850},
-  frz: {name:'Brain Freeze',  room:'thaw',    fee:950},
-  back:{name:'Backwards Walk',room:'flip',    fee:1200},
+  hic: {name:'Echo Hiccups',  room:'pills',   plan:['pills'],fee:250},
+  pox: {name:'Polka-Dot Pox', room:'pills',   plan:['pills'],fee:300},
+  nood:{name:'Noodle Knees',  room:'unnoodle',plan:['unnoodle'],fee:600},
+  kaz: {name:'Kazoo Throat',  room:'kazoo',   plan:['kazoo'],fee:700},
+  glow:{name:'Glow Nose',     room:'dimmer',  plan:['dimmer'],fee:850},
+  frz: {name:'Brain Freeze',  room:'thaw',    plan:['thaw'],fee:950},
+  back:{name:'Backwards Walk',room:'flip',    plan:['flip'],fee:1200},
+  bub: {name:'Bubble Burps',  room:'pills',   plan:['lab','pills'],lab:1,fee:900},
+  jelly:{name:'Jelly Belly',  room:'squish',  plan:['lab','squish'],lab:1,fee:1500},
+  stat:{name:'Static Hair',   room:'static',  plan:['lab','static'],lab:1,fee:1600},
+  tick:{name:'Tickle Fever',  room:'tickle',  plan:['tickle','ward'],fee:2000},
 };
 const INFO={
   desk:'Every patient checks in here first. Build it close to the entrance, and add a second desk when the line gets long.',
@@ -224,11 +233,18 @@ const INFO={
   flip:'Spins Backwards Walk patients around until they face the right way.',
   bench:'A comfy seat for waiting patients. Each bench makes everyone a little more patient, up to 8 benches.',
   janitor:'A janitor who mops up one mess every 5 seconds, keeping your reputation squeaky clean.',
+  lab:'Tricky cases come here after the checkup. Sniffy the Sniffer finds out exactly what is wrong. Earns $80 for each test.',
+  squish:'Squishes Jelly Belly patients back to a normal, non-wobbly shape.',
+  static:'Smooths down Static Hair with a big friendly spark.',
+  ward:'Three cozy beds for patients who need a good lie-down after treatment. Treats three patients at once.',
+  tickle:'Tickles the fever right out of Tickle Fever patients, then they rest in the Snooze Ward.',
   plant:"A potted plant. It makes the hospital cheerful, but you can't build on top of it.",
   pillar:'A stone pillar that holds up the roof. Build your rooms around it.',
 };
 const DZINFO={hic:'Hiccups that echo! Hic... hic... hic.',pox:'Bright red polka dots all over.',nood:'Legs as floppy as cooked spaghetti.',
-  kaz:'Every word comes out as a buzzy kazoo sound.',glow:'A nose that glows like a night-light.',frz:'A head so cold it grew an ice cube.',back:'Can only walk backwards. Watch out for walls!'};
+  kaz:'Every word comes out as a buzzy kazoo sound.',glow:'A nose that glows like a night-light.',frz:'A head so cold it grew an ice cube.',back:'Can only walk backwards. Watch out for walls!',
+  bub:'Every burp comes out as a bubble. Needs a Sniffer Lab test first.',jelly:'A belly that wobbles like jelly. Needs a Sniffer Lab test first.',
+  stat:'Hair that stands straight up and crackles. Needs a Sniffer Lab test first.',tick:'Giggles that will not stop! Treat in the Tickle Tent, then rest in the Snooze Ward.'};
 const BASE=['desk','checkup','pills','bench'];
 // obstacles: [col,row,'plant'|'pillar']
 const LEVELS=[
@@ -250,15 +266,27 @@ const LEVELS=[
   {name:'Topsy Town',blurb:'People are walking backwards into everything. Build the Flip Room and run the busiest hospital yet.',
    cols:22,rows:11,cash:11000,days:11,target:78,rep:75,bank:13000,rooms:[...BASE,'unnoodle','kazoo','dimmer','thaw','flip','janitor'],dz:{hic:2,pox:2,nood:2,kaz:3,glow:3,frz:3,back:4},spawn:3.8,pat:1.15,mess:1.2,newRoom:'flip',
    obst:[[6,2,'pillar'],[6,8,'pillar'],[11,0,'plant'],[16,2,'pillar'],[16,8,'pillar'],[21,0,'plant'],[21,10,'plant']]},
-  {name:'Grand Quackwell',endless:true,blurb:'Every room, every ailment, no day limit. How big a score can you build before the money runs out?',
-   cols:22,rows:11,cash:12000,days:0,target:0,rooms:Object.keys(RT),dz:{hic:3,pox:3,nood:3,kaz:3,glow:3,frz:3,back:3},spawn:4,pat:1.1,mess:1.1,newRoom:null,
-   obst:[[11,0,'plant'],[21,0,'plant'],[21,10,'plant']]},
+  {name:'Jelly Junction',blurb:'Bellies are wobbling all over town! Tricky cases need a Sniffer Lab test, then a trip to the Squish Studio.',
+   cols:24,rows:11,cash:14000,days:12,target:92,rep:75,bank:16000,rooms:[...BASE,'lab','unnoodle','kazoo','dimmer','thaw','flip','squish','janitor'],dz:{hic:2,pox:2,nood:2,kaz:2,glow:2,frz:2,back:2,jelly:4,bub:3},spawn:3.6,pat:1.15,mess:1.2,newRoom:'squish',
+   obst:[[8,2,'pillar'],[8,8,'pillar'],[14,2,'pillar'],[14,8,'pillar'],[11,0,'plant'],[23,0,'plant'],[23,10,'plant']]},
+  {name:'Static Springs',blurb:'Hair is standing on end and sparks are flying. Open the Static Salon and keep the Sniffer Lab humming.',
+   cols:24,rows:12,cash:16000,days:13,target:108,rep:78,bank:19000,rooms:[...BASE,'lab','unnoodle','kazoo','dimmer','thaw','flip','squish','static','janitor'],dz:{hic:1,pox:1,nood:2,kaz:2,glow:2,frz:2,back:2,jelly:3,bub:3,stat:4},spawn:3.4,pat:1.2,mess:1.25,newRoom:'static',
+   obst:[[7,3,'pillar'],[7,8,'pillar'],[13,3,'pillar'],[13,8,'pillar'],[19,3,'pillar'],[19,8,'pillar'],[10,0,'plant'],[23,0,'plant'],[23,11,'plant']]},
+  {name:'Tickle Bay',blurb:'The giggles will not stop! Tickle the fever away in the Tickle Tent, then let patients rest in the Snooze Ward.',
+   cols:24,rows:12,cash:18000,days:14,target:128,rep:80,bank:23000,rooms:[...BASE,'lab','unnoodle','kazoo','dimmer','thaw','flip','squish','static','ward','tickle','janitor'],dz:{hic:1,pox:1,nood:2,kaz:2,glow:2,frz:2,back:2,jelly:2,bub:2,stat:3,tick:5},spawn:3.2,pat:1.25,mess:1.3,newRoom:'tickle',
+   obst:[[6,2,'pillar'],[6,9,'pillar'],[12,3,'pillar'],[12,8,'pillar'],[18,2,'pillar'],[18,9,'pillar'],[9,0,'plant'],[23,0,'plant'],[23,11,'plant']]},
+  {name:'Grand Quackwell',endless:true,blurb:'Every room, every ailment, no day limit. Buy land, build wards and labs, and see how big a score you can build before the money runs out.',
+   cols:24,rows:12,cash:15000,days:0,target:0,rooms:Object.keys(RT),dz:{hic:3,pox:3,nood:3,kaz:3,glow:3,frz:3,back:3,bub:3,jelly:3,stat:3,tick:3},spawn:3.8,pat:1.1,mess:1.1,newRoom:null,
+   obst:[[11,0,'plant'],[23,0,'plant'],[23,11,'plant']]}
 ];
 const ENDLESS_GOALS=[
   {t:'cure 40 patients',f:s=>s.cured>=40},
   {t:'cure 100 with 75+ reputation',f:s=>s.cured>=100&&s.rep>=75},
   {t:'bank $40,000 and cure 200',f:s=>s.cash>=40000&&s.cured>=200},
+  {t:'own every lot and cure 300',f:s=>s.own.n>=6&&s.cured>=300},
 ];
+const NCAMP=9; // campaign hospitals; Endless follows
+const allCamp=()=>{for(let i=0;i<NCAMP;i++){const b=PROG.best[i];if(!(b&&b.stars>0)) return false;}return true;};
 const SHIRTS=['#e76f51','#2a9d8f','#e9c46a','#457b9d','#9b5de5','#f15bb5','#00a6d6','#7cb518','#ff924c','#d1495b'];
 const PANTS=['#3d405b','#264653','#5e548e','#6b4f3f','#2b2d42','#386641'];
 const SKIN=['#f6cfa5','#e8b88a','#c68642','#8d5524','#ffdfc4','#a86b3c'];
@@ -267,6 +295,7 @@ const HAIR=['#2b1d0e','#6b3e1f','#c58b3a','#e8c06a','#1c1c1c','#9b9b9b','#b5562b
 /* ===================== state ===================== */
 let LV=null, LI=0, COLS=14, ROWS=8, ENT={c:0,r:4}, RESERVED=new Set();
 let S=null, occ=[], blocked=[], patients=[], floats=[], speed=1, buildType=null, ghost=null, selRoom=null, selPat=null, running=false;
+let VC0=0, VR0=0, snapView=true; const tgt={T:32,OX:0,OY:0,VC0:0,VR0:0};
 let T=32, OX=0, OY=0, DPR=1, spawnT=2, nextId=1, audio=null, last=0, now=0;
 let g=null; // current drawing context
 const cv=$('c'), cx=cv.getContext('2d'); g=cx;
@@ -276,14 +305,28 @@ function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 const fmt=n=>(n<0?'-$':'$')+Math.abs(Math.round(n)).toLocaleString();
 let PROG={unlocked:1,best:{}};
 try{const p=JSON.parse(lsGet('quackwell_progress')||'null'); if(p&&p.best) PROG=p;}catch(e){}
+if(PROG.v!==2){ // hospital list grew: Endless moved from slot 6 to slot 9
+  if(PROG.best[6]){PROG.best[9]=PROG.best[6];delete PROG.best[6];}
+  PROG.v=2;
+  try{const r=JSON.parse(lsGet('quackwell_run')||'null');if(r&&r.li===6&&r.v!==2){r.li=9;r.v=2;lsSet('quackwell_run',JSON.stringify(r));}}catch(e){}
+  lsSet('quackwell_progress',JSON.stringify(PROG));
+}
 function saveProg(){lsSet('quackwell_progress',JSON.stringify(PROG));}
 function campaignTotal(){return Object.values(PROG.best).reduce((a,b)=>a+(b.score||0),0);}
 function totalStars(){return Object.values(PROG.best).reduce((a,b)=>a+(b.stars||0),0);}
 
+/* owned land: columns 0..c-1, rows r0..r1. Everything else is a lot for sale. */
+function startOwn(li){
+  const L=LEVELS[li], oc=Math.min(L.cols,Math.max(8,Math.round(L.cols*.65))), orows=Math.min(L.rows,Math.max(5,Math.round(L.rows*.7))), er=Math.floor(L.rows/2);
+  const r0=Math.max(0,Math.min(L.rows-orows,er-Math.floor(orows/2)));
+  return {c:oc,r0,r1:r0+orows-1,n:0};
+}
+const ownNow=()=>(S&&S.li===LI&&S.own)?S.own:startOwn(LI);
+const owned=(c,r)=>{const o=S.own;return c>=0&&c<o.c&&r>=o.r0&&r<=o.r1;};
 function newState(li){
   const L=LEVELS[li];
   return {li,cash:L.cash,rep:50,day:1,dayT:0,cured:0,goal:0,rooms:[],messes:[],hint:li===0?0:9,lost:0,
-    voRed:0,voLow:0,voMess:0,half:false,done:false};
+    voRed:0,voLow:0,voMess:0,half:false,done:false,own:startOwn(li),v:2};
 }
 function setupLevel(li){
   LI=li; LV=LEVELS[li]; COLS=LV.cols; ROWS=LV.rows; ENT={c:0,r:Math.floor(ROWS/2)};
@@ -293,7 +336,8 @@ function setupLevel(li){
   resize();
 }
 function rebuildOcc(){
-  occ=Array.from({length:ROWS},(_,r)=>blocked[r].map(b=>b?-2:null));
+  const o=S.own;
+  occ=Array.from({length:ROWS},(_,r)=>blocked[r].map((b,c)=>(c>=o.c||r<o.r0||r>o.r1)?-3:b?-2:null));
   for(const rm of S.rooms) for(let y=0;y<rm.h;y++) for(let x=0;x<rm.w;x++) occ[rm.r+y][rm.c+x]=rm.id;
 }
 function saveRun(){
@@ -305,7 +349,8 @@ function loadRun(){
   try{
     const o=JSON.parse(lsGet('quackwell_run')||'null'); if(!o||o.li==null||!LEVELS[o.li]) return false;
     setupLevel(o.li); S=Object.assign(newState(o.li),o);
-    S.rooms.forEach(r=>{r.queue=[];r.cur=null;r.t=0;r.jt=0;});
+    S.rooms.forEach(r=>{r.queue=[];r.cur=null;r.t=0;r.jt=0;r.slots=[];});
+    {const o=S.own;for(const r of S.rooms){o.c=Math.min(COLS,Math.max(o.c,r.c+r.w));o.r0=Math.min(o.r0,r.r);o.r1=Math.max(o.r1,r.r+r.h-1);}}
     nextId=S.rooms.reduce((m,r)=>Math.max(m,r.id),0)+1; return true;
   }catch(e){return false;}
 }
@@ -316,11 +361,14 @@ function resize(){
   DPR=Math.min(window.devicePixelRatio||1,2);
   const W=innerWidth,H=innerHeight;
   cv.width=W*DPR; cv.height=H*DPR; cv.style.width=W+'px'; cv.style.height=H+'px';
+  const o=ownNow(), vc1=Math.min(COLS,o.c+(o.c<COLS?1:0)), top=o.r0>0?1:0, bot=o.r1<ROWS-1?1:0, total=(o.r1-o.r0+1)+top+bot+WALL;
   const availH=H-HUD_H-BAR_H-10, availW=W-16;
-  T=Math.floor(Math.min(availW/COLS,availH/(ROWS+WALL)));
-  OX=Math.floor((W-T*COLS)/2); OY=HUD_H+5+Math.floor((availH-T*(ROWS+WALL))/2)+Math.round(T*WALL);
+  tgt.T=Math.max(12,Math.min(64,Math.floor(Math.min(availW/vc1,availH/total))));
+  tgt.VC0=0; tgt.VR0=o.r0;
+  tgt.OX=Math.floor((W-tgt.T*vc1)/2);
+  tgt.OY=HUD_H+5+Math.floor((availH-tgt.T*total)/2)+Math.round(tgt.T*(WALL+top));
 }
-addEventListener('resize',resize);
+addEventListener('resize',()=>{resize();snapView=true;});
 
 /* ===================== grid ===================== */
 const inB=(c,r)=>c>=0&&r>=0&&c<COLS&&r<ROWS;
@@ -372,7 +420,8 @@ function nearestFree(c,r){
 }
 function place(type,c,r){
   const d=RT[type], chk=canPlace(type,c,r);
-  if(!chk){toast("Can't build there. Keep a path to every door.");beep(180,.12);return false;}
+  if(!chk){let off=false;for(let y=r;y<r+d.h;y++) for(let x=c;x<c+d.w;x++) if(inB(x,y)&&!owned(x,y)) off=true;
+    toast(off?'That land is for sale. Tap Expand to buy it.':"Can't build there. Keep a path to every door.");beep(180,.12);return false;}
   if(S.cash<d.cost){toast('Not enough cash');beep(180,.12);return false;}
   S.cash-=d.cost;
   const room={id:nextId++,type,c,r,w:d.w,h:d.h,door:chk.door,level:1,served:0,queue:[],cur:null,t:0,jt:0,born:now};
@@ -398,6 +447,7 @@ function sell(room){
   S.cash+=Math.round(RT[room.type].cost*.5);
   for(const p of room.queue){p.room=null;p.state='seek';}
   if(room.cur){const p=room.cur;p.room=null;p.state='seek';p.x=room.door.c+.5;p.y=room.door.r+.5;}
+  for(const sl of (room.slots||[])){const p=sl.p;if(p!==room.cur){p.room=null;p.state='seek';p.x=room.door.c+.5;p.y=room.door.r+.5;}}
   S.rooms=S.rooms.filter(r=>r!==room); rebuildOcc();
   patients.forEach(p=>{if(p.path&&p.path.length) repath(p);});
   closePanel(); beep(300,.08);
@@ -412,7 +462,7 @@ function pickDz(){
 }
 function spawn(){
   const dz=pickDz();
-  patients.push({id:nextId++,x:ENT.c+.3,y:ENT.r+.5,path:[],plan:['desk','checkup',DZ[dz].room],step:0,dz,known:false,
+  patients.push({id:nextId++,x:ENT.c+.3,y:ENT.r+.5,path:[],plan:['desk','checkup',...DZ[dz].plan],step:0,dz,known:false,
     state:'seek',patience:100,room:null,arrived:false,
     shirt:SHIRTS[Math.random()*SHIRTS.length|0],pants:PANTS[Math.random()*PANTS.length|0],skin:SKIN[Math.random()*SKIN.length|0],
     hair:HAIR[Math.random()*HAIR.length|0],hs:Math.random()*5|0,ph:Math.random()*6,face:1,blinkT:Math.random()*4,idleT:0});
@@ -479,8 +529,11 @@ function moveAlong(p,dt){
   return true;
 }
 const SPOTS={ // patient spot while being treated, as fractions of room size
-  desk:[.3,.95],checkup:[.3,.55],pills:[.35,.82],unnoodle:[.45,.6],kazoo:[.35,.75],dimmer:[.3,.65],thaw:[.5,.62],flip:[.5,.55]
+  desk:[.3,.95],checkup:[.3,.55],pills:[.35,.82],unnoodle:[.45,.6],kazoo:[.35,.75],dimmer:[.3,.65],thaw:[.5,.62],flip:[.5,.55],
+  lab:[.35,.74],squish:[.38,.72],static:[.4,.74],tickle:[.35,.72]
 };
+const WARD_SPOTS=[[.19,.74],[.5,.74],[.81,.74]];
+function seatPatient(room,p,i){const s=room.type==='ward'?WARD_SPOTS[i]:SPOTS[room.type];p.x=room.c+room.w*s[0];p.y=room.r+room.h*s[1];p.face=1;}
 function updateRoom(room,dt){
   const d=RT[room.type];
   if(room.type==='janitor'){
@@ -491,26 +544,51 @@ function updateRoom(room,dt){
     return;
   }
   if(d.deco) return;
-  if(!room.cur){
-    const p=room.queue.find(q=>q.arrived);
-    if(p){room.queue=room.queue.filter(q=>q!==p);room.cur=p;room.t=0;p.state='served';
-      const s=SPOTS[room.type]; p.x=room.c+room.w*s[0]; p.y=room.r+room.h*s[1]; p.face=1;}
+  const spd=1+.35*(room.level-1);
+  if(d.cap){ // ward: several beds treat patients at the same time
+    room.slots=room.slots||[];
+    while(room.slots.length<d.cap){
+      const p=room.queue.find(q=>q.arrived); if(!p) break;
+      room.queue=room.queue.filter(q=>q!==p);
+      let i=0; while(room.slots.some(sl=>sl.i===i)) i++;
+      room.slots.push({p,t:0,i}); p.state='served'; seatPatient(room,p,i);
+    }
+    for(const sl of room.slots) sl.t+=dt*spd;
+    room.cur=room.slots.length?room.slots[0].p:null;
+    room.t=room.slots.reduce((m,sl)=>Math.max(m,sl.t),0);
+    for(const sl of room.slots.filter(sl=>sl.t>=d.time)){room.slots=room.slots.filter(x=>x!==sl);finishTreat(room,sl.p);}
     return;
   }
-  room.t+=dt*(1+.35*(room.level-1));
-  if(room.t>=d.time){
-    const p=room.cur; room.cur=null; room.served++;
-    p.x=room.door.c+.5;p.y=room.door.r+.55;p.room=null;p.step++;
-    if(room.type==='checkup'){p.known=true;earn(d.fee,p);
-      const r=Math.random(); if(r<.35) say('pat_'+p.dz,{tag:'diag',cd:12}); else if(r<.6) say('doc_diag',{tag:'diag',cd:12});}
-    if(p.step>=p.plan.length){
-      earn(DZ[p.dz].fee,p);S.cured++;S.rep=Math.min(100,S.rep+1.5);
-      p.state='exit';p.cured=true;repath(p);beep(880,.08);setTimeout(()=>beep(1175,.1),80);
-      for(let i=0;i<8;i++) floats.push({x:p.x,y:p.y-.5,spark:1,vx:(Math.random()-.5)*2.5,vy:-Math.random()*2,life:.9});
-      say(Math.random()<.5?'doc_cure':'pat_cured',{tag:'cure',cd:8});
-      hintCheck();
-    } else p.state='seek';
+  if(!room.cur){
+    const p=room.queue.find(q=>q.arrived);
+    if(p){room.queue=room.queue.filter(q=>q!==p);room.cur=p;room.t=0;p.state='served';seatPatient(room,p,0);}
+    return;
   }
+  room.t+=dt*spd;
+  if(room.t>=d.time){const p=room.cur;room.cur=null;finishTreat(room,p);}
+}
+function finishTreat(room,p){
+  const d=RT[room.type], dz=DZ[p.dz];
+  room.served++;
+  p.x=room.door.c+.5;p.y=room.door.r+.55;p.room=null;p.step++;
+  if(room.type==='checkup'){
+    if(!dz.lab) p.known=true;
+    earn(d.fee,p);
+    const r=Math.random();
+    if(dz.lab){if(r<.4) say('doc_diag',{tag:'diag',cd:12});}
+    else if(r<.35) say('pat_'+p.dz,{tag:'diag',cd:12}); else if(r<.6) say('doc_diag',{tag:'diag',cd:12});
+  }
+  if(room.type==='lab'){
+    p.known=true;earn(d.fee,p);
+    say(Math.random()<.5?'pat_'+p.dz:'doc_diag',{tag:'diag',cd:12});
+  }
+  if(p.step>=p.plan.length){
+    earn(dz.fee,p);S.cured++;S.rep=Math.min(100,S.rep+1.5);
+    p.state='exit';p.cured=true;repath(p);beep(880,.08);setTimeout(()=>beep(1175,.1),80);
+    for(let i=0;i<8;i++) floats.push({x:p.x,y:p.y-.5,spark:1,vx:(Math.random()-.5)*2.5,vy:-Math.random()*2,life:.9});
+    say(Math.random()<.5?'doc_cure':'pat_cured',{tag:'cure',cd:8});
+    hintCheck();
+  } else p.state='seek';
 }
 function earn(n,p){S.cash+=n;floats.push({x:p.x,y:p.y-.9,t:'+'+fmt(n),col:'#9ff0c9',life:1.2});}
 
@@ -545,6 +623,9 @@ function update(dt){
 }
 function frame(ts){
   const dt=Math.min(.05,(ts-last)/1000||0); last=ts; now=ts/1000;
+  if(snapView){T=tgt.T;OX=tgt.OX;OY=tgt.OY;VC0=tgt.VC0;VR0=tgt.VR0;snapView=false;}
+  else{const k=1-Math.exp(-dt*9);T+=(tgt.T-T)*k;OX+=(tgt.OX-OX)*k;OY+=(tgt.OY-OY)*k;VC0+=(tgt.VC0-VC0)*k;VR0+=(tgt.VR0-VR0)*k;
+    if(Math.abs(tgt.T-T)<.05&&Math.abs(tgt.OX-OX)<.5&&Math.abs(tgt.OY-OY)<.5&&Math.abs(tgt.VR0-VR0)<.01){T=tgt.T;OX=tgt.OX;OY=tgt.OY;VC0=tgt.VC0;VR0=tgt.VR0;}}
   if(running&&speed>0) for(let i=0;i<speed;i++) update(dt);
   for(const f of floats){f.life-=dt;if(f.dust||f.spark){f.x+=(f.vx||0)*dt;f.y+=(f.vy||-.3)*dt;}else f.y-=dt*.8;}
   floats=floats.filter(f=>f.life>0);
@@ -560,7 +641,7 @@ function ell(x,y,rx,ry,c){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7)
 function shade(hex,a){let n=parseInt(hex.slice(1),16),r=n>>16,gg=n>>8&255,b=n&255;
   const f=a<0?0:255,t=Math.abs(a);r=Math.round(r+(f-r)*t);gg=Math.round(gg+(f-gg)*t);b=Math.round(b+(f-b)*t);
   return '#'+((1<<24)|(r<<16)|(gg<<8)|b).toString(16).slice(1);}
-const px=c=>OX+c*T, py=r=>OY+r*T;
+const px=c=>OX+(c-VC0)*T, py=r=>OY+(r-VR0)*T;
 const FONT=s=>`600 ${s}px Fredoka,system-ui,sans-serif`;
 
 /* person: feet at (x,y); u = size unit (T/20) */
@@ -593,6 +674,8 @@ function drawPerson(x,y,u,o){
     if(o.steth){g.strokeStyle='#37474f';g.lineWidth=.45*u;g.beginPath();g.arc(0,-8.2*u,1.6*u,.2,Math.PI-.2);g.stroke();circ(1.2*u,-6.4*u,.5*u,'#90a4ae');}
   } else { g.fillStyle='rgba(255,255,255,.18)';rr(-2.5*u,-9.6*u,5*u,1.4*u,1.4*u);g.fill(); }
   if(o.pox) for(const [a,b] of [[-1.5,-8],[1.2,-6.5],[-.4,-5.5],[1.6,-8.7]]) circ(a*u,b*u,.4*u,'#e53935');
+  if(o.jelly){g.globalAlpha=.85;ell(0,-6.6*u+Math.sin(now*7+o.ph)*.35*u,3.1*u,2.4*u,'#ff80ab');g.globalAlpha=1;
+    g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.ellipse(-1*u,-7.4*u,.7*u,.4*u,-.5,0,7);g.fill();}
   // head
   const hy=-12.3*u, skin=o.frz?shade(o.skin,.35):o.skin;
   circ(0,hy,3.2*u,skin);
@@ -608,6 +691,9 @@ function drawPerson(x,y,u,o){
     case 9: fillRR(-3.3*u,hy-3.6*u,6.6*u,2.2*u,1*u,o.capColor||'#4fb3a9');break; // cap
   }
   if(o.hs===4){g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.ellipse(-1*u,hy-2*u,1*u,.5*u,-.4,0,7);g.fill();}
+  if(o.stat){g.strokeStyle='#4fc3f7';g.lineWidth=.45*u;g.lineCap='round';
+    for(let i=-3;i<=3;i++){g.beginPath();g.moveTo(i*.8*u,hy-2.8*u);g.lineTo(i*1.1*u+Math.sin(now*20+i)*.3*u,hy-(5.2+Math.abs(i%2)*1.2)*u);g.stroke();}
+    if(Math.sin(now*9+o.ph)>.3){g.strokeStyle='#fff36b';g.lineWidth=.3*u;g.beginPath();g.moveTo(-3.6*u,hy-4*u);g.lineTo(-4.4*u,hy-4.8*u);g.lineTo(-3.8*u,hy-5.2*u);g.stroke();}}
   // face (turned to facing side)
   const fx=f*.5*u;
   if(o.blink){g.strokeStyle='#2a2a2a';g.lineWidth=.35*u;g.beginPath();g.moveTo(-1.6*u+fx,hy);g.lineTo(-.6*u+fx,hy);g.moveTo(.6*u+fx,hy);g.lineTo(1.6*u+fx,hy);g.stroke();}
@@ -668,7 +754,7 @@ function drawDuck(x,y,u,o={}){
 function drawStaff(type,x,y,u,busy){
   if(type==='checkup'){drawDuck(x,y,u,{face:-1,bob:busy?Math.sin(now*6)*.4*u:0,wave:busy});return;}
   const look={desk:['#4fb3a9','#2f7f78'],pills:['#7cb518','#4c7a10'],unnoodle:['#f15bb5','#a83a7d'],kazoo:['#9b5de5','#6a3ab0'],
-    dimmer:['#f4a261','#b86b2a'],thaw:['#e76f51','#9b3e27'],flip:['#2a9d8f','#1d6b62']}[type]||['#4fb3a9','#2f7f78'];
+    dimmer:['#f4a261','#b86b2a'],thaw:['#e76f51','#9b3e27'],flip:['#2a9d8f','#1d6b62'],lab:['#26c6da','#00838f'],squish:['#c0ca33','#827717'],static:['#ffb74d','#e65100'],ward:['#9fa8da','#3949ab'],tickle:['#f06292','#ad1457']}[type]||['#4fb3a9','#2f7f78'];
   drawPerson(x,y,u,{coat:type!=='desk',shirt:look[0],pants:look[1],skin:'#e8b88a',hair:'#3b2614',hs:type==='desk'?9:type==='pills'?2:3,
     capColor:look[0],face:-1,mood:'happy',steth:type!=='desk',headMirror:false,walking:false,ph:0,blink:Math.sin(now*1.7+x)>.97});
 }
@@ -792,6 +878,49 @@ function furniture(type,x,y,w,h,ts,u,st){
       fillRR(cxw-ts*.12,cyw+R,ts*.24,h*.15,ts*.04,'#455a64');
       drawStaff('flip',x+w*.86,y+h*.92,u,busy);
       break;}
+    case 'lab':{
+      fillRR(x+w*.06,y+h*.5,w*.56,h*.2,ts*.05,'#78909c');fillRR(x+w*.06,y+h*.46,w*.56,h*.1,ts*.04,'#cfd8dc');
+      fillRR(x+w*.12,y+h*.24,w*.1,h*.24,ts*.03,'#37474f');fillRR(x+w*.08,y+h*.2,w*.18,h*.07,ts*.03,'#546e7a');circ(x+w*.17,y+h*.42,ts*.05,'#b0bec5');
+      const bc=['#80deea','#ce93d8','#a5d6a7'];
+      for(let i=0;i<3;i++){const bx=x+w*(.34+i*.1),by=y+h*.3;fillRR(bx,by,w*.07,h*.18,ts*.02,'rgba(255,255,255,.75)');fillRR(bx+1,by+h*.08,w*.07-2,h*.1,ts*.02,bc[i]);
+        if(busy) circ(bx+w*.035,by+h*.06-((now*1.5+i*.3)%1)*h*.12,ts*.03,'rgba(255,255,255,.9)');}
+      fillRR(x+w*.66,y+h*.2,w*.26,h*.34,ts*.06,'#00acc1');circ(x+w*.79,y+h*.3,ts*.08,'#e0f7fa');
+      g.strokeStyle='#00838f';g.lineWidth=ts*.06;g.lineCap='round';g.beginPath();g.moveTo(x+w*.79,y+h*.54);g.quadraticCurveTo(x+w*.7,y+h*.7+(busy?Math.sin(now*8)*ts*.05:0),x+w*.62,y+h*.68);g.stroke();
+      if(busy){g.fillStyle='#006064';g.font=FONT(ts*.22);g.textAlign='center';g.fillText('sniff',x+w*.79,y+h*.16);}
+      drawStaff('lab',x+w*.8,y+h*.93,u,busy);
+      break;}
+    case 'ward':{
+      g.strokeStyle='#9fa8da';g.lineWidth=ts*.04;g.beginPath();g.moveTo(x+w*.04,y+h*.4);g.lineTo(x+w*.96,y+h*.4);g.stroke();
+      for(let i=0;i<3;i++){const bx=x+w*(.06+i*.31),bwd=w*.26;
+        fillRR(bx,y+h*.52,bwd,h*.34,ts*.06,'#c5cae9');fillRR(bx,y+h*.46,bwd,h*.14,ts*.05,'#ffffff');fillRR(bx+bwd*.06,y+h*.48,bwd*.3,h*.1,ts*.04,'#ffe0b2');
+        fillRR(bx,y+h*.64,bwd,h*.22,ts*.05,['#80cbc4','#f48fb1','#ffcc80'][i]);}
+      if(busy){g.fillStyle='#5c6bc0';g.font=FONT(ts*.26);g.textAlign='center';const t=now%1;g.globalAlpha=1-t;g.fillText('z',x+w*.5+t*ts*.3,y+h*.34-t*ts*.25);g.globalAlpha=1;}
+      drawStaff('ward',x+w*.5,y+h*.42,u*.9,busy);
+      break;}
+    case 'squish':{
+      fillRR(x+w*.12,y+h*.72,w*.5,h*.13,ts*.05,'#9e9d24');
+      const sq=busy?Math.sin(now*6)*.5+.5:0;
+      g.strokeStyle='#827717';g.lineWidth=ts*.05;g.beginPath();g.moveTo(x+w*.37,y+h*.1);g.lineTo(x+w*.37,y+h*.2+sq*h*.16);g.stroke();
+      fillRR(x+w*.14,y+h*.2+sq*h*.16,w*.46,h*.1,ts*.04,'#827717');
+      ell(x+w*.37,y+h*.62,w*.2*(1+sq*.3),h*.1*(1-sq*.3)+ts*.05,'#f06292');ell(x+w*.31,y+h*.58,ts*.08,ts*.04,'rgba(255,255,255,.6)');
+      drawStaff('squish',x+w*.82,y+h*.92,u,busy);
+      break;}
+    case 'static':{
+      fillRR(x+w*.14,y+h*.5,w*.14,h*.36,ts*.04,'#8d6e63');circ(x+w*.21,y+h*.4,ts*.2,'#b0bec5');circ(x+w*.17,y+h*.35,ts*.06,'rgba(255,255,255,.7)');
+      if(busy){g.strokeStyle='#fff36b';g.lineWidth=ts*.04;for(let i=0;i<3;i++){const a=now*7+i*2.1;g.beginPath();g.moveTo(x+w*.21,y+h*.4);g.lineTo(x+w*.21+Math.cos(a)*ts*.3,y+h*.4+Math.sin(a)*ts*.25);g.lineTo(x+w*.21+Math.cos(a)*ts*.45,y+h*.4+Math.sin(a)*ts*.38);g.stroke();}}
+      fillRR(x+w*.54,y+h*.26,w*.3,h*.28,ts*.05,'#eceff1');circ(x+w*.69,y+h*.4,ts*.12,'#90a4ae');
+      drawStaff('static',x+w*.8,y+h*.93,u,busy);
+      break;}
+    case 'tickle':{
+      g.fillStyle='#f48fb1';g.beginPath();g.moveTo(x+w*.1,y+h*.84);g.lineTo(x+w*.3,y+h*.2);g.lineTo(x+w*.5,y+h*.84);g.closePath();g.fill();
+      g.fillStyle='#fff';g.beginPath();g.moveTo(x+w*.22,y+h*.84);g.lineTo(x+w*.3,y+h*.2);g.lineTo(x+w*.38,y+h*.84);g.closePath();g.fill();
+      g.fillStyle='#ffc94a';g.beginPath();g.moveTo(x+w*.3,y+h*.2);g.lineTo(x+w*.3,y+h*.08);g.lineTo(x+w*.38,y+h*.12);g.fill();
+      const fa=busy?Math.sin(now*9)*.5:0;
+      g.save();g.translate(x+w*.66,y+h*.82);g.rotate(-.6+fa);g.strokeStyle='#8d6e63';g.lineWidth=ts*.05;g.lineCap='round';g.beginPath();g.moveTo(0,0);g.lineTo(0,-h*.38);g.stroke();
+      ell(0,-h*.46,ts*.1,h*.12,'#f8bbd0');ell(0,-h*.48,ts*.05,h*.08,'#fff');g.restore();
+      if(busy){g.fillStyle='#ad1457';g.font=FONT(ts*.22);g.textAlign='center';g.fillText('hee hee!',x+w*.5,y+h*.12+Math.sin(now*10)*ts*.03);}
+      drawStaff('tickle',x+w*.88,y+h*.93,u,busy);
+      break;}
   }
 }
 function drawObstacle(k,c,r){
@@ -809,31 +938,51 @@ function drawObstacle(k,c,r){
 }
 
 /* ===================== scene ===================== */
+function fenceH(xa,xb,y){g.strokeStyle='#d7b98e';g.lineWidth=Math.max(2,T*.07);g.beginPath();g.moveTo(xa,y);g.lineTo(xb,y);g.stroke();
+  for(let x=xa;x<=xb+1;x+=T*.5) fillRR(x-T*.04,y-T*.12,T*.08,T*.24,2,'#b98a5a');}
+function fenceV(x,ya,yb){g.strokeStyle='#d7b98e';g.lineWidth=Math.max(2,T*.07);g.beginPath();g.moveTo(x,ya);g.lineTo(x,yb);g.stroke();
+  for(let y=ya;y<=yb+1;y+=T*.5) fillRR(x-T*.12,y-T*.04,T*.24,T*.08,2,'#b98a5a');}
+function lotSign(cx,cy,cost){
+  const w=T*1.5,h=T*.62;
+  g.strokeStyle='#8d6e63';g.lineWidth=Math.max(2,T*.07);g.beginPath();g.moveTo(cx,cy+h*.5);g.lineTo(cx,cy+h*.5+T*.25);g.stroke();
+  fillRR(cx-w/2,cy-h/2,w,h,T*.1,'#fff6e5');g.strokeStyle='#8d6e63';g.lineWidth=2;rr(cx-w/2,cy-h/2,w,h,T*.1);g.stroke();
+  g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle='#c0392b';g.font=FONT(Math.max(8,T*.2));g.fillText('FOR SALE',cx,cy-h*.18);
+  g.fillStyle='#12343b';g.font=FONT(Math.max(8,T*.24));g.fillText(fmt(cost),cx,cy+h*.2);
+}
 function draw(){
   g=cx; cx.setTransform(DPR,0,0,DPR,0,0);
   cx.fillStyle='#0d262c';cx.fillRect(0,0,innerWidth,innerHeight);
   if(!S||!LV) return;
-  const W=T*COLS,H=T*ROWS,bw=T*WALL;
+  const o=S.own, bw=T*WALL, x0=px(0), x1=px(o.c), y0=py(o.r0), y1=py(o.r1+1), W=x1-x0, H=y1-y0;
+  // land around the hospital
+  g.fillStyle='#65a461';g.fillRect(0,HUD_H,innerWidth,innerHeight-HUD_H);
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ if(c<o.c&&r>=o.r0&&r<=o.r1) continue; g.fillStyle=(r+c)%2?'#6fae6a':'#65a461'; g.fillRect(px(c),py(r),T+.5,T+.5);}
+  const opts=expandOpts();
+  for(const x of opts){
+    if(x.d==='E'){fenceV(x1+T*.3,y0-bw,y1+T*.1);lotSign(x1+T*1.05,(y0+y1)/2,x.cost);}
+    if(x.d==='N'){fenceH(x0,x1,y0-bw-T*.2);lotSign((x0+x1)/2,y0-bw-T*.62,x.cost);}
+    if(x.d==='S'){fenceH(x0,x1,y1+T*.32);lotSign((x0+x1)/2,y1+T*.78,x.cost);}
+  }
   // building shell
-  fillRR(OX-T*.18,OY-bw-T*.1,W+T*.36,H+bw+T*.28,T*.2,'#5b4636');
-  // back wall with windows
-  g.fillStyle='#a7d8d3';g.fillRect(OX,OY-bw,W,bw);
-  g.fillStyle='#8cc3bd';g.fillRect(OX,OY-T*.14,W,T*.14);
-  for(let c=2;c<COLS-1;c+=3){const wx=px(c),wy=OY-bw+T*.12;fillRR(wx,wy,T*.9,bw-T*.32,T*.06,'#fff6e5');fillRR(wx+T*.06,wy+T*.06,T*.78,bw-T*.44,T*.04,'#bde7ff');
+  fillRR(x0-T*.18,y0-bw-T*.1,W+T*.36,H+bw+T*.28,T*.2,'#5b4636');
+  g.fillStyle='#a7d8d3';g.fillRect(x0,y0-bw,W,bw);
+  g.fillStyle='#8cc3bd';g.fillRect(x0,y0-T*.14,W,T*.14);
+  for(let c=2;c<o.c-1;c+=3){const wx=px(c),wy=y0-bw+T*.12;fillRR(wx,wy,T*.9,bw-T*.32,T*.06,'#fff6e5');fillRR(wx+T*.06,wy+T*.06,T*.78,bw-T*.44,T*.04,'#bde7ff');
     g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.moveTo(wx+T*.1,wy+bw-T*.42);g.lineTo(wx+T*.36,wy+T*.1);g.lineTo(wx+T*.48,wy+T*.1);g.lineTo(wx+T*.22,wy+bw-T*.42);g.fill();}
   // name sign
   g.font=FONT(Math.max(10,T*.34));g.textAlign='center';g.textBaseline='middle';
   const nm=LV.name, nw=g.measureText(nm).width+T*.6;
-  fillRR(OX+W/2-nw/2,OY-bw+T*.1,nw,bw-T*.3,T*.12,'#ff6b5b');g.fillStyle='#fff';g.fillText(nm,OX+W/2,OY-bw/2-T*.04);
+  fillRR(x0+W/2-nw/2,y0-bw+T*.1,nw,bw-T*.3,T*.12,'#ff6b5b');g.fillStyle='#fff';g.fillText(nm,x0+W/2,y0-bw/2-T*.04);
   // floor
-  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){g.fillStyle=(r+c)%2?'#f3ecdc':'#ebe2cd';g.fillRect(px(c),py(r),T,T);}
+  for(let r=o.r0;r<=o.r1;r++) for(let c=0;c<o.c;c++){g.fillStyle=(r+c)%2?'#f3ecdc':'#ebe2cd';g.fillRect(px(c),py(r),T+.5,T+.5);}
   g.strokeStyle='rgba(120,100,70,.12)';g.lineWidth=1;
-  for(let c=1;c<COLS;c++){g.beginPath();g.moveTo(px(c),OY);g.lineTo(px(c),OY+H);g.stroke();}
-  for(let r=1;r<ROWS;r++){g.beginPath();g.moveTo(OX,py(r));g.lineTo(OX+W,py(r));g.stroke();}
+  for(let c=1;c<o.c;c++){g.beginPath();g.moveTo(px(c),y0);g.lineTo(px(c),y1);g.stroke();}
+  for(let r=o.r0+1;r<=o.r1;r++){g.beginPath();g.moveTo(x0,py(r));g.lineTo(x1,py(r));g.stroke();}
   // entrance
-  g.fillStyle='#ebe2cd';g.fillRect(OX-T*.2,py(ENT.r)+T*.08,T*.22,T*.84);
-  fillRR(OX+T*.04,py(ENT.r)+T*.14,T*1.6,T*.72,T*.12,'#66bb6a');
-  g.fillStyle='#fff';g.font=FONT(T*.3);g.fillText('IN ▶',OX+T*.84,py(ENT.r)+T*.52);
+  g.fillStyle='#ebe2cd';g.fillRect(x0-T*.2,py(ENT.r)+T*.08,T*.22,T*.84);
+  fillRR(x0+T*.04,py(ENT.r)+T*.14,T*1.6,T*.72,T*.12,'#66bb6a');
+  g.fillStyle='#fff';g.font=FONT(T*.3);g.fillText('IN ▶',x0+T*.84,py(ENT.r)+T*.52);
   // messes
   for(const m of S.messes){const x=px(m.c),y=py(m.r);
     ell(x+T/2,y+T*.62,T*(.3+m.s*.08),T*.17,'#9ccc65');ell(x+T*.4,y+T*.58,T*.12,T*.06,'#c5e1a5');ell(x+T*.62,y+T*.7,T*.07,T*.04,'#7cb342');}
@@ -880,17 +1029,19 @@ function draw(){
 }
 const DZ_ROOM_COL=k=>RT[DZ[k].room].wall;
 function drawPatient(p){
-  const u=T/20, x=px(p.x), y=py(p.y)+T*.3;
+  const u=T/20, x=px(p.x)+(!p.cured&&p.dz==='tick'?Math.sin(now*30+p.id)*T*.025:0), y=py(p.y)+T*.3;
   const sick=!p.cured, z=p.dz;
   const walking=['walk','idle','exit'].includes(p.state)&&p.path&&p.path.length>0||p.state==='exit';
-  const mood=p.angry?'angry':p.cured?'happy':p.patience<35?'sad':z==='kaz'?'o':'neutral';
+  const mood=p.angry?'angry':p.cured?'happy':p.patience<35?'sad':z==='tick'?'happy':z==='kaz'?'o':'neutral';
   const face=(z==='back'&&sick&&walking)?-p.face:p.face;
   drawPerson(x,y,u,{walking,ph:p.ph,face,shirt:p.shirt,pants:p.pants,skin:p.skin,hair:p.hair,hs:p.hs,mood,
-    blink:p.blinkT<0,noodle:sick&&z==='nood',pox:sick&&z==='pox',glow:sick&&z==='glow',frz:sick&&z==='frz'});
+    blink:p.blinkT<0,noodle:sick&&z==='nood',pox:sick&&z==='pox',glow:sick&&z==='glow',frz:sick&&z==='frz',jelly:sick&&z==='jelly',stat:sick&&z==='stat'});
   const hy=y-12.3*u;
   if(sick){
     if(z==='hic'&&Math.sin(now*2+p.id)>.6){g.font=FONT(T*.22);g.fillStyle='#455a64';g.fillText('hic!',x+T*.32,hy-T*.2);}
     if(z==='kaz'){const t=(now+p.id*.37)%1;g.globalAlpha=1-t;g.fillStyle='#7e57c2';g.font=FONT(T*.26);g.fillText('♪',x+T*.25+t*T*.2,hy-t*T*.4);g.globalAlpha=1;}
+    if(z==='tick'&&Math.sin(now*3+p.id)>.2){g.font=FONT(T*.22);g.fillStyle='#ad1457';g.fillText(Math.sin(now*14)>0?'ha!':'hee!',x+T*.34,hy-T*.2);}
+    if(z==='bub'){for(let i=0;i<3;i++){const t=(now*.8+i/3+p.id*.13)%1;g.globalAlpha=1-t;g.strokeStyle='#4dd0e1';g.lineWidth=1.5;g.beginPath();g.arc(x+T*.3+Math.sin(t*6+i)*T*.08,hy-t*T*.6,T*(.05+i*.02),0,7);g.stroke();}g.globalAlpha=1;}
     if(z==='back'&&p.known){g.strokeStyle='#26a69a';g.lineWidth=2;g.beginPath();g.arc(x-T*.32,hy-T*.15,T*.1,0,Math.PI*1.5);g.stroke();}
     if(!p.known){fillRR(x+T*.12,hy-T*.62,T*.3,T*.3,T*.1,'#fff');g.fillStyle='#12343b';g.font=FONT(T*.24);g.fillText('?',x+T*.27,hy-T*.46);}
     else if(!p.angry){circ(x-T*.24,hy-T*.42,T*.09,DZ_ROOM_COL(z));g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(x-T*.24,hy-T*.42,T*.09,0,7);g.stroke();}
@@ -912,7 +1063,8 @@ function hud(){
   $('tfill').style.width=(S.dayT/DAYLEN*100)+'%';
   $('lvname').textContent=LV.endless?(S.goal<ENDLESS_GOALS.length?'Goal: '+ENDLESS_GOALS[S.goal].t:'All goals done!'):`Cure ${LV.target} by day ${LV.days}`;
   if(now-lastHud>.25){lastHud=now;
-    for(const b of document.querySelectorAll('.bb')){const d=RT[b.dataset.t];b.classList.toggle('poor',S.cash<d.cost);b.classList.toggle('sel',buildType===b.dataset.t);}
+    const eo=expandOpts(),ec=$('exCost');if(ec) ec.textContent=eo.length?fmt(Math.min(...eo.map(x=>x.cost))):'Sold out';
+    for(const b of document.querySelectorAll('.bb[data-t]')){const d=RT[b.dataset.t];b.classList.toggle('poor',S.cash<d.cost);b.classList.toggle('sel',buildType===b.dataset.t);}
     if(selRoom||selPat) renderPanel();}
 }
 const THUMB={};
@@ -925,6 +1077,10 @@ function thumb(type){
 }
 function buildBar(){
   const bar=$('bar'); bar.querySelectorAll('.bb').forEach(e=>e.remove());
+  const ex=document.createElement('div');ex.className='bb ex';
+  ex.innerHTML='<div style="font-size:24px;line-height:30px">🏗️</div><div class="nm">Expand</div><div class="cost" id="exCost"></div>';
+  ex.addEventListener('click',()=>{ensureAudio();primeVoice();buildType=null;ghost=null;$('cancel').style.display='none';showExpandPanel();});
+  bar.appendChild(ex);
   for(const k of LV.rooms){
     const d=RT[k], b=document.createElement('div'); b.className='bb'; b.dataset.t=k;
     b.innerHTML=`<img alt="" src="${thumb(k)}"><div class="nm">${d.name}</div><div class="cost">${fmt(d.cost)}</div>`;
@@ -935,7 +1091,7 @@ function buildBar(){
   }
 }
 $('cancel').onclick=()=>{buildType=null;ghost=null;$('cancel').style.display='none';closePanel();};
-const treatsOf=type=>Object.values(DZ).filter(z=>z.room===type).map(z=>z.name).join(', ');
+const treatsOf=type=>Object.values(DZ).filter(z=>z.plan.includes(type)).map(z=>z.name).join(', ');
 function panelShell(img,title,desc,body,acts){
   return `${img?`<img class="pimg" alt="" src="${img}">`:''}<h3>${title}</h3><p class="desc">${desc}</p>${body||''}
     <div class="acts">${acts||''}<button class="btn" id="closeB" aria-label="Close">✕ Close</button></div>`;
@@ -948,6 +1104,31 @@ function showBuildInfo(type){
      <div class="row"><span>Wage per day</span><span>${fmt(d.wage)}</span></div>
      <div class="tip">Drag on the floor and lift your finger to place it.</div>`,'');
   $('panel')._h='';$('panel').style.display='block';$('closeB').onclick=closePanel;
+}
+function expandOpts(){
+  const o=S.own, ppc=30+LI*8, mult=1+.25*o.n, span=o.r1-o.r0+1, res=[];
+  if(o.c<COLS){const k=Math.min(3,COLS-o.c);res.push({d:'E',name:'East wing',k,cells:k*span,txt:`+${k} columns`});}
+  if(o.r0>0){const k=Math.min(2,o.r0);res.push({d:'N',name:'North lot',k,cells:k*o.c,txt:`+${k} rows`});}
+  if(o.r1<ROWS-1){const k=Math.min(2,ROWS-1-o.r1);res.push({d:'S',name:'South lot',k,cells:k*o.c,txt:`+${k} rows`});}
+  res.forEach(r=>r.cost=Math.round(r.cells*ppc*mult/10)*10);
+  return res;
+}
+function showExpandPanel(){
+  selRoom=null;selPat=null;const opts=expandOpts();
+  const rows=opts.map(x=>`<div class="row"><span>${x.name}</span><span>${x.txt} · ${fmt(x.cost)}</span></div><button class="btn" data-d="${x.d}" style="width:100%;margin-bottom:6px;${S.cash<x.cost?'opacity:.5':''}">Buy ${x.name}</button>`).join('');
+  $('panel').innerHTML=panelShell('','Expand the hospital','Buy more land so you can build more rooms. Every lot costs a bit more than the last.',opts.length?rows:'<div class="tip">You own every lot. Nice!</div>','');
+  $('panel')._h='';$('panel').style.display='block';$('closeB').onclick=closePanel;
+  $('panel').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>buyLand(b.dataset.d));
+}
+function buyLand(d){
+  const x=expandOpts().find(v=>v.d===d); if(!x) return;
+  if(S.cash<x.cost){toast('Not enough cash');beep(180,.12);return;}
+  S.cash-=x.cost; const o=S.own; o.n++;
+  if(d==='E') o.c+=x.k; else if(d==='N') o.r0-=x.k; else o.r1+=x.k;
+  rebuildOcc(); resize();
+  floats.push({x:Math.max(0,o.c-2),y:(o.r0+o.r1)/2,t:'-'+fmt(x.cost),col:'#ff9d93',life:1.4});
+  beep(520,.08);setTimeout(()=>beep(780,.1),90);toast(`${x.name} is yours! ${x.txt}`);say('ann_expand',{pri:2,cd:0});
+  showExpandPanel();
 }
 function showThingInfo(kind){
   selRoom=null;selPat=null;
@@ -1000,7 +1181,7 @@ function hintCheck(){
   if(S.hint===1&&has('checkup')){S.hint=2;toast('Add a Pill Counter to cure Echo Hiccups and Polka-Dot Pox.');}
   if(S.hint===2&&has('pills')){S.hint=3;setTimeout(()=>toast('Tap a room to see what it does, or drag it to move it. Tap green messes to mop them.'),2800);}
 }
-function tileAt(e){return {c:Math.floor((e.clientX-OX)/T),r:Math.floor((e.clientY-OY)/T)};}
+function tileAt(e){return {c:Math.floor((e.clientX-OX)/T+VC0),r:Math.floor((e.clientY-OY)/T+VR0)};}
 let downAt=null, moving=null;
 function canMove(rm,c,r){
   const saved=S.rooms; S.rooms=saved.filter(x=>x!==rm); rebuildOcc();
@@ -1009,7 +1190,7 @@ function canMove(rm,c,r){
 function relocate(rm,c,r,door){
   rm.c=c;rm.r=r;rm.door=door;rm.born=now; rebuildOcc();
   S.messes=S.messes.filter(m=>!occ[m.r][m.c]);
-  if(rm.cur){const s=SPOTS[rm.type];rm.cur.x=c+rm.w*s[0];rm.cur.y=r+rm.h*s[1];}
+  if(rm.slots&&rm.slots.length) rm.slots.forEach(sl=>seatPatient(rm,sl.p,sl.i)); else if(rm.cur) seatPatient(rm,rm.cur,0);
   for(const p of rm.queue){p.arrived=false;p.state='walk';}
   for(const p of patients){
     if(p.state==='served') continue;
@@ -1021,7 +1202,7 @@ function relocate(rm,c,r,door){
   beep(440,.06);setTimeout(()=>beep(660,.08),70);
 }
 function patientAt(e){
-  const fx=(e.clientX-OX)/T, fy=(e.clientY-OY)/T; let best=null,bd=.5;
+  const fx=(e.clientX-OX)/T+VC0, fy=(e.clientY-OY)/T+VR0; let best=null,bd=.5;
   for(const p of patients){if(p.dead||p.state==='served') continue;const d=Math.hypot(p.x-fx,(p.y-.2)-fy);if(d<bd){bd=d;best=p;}}
   return best;
 }
@@ -1060,6 +1241,7 @@ cv.addEventListener('pointerup',e=>{
     ghost=null; return;
   }
   if(!inB(t.c,t.r)){closePanel();return;}
+  if(!owned(t.c,t.r)){showExpandPanel();return;}
   const mi=S.messes.findIndex(m=>m.c===t.c&&m.r===t.r);
   if(mi>=0){S.messes.splice(mi,1);S.rep=Math.min(100,S.rep+.3);for(let i=0;i<6;i++)floats.push({x:t.c+.5,y:t.r+.5,spark:1,vx:(Math.random()-.5)*2,vy:-Math.random()*1.5,life:.7});beep(1000,.04);return;}
   const id=occ[t.r][t.c];
@@ -1094,6 +1276,10 @@ const VO={
   ann_unlock_glow:['ann',"Attention! If your nose is glowing like a night-light, please visit the Dimmer Lab."],
   ann_unlock_freeze:['ann',"Brrr! Brain Freeze patients, the Thaw Booth will warm you right up!"],
   ann_unlock_back:['ann',"Attention! Somebody is walking backwards. Please follow the arrows to the Flip Room. No, the other way!"],
+  ann_unlock_jelly:['ann',"Attention! Some bellies are wobbling like jelly. Tricky cases go to the Sniffer Lab, then the Squish Studio!"],
+  ann_unlock_static:['ann',"Attention! Somebody's hair is crackling with static. The Static Salon is ready for sparks!"],
+  ann_unlock_tickle:['ann',"Giggle alert! Tickle Fever patients, visit the Tickle Tent, then take a nap in the Snooze Ward."],
+  ann_expand:['ann',"Ooh, new land! Let's build something wonderful on it!"],
   ann_mess:['ann',"Uh-oh! Something squishy is on the floor. Mop squad, please!"],
   ann_mess_lots:['ann',"Our floors are getting very slippery. This is a hospital, not a skating rink!"],
   ann_queue:['ann',"The line is getting long! Thank you for waiting so patiently. Mostly patiently."],
@@ -1130,6 +1316,10 @@ const VO={
   pat_glow:['p1',"My nose won't turn off! I can't sleep at night!"],
   pat_frz:['p2',"Brrr! My brain feels like an ice pop!"],
   pat_back:['p1',"Hi, doctor! Wait, where are you? I can only walk backwards!"],
+  pat_bub:['p2',"Every time I burp, a bubble pops out! Blub!"],
+  pat_jelly:['p1',"My belly won't stop wobbling! Wibble, wobble, wibble!"],
+  pat_stat:['p2',"My hair is standing straight up and it crackles! Zzzt!"],
+  pat_tick:['p1',"Hee hee! I can't stop giggling! Ha ha ha!"],
   pat_wait1:['p2',"Are we there yet?"],
   pat_wait2:['p1',"This bench is comfy, but I'm still sick!"],
   pat_wait3:['p2',"I've counted all the floor tiles. Twice."],
@@ -1148,7 +1338,7 @@ const VO={
   pat_mess2:['p2',"Uh-oh. Did somebody see that?"],
 };
 const VOICE={ann:{p:1.25,r:1.02},doc:{p:1.6,r:1.15},p1:{p:.85,r:1},p2:{p:1.4,r:1.05}};
-const UNLOCK_VO={unnoodle:'ann_unlock_noodle',kazoo:'ann_unlock_kazoo',dimmer:'ann_unlock_glow',thaw:'ann_unlock_freeze',flip:'ann_unlock_back'};
+const UNLOCK_VO={unnoodle:'ann_unlock_noodle',kazoo:'ann_unlock_kazoo',dimmer:'ann_unlock_glow',thaw:'ann_unlock_freeze',flip:'ann_unlock_back',squish:'ann_unlock_jelly',static:'ann_unlock_static',tickle:'ann_unlock_tickle'};
 let voOn=lsGet('quackwell_vo')!=='0', voBusy=false, voGapUntil=0, voQ=[], voTag={}, voLastKey='', voAudio=null, voTO=null, funT=100;
 const fileOK={}, hasTTS='speechSynthesis' in window;
 function pickVoices(){
@@ -1226,25 +1416,25 @@ function show(id){
 function goFull(){try{const el=document.documentElement;if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().then(()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}).catch(()=>{});}catch(e){}}
 const starRow=n=>[0,1,2].map(i=>`<span class="st${i<n?' on':''}">★</span>`).join('');
 function renderSelect(){
-  const allSix=[0,1,2,3,4,5].every(i=>PROG.best[i]&&PROG.best[i].stars>0);
+  const allSix=allCamp();
   $('levels').innerHTML=LEVELS.map((L,i)=>{
     const locked=L.endless?!allSix:i+1>PROG.unlocked, b=PROG.best[i]||{};
     const img=L.newRoom?thumb(L.newRoom):thumb('flip');
     return `<button class="lv${locked?' locked':''}" data-i="${i}" ${locked?'aria-disabled="true"':''}>
       <div class="n">${L.endless?'Endless':'Hospital '+(i+1)}</div><div class="t">${L.name}</div>
       <img alt="" src="${img}">
-      <div class="d">${locked?(L.endless?'Earn a star in all six hospitals to unlock.':'Earn a star in the hospital before to unlock.'):L.blurb}</div>
+      <div class="d">${locked?(L.endless?'Earn a star in all nine hospitals to unlock.':'Earn a star in the hospital before to unlock.'):L.blurb}</div>
       <div class="s">${L.endless?(b.score?'Best '+b.score.toLocaleString():''):starRow(b.stars||0)}</div></button>`;
   }).join('');
   $('levels').querySelectorAll('.lv').forEach(el=>el.onclick=()=>{if(el.classList.contains('locked')){beep(180,.1);return;}openBrief(+el.dataset.i);});
-  $('totalStars').textContent=`${totalStars()} of 18 stars · Total score ${campaignTotal().toLocaleString()}`;
-  const first=$('levels').querySelector(`.lv[data-i="${Math.min(PROG.unlocked-1,5)}"]`);
+  $('totalStars').textContent=`${totalStars()} of ${NCAMP*3} stars · Total score ${campaignTotal().toLocaleString()}`;
+  const first=$('levels').querySelector(`.lv[data-i="${Math.min(PROG.unlocked-1,NCAMP-1)}"]`);
   if(first) setTimeout(()=>first.scrollIntoView({inline:'center',block:'nearest'}),30);
 }
 let briefLi=0;
 function openBrief(i){
   briefLi=i; const L=LEVELS[i];
-  $('bNum').textContent=L.endless?'Endless mode':`Hospital ${i+1} of 6`;
+  $('bNum').textContent=L.endless?'Endless mode':`Hospital ${i+1} of ${NCAMP}`;
   $('bName').textContent=L.name; $('bText').textContent=L.blurb;
   $('bGoals').innerHTML=L.endless
     ? `<span>Start with</span><span>${fmt(L.cash)}</span><span>Goals</span><span>3 bonus goals, then keep going</span><span>Game over</span><span>below -$1,500</span>`
@@ -1254,7 +1444,7 @@ function openBrief(i){
 function startLevel(li,resume){
   ensureAudio();primeVoice();goFull();
   if(!resume){setupLevel(li);S=newState(li);nextId=1;clearRun();}
-  rebuildOcc();patients=[];floats=[];spawnT=2.5;closePanel();buildType=null;ghost=null;$('cancel').style.display='none';
+  rebuildOcc();resize();snapView=true;patients=[];floats=[];spawnT=2.5;closePanel();buildType=null;ghost=null;$('cancel').style.display='none';
   speed=1;document.querySelectorAll('#speed .btn').forEach(x=>x.classList.toggle('on',x.dataset.s==='1'));
   if(SB) SB.resetRound();
   buildBar(); show(null); running=true; funT=100;
@@ -1290,7 +1480,7 @@ function endLevel(why){
     +`<span>Cured</span><span>${S.cured} · ${S.lost} walked out</span>`;
   $('rScore').innerHTML=`Score <b style="color:#ffc94a;font-size:20px">${score.toLocaleString()}</b>${newBest?' · New best!':''}<br>Total across hospitals: <b>${campaignTotal().toLocaleString()}</b>`;
   if(SB){const good=win||L.endless;$('winBox').classList.toggle('hidden',!good);$('loseBox').classList.toggle('hidden',good);good?SB.showVictory(campaignTotal()):SB.showDefeat(campaignTotal());}
-  const hasNext=!L.endless&&stars>0&&LI<LEVELS.length-1&&(LI<5||[0,1,2,3,4,5].every(i=>PROG.best[i]&&PROG.best[i].stars>0));
+  const hasNext=!L.endless&&stars>0&&LI<LEVELS.length-1&&(LI<NCAMP-1||allCamp());
   $('rNext').classList.toggle('hidden',!hasNext);
   $('rRetry').textContent=win?'↻ Replay':'↻ Try again';
   show('result');
