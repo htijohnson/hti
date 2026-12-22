@@ -8,7 +8,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#16324a;color:#fff;font-family:system-ui,sans-serif;touch-action:manipulation;user-select:none}
-main{max-width:520px;margin:0 auto;padding:0 10px 40px}
+main{max-width:520px;margin:0 auto;padding:0 10px 230px}
 header{position:sticky;top:0;z-index:2;background:#16324a;padding:10px 0;text-align:center}
 h1{margin:0;font-size:20px;color:#ffd54a}
 #money{font-size:34px;font-weight:800;color:#7dff9b}
@@ -17,14 +17,17 @@ h1{margin:0;font-size:20px;color:#ffd54a}
 .bar i{display:block;height:100%;width:0;background:#ffd54a}
 #news{min-height:22px;font-size:14px;font-weight:700;color:#ffd54a;margin-top:6px}
 .card{background:#fff;color:#1d2b38;border-radius:16px;padding:12px;margin-bottom:10px}
-.card.locked{background:#cdd8e2}
-.top{display:flex;gap:10px;align-items:center}
+.info{font-size:13px;color:#52697d}
 .icon{font-size:36px}
 .name{font-weight:800}
-.info{font-size:13px;color:#52697d}
-.card .bar{background:#dde6ee}
-.card .bar i{background:#35b56a}
-.row{display:flex;gap:6px;margin-top:8px}
+.top{display:flex;gap:10px;align-items:center}
+.bar{height:10px;background:#0b1d2c;border-radius:5px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:#ffd54a}
+#town{display:block;width:100%;border-radius:16px;background:#7cc36a;margin-bottom:10px}
+#panel{position:fixed;left:0;right:0;bottom:0;z-index:3;max-width:520px;margin:0 auto;border-radius:18px 18px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px #0006}
+#panel .row{display:flex;gap:6px;margin-top:8px}
+#panel .bar{background:#dde6ee}
+#panel .bar i{background:#35b56a}
 button{flex:1;border:0;border-radius:10px;padding:10px 4px;font:700 13px system-ui,sans-serif;background:#2f7de1;color:#fff;cursor:pointer}
 button:disabled{background:#9fb0c0;cursor:default}
 button.buy{background:#2a9d55}button.buy:disabled{background:#9fb0c0}
@@ -33,7 +36,7 @@ button.empty{background:#e1482f;animation:p .8s infinite alternate}
 .links{display:flex;gap:8px}
 .links button{background:#3d5a73}
 .veil{position:fixed;inset:0;background:#000a;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px}
-.hidden{display:none}
+.hidden{display:none!important}
 .veil .card{width:100%;max-width:380px;max-height:90vh;overflow:auto;text-align:center}
 .lb-row{display:grid;grid-template-columns:36px 1fr auto;text-align:left;padding:3px 0}
 input{width:100%;padding:10px;font-size:16px;border-radius:10px;border:1px solid #9fb0c0;margin-top:8px}
@@ -48,18 +51,25 @@ input{width:100%;padding:10px;font-size:16px;border-radius:10px;border:1px solid
   <div class="bar"><i id="goalbar"></i></div>
   <div id="news"></div>
 </header>
-<div id="list"></div>
+<canvas id="town" role="img" aria-label="Your town. Tap a building."></canvas>
 <div class="links"><button id="btn-leaderboard">🏆 Top Tycoons</button><button id="help">❓ How to play</button><button id="reset">🔄 Start over</button></div>
 <div data-hti-account-bar style="margin-top:10px"></div>
 <p class="sub" style="text-align:center">A game by Head Trauma, inc.</p>
 </main>
+
+<div id="panel" class="card">
+  <div class="top"><div class="icon" id="p-icon"></div><div style="flex:1"><div class="name" id="p-name"></div><div class="info" id="p-info"></div><div class="bar" id="p-bar"><i></i></div></div></div>
+  <div class="row" id="r-buy"><button class="buy" data-a="buy"></button></div>
+  <div class="row own"><button data-a="stock"></button><button data-a="up"></button></div>
+  <div class="row own"><button data-a="price"></button><button data-a="mgr"></button></div>
+</div>
 
 <div id="intro" class="veil hidden"><div class="card">
   <div class="icon">🍋🍕🧸</div>
   <h2>Build your empire!</h2>
   <p>Start with a lemonade stand. <b>Buy supplies</b> so you have something to sell. No supplies means no money!</p>
   <p>Use your money to upgrade, hire managers to restock for you, and buy new businesses.</p>
-  <p>Earn <b>$1,000,000</b> to own the town.</p>
+  <p><b>Tap a building</b> in town to run it. Buy <b>every business</b> to own the town!</p>
   <div class="row"><button class="buy" id="go">LET'S GO</button></div>
 </div></div>
 
@@ -78,43 +88,53 @@ input{width:100%;padding:10px;font-size:16px;border-radius:10px;border:1px solid
 'use strict';
 // cost = price to buy, pack = price of 10 supplies, sale = money per sale, secs = time per sale
 const BIZ = [
-  { icon:'🍋', name:'Lemonade Stand', supply:'lemons & cups', cost:0,      pack:4,   sale:2, secs:1.2 },
-  { icon:'🍕', name:'Pizza Shop',     supply:'dough & cheese', cost:60,    pack:18,  sale:6,   secs:1.6 },
-  { icon:'🧸', name:'Toy Store',      supply:'toys',          cost:750,    pack:70,  sale:22,  secs:1.8 },
-  { icon:'🐶', name:'Pet Shop',       supply:'pet food',      cost:4000,   pack:180, sale:60,  secs:1.8 },
-  { icon:'🕹️', name:'Arcade',         supply:'prizes',        cost:18000,  pack:400, sale:150, secs:1.6 },
-  { icon:'🚗', name:'Car Wash',       supply:'soap',          cost:70000,  pack:900, sale:360, secs:1.5 },
-  { icon:'🏭', name:'Supply Factory', supply:'',              cost:200000, factory:true }
+  { id:'lemon',  icon:'🍋', name:'Lemonade Stand', supply:'lemons',   cost:0,      pack:4,    sale:2,    secs:1.2, wall:'#ffe36b', roof:'#f0a81c' },
+  { id:'ice',    icon:'🍦', name:'Ice Cream Shop', supply:'cream',    cost:50,     pack:10,   sale:3.5,  secs:1.3, wall:'#ffd1e3', roof:'#e6609a' },
+  { id:'pizza',  icon:'🍕', name:'Pizza Shop',     supply:'dough',    cost:250,    pack:30,   sale:10,   secs:1.5, wall:'#f6b27a', roof:'#c4452d' },
+  { id:'bakery', icon:'🧁', name:'Bakery',         supply:'flour',    cost:900,    pack:70,   sale:23,   secs:1.6, wall:'#f3ddb3', roof:'#9a6235' },
+  { id:'toy',    icon:'🧸', name:'Toy Store',      supply:'toys',     cost:2800,   pack:160,  sale:52,   secs:1.7, wall:'#a9d8ff', roof:'#2f6fd0' },
+  { id:'pet',    icon:'🐶', name:'Pet Shop',       supply:'pet food', cost:8000,   pack:340,  sale:115,  secs:1.7, wall:'#c9efb6', roof:'#3f8f46' },
+  { id:'arcade', icon:'🕹️', name:'Arcade',         supply:'prizes',   cost:22000,  pack:700,  sale:240,  secs:1.6, wall:'#cdbaff', roof:'#5a35b5' },
+  { id:'movie',  icon:'🎬', name:'Movie Theater',  supply:'popcorn',  cost:60000,  pack:1500, sale:520,  secs:1.7, wall:'#ff9d9d', roof:'#8e1f35' },
+  { id:'car',    icon:'🚗', name:'Car Wash',       supply:'soap',     cost:150000, pack:3000, sale:1000, secs:1.6, wall:'#b7eef2', roof:'#14808c' },
+  { id:'factory',icon:'🏭', name:'Supply Factory', supply:'',         cost:300000, factory:true,               wall:'#c3c9d1', roof:'#5d6876' },
+  { id:'park',   icon:'🎡', name:'Fun Park',       supply:'tickets',  cost:750000, pack:9000, sale:3200, secs:1.5, wall:'#ffe9a8', roof:'#d8486b' }
 ];
+const at = (id) => BIZ.findIndex((b) => b.id === id);
 const PRICES = [
   { label:'🙂 Cheap', pay:0.8,  speed:1.4 },
   { label:'💵 Normal', pay:1,   speed:1 },
   { label:'💎 Fancy', pay:1.35, speed:0.7 }
 ];
 const EVENTS = [
-  { text:'☀️ Heat wave! Lemonade sells 3x faster', biz:0, speed:3 },
-  { text:'🎉 Pizza party! Pizza sells 3x faster', biz:1, speed:3 },
-  { text:'🎄 Holiday rush! Toys sell 3x faster', biz:2, speed:3 },
+  { text:'☀️ Heat wave! Lemonade sells 3x faster', id:'lemon', speed:3 },
+  { text:'🔥 Hot day! Ice cream sells 3x faster', id:'ice', speed:3 },
+  { text:'🎉 Pizza party! Pizza sells 3x faster', id:'pizza', speed:3 },
+  { text:'🎄 Holiday rush! Toys sell 3x faster', id:'toy', speed:3 },
+  { text:'🍿 Blockbuster movie! Theater 3x faster', id:'movie', speed:3 },
   { text:'🏷️ Supplies half price! Stock up!', cost:0.5 },
   { text:'🚚 Delivery truck broke down! Supplies cost more', cost:1.5 }
 ];
-const GOAL = 1000000, KEY = 'hti_jaxonempire', MAXLVL = 5;
+const KEY = 'hti_jaxonempire', MAXLVL = 5;
 const fresh = () => ({ money:20, earned:0, won:false, savedAt:0,
-  biz: BIZ.map((b, i) => ({ own:i === 0, stock:i === 0 ? 10 : 0, lvl:1, mgr:false, price:1, t:0 })) });
+  biz: BIZ.map((b, i) => ({ id:b.id, own:i === 0, stock:i === 0 ? 10 : 0, lvl:1, mgr:false, price:1, t:0 })) });
 
 let S = fresh(), event = null, eventLeft = 0, nextEvent = 40, flash = '', flashLeft = 0;
 
 function adopt(d) {
   if (!d || !Array.isArray(d.biz)) return;
   const base = fresh();
-  S = Object.assign(base, d, { biz: base.biz.map((b, i) => Object.assign(b, d.biz[i])) });
+  // Version 1 saves had no ids.
+  const old = ['lemon', 'pizza', 'toy', 'pet', 'arcade', 'car', 'factory'];
+  const biz = base.biz.map((b) => Object.assign(b, d.biz.find((x, i) => x && (x.id || old[i]) === b.id), { id:b.id }));
+  S = Object.assign(base, d, { biz, won: biz.every((b) => b.own) });
 }
 try { adopt(JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => '$' + Math.floor(n).toLocaleString();
 const cap = (b) => 10 + b.lvl * 10;
-const discount = () => S.biz[6].own ? 0.6 : 1;
+const discount = () => S.biz[at('factory')].own ? 0.6 : 1;
 const packCost = (i) => Math.ceil(BIZ[i].pack * discount() * (event && event.cost || 1));
 // Only pay for what fits on the shelf.
 const room = (i) => Math.min(10, cap(S.biz[i]) - S.biz[i].stock);
@@ -132,27 +152,23 @@ function restock(i) {
   return true;
 }
 
-// Build the cards once, then just update them.
-const cards = BIZ.map((b, i) => {
-  const el = document.createElement('div');
-  el.className = 'card';
-  el.innerHTML = '<div class="top"><div class="icon">' + b.icon + '</div><div style="flex:1"><div class="name">' + b.name +
-    '</div><div class="info"></div><div class="bar"><i></i></div></div></div>' +
-    '<div class="row"><button class="buy" data-a="buy"></button></div>' +
-    '<div class="row own"><button data-a="stock"></button><button data-a="up"></button></div>' +
-    '<div class="row own"><button data-a="price"></button><button data-a="mgr"></button></div>';
-  el.addEventListener('click', (e) => {
-    const a = e.target.dataset.a, s = S.biz[i];
-    if (!a || e.target.disabled) return;
-    if (a === 'buy' && pay(b.cost)) { s.own = true; say('🎊 You bought the ' + b.name + '!' + (b.factory ? ' Supplies are 40% off!' : ' Now stock it!')); }
-    if (a === 'stock') restock(i);
-    if (a === 'up' && s.lvl < MAXLVL && pay(upCost(i))) s.lvl++;
-    if (a === 'price') s.price = (s.price + 1) % PRICES.length;
-    if (a === 'mgr' && !s.mgr && pay(mgrCost(i))) { s.mgr = true; say('🧑‍💼 Manager hired! They restock for you.'); }
-    save(); draw();
-  });
-  $('list').appendChild(el);
-  return el;
+const owned = () => S.biz.filter((s) => s.own).length;
+const nextUp = () => S.biz.findIndex((s) => !s.own);
+let sel = 0;
+
+$('panel').addEventListener('click', (e) => {
+  const a = e.target.dataset.a, i = sel, b = BIZ[i], s = S.biz[i];
+  if (!a || e.target.disabled) return;
+  if (a === 'buy' && i === nextUp() && pay(b.cost)) {
+    s.own = true; burst(i);
+    say('🎊 You bought the ' + b.name + '!' + (b.factory ? ' Supplies are 40% off!' : ' Now stock it!'));
+    if (!S.won && nextUp() < 0) { S.won = true; say('👑 You own the whole town!'); }
+  }
+  if (a === 'stock') restock(i);
+  if (a === 'up' && s.lvl < MAXLVL && pay(upCost(i))) { s.lvl++; burst(i); }
+  if (a === 'price') s.price = (s.price + 1) % PRICES.length;
+  if (a === 'mgr' && !s.mgr && pay(mgrCost(i))) { s.mgr = true; say('🧑‍💼 Manager hired! They restock for you.'); }
+  save(); draw();
 });
 
 function set(btn, text, off) {
@@ -162,31 +178,135 @@ function set(btn, text, off) {
 
 function draw() {
   $('money').textContent = fmt(S.money);
-  $('goaltext').textContent = S.won ? '👑 You own the town! Total earned: ' + fmt(S.earned)
-    : 'Total earned ' + fmt(S.earned) + ' of ' + fmt(GOAL);
-  $('goalbar').style.width = Math.min(100, S.earned / GOAL * 100) + '%';
+  $('goaltext').textContent = (S.won ? '👑 You own the town!' : 'Town owned: ' + owned() + ' of ' + BIZ.length) + ' · Earned ' + fmt(S.earned);
+  $('goalbar').style.width = (owned() / BIZ.length * 100) + '%';
   $('news').textContent = flashLeft > 0 ? flash : event ? event.text + ' (' + Math.ceil(eventLeft) + 's)' : '';
-  cards.forEach((el, i) => {
-    const b = BIZ[i], s = S.biz[i];
-    // Only show the next business you can buy.
-    el.classList.toggle('hidden', !s.own && i > 0 && !S.biz[i - 1].own);
-    el.classList.toggle('locked', !s.own);
-    const q = (a) => el.querySelector('[data-a="' + a + '"]');
-    el.querySelectorAll('.own').forEach((r) => r.classList.toggle('hidden', !s.own || !!b.factory));
-    el.querySelector('.bar').classList.toggle('hidden', !s.own || !!b.factory);
-    q('buy').parentNode.classList.toggle('hidden', s.own);
-    set(q('buy'), 'BUY for ' + fmt(b.cost), S.money < b.cost);
-    const info = el.querySelector('.info');
-    if (b.factory) { info.textContent = s.own ? 'Making your own supplies: 40% off everything!' : 'Make your own supplies and pay 40% less.'; return; }
-    info.textContent = s.own ? 'Level ' + s.lvl + ' · ' + s.stock + '/' + cap(s) + ' ' + b.supply + ' · sells for ' + fmtSale(i) : 'Needs ' + b.supply + ' to sell.';
-    el.querySelector('.bar i').style.width = (s.stock / cap(s) * 100) + '%';
-    set(q('stock'), !room(i) ? '📦 Shelves full' : (s.stock ? '📦 +' : '⚠️ SOLD OUT! +') + room(i) + ' for ' + fmt(orderCost(i)), !room(i) || S.money < orderCost(i));
-    q('stock').classList.toggle('empty', s.stock === 0 && S.money >= packCost(i));
-    set(q('up'), s.lvl >= MAXLVL ? '⭐ MAX LEVEL' : '⭐ Upgrade ' + fmt(upCost(i)), s.lvl >= MAXLVL || S.money < upCost(i));
-    set(q('price'), 'Price: ' + PRICES[s.price].label, false);
-    set(q('mgr'), s.mgr ? '🧑‍💼 Manager ✓' : '🧑‍💼 Manager ' + fmt(mgrCost(i)), s.mgr || S.money < mgrCost(i));
-  });
+  const b = BIZ[sel], s = S.biz[sel], q = (a) => document.querySelector('#panel [data-a="' + a + '"]');
+  $('p-icon').textContent = b.icon;
+  $('p-name').textContent = b.name;
+  document.querySelectorAll('#panel .own').forEach((r) => r.classList.toggle('hidden', !s.own || !!b.factory));
+  $('p-bar').classList.toggle('hidden', !s.own || !!b.factory);
+  $('r-buy').classList.toggle('hidden', s.own);
+  const locked = sel !== nextUp();
+  set(q('buy'), locked ? '🔒 Buy the ' + BIZ[Math.max(0, nextUp())].name + ' first' : 'BUY for ' + fmt(b.cost), locked || S.money < b.cost);
+  if (b.factory) { $('p-info').textContent = s.own ? 'Making your own supplies: 40% off everything!' : 'Make your own supplies and pay 40% less.'; return; }
+  $('p-info').textContent = s.own ? 'Level ' + s.lvl + ' · ' + s.stock + '/' + cap(s) + ' ' + b.supply + ' · sells for ' + fmtSale(sel) : 'Needs ' + b.supply + ' to sell.';
+  document.querySelector('#p-bar i').style.width = (s.stock / cap(s) * 100) + '%';
+  set(q('stock'), !room(sel) ? '📦 Shelves full' : (s.stock ? '📦 +' : '⚠️ SOLD OUT! +') + room(sel) + ' for ' + fmt(orderCost(sel)), !room(sel) || S.money < orderCost(sel));
+  q('stock').classList.toggle('empty', s.stock === 0 && S.money >= orderCost(sel));
+  set(q('up'), s.lvl >= MAXLVL ? '⭐ MAX LEVEL' : '⭐ Upgrade ' + fmt(upCost(sel)), s.lvl >= MAXLVL || S.money < upCost(sel));
+  set(q('price'), 'Price: ' + PRICES[s.price].label, false);
+  set(q('mgr'), s.mgr ? '🧑‍💼 Manager ✓' : '🧑‍💼 Manager ' + fmt(mgrCost(sel)), s.mgr || S.money < mgrCost(sel));
 }
+
+// ---- the town ----
+const cv = $('town'), cx = cv.getContext('2d');
+const W = 360, ROW = 138, ROWS = Math.ceil(BIZ.length / 2), H = ROWS * ROW + 16;
+const dpr = Math.min(2, window.devicePixelRatio || 1);
+cv.width = W * dpr; cv.height = H * dpr;
+let people = [], pops = [], clock = 0;
+const lot = (i) => ({ x: i % 2 ? 208 : 12, y: 12 + Math.floor(i / 2) * ROW, w: 140, h: 126 });
+const SHIRTS = ['#e1482f', '#2f7de1', '#8a4fd0', '#1c9c72', '#e58a1f'];
+
+function box(x, y, w, h, color, r) {
+  cx.fillStyle = color; cx.beginPath();
+  if (cx.roundRect) cx.roundRect(x, y, w, h, r || 0); else cx.rect(x, y, w, h);
+  cx.fill();
+}
+function label(t, x, y, size, color) {
+  cx.font = 'bold ' + size + 'px system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  cx.fillStyle = color || '#1d2b38'; cx.fillText(t, x, y);
+}
+function burst(i) {
+  const L = lot(i);
+  for (let k = 0; k < 14; k++) pops.push({ x:L.x + 20 + Math.random() * 100, y:L.y + 40 + Math.random() * 60, t:-Math.random() * 0.4, text:k % 2 ? '🎉' : '⭐' });
+}
+function sold(i, v) {
+  if (people.length > 30 || people.some((p) => p.i === i && p.t < 0.5)) return;
+  people.push({ i, t:0, color:SHIRTS[Math.floor(Math.random() * SHIRTS.length)], v });
+}
+function person(x, y, color, step) {
+  box(x - 4, y - 8, 8, 11, color, 3);
+  cx.fillStyle = '#f2c29b'; cx.beginPath(); cx.arc(x, y - 12, 4.5, 0, 7); cx.fill();
+  const k = Math.sin(step * 12) * 2;
+  box(x - 3, y + 3, 2.5, 5 + k, '#2c3e50'); box(x + 1, y + 3, 2.5, 5 - k, '#2c3e50');
+}
+function tree(x, y) {
+  box(x - 2, y, 4, 9, '#7a5230');
+  cx.fillStyle = '#2f8f45'; cx.beginPath(); cx.arc(x, y - 4, 9, 0, 7); cx.fill();
+}
+
+function building(i) {
+  const b = BIZ[i], s = S.biz[i], L = lot(i), mid = L.x + L.w / 2;
+  if (i === sel) box(L.x - 4, L.y - 4, L.w + 8, L.h + 8, '#ffffffcc', 14);
+  if (!s.own) {
+    const next = i === nextUp();
+    box(L.x, L.y, L.w, L.h, next ? '#b08d5e' : '#8d9a80', 12);
+    box(mid - 2, L.y + 62, 4, 40, '#6b4a2b');
+    box(mid - 46, L.y + 26, 92, 46, next ? '#fff' : '#d5dbd0', 8);
+    label(next ? 'FOR SALE' : '🔒 LATER', mid, L.y + 40, 14, next ? '#c4452d' : '#52697d');
+    label(fmt(b.cost), mid, L.y + 59, 14);
+    label(b.icon + ' ' + b.name, mid, L.y + 114, 12, '#fff');
+    return;
+  }
+  // bigger roofline and more windows as it levels up
+  const top = L.y + 34 - (s.lvl - 1) * 4;
+  box(L.x + 8, top, L.w - 16, L.y + 108 - top, b.wall, 6);
+  box(L.x + 3, top - 12, L.w - 6, 15, b.roof, 5);
+  cx.font = '26px system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#000';
+  cx.fillText(b.icon, mid, top - 14);
+  label(b.name, mid, top + 12, 12);
+  for (let k = 0; k < 6; k++) box(L.x + 10 + k * 20, L.y + 58, 20, 11, k % 2 ? '#fff' : b.roof, 2);
+  box(L.x + 16, L.y + 74, 34, 24, '#e8f7ff', 3); box(L.x + 90, L.y + 74, 34, 24, '#e8f7ff', 3);
+  box(mid - 13, L.y + 76, 26, 32, '#6b4a2b', 4);
+  if (b.factory) {
+    box(L.x + 100, top - 34, 14, 24, '#8a5a4a');
+    for (let k = 0; k < 3; k++) { const t = (clock * 0.5 + k / 3) % 1; cx.fillStyle = 'rgba(255,255,255,' + (0.8 * (1 - t)) + ')'; cx.beginPath(); cx.arc(L.x + 107 + t * 14, top - 38 - t * 26, 5 + t * 8, 0, 7); cx.fill(); }
+  } else {
+    box(L.x + 16, L.y + 114, 108, 8, '#0006', 4);
+    if (s.stock) box(L.x + 16, L.y + 114, 108 * s.stock / cap(s), 8, s.stock > cap(s) / 4 ? '#35e07a' : '#ffb02e', 4);
+    else if (clock % 1 < 0.65) { box(mid - 37, L.y + 68, 74, 22, '#e1482f', 6); label('SOLD OUT', mid, L.y + 79, 12, '#fff'); }
+  }
+  label('★'.repeat(s.lvl), L.x + 33, L.y + 105, 9, '#7a5200');
+  if (s.mgr) { cx.font = '16px system-ui,sans-serif'; cx.fillStyle = '#000'; cx.fillText('🧑‍💼', L.x + 110, L.y + 103); }
+}
+
+function scene(dt) {
+  clock += dt;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  box(0, 0, W, H, '#7cc36a');
+  box(156, 0, 48, H, '#c9c4b8'); box(163, 0, 34, H, '#4a5058');
+  for (let y = 4; y < H; y += 28) box(178.5, y, 3, 14, '#ffd54a');
+  for (let r = 0; r < ROWS; r++) { tree(3, 12 + r * ROW + 70); tree(357, 12 + r * ROW + 30); }
+  // two cars driving up and down the road
+  [[167, 45, '#e1482f'], [183, -60, '#2f7de1']].forEach(([x, speed, color], k) => {
+    const y = ((clock * speed + k * 300) % (H + 60) + H + 60) % (H + 60) - 30;
+    box(x, y, 12, 24, color, 4); box(x + 2, y + 6, 8, 8, '#dff3ff', 2);
+  });
+  BIZ.forEach((b, i) => building(i));
+  people = people.filter((p) => (p.t += dt) < 2);
+  people.forEach((p) => {
+    const L = lot(p.i), door = L.x + L.w / 2;
+    const k = p.t < 1 ? p.t : 2 - p.t; // walk in, then back out
+    person(180 + (door - 180) * k, L.y + 108, p.color, p.t);
+    if (p.t > 1 && !p.paid) { p.paid = true; pops.push({ x:door, y:L.y + 100, t:0, text:'+' + fmtMoney(p.v) }); }
+  });
+  pops = pops.filter((p) => (p.t += dt) < 1);
+  pops.forEach((p) => { if (p.t > 0) label(p.text, p.x, p.y - p.t * 30, 13, '#0b5c25'); });
+}
+const fmtMoney = (v) => '$' + (v < 10 ? v.toFixed(0) : Math.round(v).toLocaleString());
+
+cv.addEventListener('click', (e) => {
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+  const i = BIZ.findIndex((b, k) => { const L = lot(k); return x >= L.x && x <= L.x + L.w && y >= L.y && y <= L.y + L.h; });
+  if (i >= 0) { sel = i; draw(); }
+});
+let lastFrame = performance.now();
+(function frame(now) {
+  const dt = Math.max(0, Math.min(0.1, (now - lastFrame) / 1000 || 0));
+  lastFrame = now; scene(dt); requestAnimationFrame(frame);
+})(lastFrame);
+
 function fmtSale(i) {
   const v = BIZ[i].sale * PRICES[S.biz[i].price].pay;
   return '$' + (v < 10 ? v.toFixed(2) : Math.round(v).toLocaleString());
@@ -196,7 +316,7 @@ function tick(dt) {
   flashLeft -= dt;
   if (event) { eventLeft -= dt; if (eventLeft <= 0) { event = null; nextEvent = 30 + Math.random() * 30; } }
   else if ((nextEvent -= dt) <= 0) {
-    const ok = EVENTS.filter((e) => e.biz === undefined || S.biz[e.biz].own);
+    const ok = EVENTS.filter((e) => !e.id || S.biz[at(e.id)].own);
     event = ok[Math.floor(Math.random() * ok.length)]; eventLeft = 20;
   }
   S.biz.forEach((s, i) => {
@@ -205,19 +325,18 @@ function tick(dt) {
     if (s.mgr && s.stock <= 3) restock(i);
     if (!s.stock) { s.t = 0; return; }
     let speed = PRICES[s.price].speed * (1 + (s.lvl - 1) * 0.5);
-    if (event && event.biz === i) speed *= event.speed;
+    if (event && event.id === b.id) speed *= event.speed;
     s.t += dt * speed;
     while (s.t >= b.secs && s.stock) {
       s.t -= b.secs; s.stock--;
       const v = b.sale * PRICES[s.price].pay;
-      S.money += v; S.earned += v;
+      S.money += v; S.earned += v; sold(i, v);
     }
   });
   // Never get stuck: broke with nothing to sell.
   if (S.biz.every((s) => !s.own || !s.stock) && S.money < packCost(0)) {
     S.money += 10; say('👵 Grandma gave you $10. Buy some lemons!');
   }
-  if (!S.won && S.earned >= GOAL) { S.won = true; say('👑 MILLIONAIRE! You own the town!'); save(); }
 }
 
 // ---- saving (this device, plus the arcade account when signed in) ----
