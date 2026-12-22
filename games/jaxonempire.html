@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Jaxon's Business Empire</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#16324a;color:#fff;font-family:system-ui,sans-serif;touch-action:manipulation;user-select:none}
+main{max-width:520px;margin:0 auto;padding:0 10px 40px}
+header{position:sticky;top:0;z-index:2;background:#16324a;padding:10px 0;text-align:center}
+h1{margin:0;font-size:20px;color:#ffd54a}
+#money{font-size:34px;font-weight:800;color:#7dff9b}
+.sub{font-size:13px;opacity:.85}
+.bar{height:10px;background:#0b1d2c;border-radius:5px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:#ffd54a}
+#news{min-height:22px;font-size:14px;font-weight:700;color:#ffd54a;margin-top:6px}
+.card{background:#fff;color:#1d2b38;border-radius:16px;padding:12px;margin-bottom:10px}
+.card.locked{background:#cdd8e2}
+.top{display:flex;gap:10px;align-items:center}
+.icon{font-size:36px}
+.name{font-weight:800}
+.info{font-size:13px;color:#52697d}
+.card .bar{background:#dde6ee}
+.card .bar i{background:#35b56a}
+.row{display:flex;gap:6px;margin-top:8px}
+button{flex:1;border:0;border-radius:10px;padding:10px 4px;font:700 13px system-ui,sans-serif;background:#2f7de1;color:#fff;cursor:pointer}
+button:disabled{background:#9fb0c0;cursor:default}
+button.buy{background:#2a9d55}button.buy:disabled{background:#9fb0c0}
+button.empty{background:#e1482f;animation:p .8s infinite alternate}
+@keyframes p{to{transform:scale(1.05)}}
+.links{display:flex;gap:8px}
+.links button{background:#3d5a73}
+.veil{position:fixed;inset:0;background:#000a;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px}
+.hidden{display:none}
+.veil .card{width:100%;max-width:380px;max-height:90vh;overflow:auto;text-align:center}
+.lb-row{display:grid;grid-template-columns:36px 1fr auto;text-align:left;padding:3px 0}
+input{width:100%;padding:10px;font-size:16px;border-radius:10px;border:1px solid #9fb0c0;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>👑 Jaxon's Business Empire</h1>
+  <div id="money">$0</div>
+  <div class="sub" id="goaltext"></div>
+  <div class="bar"><i id="goalbar"></i></div>
+  <div id="news"></div>
+</header>
+<div id="list"></div>
+<div class="links"><button id="btn-leaderboard">🏆 Top Tycoons</button><button id="help">❓ How to play</button><button id="reset">🔄 Start over</button></div>
+<div data-hti-account-bar style="margin-top:10px"></div>
+<p class="sub" style="text-align:center">A game by Head Trauma, inc.</p>
+</main>
+
+<div id="intro" class="veil hidden"><div class="card">
+  <div class="icon">🍋🍕🧸</div>
+  <h2>Build your empire!</h2>
+  <p>Start with a lemonade stand. <b>Buy supplies</b> so you have something to sell. No supplies means no money!</p>
+  <p>Use your money to upgrade, hire managers to restock for you, and buy new businesses.</p>
+  <p>Earn <b>$1,000,000</b> to own the town.</p>
+  <div class="row"><button class="buy" id="go">LET'S GO</button></div>
+</div></div>
+
+<div id="overlay-leaderboard" class="veil hidden"><div class="card">
+  <h2>🏆 Top Tycoons</h2>
+  <p class="info">Your score is all the money you've ever earned.</p>
+  <div id="modal-lb-list"></div>
+  <input id="victory-name-input" data-hti-name-input maxlength="12" placeholder="Your name" autocomplete="off">
+  <div id="victory-lb-status" class="info"></div>
+  <div class="row"><button class="buy" id="victory-submit-btn">POST SCORE</button><button id="btn-close-lb">Close</button></div>
+</div></div>
+
+<script src="./scoreboard.js"></script>
+<script>
+(function () {
+'use strict';
+// cost = price to buy, pack = price of 10 supplies, sale = money per sale, secs = time per sale
+const BIZ = [
+  { icon:'🍋', name:'Lemonade Stand', supply:'lemons & cups', cost:0,      pack:4,   sale:2, secs:1.2 },
+  { icon:'🍕', name:'Pizza Shop',     supply:'dough & cheese', cost:60,    pack:18,  sale:6,   secs:1.6 },
+  { icon:'🧸', name:'Toy Store',      supply:'toys',          cost:750,    pack:70,  sale:22,  secs:1.8 },
+  { icon:'🐶', name:'Pet Shop',       supply:'pet food',      cost:4000,   pack:180, sale:60,  secs:1.8 },
+  { icon:'🕹️', name:'Arcade',         supply:'prizes',        cost:18000,  pack:400, sale:150, secs:1.6 },
+  { icon:'🚗', name:'Car Wash',       supply:'soap',          cost:70000,  pack:900, sale:360, secs:1.5 },
+  { icon:'🏭', name:'Supply Factory', supply:'',              cost:200000, factory:true }
+];
+const PRICES = [
+  { label:'🙂 Cheap', pay:0.8,  speed:1.4 },
+  { label:'💵 Normal', pay:1,   speed:1 },
+  { label:'💎 Fancy', pay:1.35, speed:0.7 }
+];
+const EVENTS = [
+  { text:'☀️ Heat wave! Lemonade sells 3x faster', biz:0, speed:3 },
+  { text:'🎉 Pizza party! Pizza sells 3x faster', biz:1, speed:3 },
+  { text:'🎄 Holiday rush! Toys sell 3x faster', biz:2, speed:3 },
+  { text:'🏷️ Supplies half price! Stock up!', cost:0.5 },
+  { text:'🚚 Delivery truck broke down! Supplies cost more', cost:1.5 }
+];
+const GOAL = 1000000, KEY = 'hti_jaxonempire', MAXLVL = 5;
+const fresh = () => ({ money:20, earned:0, won:false, savedAt:0,
+  biz: BIZ.map((b, i) => ({ own:i === 0, stock:i === 0 ? 10 : 0, lvl:1, mgr:false, price:1, t:0 })) });
+
+let S = fresh(), event = null, eventLeft = 0, nextEvent = 40, flash = '', flashLeft = 0;
+
+function adopt(d) {
+  if (!d || !Array.isArray(d.biz)) return;
+  const base = fresh();
+  S = Object.assign(base, d, { biz: base.biz.map((b, i) => Object.assign(b, d.biz[i])) });
+}
+try { adopt(JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => '$' + Math.floor(n).toLocaleString();
+const cap = (b) => 10 + b.lvl * 10;
+const discount = () => S.biz[6].own ? 0.6 : 1;
+const packCost = (i) => Math.ceil(BIZ[i].pack * discount() * (event && event.cost || 1));
+// Only pay for what fits on the shelf.
+const room = (i) => Math.min(10, cap(S.biz[i]) - S.biz[i].stock);
+const orderCost = (i) => Math.ceil(packCost(i) * room(i) / 10);
+const upCost = (i) => Math.round(Math.max(60, BIZ[i].cost * 1.2) * Math.pow(2.2, S.biz[i].lvl - 1));
+const mgrCost = (i) => Math.max(75, Math.round(BIZ[i].cost * 0.8));
+const say = (t) => { flash = t; flashLeft = 4; };
+function pay(n) { if (S.money < n) return false; S.money -= n; return true; }
+
+function restock(i) {
+  const b = S.biz[i];
+  const n = room(i);
+  if (n <= 0 || !pay(orderCost(i))) return false;
+  b.stock += n;
+  return true;
+}
+
+// Build the cards once, then just update them.
+const cards = BIZ.map((b, i) => {
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.innerHTML = '<div class="top"><div class="icon">' + b.icon + '</div><div style="flex:1"><div class="name">' + b.name +
+    '</div><div class="info"></div><div class="bar"><i></i></div></div></div>' +
+    '<div class="row"><button class="buy" data-a="buy"></button></div>' +
+    '<div class="row own"><button data-a="stock"></button><button data-a="up"></button></div>' +
+    '<div class="row own"><button data-a="price"></button><button data-a="mgr"></button></div>';
+  el.addEventListener('click', (e) => {
+    const a = e.target.dataset.a, s = S.biz[i];
+    if (!a || e.target.disabled) return;
+    if (a === 'buy' && pay(b.cost)) { s.own = true; say('🎊 You bought the ' + b.name + '!' + (b.factory ? ' Supplies are 40% off!' : ' Now stock it!')); }
+    if (a === 'stock') restock(i);
+    if (a === 'up' && s.lvl < MAXLVL && pay(upCost(i))) s.lvl++;
+    if (a === 'price') s.price = (s.price + 1) % PRICES.length;
+    if (a === 'mgr' && !s.mgr && pay(mgrCost(i))) { s.mgr = true; say('🧑‍💼 Manager hired! They restock for you.'); }
+    save(); draw();
+  });
+  $('list').appendChild(el);
+  return el;
+});
+
+function set(btn, text, off) {
+  if (btn.textContent !== text) btn.textContent = text;
+  if (btn.disabled !== off) btn.disabled = off;
+}
+
+function draw() {
+  $('money').textContent = fmt(S.money);
+  $('goaltext').textContent = S.won ? '👑 You own the town! Total earned: ' + fmt(S.earned)
+    : 'Total earned ' + fmt(S.earned) + ' of ' + fmt(GOAL);
+  $('goalbar').style.width = Math.min(100, S.earned / GOAL * 100) + '%';
+  $('news').textContent = flashLeft > 0 ? flash : event ? event.text + ' (' + Math.ceil(eventLeft) + 's)' : '';
+  cards.forEach((el, i) => {
+    const b = BIZ[i], s = S.biz[i];
+    // Only show the next business you can buy.
+    el.classList.toggle('hidden', !s.own && i > 0 && !S.biz[i - 1].own);
+    el.classList.toggle('locked', !s.own);
+    const q = (a) => el.querySelector('[data-a="' + a + '"]');
+    el.querySelectorAll('.own').forEach((r) => r.classList.toggle('hidden', !s.own || !!b.factory));
+    el.querySelector('.bar').classList.toggle('hidden', !s.own || !!b.factory);
+    q('buy').parentNode.classList.toggle('hidden', s.own);
+    set(q('buy'), 'BUY for ' + fmt(b.cost), S.money < b.cost);
+    const info = el.querySelector('.info');
+    if (b.factory) { info.textContent = s.own ? 'Making your own supplies: 40% off everything!' : 'Make your own supplies and pay 40% less.'; return; }
+    info.textContent = s.own ? 'Level ' + s.lvl + ' · ' + s.stock + '/' + cap(s) + ' ' + b.supply + ' · sells for ' + fmtSale(i) : 'Needs ' + b.supply + ' to sell.';
+    el.querySelector('.bar i').style.width = (s.stock / cap(s) * 100) + '%';
+    set(q('stock'), !room(i) ? '📦 Shelves full' : (s.stock ? '📦 +' : '⚠️ SOLD OUT! +') + room(i) + ' for ' + fmt(orderCost(i)), !room(i) || S.money < orderCost(i));
+    q('stock').classList.toggle('empty', s.stock === 0 && S.money >= packCost(i));
+    set(q('up'), s.lvl >= MAXLVL ? '⭐ MAX LEVEL' : '⭐ Upgrade ' + fmt(upCost(i)), s.lvl >= MAXLVL || S.money < upCost(i));
+    set(q('price'), 'Price: ' + PRICES[s.price].label, false);
+    set(q('mgr'), s.mgr ? '🧑‍💼 Manager ✓' : '🧑‍💼 Manager ' + fmt(mgrCost(i)), s.mgr || S.money < mgrCost(i));
+  });
+}
+function fmtSale(i) {
+  const v = BIZ[i].sale * PRICES[S.biz[i].price].pay;
+  return '$' + (v < 10 ? v.toFixed(2) : Math.round(v).toLocaleString());
+}
+
+function tick(dt) {
+  flashLeft -= dt;
+  if (event) { eventLeft -= dt; if (eventLeft <= 0) { event = null; nextEvent = 30 + Math.random() * 30; } }
+  else if ((nextEvent -= dt) <= 0) {
+    const ok = EVENTS.filter((e) => e.biz === undefined || S.biz[e.biz].own);
+    event = ok[Math.floor(Math.random() * ok.length)]; eventLeft = 20;
+  }
+  S.biz.forEach((s, i) => {
+    const b = BIZ[i];
+    if (!s.own || b.factory) return;
+    if (s.mgr && s.stock <= 3) restock(i);
+    if (!s.stock) { s.t = 0; return; }
+    let speed = PRICES[s.price].speed * (1 + (s.lvl - 1) * 0.5);
+    if (event && event.biz === i) speed *= event.speed;
+    s.t += dt * speed;
+    while (s.t >= b.secs && s.stock) {
+      s.t -= b.secs; s.stock--;
+      const v = b.sale * PRICES[s.price].pay;
+      S.money += v; S.earned += v;
+    }
+  });
+  // Never get stuck: broke with nothing to sell.
+  if (S.biz.every((s) => !s.own || !s.stock) && S.money < packCost(0)) {
+    S.money += 10; say('👵 Grandma gave you $10. Buy some lemons!');
+  }
+  if (!S.won && S.earned >= GOAL) { S.won = true; say('👑 MILLIONAIRE! You own the town!'); save(); }
+}
+
+// ---- saving (this device, plus the arcade account when signed in) ----
+let cloudReady = false, lastCloud = 0;
+function save(forceCloud) {
+  S.savedAt = Date.now();
+  const data = JSON.stringify(S);
+  try { localStorage.setItem(KEY, data); } catch (e) {}
+  if (cloudReady && (forceCloud || Date.now() - lastCloud > 30000)) {
+    lastCloud = Date.now();
+    window.HTI_ACCOUNT.saveGame('jaxonempire', data, {}).catch(() => {});
+  }
+}
+window.addEventListener('hti:account', async (e) => {
+  cloudReady = false;
+  if (e.detail.status !== 'registered') return;
+  try {
+    const c = await window.HTI_ACCOUNT.loadSave('jaxonempire');
+    if (c) { const d = JSON.parse(c.data); if (d.savedAt > S.savedAt) { adopt(d); draw(); } }
+    cloudReady = true;
+  } catch (err) {}
+});
+
+const SB = window.HTI_SCOREBOARD_UI.create({ gameId:'jaxonempire', boardName:'Tycoon', defaultName:'JAXON', getScore: () => Math.min(10000000, S.earned) });
+$('btn-leaderboard').addEventListener('click', () => { SB.resetRound(); SB.showVictory(Math.floor(Math.min(10000000, S.earned))); });
+$('help').addEventListener('click', () => $('intro').classList.remove('hidden'));
+$('go').addEventListener('click', () => { $('intro').classList.add('hidden'); save(); });
+$('reset').addEventListener('click', () => {
+  if (!confirm('Start over? Your empire will be erased.')) return;
+  S = fresh(); event = null; nextEvent = 40; save(true); draw();
+});
+if (!S.savedAt) $('intro').classList.remove('hidden');
+
+let last = performance.now(), sinceSave = 0;
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(1, (now - last) / 1000);
+  last = now;
+  if (document.hidden || !$('intro').classList.contains('hidden')) return;
+  tick(dt); draw();
+  if ((sinceSave += dt) > 5) { sinceSave = 0; save(); }
+}, 100);
+document.addEventListener('visibilitychange', () => { if (document.hidden && S.savedAt) save(true); });
+draw();
+})();
+</script>
+<script type="module" src="./leaderboard.js"></script>
+<script type="module" src="./account.js"></script>
+<script type="module" src="./plays.js"></script>
+</body>
+</html>
