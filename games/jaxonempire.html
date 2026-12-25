@@ -79,7 +79,7 @@ td,th{padding:3px;text-align:right;border-bottom:1px solid #dde6ee}td:first-chil
   <div id="news"></div>
 </header>
 <canvas id="town" role="img" aria-label="Your town. Tap a building."></canvas>
-<div class="links"><button id="btn-report">📊 Report</button><button id="btn-bank">🏦 Bank</button><button id="btn-market">🏪 Market</button><button id="btn-leaderboard">🏆 Top</button><button id="help">❓ Help</button><button id="reset">🔄 Start over</button></div>
+<div class="links"><button id="btn-report">📊 Report</button><button id="btn-bank">🏦 Bank</button><button id="btn-market">🏪 Market</button><button id="btn-consult">👔 Consultant</button><button id="btn-leaderboard">🏆 Top</button><button id="help">❓ Help</button><button id="reset">🔄 Start over</button></div>
 <div data-hti-account-bar style="margin-top:10px"></div>
 <p class="sub" style="text-align:center">A game by Head Trauma, inc.</p>
 </main>
@@ -109,6 +109,12 @@ td,th{padding:3px;text-align:right;border-bottom:1px solid #dde6ee}td:first-chil
   <div class="row"><button id="market-close">Close</button></div>
 </div></div>
 
+<div id="consult" class="veil hidden"><div class="card">
+  <h2>👔 Penny Ledger, Consultant</h2>
+  <div id="consult-body"></div>
+  <div class="row"><button id="consult-close">Close</button></div>
+</div></div>
+
 <div id="report" class="veil hidden"><div class="card">
   <h2>📊 Town Report</h2>
   <div id="rep-body"></div>
@@ -126,6 +132,7 @@ td,th{padding:3px;text-align:right;border-bottom:1px solid #dde6ee}td:first-chil
   <p>Hire a <b>foreman</b> to fix breakdowns automatically.</p>
   <p>A <b>CFO</b> can set prices for you, but he's spendy.</p>
   <p>Visit the <b>Market</b> to build warehouses, trade supplies and take contracts.</p>
+  <p>Stuck? Pay a <b>consultant</b> for advice on what to fix.</p>
   <p>Watch out for your rival, <b>Max Moneybags</b>! Buy every business to own the town.</p>
   <div class="row"><button class="buy" id="go">LET'S GO</button></div>
 </div></div>
@@ -206,7 +213,7 @@ const freshBiz = (b, i) => ({ id:b.id, own:i === 0, stock:i === 0 ? 25 : 0, lvl:
   clean:100, rep:3, hr:false, hrOn:false, hrT:0, ad:null, keep:50, chain:freshChain(), wh:{ lvl:0, stock:0 }, t:0, q:0, today:stats(), last:stats() });
 const roll = () => Math.random() < 0.35 ? 0 : Math.floor(Math.random() * WEATHER.length);
 const fresh = () => ({ v:3, money:40, earned:0, won:false, savedAt:0, day:1, clock:0, weather:0, next:roll(), event:null,
-  rival:null, debt:0, market:{}, offer:null, job:null, payProfit:false, cfo:false, cfoSpent:0, cfoT:0, history:[], served:0, biz:BIZ.map(freshBiz) });
+  rival:null, debt:0, advice:null, market:{}, offer:null, job:null, payProfit:false, cfo:false, cfoSpent:0, cfoT:0, history:[], served:0, biz:BIZ.map(freshBiz) });
 
 let S = fresh(), flash = '', flashLeft = 0;
 
@@ -615,7 +622,7 @@ function nightly() {
   const bold = (name, v) => line('<b>' + name + '</b>', '<b>' + v + '</b>');
   const head = (t) => '<div class="note"><b>' + t + '</b></div><table>';
   let html = head('🌙 Night ' + n.day + ': whole town') + line('Sales', fmt(n.sales)) + out('Supplies', n.supplies) + out('Utilities', n.util) + out('Staff, managers, foremen', n.pay) +
-    out('Cleaning, ads, repairs', n.other) + out('CFO salary', n.cfo) + out('CFO splurge', n.splurge) + bold('Profit', fmt(n.profit)) + '</table>';
+    out('Cleaning, ads, repairs, fees', n.other) + out('CFO salary', n.cfo) + out('CFO splurge', n.splurge) + bold('Profit', fmt(n.profit)) + '</table>';
   if (n.loanStart || n.added || n.loanEnd) {
     html += head('🏦 Loan') + line('Before', fmt(n.loanStart)) + line('Unpaid bills added', '+' + fmt(n.added)) + line('Interest (4%)', '+' + fmt(n.interest)) +
       line('Paid back', '-' + fmt(n.repaid)) + bold('Now owed', fmt(n.loanEnd)) + '</table>';
@@ -689,6 +696,63 @@ $('market-body').addEventListener('click', (e) => {
   else if (a.startsWith('sell')) marketSell(i, 25);
   else if (a.startsWith('all')) marketSell(i, Infinity);
   else if (a.startsWith('wh') && S.biz[i].wh.lvl < MAXWH && pay(whCost(i))) S.biz[i].wh.lvl++;
+  save(); draw();
+});
+// ---- the consultant: paid by the visit, never on the payroll ----
+const consultFee = () => Math.max(25, Math.round(S.biz.reduce((n, s) => n + (s.own ? s.last.sales : 0), 0) * 0.04));
+function findAdvice() {
+  const tips = [];
+  const tip = (rank, text) => tips.push({ rank, text });
+  if (S.debt > 0) tip(90, '🏦 You owe ' + fmt(S.debt) + ' and it grows 4% a night. Pay it down' + (S.payProfit ? '.' : ', or switch on profit payoff at the Bank.'));
+  S.biz.forEach((s, i) => {
+    const b = BIZ[i];
+    if (!s.own || b.factory) return;
+    const name = b.icon + ' ' + b.name + ': ', want = demand(i), can = service(i);
+    const lost = s.last.lost, served = s.last.sold;
+    if (!s.stock && !s.wh.stock) tip(100, name + 'sold out! Restock now' + (s.mgr ? '.' : ' and think about a manager.'));
+    else if (!s.mgr) tip(50, name + 'no manager. One would restock and clean for you.');
+    if (broken(i)) tip(95, name + 'your supply chain has a breakdown. Fix it' + (s.chain.foreman ? '.' : ', or hire a foreman.'));
+    if (s.clean < 70 && !s.mgr) tip(70, name + 'only ' + Math.round(s.clean) + '% clean. That costs stars.');
+    if (s.stock && lost > served * 0.25 && want > can) tip(80, name + lost + ' customers walked away. ' + (s.staff < MAXSTAFF ? 'Hire more staff.' : s.lvl < MAXLVL ? 'Upgrade the shop.' : 'Raise the price.'));
+    if (!s.hrOn && s.staff && can > want * 1.6) tip(60, name + 'more staff than you need. Letting one go saves ' + fmt(wage(i)) + ' a night.');
+    if (!S.cfo) {
+      const now = forecast(i, s.price);
+      let best = now;
+      for (let p = 50; p <= 130; p += 10) { const f = forecast(i, p); if (f.profit > best.profit) best = f; }
+      const gain = best.profit - now.profit;
+      if (gain > Math.max(3, Math.abs(now.profit) * 0.08)) tip(65, name + 'try a price of ' + best.price + '%. Worth about ' + fmt(gain) + ' more a day.');
+    }
+    if (s.price > 130) tip(55, name + 'prices over 130% are costing you stars.');
+    if (s.rep < 3) tip(58, name + 'only ' + s.rep.toFixed(1) + '⭐. Keep it clean, stocked and fairly priced, or use Premium supplies.');
+    if (!built(i)) tip(30, name + 'build its supply chain for much cheaper supplies and +½⭐.');
+    else {
+      const c = s.chain, rates = [0, 1, 2].map((k) => growRate(i, k)).concat(makeRate(i), truckLoad(i) / 8);
+      const slow = rates.indexOf(Math.min(...rates)), d = CHAINS[b.id];
+      if (rates[slow] < Math.min(want, can) * 0.85 && c.lvl[slow] < MAXNODE) tip(45, name + 'the ' + (slow < 3 ? d.src[slow][1] : slow === 3 ? d.shop[1] : 'truck') + ' is the slowest link. Upgrade it.');
+    }
+    if (s.wh.lvl && marketMult(i) < 0.85 && whRoom(i) > 10) tip(40, name + b.supply + ' are cheap at the Market. Stock the warehouse.');
+    if (s.wh.stock >= 25 && marketMult(i) > 1.15) tip(42, name + b.supply + ' prices are high. Sell some spares.');
+  });
+  const n = nextUp();
+  if (n >= 0 && !S.debt && S.money >= BIZ[n].cost) tip(75, '🏘️ You can afford the ' + BIZ[n].name + '. Buy it!');
+  else if (n >= 0) tip(10, '🎯 Next goal: the ' + BIZ[n].name + ' for ' + fmt(BIZ[n].cost) + '.');
+  if (S.offer) tip(35, '📜 There is a contract offer waiting at the Market.');
+  return tips.sort((a, b) => b.rank - a.rank).slice(0, 5).map((t) => t.text);
+}
+function consult() {
+  const fee = consultFee(), a = S.advice;
+  let html = '<div class="note">I don\'t work for you. Pay per visit and I\'ll tell you what I\'d fix first.</div>';
+  if (a) html += '<div class="note"><b>My advice from day ' + a.day + '</b></div><table>' + a.tips.map((t, k) => '<tr><td>' + (k + 1) + '. ' + t + '</td></tr>').join('') + '</table>';
+  return html + g(btn('visit', (a ? 'Another visit ' : 'Book a visit ') + fmt(fee), S.money < fee, 'buy'));
+}
+function renderConsult() { if (!$('consult').classList.contains('hidden')) morph($('consult-body'), consult()); }
+$('btn-consult').addEventListener('click', () => { $('consult').classList.remove('hidden'); renderConsult(); });
+$('consult-close').addEventListener('click', () => $('consult').classList.add('hidden'));
+$('consult-body').addEventListener('click', (e) => {
+  const fee = consultFee();
+  if (e.target.dataset.a !== 'visit' || e.target.disabled || !pay(fee)) return;
+  S.biz[0].today.bills += fee;
+  S.advice = { day:S.day, tips:findAdvice() };
   save(); draw();
 });
 function openReport() {
@@ -836,6 +900,7 @@ function draw() {
   renderReport();
   renderBank();
   renderMarket();
+  renderConsult();
 }
 
 // ---- the town ----
@@ -1004,7 +1069,7 @@ $('help').addEventListener('click', () => $('intro').classList.remove('hidden'))
 $('go').addEventListener('click', () => { $('intro').classList.add('hidden'); save(); });
 $('reset').addEventListener('click', () => {
   if (!confirm('Start over? Your empire will be erased.')) return;
-  S = fresh(); $('chain').classList.add('hidden'); $('market').classList.add('hidden'); sel = 0; tab = 'stock'; save(true); draw();
+  S = fresh(); $('chain').classList.add('hidden'); $('market').classList.add('hidden'); $('consult').classList.add('hidden'); sel = 0; tab = 'stock'; save(true); draw();
 });
 if (!S.savedAt) $('intro').classList.remove('hidden');
 
