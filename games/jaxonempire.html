@@ -33,7 +33,8 @@ button:disabled{background:#9fb0c0;cursor:default}
 button.buy{background:#2a9d55}button.buy:disabled{background:#9fb0c0}
 button.empty{background:#e1482f;animation:p .8s infinite alternate}
 @keyframes p{to{transform:scale(1.05)}}
-.links{display:flex;gap:8px}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+.links button{flex:1 0 28%}
 .links button{background:#3d5a73}
 .veil{position:fixed;inset:0;background:#000a;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px}
 .hidden{display:none!important}
@@ -78,7 +79,7 @@ td,th{padding:3px;text-align:right;border-bottom:1px solid #dde6ee}td:first-chil
   <div id="news"></div>
 </header>
 <canvas id="town" role="img" aria-label="Your town. Tap a building."></canvas>
-<div class="links"><button id="btn-report">📊 Report</button><button id="btn-bank">🏦 Bank</button><button id="btn-leaderboard">🏆 Top</button><button id="help">❓ Help</button><button id="reset">🔄 Start over</button></div>
+<div class="links"><button id="btn-report">📊 Report</button><button id="btn-bank">🏦 Bank</button><button id="btn-market">🏪 Market</button><button id="btn-leaderboard">🏆 Top</button><button id="help">❓ Help</button><button id="reset">🔄 Start over</button></div>
 <div data-hti-account-bar style="margin-top:10px"></div>
 <p class="sub" style="text-align:center">A game by Head Trauma, inc.</p>
 </main>
@@ -102,6 +103,12 @@ td,th{padding:3px;text-align:right;border-bottom:1px solid #dde6ee}td:first-chil
   <div class="row"><button id="bank-close">Close</button></div>
 </div></div>
 
+<div id="market" class="veil hidden"><div class="card">
+  <h2>🏪 Market & Contracts</h2>
+  <div id="market-body"></div>
+  <div class="row"><button id="market-close">Close</button></div>
+</div></div>
+
 <div id="report" class="veil hidden"><div class="card">
   <h2>📊 Town Report</h2>
   <div id="rep-body"></div>
@@ -118,6 +125,7 @@ td,th{padding:3px;text-align:right;border-bottom:1px solid #dde6ee}td:first-chil
   <p>Upgrade a <b>manager</b> and they'll hire and let staff go for you.</p>
   <p>Hire a <b>foreman</b> to fix breakdowns automatically.</p>
   <p>A <b>CFO</b> can set prices for you, but he's spendy.</p>
+  <p>Visit the <b>Market</b> to build warehouses, trade supplies and take contracts.</p>
   <p>Watch out for your rival, <b>Max Moneybags</b>! Buy every business to own the town.</p>
   <div class="row"><button class="buy" id="go">LET'S GO</button></div>
 </div></div>
@@ -195,10 +203,10 @@ const TROUBLE = [['🐛 Bugs!','🥶 Frost!','🌵 No water!'], ['🐛 Bugs!','�
 const freshChain = () => ({ lvl:[0, 0, 0, 0, 1], bin:[0, 0, 0], out:0, load:0, trip:0, full:false, foreman:false, fixT:0, bad:[null, null, null, null, null] });
 const stats = () => ({ sold:0, lost:0, sales:0, supplies:0, bills:0, util:0, pay:0 });
 const freshBiz = (b, i) => ({ id:b.id, own:i === 0, stock:i === 0 ? 25 : 0, lvl:1, mgr:false, staff:0, price:100, quality:1,
-  clean:100, rep:3, hr:false, hrOn:false, hrT:0, ad:null, keep:50, chain:freshChain(), t:0, q:0, today:stats(), last:stats() });
+  clean:100, rep:3, hr:false, hrOn:false, hrT:0, ad:null, keep:50, chain:freshChain(), wh:{ lvl:0, stock:0 }, t:0, q:0, today:stats(), last:stats() });
 const roll = () => Math.random() < 0.35 ? 0 : Math.floor(Math.random() * WEATHER.length);
 const fresh = () => ({ v:3, money:40, earned:0, won:false, savedAt:0, day:1, clock:0, weather:0, next:roll(), event:null,
-  rival:null, debt:0, payProfit:false, cfo:false, cfoSpent:0, cfoT:0, history:[], served:0, biz:BIZ.map(freshBiz) });
+  rival:null, debt:0, market:{}, offer:null, job:null, payProfit:false, cfo:false, cfoSpent:0, cfoT:0, history:[], served:0, biz:BIZ.map(freshBiz) });
 
 let S = fresh(), flash = '', flashLeft = 0;
 
@@ -279,10 +287,10 @@ function runChain(i, dt) {
     if (c.bad[4]) return;
     c.trip -= dt;
     if (c.trip <= 4 && c.load) { // arrived; anything that doesn't fit rides back
-      const n = Math.min(c.load, room(i));
-      s.stock += n; c.out += c.load - n; c.load = 0;
+      const n = Math.min(c.load, room(i)), extra = Math.min(c.load - n, whRoom(i));
+      s.stock += n; s.wh.stock += extra; c.out += c.load - n - extra; c.load = 0;
     }
-  } else if (c.lvl[3] && !c.bad[4] && room(i) >= 5 && c.out >= (c.full ? truckLoad(i) : truckLoad(i) / 2) && pay(fuel(i))) {
+  } else if (c.lvl[3] && !c.bad[4] && room(i) + whRoom(i) >= 5 && c.out >= (c.full ? truckLoad(i) : truckLoad(i) / 2) && pay(fuel(i))) {
     c.load = Math.min(truckLoad(i), Math.floor(c.out)); c.out -= c.load; c.trip = 8; s.today.supplies += fuel(i);
   }
 }
@@ -295,6 +303,71 @@ function trouble() {
     });
   });
   return hit;
+}
+
+// ---- warehouses, trading market and contracts ----
+const MAXWH = 3;
+const whCap = (i) => cap(S.biz[i]) * 2 * S.biz[i].wh.lvl;
+const whRoom = (i) => Math.max(0, whCap(i) - Math.floor(S.biz[i].wh.stock));
+const whCost = (i) => Math.round(Math.max(80, perDay(i) * 1.5) * Math.pow(2.2, S.biz[i].wh.lvl));
+const marketMult = (i) => S.market[BIZ[i].id] || 1;
+const buyPrice = (i) => BIZ[i].pack * 0.16 * marketMult(i);
+const sellPrice = (i) => buyPrice(i) * 0.85;
+function marketBuy(i, n) {
+  const s = S.biz[i];
+  n = Math.min(n, whRoom(i));
+  const c = Math.ceil(buyPrice(i) * n);
+  if (n <= 0 || !pay(c)) return;
+  s.wh.stock += n; s.today.supplies += c;
+}
+function marketSell(i, n) {
+  const s = S.biz[i];
+  n = Math.min(n, Math.floor(s.wh.stock));
+  if (n <= 0) return;
+  const v = Math.floor(sellPrice(i) * n);
+  s.wh.stock -= n; S.money += v; s.today.sales += v;   // trading doesn't count toward the high score
+}
+const BUYERS = ['🏫 The school', '🚒 The fire station', '🏥 The hospital', '⛺ Summer camp', '🏟️ The ball field', '🎪 The county fair'];
+function newOffer() {
+  const shops = S.biz.map((s, i) => i).filter((i) => S.biz[i].own && !BIZ[i].factory);
+  const i = shops[Math.floor(Math.random() * shops.length)];
+  const qty = Math.round(DAY / BIZ[i].secs * (1.2 + Math.random()));
+  return { id:BIZ[i].id, who:BUYERS[Math.floor(Math.random() * BUYERS.length)], qty, sent:0, pay:Math.round(qty * BIZ[i].sale * 1.3), days:3 };
+}
+const penalty = (j) => Math.round(j.pay * 0.2);
+const onHand = (i) => Math.floor(S.biz[i].wh.stock) + S.biz[i].stock;
+function deliver() {
+  const j = S.job; if (!j) return;
+  const i = at(j.id), s = S.biz[i];
+  const fromWh = Math.min(j.qty - j.sent, Math.floor(s.wh.stock));
+  const fromShelf = Math.min(j.qty - j.sent - fromWh, s.stock);
+  s.wh.stock -= fromWh; s.stock -= fromShelf; j.sent += fromWh + fromShelf;
+  if (j.sent >= j.qty) {
+    S.money += j.pay; S.earned += j.pay; s.today.sales += j.pay; S.job = null;
+    say('📜 Contract done! ' + j.who + ' paid ' + fmt(j.pay));
+  }
+}
+// Called each night, before the books close.
+function contractNight() {
+  const j = S.job; S.offer = null;
+  if (j && --j.days <= 0) {
+    const i = at(j.id), s = S.biz[i];
+    const paid = Math.round(j.sent * BIZ[i].sale), fine = penalty(j);
+    S.money += paid; S.earned += paid; s.today.sales += paid;
+    s.today.bills += fine; S.job = null;
+    // The fine comes out of cash, or goes on the loan.
+    if (S.money >= fine) S.money -= fine; else { S.debt += fine - S.money; S.money = 0; }
+    return '📜 Contract missed! Fine ' + fmt(fine);
+  }
+  if (!j && S.day >= 3 && Math.random() < 0.4) { S.offer = newOffer(); return '📜 New contract offer at the Market'; }
+  return null;
+}
+function marketNight() {
+  S.biz.forEach((s, i) => {
+    if (BIZ[i].factory) return;
+    S.market[s.id] = Math.max(0.5, Math.min(1.8, 0.5 + marketMult(i) * 0.5 + (Math.random() - 0.5) * 0.9));
+    s.wh.stock -= Math.floor(s.wh.stock * (PERISH[s.id] || 0) / 2);
+  });
 }
 
 function order(i, n) {
@@ -314,6 +387,7 @@ function clean(i) {
 
 function newDay() {
   let profit = 0, total = 0, notes = [];
+  const jobNews = contractNight();
   S.biz.forEach((s, i) => {
     if (!s.own) return;
     const due = bills(i);
@@ -351,6 +425,8 @@ function newDay() {
   const sum = (k) => S.biz.reduce((n, s) => n + (s.own ? s.last[k] : 0), 0);
   S.night = { day:S.day, sales:sum('sales'), supplies:sum('supplies'), util:sum('util'), pay:sum('pay'), other:sum('bills') - sum('util') - sum('pay'),
     cfo:S.cfo ? cfoPay(sales) : 0, splurge:treat ? treat.n : 0, profit, loanStart, added, interest, repaid, loanEnd:S.debt };
+  marketNight();
+  if (jobNews) notes.push(jobNews);
   const hit = trouble();
   if (hit) notes.push(hit);
   S.history.push(Math.round(profit)); if (S.history.length > 14) S.history.shift();
@@ -380,6 +456,8 @@ function tick(dt) {
     const b = BIZ[i];
     if (!s.own || b.factory) return;
     runChain(i, dt);
+    // Restock the shelf from the warehouse when it's half empty.
+    if (s.wh.stock >= 1 && s.stock < cap(s) / 2) { const n = Math.min(room(i), Math.floor(s.wh.stock)); s.stock += n; s.wh.stock -= n; }
     if (s.mgr && s.hrOn && (s.hrT += dt) >= 5) { s.hrT = 0; manageStaff(i); }
     if (s.mgr) {
       const want = Math.ceil(cap(s) * s.keep / 100);
@@ -578,6 +656,41 @@ function bank() {
         .map((x) => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>').join('') + '</table>' : '');
 }
 function renderBank() { if (!$('bank').classList.contains('hidden')) morph($('bank-body'), bank()); }
+function market() {
+  let html = '';
+  const j = S.job || S.offer;
+  if (j) {
+    const i = at(j.id), ready = Math.min(onHand(i), j.qty - j.sent);
+    html += '<div class="note"><b>📜 ' + j.who + '</b> wants ' + j.qty + ' ' + BIZ[i].supply + ' from your ' + BIZ[i].name + '.<br>Pays <b>' + fmt(j.pay) + '</b>. Miss it and pay a ' + fmt(penalty(j)) + ' fine. ' +
+      (S.job ? j.sent + ' of ' + j.qty + ' delivered, ' + j.days + ' night(s) left.' : 'You get 3 days. This offer is gone tonight.') + '</div>' +
+      g(S.job ? btn('deliver', '🚚 Deliver ' + ready + ' (you have ' + onHand(i) + ')', !ready, 'buy') : btn('accept', '✍️ Accept contract', false, 'buy'));
+  } else html += '<div class="note">📜 No contract offers right now. Check back after a night or two.</div>';
+  S.biz.forEach((s, i) => {
+    if (!s.own || BIZ[i].factory) return;
+    const m = marketMult(i), have = Math.floor(s.wh.stock), some = Math.min(25, whRoom(i));
+    html += '<div class="note"><b>' + BIZ[i].icon + ' ' + BIZ[i].supply + '</b> · market $' + buyPrice(i).toFixed(2) + ' (' + (m > 1.15 ? '📈 high, sell!' : m < 0.85 ? '📉 cheap, buy!' : 'normal') + ')<br>' +
+      (s.wh.lvl ? 'Warehouse Lv ' + s.wh.lvl + ': ' + have + '/' + whCap(i) : 'No warehouse yet') + '</div>';
+    if (s.wh.lvl) html += g(btn('buy' + i, 'Buy ' + some + ' · ' + fmt(Math.ceil(buyPrice(i) * some)), !some || S.money < Math.ceil(buyPrice(i) * some)),
+      btn('sell' + i, 'Sell ' + Math.min(25, have) + ' · ' + fmt(Math.floor(sellPrice(i) * Math.min(25, have))), !have), btn('all' + i, 'Sell all', !have));
+    html += g(btn('wh' + i, s.wh.lvl >= MAXWH ? '📦 Warehouse MAX' : '📦 ' + (s.wh.lvl ? 'Bigger warehouse ' : 'Build warehouse ') + fmt(whCost(i)), s.wh.lvl >= MAXWH || S.money < whCost(i), s.wh.lvl ? '' : 'chainbtn'));
+  });
+  return html + '<div class="note">Warehouses refill your shelves and catch extra truck loads. Fresh goods spoil there, but half as fast. Selling pays 85% of the market price.</div>';
+}
+function renderMarket() { if (!$('market').classList.contains('hidden')) morph($('market-body'), market()); }
+$('btn-market').addEventListener('click', () => { $('market').classList.remove('hidden'); renderMarket(); });
+$('market-close').addEventListener('click', () => $('market').classList.add('hidden'));
+$('market-body').addEventListener('click', (e) => {
+  const a = e.target.dataset.a;
+  if (!a || e.target.disabled) return;
+  const i = Number(a.replace(/\D/g, ''));
+  if (a === 'accept' && S.offer) { S.job = S.offer; S.offer = null; }
+  else if (a === 'deliver') deliver();
+  else if (a.startsWith('buy')) marketBuy(i, 25);
+  else if (a.startsWith('sell')) marketSell(i, 25);
+  else if (a.startsWith('all')) marketSell(i, Infinity);
+  else if (a.startsWith('wh') && S.biz[i].wh.lvl < MAXWH && pay(whCost(i))) S.biz[i].wh.lvl++;
+  save(); draw();
+});
 function openReport() {
   $('report').classList.remove('hidden');
   renderReport();
@@ -714,7 +827,7 @@ function draw() {
   text('news', flashLeft > 0 ? flash : S.event ? S.event.text : S.rival ? '😎 Max is copying your ' + BIZ[at(S.rival.id)].name : '');
   const b = BIZ[sel], s = S.biz[sel];
   text('p-icon', b.icon); text('p-name', b.name);
-  text('p-info', !s.own ? 'For sale' : b.factory ? 'Makes your supplies' : stars(s.rep) + ' · ' + s.stock + ' ' + b.supply + ' · ' + Math.round(s.q) + ' in line');
+  text('p-info', !s.own ? 'For sale' : b.factory ? 'Makes your supplies' : stars(s.rep) + ' · ' + s.stock + ' ' + b.supply + (s.wh.lvl ? ' (+' + Math.floor(s.wh.stock) + ' stored)' : '') + ' · ' + Math.round(s.q) + ' in line');
   $('p-tabs').classList.toggle('hidden', !s.own || !!b.factory);
   document.querySelectorAll('#p-tabs button').forEach((t) => t.classList.toggle('on', t.dataset.tab === tab));
   const html = panelBody();
@@ -722,6 +835,7 @@ function draw() {
   drawChain();
   renderReport();
   renderBank();
+  renderMarket();
 }
 
 // ---- the town ----
@@ -890,7 +1004,7 @@ $('help').addEventListener('click', () => $('intro').classList.remove('hidden'))
 $('go').addEventListener('click', () => { $('intro').classList.add('hidden'); save(); });
 $('reset').addEventListener('click', () => {
   if (!confirm('Start over? Your empire will be erased.')) return;
-  S = fresh(); $('chain').classList.add('hidden'); sel = 0; tab = 'stock'; save(true); draw();
+  S = fresh(); $('chain').classList.add('hidden'); $('market').classList.add('hidden'); sel = 0; tab = 'stock'; save(true); draw();
 });
 if (!S.savedAt) $('intro').classList.remove('hidden');
 
