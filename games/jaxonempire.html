@@ -109,6 +109,7 @@ td,th{padding:3px;text-align:right;border-bottom:1px solid #dde6ee}td:first-chil
   <p>Each day brings new <b>weather</b> and new <b>bills</b> (rent and pay).</p>
   <p>Keep customers happy to earn <b>stars</b>: good supplies, fair prices, a clean shop and enough staff.</p>
   <p>Open a shop's <b>Supply Chain</b> to grow and make your own supplies. It costs much less than the supplier!</p>
+  <p>Upgrade a <b>manager</b> and they'll hire and let staff go for you.</p>
   <p>Hire a <b>foreman</b> to fix breakdowns automatically.</p>
   <p>A <b>CFO</b> can set prices for you, but he's spendy.</p>
   <p>Watch out for your rival, <b>Max Moneybags</b>! Buy every business to own the town.</p>
@@ -188,7 +189,7 @@ const TROUBLE = [['🐛 Bugs!','🥶 Frost!','🌵 No water!'], ['🐛 Bugs!','�
 const freshChain = () => ({ lvl:[0, 0, 0, 0, 1], bin:[0, 0, 0], out:0, load:0, trip:0, full:false, foreman:false, fixT:0, bad:[null, null, null, null, null] });
 const stats = () => ({ sold:0, lost:0, sales:0, supplies:0, bills:0 });
 const freshBiz = (b, i) => ({ id:b.id, own:i === 0, stock:i === 0 ? 25 : 0, lvl:1, mgr:false, staff:0, price:100, quality:1,
-  clean:100, rep:3, ad:null, keep:50, chain:freshChain(), t:0, q:0, today:stats(), last:stats() });
+  clean:100, rep:3, hr:false, hrOn:false, hrT:0, ad:null, keep:50, chain:freshChain(), t:0, q:0, today:stats(), last:stats() });
 const roll = () => Math.random() < 0.35 ? 0 : Math.floor(Math.random() * WEATHER.length);
 const fresh = () => ({ v:3, money:40, earned:0, won:false, savedAt:0, day:1, clock:0, weather:0, next:roll(), event:null,
   rival:null, debt:0, cfo:false, cfoSpent:0, cfoT:0, history:[], served:0, biz:BIZ.map(freshBiz) });
@@ -364,6 +365,7 @@ function tick(dt) {
     const b = BIZ[i];
     if (!s.own || b.factory) return;
     runChain(i, dt);
+    if (s.mgr && s.hrOn && (s.hrT += dt) >= 5) { s.hrT = 0; manageStaff(i); }
     if (s.mgr) {
       const want = Math.ceil(cap(s) * s.keep / 100);
       // With a working supply chain the manager only buys when nearly out.
@@ -454,6 +456,17 @@ function splurge(sales) {
   S.money -= n; S.cfoSpent += n;
   return { n, text:'🤵 Your CFO bought ' + SPLURGES[Math.floor(Math.random() * SPLURGES.length)] + ' for ' + fmt(n) + '!' };
 }
+// An upgraded manager keeps just enough staff for the crowd.
+const hrCost = (i) => Math.max(100, Math.round(BIZ[i].cost * 0.3));
+function manageStaff(i) {
+  const s = S.biz[i], price = s.price, had = s.staff;
+  // With a CFO, staff for a normal price and let him price around that.
+  if (S.cfo) s.price = 100;
+  const want = demand(i);
+  s.price = price;
+  for (s.staff = 0; s.staff < MAXSTAFF && service(i) < want; s.staff++);
+  if (s.staff !== had && S.cfo) cfoPrices();
+}
 function priceMeter(i) {
   const s = S.biz[i], all = [];
   for (let p = 50; p <= 200; p += 10) all.push(forecast(i, p));
@@ -487,7 +500,8 @@ function panelBody() {
     return g(btn('down', '➖', S.cfo || s.price <= 50), '<button disabled style="flex:2;background:#eef3f7;color:#1d2b38">Price ' + s.price + '% · $' + (b.sale * s.price / 100).toFixed(2).replace('.00', '') + '</button>', btn('upp', '➕', S.cfo || s.price >= 200)) +
       g(btn('cfo', S.cfo ? '🤵 CFO sets prices · let him go' : '🤵 Hire a CFO ' + fmt(CFO_FEE), !S.cfo && S.money < CFO_FEE, S.cfo ? '' : 'chainbtn')) +
       priceMeter(sel) +
-      g(btn('hire', '🙋 Hire (' + s.staff + '/' + MAXSTAFF + ') ' + fmt(wage(sel)) + '/day', s.staff >= MAXSTAFF), btn('fire', 'Let one go', !s.staff)) +
+      g(btn('hire', '🙋 Hire (' + s.staff + '/' + MAXSTAFF + ') ' + fmt(wage(sel)) + '/day', s.hrOn || s.staff >= MAXSTAFF), btn('fire', 'Let one go', s.hrOn || !s.staff)) +
+      g(btn('hr', s.hr ? (s.hrOn ? '🎓 Manager runs staff ✓ · turn off' : '🎓 Let the manager run staff') : !s.mgr ? '🎓 Staff upgrade: hire a manager first' : '🎓 Upgrade manager to run staff ' + fmt(hrCost(sel)), !s.mgr || (!s.hr && S.money < hrCost(sel)), s.hr ? '' : 'chainbtn')) +
       g(btn('clean', '🧽 Clean (' + Math.round(s.clean) + '%) ' + fmt(cleanCost(sel)), s.clean >= 99 || S.money < cleanCost(sel)), btn('up', s.lvl >= MAXLVL ? 'MAX LEVEL' : '⬆️ Upgrade ' + fmt(upCost(sel)), s.lvl >= MAXLVL || S.money < upCost(sel))) +
       g(...ADS.map((a, k) => btn('ad' + k, a.name + ' ' + fmt(adCost(sel, k)), !!s.ad || S.money < adCost(sel, k)))) +
       '<div class="note">Demand: <b>' + level(want / can / 1.3) + '</b> · ' + (want > can * 1.1 ? '🚶 Lines too long: hire or raise the price.' : 'Staff are keeping up.') + (s.ad ? ' 📣 Ad running ' + s.ad.days + ' day(s).' : '') + '</div>';
@@ -543,6 +557,11 @@ function act(a) {
   if (a === 'quality') s.quality = (s.quality + 1) % QUALITY.length;
   if (a === 'keep') s.keep = s.keep >= 100 ? 25 : s.keep + 25;
   if (a === 'mgr' && !s.mgr && pay(mgrCost(i))) { s.mgr = true; say('🧑‍💼 Manager hired! They stock and clean.'); }
+  if (a === 'hr' && s.mgr) {
+    if (s.hr) s.hrOn = !s.hrOn;
+    else if (pay(hrCost(i))) { s.hr = s.hrOn = true; say('🎓 Your manager now hires and lets go for you!'); }
+    if (s.hrOn) manageStaff(i);
+  }
   if (a === 'down') s.price = Math.max(50, s.price - 10);
   if (a === 'upp') s.price = Math.min(200, s.price + 10);
   if (a === 'hire') s.staff = Math.min(MAXSTAFF, s.staff + 1);
