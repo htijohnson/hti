@@ -378,7 +378,7 @@ function tick(dt) {
       const want = Math.ceil(cap(s) * s.keep / 100);
       // With a working supply chain the manager only buys when nearly out.
       if (s.stock < (built(i) && !broken(i) ? 5 : Math.max(3, want / 2))) { const n = Math.min(want - s.stock, Math.floor(S.money / unit(i))); if (n > 0) order(i, n); }
-      if (s.clean < 60) clean(i);
+      if (s.clean < 85) clean(i);
     }
     // Customers line up; anyone who can't be served leaves unhappy.
     s.q += demand(i) * dt;
