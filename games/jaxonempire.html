@@ -533,8 +533,14 @@ function report() {
 const loanSize = () => { const n = nextUp(); return Math.max(100, Math.round((n < 0 ? 100000 : BIZ[n].cost) / 2)); };
 function openReport() {
   $('report').classList.remove('hidden');
-  $('rep-body').innerHTML = report();
+  renderReport();
+}
+// Also called from draw(), so the numbers stay live while the game runs.
+function renderReport() {
+  if ($('report').classList.contains('hidden')) return;
+  morph($('rep-body'), report());
   const c = $('chart').getContext('2d'), h = S.history, max = Math.max(1, ...h.map(Math.abs));
+  c.clearRect(0, 0, 320, 110);
   c.fillStyle = '#9fb0c0'; c.fillRect(0, 70, 320, 1);
   h.forEach((v, k) => { const size = Math.abs(v) / max * (v >= 0 ? 66 : 36); c.fillStyle = v >= 0 ? '#2a9d55' : '#e1482f'; c.fillRect(k * 22 + 6, v >= 0 ? 70 - size : 71, 18, size); });
 }
@@ -661,6 +667,7 @@ function draw() {
   const html = panelBody();
   if (html !== bodyHtml) { bodyHtml = html; morph($('p-body'), html); }
   drawChain();
+  renderReport();
 }
 
 // ---- the town ----
@@ -837,8 +844,8 @@ let last = performance.now(), sinceSave = 0;
 setInterval(() => {
   const now = performance.now(), dt = Math.min(1, (now - last) / 1000);
   last = now;
-  // The clock stops while a popup is open.
-  if (document.hidden || ['intro', 'report', 'overlay-leaderboard'].some((id) => !$(id).classList.contains('hidden'))) return;
+  // The clock stops for the help and score popups only.
+  if (document.hidden || ['intro', 'overlay-leaderboard'].some((id) => !$(id).classList.contains('hidden'))) return;
   tick(dt); draw();
   if ((sinceSave += dt) > 5) { sinceSave = 0; save(); }
 }, 100);
