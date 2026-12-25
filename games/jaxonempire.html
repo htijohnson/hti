@@ -198,7 +198,7 @@ const freshBiz = (b, i) => ({ id:b.id, own:i === 0, stock:i === 0 ? 25 : 0, lvl:
   clean:100, rep:3, hr:false, hrOn:false, hrT:0, ad:null, keep:50, chain:freshChain(), t:0, q:0, today:stats(), last:stats() });
 const roll = () => Math.random() < 0.35 ? 0 : Math.floor(Math.random() * WEATHER.length);
 const fresh = () => ({ v:3, money:40, earned:0, won:false, savedAt:0, day:1, clock:0, weather:0, next:roll(), event:null,
-  rival:null, debt:0, cfo:false, cfoSpent:0, cfoT:0, history:[], served:0, biz:BIZ.map(freshBiz) });
+  rival:null, debt:0, payProfit:false, cfo:false, cfoSpent:0, cfoT:0, history:[], served:0, biz:BIZ.map(freshBiz) });
 
 let S = fresh(), flash = '', flashLeft = 0;
 
@@ -341,7 +341,8 @@ function newDay() {
   if (S.debt > 0) {
     interest = Math.ceil(S.debt * 1.04) - S.debt;
     S.debt += interest;
-    repaid = Math.min(S.debt, Math.floor(S.money * 0.25));
+    // Optionally put the whole day's profit toward it, never less than the usual quarter.
+    repaid = Math.min(S.debt, Math.floor(Math.min(S.money, Math.max(S.money * 0.25, S.payProfit ? profit : 0))));
     S.money -= repaid; S.debt -= repaid;
   }
   const treat = splurge(sales);
@@ -570,6 +571,7 @@ function bank() {
   const n = S.night;
   return tiles([['Cash', fmt(S.money)], ['You owe', fmt(S.debt)], ['Loan size', fmt(loanSize())]]) +
     g(btn('borrow', '🏦 Borrow ' + fmt(loanSize()), S.debt >= loanSize() * 3), btn('repay', 'Pay back', !S.debt || S.money < 1)) +
+    g(btn('payprofit', S.payProfit ? '✅ Nightly profit pays the loan: ON' : '⬜ Nightly profit pays the loan: OFF', false, S.payProfit ? 'buy' : '')) +
     '<div class="note">The loan grows 4% every night, then a quarter of your cash goes to pay it. Unpaid bills are added to the loan.</div>' +
     (n && (n.loanStart || n.added || n.loanEnd) ? '<div class="note"><b>Last night</b></div><table>' +
       [['Before', fmt(n.loanStart)], ['Unpaid bills added', '+' + fmt(n.added)], ['Interest (4%)', '+' + fmt(n.interest)], ['Paid back', '-' + fmt(n.repaid)], ['Owed after', fmt(n.loanEnd)]]
@@ -635,6 +637,7 @@ $('rep-body').addEventListener('click', (e) => {
 $('bank-body').addEventListener('click', (e) => {
   const a = e.target.dataset.a;
   if (!a || e.target.disabled) return;
+  if (a === 'payprofit') S.payProfit = !S.payProfit;
   if (a === 'borrow') { const n = loanSize(); S.money += n; S.debt += n; }
   if (a === 'repay') { const n = Math.min(S.debt, Math.floor(S.money)); S.debt -= n; S.money -= n; }
   save(); draw();
