@@ -106,6 +106,7 @@ td,th{padding:3px;text-align:right;border-bottom:1px solid #dde6ee}td:first-chil
   <p>Each day brings new <b>weather</b> and new <b>bills</b> (rent and pay).</p>
   <p>Keep customers happy to earn <b>stars</b>: good supplies, fair prices, a clean shop and enough staff.</p>
   <p>Open a shop's <b>Supply Chain</b> to grow and make your own supplies. It costs much less than the supplier!</p>
+  <p>Hire a <b>foreman</b> to fix breakdowns automatically.</p>
   <p>Watch out for your rival, <b>Max Moneybags</b>! Buy every business to own the town.</p>
   <div class="row"><button class="buy" id="go">LET'S GO</button></div>
 </div></div>
@@ -180,7 +181,7 @@ const CHAINS = {
 };
 const TROUBLE = [['🐛 Bugs!','🥶 Frost!','🌵 No water!'], ['🐛 Bugs!','🥶 Frost!','🌵 No water!'], ['🔧 Machine broke!','🔌 Power out!'], ['🔧 Machine broke!','🔌 Power out!'], ['🛞 Flat tire!','🔋 Dead battery!']];
 // Node numbers: 0-2 sources, 3 workshop, 4 truck.
-const freshChain = () => ({ lvl:[0, 0, 0, 0, 1], bin:[0, 0, 0], out:0, load:0, trip:0, full:false, bad:[null, null, null, null, null] });
+const freshChain = () => ({ lvl:[0, 0, 0, 0, 1], bin:[0, 0, 0], out:0, load:0, trip:0, full:false, foreman:false, fixT:0, bad:[null, null, null, null, null] });
 const stats = () => ({ sold:0, lost:0, sales:0, supplies:0, bills:0 });
 const freshBiz = (b, i) => ({ id:b.id, own:i === 0, stock:i === 0 ? 25 : 0, lvl:1, mgr:false, staff:0, price:100, quality:1,
   clean:100, rep:3, ad:null, keep:50, chain:freshChain(), t:0, q:0, today:stats(), last:stats() });
@@ -215,7 +216,9 @@ const room = (i) => cap(S.biz[i]) - S.biz[i].stock;
 const orderCost = (i, n) => Math.ceil(unit(i) * n);
 const rent = (i) => BIZ[i].factory ? Math.round(BIZ[i].cost * 0.002) : Math.round(perDay(i) * 0.07);
 const wage = (i) => BIZ[i].factory ? 0 : Math.round(perDay(i) * 0.09);
-const bills = (i) => rent(i) + wage(i) * (S.biz[i].staff + (S.biz[i].mgr ? 1 : 0));
+const foremanCost = (i) => Math.max(60, Math.round(BIZ[i].cost * 0.2));
+const foremanWage = (i) => BIZ[i].factory ? 0 : Math.max(2, Math.round(perDay(i) * 0.04));
+const bills = (i) => (S.biz[i].chain.foreman ? foremanWage(i) : 0) + rent(i) + wage(i) * (S.biz[i].staff + (S.biz[i].mgr ? 1 : 0));
 const upCost = (i) => Math.round(Math.max(60, BIZ[i].cost * 1.2) * Math.pow(2.2, S.biz[i].lvl - 1));
 const mgrCost = (i) => Math.max(75, Math.round(BIZ[i].cost * 0.4));
 const cleanCost = (i) => Math.max(2, Math.round(perDay(i) * 0.04));
@@ -251,6 +254,11 @@ const makeRate = (i) => 0.9 / BIZ[i].secs * S.biz[i].chain.lvl[3];
 const fuel = (i) => unit(i) * truckLoad(i) * 0.06;
 function runChain(i, dt) {
   const s = S.biz[i], c = s.chain;
+  // A foreman repairs one thing every few seconds.
+  if (c.foreman) {
+    const k = c.bad.findIndex(Boolean);
+    if (k < 0) c.fixT = 0; else if ((c.fixT += dt) >= 3) { c.bad[k] = null; c.fixT = 0; }
+  }
   for (let k = 0; k < 3; k++) if (c.lvl[k] && !c.bad[k]) c.bin[k] = Math.min(binCap(i), c.bin[k] + growRate(i, k) * dt);
   if (c.lvl[3] && !c.bad[3]) {
     const n = Math.max(0, Math.min(makeRate(i) * dt, ...c.bin, binCap(i) - c.out)), cost = n * unit(i) * 0.2;
@@ -522,13 +530,17 @@ function drawChain() {
   text('c-title', b.icon + ' ' + b.name + ' Supply Chain');
   text('c-money', 'Money ' + fmt(S.money) + ' · Shelf ' + s.stock + '/' + cap(s) + ' · Day ' + S.day);
   const tip = built(i) ? '✅ Your own supplies cost about 80% less than the supplier, and add ½ ⭐.' : 'Build all three sources and the ' + CHAINS[b.id].shop[1] + ' to start making supplies.';
-  const html = '<div class="card info">' + tip + '</div>' + [0, 1, 2, 3, 4].map((k) => nodeCard(i, k)).join('');
+  const f = s.chain.foreman;
+  const boss = '<div class="card"><div class="top"><div class="icon">👷</div><div><div class="name">Foreman' + (f ? ' ✓' : '') + '</div><div class="info">Fixes breakdowns for you · ' + fmt(foremanWage(i)) + ' a day</div></div></div>' +
+    g(f ? btn('boss', 'Let the foreman go') : btn('boss', 'Hire ' + fmt(foremanCost(i)), S.money < foremanCost(i), 'buy')) + '</div>';
+  const html = '<div class="card info">' + tip + '</div>' + boss + [0, 1, 2, 3, 4].map((k) => nodeCard(i, k)).join('');
   if (html !== chainHtml) { chainHtml = html; morph($('c-body'), html); }
 }
 $('c-body').addEventListener('click', (e) => {
   const a = e.target.dataset.a, i = sel, c = S.biz[i].chain;
   if (!a || e.target.disabled) return;
   if (a === 'full') c.full = !c.full;
+  if (a === 'boss') { if (c.foreman) c.foreman = false; else if (pay(foremanCost(i))) { c.foreman = true; say('👷 Foreman hired!'); } }
   const k = Number(a.slice(-1));
   if (a.startsWith('node') && c.lvl[k] < MAXNODE && pay(nodeCost(i, k))) c.lvl[k]++;
   if (a.startsWith('fix') && pay(fixCost(i))) { S.biz[i].today.bills += fixCost(i); c.bad[k] = null; }
@@ -710,6 +722,7 @@ function chainScene() {
   [60, 180, 300].forEach((x, k) => spot(x, 42, d.src[k][0], c.lvl[k], c.bad[k], c.bin[k] / binCap(i)));
   spot(70, 190, d.shop[0], c.lvl[3], c.bad[3], c.out / binCap(i));
   line(180, 145, 70, 190, c.lvl[3] && !c.bad[3]);
+  if (c.foreman) icon('👷', 130, 212, 24);
   spot(295, 190, b.icon, 1, null, s.stock / cap(s));
   // the truck drives to the shop (first half) and back
   const t = c.trip > 0 ? 8 - c.trip : 0, k = t <= 4 ? t / 4 : (8 - t) / 4, x = 60 + 240 * Math.max(0, Math.min(1, k));
