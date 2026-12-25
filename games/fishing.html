@@ -38,6 +38,8 @@ button:disabled{opacity:.45;cursor:default}
 .pad.l{left:max(16px,env(safe-area-inset-left))}.pad.r{right:max(16px,env(safe-area-inset-right))}
 .pad.c{left:50%;transform:translateX(-50%)}
 .ctl{width:clamp(62px,19vh,92px);height:clamp(62px,19vh,92px);border-radius:50%;background:#000a;border:3px solid #fff8;font-size:clamp(15px,4.4vh,23px);padding:0}
+#joy{width:clamp(108px,34vh,156px);height:clamp(108px,34vh,156px);border-radius:50%;background:#0007;border:3px solid #fff8;position:relative;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:44%;height:44%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9fc4d8 60%,#5d8499);box-shadow:0 4px 8px #000a;transform:translate(-50%,-50%);pointer-events:none}
 #castBtn{position:fixed;pointer-events:auto;transform:translate(-50%,-100%);white-space:nowrap}
 #tension{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(36vw,340px);height:26px;border:2px solid #fff;border-radius:14px;background:#000b;overflow:hidden}
 #tFill{position:absolute;left:0;top:0;bottom:0;width:0}
@@ -96,7 +98,7 @@ button:disabled{opacity:.45;cursor:default}
     <div class="pad l"><button class="ctl" data-k="left" aria-label="Steer left">◀</button><button class="ctl" data-k="right" aria-label="Steer right">▶</button></div>
     <div class="pad r"><button class="ctl" data-k="rev">REV</button><button class="ctl" data-k="gas" style="background:#1f7a3acc">GAS</button></div>
   </div>
-  <div id="boatPad" class="hidden"><button id="castBtn" class="big gold hidden">🎣 CAST</button><div class="pad r"><button class="hidden gold" id="loadBtn">🛻 Load boat</button><button class="big hidden" id="dockBtn">⚓ Dock &amp; shop</button></div><div class="pad l"><button id="baitBtn">Bait: Worm</button></div></div>
+  <div id="boatPad" class="hidden"><button id="castBtn" class="big gold hidden">🎣 CAST</button><div class="pad r"><button class="hidden gold" id="loadBtn">🛻 Load boat</button><button class="big hidden" id="dockBtn">⚓ Dock &amp; shop</button></div><div class="pad l"><div id="joy" aria-label="Boat joystick"><div id="knob"></div></div><button id="baitBtn">Bait: Worm</button></div></div>
   <div id="fishPad" class="hidden">
     <div class="pad l"><button id="upBtn" class="ctl" data-k="up" style="background:#1f7a3acc">▲<br>REEL</button><button class="ctl" data-k="down">▼<br>DROP</button></div>
     <div class="pad r"><button id="quitCast">✖ Pull line in</button></div>
@@ -117,7 +119,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <div id="how" class="screen veil hidden"><div class="card"><h2>How to play</h2>
   <p><b>Truck:</b> steer with ◀ ▶, drive with GAS and REV. Follow the yellow arrow to your boat, then tow it to the ramp.</p>
-  <p><b>Lake:</b> touch the water to drive there. Tap your boat, then CAST. Bubbles mark hot spots. The deepest hole is northwest of the middle.</p>
+  <p><b>Lake:</b> drive the boat with the joystick. Tap your boat, then CAST. Bubbles mark hot spots. The deepest hole is northwest of the middle.</p>
   <p><b>Underwater:</b> DROP and REEL to set your depth. When a fish bites, SET THE HOOK. Hold REEL to bring it up, and let go when the line goes red.</p>
   <p><b>Shop:</b> drive back to the ramp to sell fish. Bigger boats hold more. Better poles reach deeper.</p>
   <p><b>New lakes:</b> earn money to rank up, then load your boat at the ramp and tow it somewhere new. New lakes have tougher fish that want new lures.</p>
@@ -324,24 +326,45 @@ function cyl(g, x, y, z, rt, rb, h, c, seg = 8) {
 function ball(g, x, y, z, rx, ry, rz, c, det = 1) {
   const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, det), mat(c)); m.position.set(x, y, z); m.scale.set(rx, ry, rz); g.add(m); return m;
 }
-/* Rogue, the potato. Faces +z. About 2 tall. */
+/* Rogue, the potato, modelled on a hand drawing: bean body with a scoop out of one side,
+   tall hat with a curled brim, stick arms and legs, black shoes. Faces +z, about 2.5 tall.
+   Points are in the drawing's own pixels, so he keeps its proportions. */
+const DX = (px) => (px - 820) * .002, DY = (py) => (1620 - py) * .002;
+const BODY_PTS = [[830,718],[950,740],[1030,840],[1072,960],[1076,1070],[1045,1200],[985,1310],[890,1400],[780,1440],[660,1412],[575,1340],[538,1250],[548,1185],[600,1150],[670,1115],[708,1055],[704,995],[665,945],[600,915],[580,875],[598,825],[650,765],[735,727]];
+let bodyGeo = null;
+function potatoBody() {
+  if (bodyGeo) return bodyGeo;
+  const curve = new THREE.CatmullRomCurve3(BODY_PTS.map(([x, y]) => new THREE.Vector3(DX(x), DY(y), 0)), true);
+  const shape = new THREE.Shape(curve.getPoints(60).map((v) => new THREE.Vector2(v.x, v.y)));
+  bodyGeo = new THREE.ExtrudeGeometry(shape, { depth: .26, bevelThickness: .24, bevelSize: .14, bevelOffset: -.14, bevelSegments: 3 });
+  bodyGeo.translate(0, 0, -.13);
+  return bodyGeo;
+}
+function stick(g, a, b, r, c) {
+  const A = new THREE.Vector3(DX(a[0]), DY(a[1]), a[2] || 0), B = new THREE.Vector3(DX(b[0]), DY(b[1]), b[2] || 0), d = B.clone().sub(A);
+  const m = cyl(g, 0, 0, 0, r, r, d.length(), c, 6); m.position.copy(A).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+}
 function potato() {
-  const g = new THREE.Group();
-  const geo = new THREE.IcosahedronGeometry(1, 2), p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + .09 * Math.sin(x * 4.1 + y * 2.3) * Math.cos(z * 3.7 - y * 1.9);
-    p.setXYZ(i, x * k, y * k, z * k);
-  }
-  geo.computeVertexNormals();
-  const body = new THREE.Mesh(geo, mat('#b98a4e')); body.scale.set(.66, .9, .6); body.position.y = 1.12; g.add(body);
-  for (const [x, y, z] of [[.4,.8,.42],[-.45,1.35,.36],[.2,.55,.46],[-.3,.75,-.5],[.45,1.3,-.35]]) ball(g, x, y, z, .06, .045, .06, '#80592f', 0);
-  for (const s of [-1, 1]) {
-    ball(g, s * .2, 1.34, .57, .14, .17, .08, '#ffffff'); ball(g, s * .19, 1.33, .65, .065, .08, .04, '#16100a');
-    box(g, s * .7, 1.0, .06, .16, .55, .16, '#a77a42', 0, s * .5);
-    box(g, s * .24, .13, .06, .28, .24, .46, '#4b3420');
-  }
-  box(g, 0, .96, .6, .3, .07, .05, '#5a2f16');
-  cyl(g, 0, 1.92, 0, .72, .76, .07, '#4f6b33', 10); cyl(g, 0, 2.13, 0, .38, .46, .36, '#5d7d3c', 10); cyl(g, 0, 2.02, 0, .47, .48, .1, '#d8c27a', 10);
+  const g = new THREE.Group(), F = .37;   // F = the front of his face
+  g.add(new THREE.Mesh(potatoBody(), mat('#c4955a')));
+  for (const [x, y] of [[785,780],[945,835],[1010,985],[772,1100],[795,1215],[678,1260],[775,1335],[905,1265]]) ball(g, DX(x), DY(y), F, .04, .05, .025, '#8a6236', 0);
+  for (const [x, y] of [[772,892],[912,880]]) { ball(g, DX(x), DY(y), F + .01, .05, .072, .04, '#16100a'); ball(g, DX(x) + .015, DY(y) + .025, F + .05, .015, .018, .012, '#ffffff', 0); }
+  ball(g, DX(862), DY(952), F + .02, .06, .045, .06, '#a97c46');
+  const smile = new THREE.CatmullRomCurve3([[792,1012],[828,1045],[868,1055],[908,1038],[938,998]].map(([x, y]) => new THREE.Vector3(DX(x), DY(y), F + .01)));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(smile, 16, .018, 5), mat('#4a2812')));
+  /* stick arms and legs */
+  stick(g, [715,1078], [478,1015], .035, '#5b3b1e'); stick(g, [1065,1135], [1262,1192], .035, '#5b3b1e');
+  for (const [x, y] of [[478,1015],[1262,1192]]) ball(g, DX(x), DY(y), 0, .065, .065, .065, '#5b3b1e', 0);
+  stick(g, [640,1385], [590,1545], .038, '#5b3b1e'); stick(g, [822,1425], [782,1590], .038, '#5b3b1e');
+  ball(g, DX(545), DY(1548), .07, .12, .075, .17, '#141414'); ball(g, DX(718), DY(1600), .07, .12, .075, .17, '#141414');
+  /* hat */
+  const hat = new THREE.Group(); hat.position.set(DX(800), DY(712), 0); hat.rotation.z = -.04;
+  const brimGeo = new THREE.CylinderGeometry(.5, .5, .05, 28), bp = brimGeo.attributes.position;
+  for (let i = 0; i < bp.count; i++) { const k = Math.max(0, Math.abs(bp.getX(i)) - .22) / .28; bp.setY(i, bp.getY(i) + k * k * .27); }
+  brimGeo.computeVertexNormals();
+  hat.add(new THREE.Mesh(brimGeo, mat('#7a5230')));
+  cyl(hat, 0, .23, 0, .27, .29, .42, '#8a5f38', 14); ball(hat, 0, .43, 0, .27, .2, .27, '#8a5f38'); cyl(hat, 0, .09, 0, .295, .3, .09, '#3f2715', 14);
+  g.add(hat);
   return g;
 }
 /* boats face +z; waterline at y=0 */
@@ -518,8 +541,8 @@ let boatMesh = null;
 function applyBoat() {
   if (boatMesh) boatRig.remove(boatMesh);
   boatMesh = new THREE.Group(); boatMesh.add(boatModel(S.boat));
-  const p = potato(); p.position.set(0, S.boat === 3 ? .95 : .7, S.boat === 3 ? 2 : .2); p.name = 'rogue'; boatMesh.add(p);
-  const rod = rodModel(); rod.position.set(.75, p.position.y + .5, p.position.z + .4); rod.rotation.x = 1.0; boatMesh.add(rod);
+  const p = potato(); p.position.set(0, S.boat === 3 ? .95 : .7, S.boat === 3 ? 2 : .2); p.name = 'rogue'; p.scale.setScalar(1.2); boatMesh.add(p);
+  const rod = rodModel(); rod.position.set(1.03, p.position.y + .98, p.position.z); rod.rotation.x = 1.0; boatMesh.add(rod);
   boatRig.add(boatMesh);
 }
 applyBoat();
@@ -670,8 +693,11 @@ let mode = 'title', paused = false, time = 0;
 const keys = {};
 const T = { x: 0, z: 0, h: 0, v: 0, hitched: false };
 const TR = { x: 0, z: 0, h: 0 };
-const BT = { x: 0, z: 0, h: Math.PI, v: 0, tx: null, tz: null, ready: false, cast: 0, cx: 0, cz: 0 };
-let launchT = 0, holdingPointer = null;
+const BT = { x: 0, z: 0, h: Math.PI, v: 0, ready: false, cast: 0, cx: 0, cz: 0 };
+let launchT = 0;
+/* boat joystick: x right, y down, both -1..1 (north is up, so it maps straight onto the lake) */
+const joy = { x: 0, y: 0, id: null };
+function joyReset() { joy.x = joy.y = 0; joy.id = null; $('knob').style.left = $('knob').style.top = '50%'; }
 
 const show = (id, on) => $(id).classList.toggle('hidden', !on);
 let hintTimer = 0;
@@ -682,7 +708,7 @@ function hud() {
   $('hold').textContent = 'Storage ' + used() + '/' + BOATS[S.boat].hold + ' · ' + RANKS[rankOf(S.earned)][0];
   $('baitBtn').textContent = 'Bait: ' + BAITS[S.bait];
 }
-function pads(m) { show('drivePad', m === 'drive'); show('boatPad', m === 'boat'); show('fishPad', m === 'fish'); for (const k in keys) keys[k] = false; document.querySelectorAll('.held').forEach((b) => b.classList.remove('held')); }
+function pads(m) { joyReset(); show('drivePad', m === 'drive'); show('boatPad', m === 'boat'); show('fishPad', m === 'fish'); for (const k in keys) keys[k] = false; document.querySelectorAll('.held').forEach((b) => b.classList.remove('held')); }
 
 function startDrive() {
   mode = 'drive'; lines = 360; resize();
@@ -695,12 +721,12 @@ function startDrive() {
 function startBoat(atRamp) {
   mode = 'boat'; lines = 360; resize();
   if (atRamp) Object.assign(BT, { x: 0, z: RAMP.z - 16, h: Math.PI });
-  Object.assign(BT, { v: 0, tx: null, tz: null, ready: false, cast: 0 });
+  Object.assign(BT, { v: 0, ready: false, cast: 0 });
   trailer.position.set(-9, 0, RAMP.z + 8); trailer.rotation.y = Math.PI; truck.position.set(-9, 0, RAMP.z + 13); truck.rotation.y = Math.PI;
   truck.children[truck.children.length - 1].visible = false;
   boatRig.getObjectByName('rogue').visible = true; boatRig.rotation.set(0, BT.h, 0);
   camSnap = true; show('title', false); show('shop', false); show('hud', true); pads('boat'); hud(); castLine.visible = bobber.visible = false;
-  hint('Touch the water to drive. Tap your boat to cast.', 6);
+  hint('Drive with the joystick. Tap your boat to cast.', 6);
 }
 
 /* ---------- camera ---------- */
@@ -768,20 +794,20 @@ const nearRamp = () => Math.hypot(BT.x, BT.z - (RAMP.z - 6)) < 17;
 const reachable = () => Math.min(POLES[S.pole].line, depthAt(BT.x, BT.z));
 function updateBoat(dt) {
   const B = BOATS[S.boat];
-  if (holdingPointer) pointWater(holdingPointer.x, holdingPointer.y);
-  let want = 0;
-  if (BT.tx !== null && !BT.cast) {
-    const dx = BT.tx - BT.x, dz = BT.tz - BT.z, d = Math.hypot(dx, dz);
-    if (d < 1.6) { BT.tx = null; }
-    else {
-      const a = Math.atan2(dx, dz), diff = Math.atan2(Math.sin(a - BT.h), Math.cos(a - BT.h));
-      BT.h += clamp(diff, -2.8 * dt, 2.8 * dt);
-      want = B.speed * clamp(d / 8, .3, 1) * (Math.abs(diff) > 1.6 ? .35 : 1);
-    }
+  let want = 0, jx = joy.x, jy = joy.y;
+  if (joy.id === null) {   // arrow keys do the same on a computer
+    jx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0); jy = (keys.rev || keys.down ? 1 : 0) - (keys.gas || keys.up ? 1 : 0);
+  }
+  const push = Math.min(1, Math.hypot(jx, jy));
+  if (push > .15 && !BT.cast) {
+    const a = Math.atan2(jx, jy), diff = Math.atan2(Math.sin(a - BT.h), Math.cos(a - BT.h));
+    BT.h += clamp(diff, -3.4 * dt, 3.4 * dt);
+    want = B.speed * push * (Math.abs(diff) > 1.6 ? .35 : 1);
+    BT.ready = false; if (hintTimer > 1) hintTimer = 1;
   }
   BT.v = lerp(BT.v, want, 1 - Math.exp(-2.5 * dt));
   const nx = BT.x + Math.sin(BT.h) * BT.v * dt, nz = BT.z + Math.cos(BT.h) * BT.v * dt;
-  if (qAt(nx, nz) < .955) { BT.x = nx; BT.z = nz; } else { BT.v = 0; BT.tx = null; }
+  if (qAt(nx, nz) < .955) { BT.x = nx; BT.z = nz; } else BT.v = 0;
   boatRig.position.set(BT.x, .15 + Math.sin(time * 2.2) * .06, BT.z); boatRig.rotation.set(0, BT.h, Math.sin(time * 1.7) * .025);
   if (BT.v > 3 && Math.random() < dt * 25) wake(BT.x - Math.sin(BT.h) * 4, BT.z - Math.cos(BT.h) * 4);
   engine(BT.v > .5 ? BT.v / 22 : 0);
@@ -811,24 +837,27 @@ function wake(x, z) {
 }
 function updateWakes(dt) { for (const w of wakes) { if (w.t <= 0) continue; w.t -= dt * 1.2; w.m.scale.set(.9 * w.t, .03, .9 * w.t); if (w.t <= 0) w.m.visible = false; } }
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ground = new THREE.Plane(UP, 0), hit = V();
-function pointWater(px, py) {
-  ndc.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2); ray.setFromCamera(ndc, camera);
-  if (ray.ray.intersectPlane(ground, hit)) { BT.tx = hit.x; BT.tz = hit.z; }
-}
 const canvas = $('c');
 canvas.addEventListener('pointerdown', (e) => {
   audioInit();
   if (mode !== 'boat' || paused || BT.cast) return;
   ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, camera);
-  ray.ray.intersectPlane(ground, hit);
-  if (Math.hypot(hit.x - BT.x, hit.z - BT.z) < 5.5) { BT.ready = true; BT.tx = null; tone(660, .08); hint(''); return; }
-  BT.ready = false; holdingPointer = { x: e.clientX, y: e.clientY, id: e.pointerId }; pointWater(e.clientX, e.clientY);
-  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  if (!ray.ray.intersectPlane(ground, hit)) return;
+  BT.ready = Math.hypot(hit.x - BT.x, hit.z - BT.z) < 5.5;
+  if (BT.ready) { tone(660, .08); hint(''); }
 });
-canvas.addEventListener('pointermove', (e) => { if (holdingPointer && e.pointerId === holdingPointer.id) { holdingPointer.x = e.clientX; holdingPointer.y = e.clientY; } });
-for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, () => { holdingPointer = null; });
+function joyMove(e) {
+  const r = $('joy').getBoundingClientRect(), R = r.width * .36;
+  let dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
+  const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
+  joy.x = dx / R; joy.y = dy / R;
+  $('knob').style.left = 'calc(50% + ' + dx + 'px)'; $('knob').style.top = 'calc(50% + ' + dy + 'px)';
+}
+$('joy').addEventListener('pointerdown', (e) => { e.preventDefault(); audioInit(); joy.id = e.pointerId; try { $('joy').setPointerCapture(e.pointerId); } catch (err) {} joyMove(e); });
+$('joy').addEventListener('pointermove', (e) => { if (e.pointerId === joy.id) joyMove(e); });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) $('joy').addEventListener(ev, (e) => { if (e.pointerId === joy.id) joyReset(); });
 $('castBtn').addEventListener('click', () => {
-  BT.ready = false; BT.tx = null; BT.v = 0; BT.cast = .001; holdingPointer = null;
+  BT.ready = false; BT.v = 0; BT.cast = .001; joyReset();
   BT.cx = BT.x + Math.sin(BT.h) * 11; BT.cz = BT.z + Math.cos(BT.h) * 11;
   if (qAt(BT.cx, BT.cz) > .95) { BT.cx = BT.x * .9; BT.cz = BT.z * .9; }
   tone(900, .35, 'sine', .08, 0, 250); hint('');
@@ -1012,7 +1041,7 @@ function drawShop(msg) {
     return b;
   }));
 }
-$('dockBtn').addEventListener('click', () => { paused = true; BT.tx = null; BT.v = 0; BT.ready = false; holdingPointer = null; engine(0); if (SB) { SB.resetRound(); SB.showVictory(S.earned); } drawShop(); show('shop', true); });
+$('dockBtn').addEventListener('click', () => { paused = true; BT.v = 0; BT.ready = false; joyReset(); engine(0); if (SB) { SB.resetRound(); SB.showVictory(S.earned); } drawShop(); show('shop', true); });
 $('leaveShop').addEventListener('click', () => { show('shop', false); paused = false; });
 $('sellBtn').addEventListener('click', () => {
   const t = holdTotal(), was = rankOf(S.earned); S.money += t; S.earned += t; S.hold = []; save(); hud(); fanfare();
@@ -1042,7 +1071,7 @@ function drawTravel() {
     d.appendChild(b); return d;
   }));
 }
-function openTravel() { paused = true; BT.tx = null; BT.v = 0; BT.ready = false; holdingPointer = null; engine(0); show('shop', false); drawTravel(); show('travel', true); }
+function openTravel() { paused = true; BT.v = 0; BT.ready = false; joyReset(); engine(0); show('shop', false); drawTravel(); show('travel', true); }
 const loadFrom = { x: 0, z: 0, h: 0 };
 function loadBoat(i) {
   destination = i; show('travel', false); paused = false; mode = 'load'; launchT = 0; pads(''); hint('Winching the boat onto the trailer…');
@@ -1077,7 +1106,7 @@ $('travelBtn').addEventListener('click', openTravel);
 $('travelClose').addEventListener('click', () => { show('travel', false); paused = false; });
 
 let wasPaused = false;
-const openOver = (id) => { if (['catch', 'shop', 'travel'].some((i) => !$(i).classList.contains('hidden'))) return; paused = true; engine(0); for (const k in keys) keys[k] = false; holdingPointer = null; show(id, true); };
+const openOver = (id) => { if (['catch', 'shop', 'travel'].some((i) => !$(i).classList.contains('hidden'))) return; paused = true; engine(0); for (const k in keys) keys[k] = false; joyReset(); show(id, true); };
 $('btnHold').addEventListener('click', () => { $('holdList').innerHTML = holdHTML() + '<p>' + used() + ' of ' + BOATS[S.boat].hold + ' spaces used</p>'; openOver('holdView'); });
 $('btnMenu').addEventListener('click', () => { show('menuTow', mode === 'boat' || mode === 'drive'); openOver('menu'); });
 $('btnHow').addEventListener('click', () => show('how', true));
@@ -1112,7 +1141,7 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => { if (KM[e.key]) KM[e.key].forEach((k) => { keys[k] = false; }); });
 addEventListener('contextmenu', (e) => e.preventDefault());
-document.addEventListener('visibilitychange', () => { if (document.hidden) { engine(0); for (const k in keys) keys[k] = false; holdingPointer = null; } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { engine(0); for (const k in keys) keys[k] = false; joyReset(); } });
 
 /* ================= loop ================= */
 const portrait = matchMedia('(orientation:portrait) and (pointer:coarse)');
@@ -1127,7 +1156,7 @@ function step(dt) {
     boatRig.getObjectByName('rogue').visible = true; arrow.visible = false;
     truck.position.set(-9, .1, RAMP.z + 13); truck.rotation.y = Math.PI; truck.children[truck.children.length - 1].visible = false; trailer.position.set(-9, .1, RAMP.z + 8); trailer.rotation.y = Math.PI;
     const narrow = Math.max(1, 1.8 / camera.aspect);
-    vp.set(-7, 6.5 * narrow, RAMP.z - 14 + 13 * narrow); va.set(-3.5, 1.4, RAMP.z - 14); moveCam(dt, vp, va, UP);
+    vp.set(-4.5, 5 * narrow, RAMP.z - 14 + 9.5 * narrow); va.set(-2.2, 1.7, RAMP.z - 14); moveCam(dt, vp, va, UP);
   } else if (mode === 'drive') { updateTruck(dt); if (mode === 'drive') chaseCam(dt, T.h); }
   else if (mode === 'launch') updateLaunch(dt);
   else if (mode === 'load') updateLoad(dt);
