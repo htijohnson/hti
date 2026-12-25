@@ -78,7 +78,7 @@ td,th{padding:3px;text-align:right;border-bottom:1px solid #dde6ee}td:first-chil
   <div id="news"></div>
 </header>
 <canvas id="town" role="img" aria-label="Your town. Tap a building."></canvas>
-<div class="links"><button id="btn-report">📊 Report</button><button id="btn-leaderboard">🏆 Top</button><button id="help">❓ Help</button><button id="reset">🔄 Start over</button></div>
+<div class="links"><button id="btn-report">📊 Report</button><button id="btn-bank">🏦 Bank</button><button id="btn-leaderboard">🏆 Top</button><button id="help">❓ Help</button><button id="reset">🔄 Start over</button></div>
 <div data-hti-account-bar style="margin-top:10px"></div>
 <p class="sub" style="text-align:center">A game by Head Trauma, inc.</p>
 </main>
@@ -94,6 +94,12 @@ td,th{padding:3px;text-align:right;border-bottom:1px solid #dde6ee}td:first-chil
   <canvas id="c-map"></canvas>
   <div id="c-body"></div>
   <div class="row"><button class="buy" id="c-close">⬅️ Back to town</button></div>
+</div></div>
+
+<div id="bank" class="veil hidden"><div class="card">
+  <h2>🏦 Town Bank</h2>
+  <div id="bank-body"></div>
+  <div class="row"><button id="bank-close">Close</button></div>
 </div></div>
 
 <div id="report" class="veil hidden"><div class="card">
@@ -557,10 +563,19 @@ function report() {
     g(btn('cfo', S.cfo ? 'Let the CFO go' : 'Hire CFO ' + fmt(CFO_FEE), !S.cfo && S.money < CFO_FEE)) +
     '<div class="note">Profit, last ' + S.history.length + ' days</div><canvas id="chart" width="320" height="110"></canvas>' +
     nightly() +
-    g(btn('borrow', '🏦 Borrow ' + fmt(loanSize()), S.debt >= loanSize() * 3), btn('repay', 'Pay back', !S.debt || S.money < 1)) +
-    '<div class="note">The loan grows 4% every night, then a quarter of your cash goes to pay it.</div><div class="note">' + awards.map((a) => (a[2] ? a[0] : '🔒') + ' ' + a[1]).join('<br>') + '</div>';
+    '<div class="note">' + awards.map((a) => (a[2] ? a[0] : '🔒') + ' ' + a[1]).join('<br>') + '</div>';
 }
 const loanSize = () => { const n = nextUp(); return Math.max(100, Math.round((n < 0 ? 100000 : BIZ[n].cost) / 2)); };
+function bank() {
+  const n = S.night;
+  return tiles([['Cash', fmt(S.money)], ['You owe', fmt(S.debt)], ['Loan size', fmt(loanSize())]]) +
+    g(btn('borrow', '🏦 Borrow ' + fmt(loanSize()), S.debt >= loanSize() * 3), btn('repay', 'Pay back', !S.debt || S.money < 1)) +
+    '<div class="note">The loan grows 4% every night, then a quarter of your cash goes to pay it. Unpaid bills are added to the loan.</div>' +
+    (n && (n.loanStart || n.added || n.loanEnd) ? '<div class="note"><b>Last night</b></div><table>' +
+      [['Before', fmt(n.loanStart)], ['Unpaid bills added', '+' + fmt(n.added)], ['Interest (4%)', '+' + fmt(n.interest)], ['Paid back', '-' + fmt(n.repaid)], ['Owed after', fmt(n.loanEnd)]]
+        .map((x) => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>').join('') + '</table>' : '');
+}
+function renderBank() { if (!$('bank').classList.contains('hidden')) morph($('bank-body'), bank()); }
 function openReport() {
   $('report').classList.remove('hidden');
   renderReport();
@@ -611,13 +626,18 @@ $('panel').addEventListener('click', (e) => {
   else if (e.target.dataset.a && !e.target.disabled) { act(e.target.dataset.a); save(); }
   draw();
 });
+$('btn-bank').addEventListener('click', () => { $('bank').classList.remove('hidden'); renderBank(); });
+$('bank-close').addEventListener('click', () => $('bank').classList.add('hidden'));
 $('rep-body').addEventListener('click', (e) => {
+  if (e.target.dataset.a !== 'cfo' || e.target.disabled) return;
+  toggleCfo(); save(); draw();
+});
+$('bank-body').addEventListener('click', (e) => {
   const a = e.target.dataset.a;
   if (!a || e.target.disabled) return;
-  if (a === 'cfo') toggleCfo();
   if (a === 'borrow') { const n = loanSize(); S.money += n; S.debt += n; }
   if (a === 'repay') { const n = Math.min(S.debt, Math.floor(S.money)); S.debt -= n; S.money -= n; }
-  save(); openReport(); draw();
+  save(); draw();
 });
 $('btn-report').addEventListener('click', openReport);
 $('rep-close').addEventListener('click', () => $('report').classList.add('hidden'));
@@ -698,6 +718,7 @@ function draw() {
   if (html !== bodyHtml) { bodyHtml = html; morph($('p-body'), html); }
   drawChain();
   renderReport();
+  renderBank();
 }
 
 // ---- the town ----
