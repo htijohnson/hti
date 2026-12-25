@@ -187,7 +187,7 @@ const CHAINS = {
 const TROUBLE = [['🐛 Bugs!','🥶 Frost!','🌵 No water!'], ['🐛 Bugs!','🥶 Frost!','🌵 No water!'], ['🔧 Machine broke!','🔌 Power out!'], ['🔧 Machine broke!','🔌 Power out!'], ['🛞 Flat tire!','🔋 Dead battery!']];
 // Node numbers: 0-2 sources, 3 workshop, 4 truck.
 const freshChain = () => ({ lvl:[0, 0, 0, 0, 1], bin:[0, 0, 0], out:0, load:0, trip:0, full:false, foreman:false, fixT:0, bad:[null, null, null, null, null] });
-const stats = () => ({ sold:0, lost:0, sales:0, supplies:0, bills:0 });
+const stats = () => ({ sold:0, lost:0, sales:0, supplies:0, bills:0, util:0, pay:0 });
 const freshBiz = (b, i) => ({ id:b.id, own:i === 0, stock:i === 0 ? 25 : 0, lvl:1, mgr:false, staff:0, price:100, quality:1,
   clean:100, rep:3, hr:false, hrOn:false, hrT:0, ad:null, keep:50, chain:freshChain(), t:0, q:0, today:stats(), last:stats() });
 const roll = () => Math.random() < 0.35 ? 0 : Math.floor(Math.random() * WEATHER.length);
@@ -312,6 +312,7 @@ function newDay() {
     if (!s.own) return;
     const due = bills(i);
     total += due; s.today.bills += due;
+    s.today.util = rent(i); s.today.pay = due - rent(i);
     if (!BIZ[i].factory) {
       const t = s.today, want = t.sold + t.lost;
       let stars = 3 + QUALITY[s.quality].stars + (s.price > 130 ? -0.8 : s.price < 85 ? 0.5 : 0) + (s.clean - 75) / 35 - (want ? t.lost / want * 2.5 : 0) + (s.lvl - 1) * 0.2 + (built(i) ? 0.5 : 0);
@@ -326,16 +327,23 @@ function newDay() {
   const sales = S.biz.reduce((n, s) => n + (s.own ? s.last.sales : 0), 0);
   if (S.cfo) { const n = cfoPay(sales); total += n; profit -= n; S.cfoSpent += n; }
   // Bills you can't pay go on the bank loan.
+  const loanStart = S.debt, added = Math.max(0, total - S.money);
+  let interest = 0, repaid = 0;
   if (S.money >= total) S.money -= total;
   else { S.debt += total - S.money; S.money = 0; notes.push('🏦 Bills went on your loan'); }
   // Interest, then a quarter of your cash goes toward the loan.
   if (S.debt > 0) {
-    S.debt = Math.ceil(S.debt * 1.04);
-    const paid = Math.min(S.debt, Math.floor(S.money * 0.25));
-    S.money -= paid; S.debt -= paid;
+    interest = Math.ceil(S.debt * 1.04) - S.debt;
+    S.debt += interest;
+    repaid = Math.min(S.debt, Math.floor(S.money * 0.25));
+    S.money -= repaid; S.debt -= repaid;
   }
   const treat = splurge(sales);
   if (treat) profit -= treat.n;
+  // Keep a record of the night for the town report.
+  const sum = (k) => S.biz.reduce((n, s) => n + (s.own ? s.last[k] : 0), 0);
+  S.night = { day:S.day, sales:sum('sales'), supplies:sum('supplies'), util:sum('util'), pay:sum('pay'), other:sum('bills') - sum('util') - sum('pay'),
+    cfo:S.cfo ? cfoPay(sales) : 0, splurge:treat ? treat.n : 0, profit, loanStart, added, interest, repaid, loanEnd:S.debt };
   const hit = trouble();
   if (hit) notes.push(hit);
   S.history.push(Math.round(profit)); if (S.history.length > 14) S.history.shift();
@@ -514,6 +522,28 @@ function panelBody() {
     '<div class="note">Bills tonight: ' + fmt(bills(sel)) + '</div>';
 }
 
+function nightly() {
+  const n = S.night;
+  if (!n) return '<div class="note">The nightly breakdown shows up after the first night.</div>';
+  const line = (name, v) => '<tr><td>' + name + '</td><td>' + v + '</td></tr>';
+  const out = (name, v) => v ? line(name, '-' + fmt(v)) : '';
+  const bold = (name, v) => line('<b>' + name + '</b>', '<b>' + v + '</b>');
+  const head = (t) => '<div class="note"><b>' + t + '</b></div><table>';
+  let html = head('🌙 Night ' + n.day + ': whole town') + line('Sales', fmt(n.sales)) + out('Supplies', n.supplies) + out('Utilities', n.util) + out('Staff, managers, foremen', n.pay) +
+    out('Cleaning, ads, repairs', n.other) + out('CFO salary', n.cfo) + out('CFO splurge', n.splurge) + bold('Profit', fmt(n.profit)) + '</table>';
+  if (n.loanStart || n.added || n.loanEnd) {
+    html += head('🏦 Loan') + line('Before', fmt(n.loanStart)) + line('Unpaid bills added', '+' + fmt(n.added)) + line('Interest (4%)', '+' + fmt(n.interest)) +
+      line('Paid back', '-' + fmt(n.repaid)) + bold('Now owed', fmt(n.loanEnd)) + '</table>';
+  }
+  S.biz.forEach((s, i) => {
+    if (!s.own) return;
+    const d = s.last, util = d.util || 0, pay = d.pay || 0;
+    html += head(BIZ[i].icon + ' ' + BIZ[i].name + (BIZ[i].factory ? '' : ' · ' + s.rep.toFixed(1) + '⭐ · ' + d.sold + ' served, ' + d.lost + ' lost')) +
+      line('Sales', fmt(d.sales)) + out('Supplies', d.supplies) + out('Utilities', util) + out('Pay', pay) + out('Cleaning, ads, repairs', d.bills - util - pay) +
+      bold('Profit', fmt(d.sales - d.supplies - d.bills)) + '</table>';
+  });
+  return html;
+}
 function report() {
   const mine = S.biz.map((s, i) => ({ s, i })).filter((o) => o.s.own);
   const worth = S.money - S.debt + mine.reduce((n, o) => n + BIZ[o.i].cost, 0);
@@ -526,7 +556,7 @@ function report() {
     '<div class="note"><b>🤵 CFO' + (S.cfo ? ' ✓' : '') + '</b> sets every price for you. Paid 5% of sales each night, and he likes to splurge. Cost so far: ' + fmt(S.cfoSpent) + '</div>' +
     g(btn('cfo', S.cfo ? 'Let the CFO go' : 'Hire CFO ' + fmt(CFO_FEE), !S.cfo && S.money < CFO_FEE)) +
     '<div class="note">Profit, last ' + S.history.length + ' days</div><canvas id="chart" width="320" height="110"></canvas>' +
-    '<table><tr><th>Yesterday</th><th>⭐</th><th>Lost</th><th>Profit</th></tr>' + mine.filter((o) => !BIZ[o.i].factory).map((o) => '<tr><td>' + BIZ[o.i].icon + ' ' + BIZ[o.i].name + '</td><td>' + o.s.rep.toFixed(1) + '</td><td>' + o.s.last.lost + '</td><td>' + fmt(o.s.last.sales - o.s.last.supplies - o.s.last.bills) + '</td></tr>').join('') + '</table>' +
+    nightly() +
     g(btn('borrow', '🏦 Borrow ' + fmt(loanSize()), S.debt >= loanSize() * 3), btn('repay', 'Pay back', !S.debt || S.money < 1)) +
     '<div class="note">The loan grows 4% every night, then a quarter of your cash goes to pay it.</div><div class="note">' + awards.map((a) => (a[2] ? a[0] : '🔒') + ' ' + a[1]).join('<br>') + '</div>';
 }
