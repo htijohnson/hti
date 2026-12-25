@@ -106,7 +106,7 @@ td,th{padding:3px;text-align:right;border-bottom:1px solid #dde6ee}td:first-chil
   <div class="icon">🍋🍕🧸</div>
   <h2>Build your empire!</h2>
   <p><b>Tap a building</b> to run it. No supplies means no sales.</p>
-  <p>Each day brings new <b>weather</b> and new <b>bills</b> (rent and pay).</p>
+  <p>Each day brings new <b>weather</b> and new <b>bills</b> (utilities and pay).</p>
   <p>Keep customers happy to earn <b>stars</b>: good supplies, fair prices, a clean shop and enough staff.</p>
   <p>Open a shop's <b>Supply Chain</b> to grow and make your own supplies. It costs much less than the supplier!</p>
   <p>Upgrade a <b>manager</b> and they'll hire and let staff go for you.</p>
@@ -482,10 +482,10 @@ function panelBody() {
   const b = BIZ[sel], s = S.biz[sel];
   if (!s.own) {
     const locked = sel !== nextUp();
-    return tiles([['Price', fmt(b.cost)], ['Daily rent', fmt(rent(sel))], [b.factory ? 'Supplies' : 'Sales/day', b.factory ? '40% off' : '~' + fmt(perDay(sel))]]) +
+    return tiles([['Price', fmt(b.cost)], ['Daily utilities', fmt(rent(sel))], [b.factory ? 'Supplies' : 'Sales/day', b.factory ? '40% off' : '~' + fmt(perDay(sel))]]) +
       g(btn('buy', locked ? '🔒 Buy the ' + BIZ[Math.max(0, nextUp())].name + ' first' : 'BUY for ' + fmt(b.cost), locked || S.money < b.cost, 'buy'));
   }
-  if (b.factory) return tiles([['Supplies', '40% off'], ['Daily rent', fmt(rent(sel))], ['Status', 'Running']]);
+  if (b.factory) return tiles([['Supplies', '40% off'], ['Daily utilities', fmt(rent(sel))], ['Status', 'Running']]);
   const want = demand(sel), can = service(sel);
   if (tab === 'stock') {
     const ten = Math.min(10, room(sel)), all = room(sel);
@@ -510,7 +510,7 @@ function panelBody() {
   const row = (name, f) => '<tr><td>' + name + '</td><td>' + f(t) + '</td><td>' + f(y) + '</td></tr>';
   return tiles([['Stars', stars(s.rep)], ['Clean', Math.round(s.clean) + '%'], ['Level', s.lvl]]) +
     '<table><tr><th></th><th>Today</th><th>Yesterday</th></tr>' + row('Customers served', (d) => d.sold) + row('Walked away', (d) => d.lost) +
-    row('Sales', (d) => fmt(d.sales)) + row('Supplies', (d) => fmt(d.supplies)) + row('Rent, pay, cleaning', (d) => fmt(d.bills)) + row('<b>Profit</b>', (d) => '<b>' + fmt(net(d)) + '</b>') + '</table>' +
+    row('Sales', (d) => fmt(d.sales)) + row('Supplies', (d) => fmt(d.supplies)) + row('Utilities, pay, cleaning', (d) => fmt(d.bills)) + row('<b>Profit</b>', (d) => '<b>' + fmt(net(d)) + '</b>') + '</table>' +
     '<div class="note">Bills tonight: ' + fmt(bills(sel)) + '</div>';
 }
 
