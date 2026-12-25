@@ -61,6 +61,9 @@ td,th{padding:3px;text-align:right;border-bottom:1px solid #dde6ee}td:first-chil
 #chain .card{padding:10px}
 #chain .card.bad{background:#ffe0db}
 .chainbtn{background:#8a4fd0}
+.curve{display:flex;align-items:flex-end;gap:2px;height:56px;margin-top:4px}
+.curve i{flex:1;background:#b9c8d6;border-radius:3px 3px 0 0;min-height:2px}
+.curve i.best{background:#2a9d55}.curve i.now{background:#2f7de1}
 .row{display:flex;gap:6px;margin-top:8px}
 </style>
 </head>
@@ -413,6 +416,27 @@ const tiles = (list) => '<div class="stats">' + list.map((t) => '<div>' + t[0] +
 const stars = (n) => n.toFixed(1) + ' ⭐';
 const level = (v) => v > 0.66 ? 'High' : v > 0.33 ? 'Medium' : 'Low';
 
+// What a whole day would look like at a given price, with today's weather, ads and events.
+function forecast(i, price) {
+  const s = S.biz[i], keep = s.price;
+  s.price = price;
+  const want = demand(i) * DAY;
+  s.price = keep;
+  const sell = Math.min(want, service(i) * DAY);
+  const cost = unit(i) * (built(i) && !broken(i) ? 0.2 : 1);
+  return { price, want, sell, profit: sell * (BIZ[i].sale * price / 100 - cost) - bills(i) };
+}
+function priceMeter(i) {
+  const s = S.biz[i], all = [];
+  for (let p = 50; p <= 200; p += 10) all.push(forecast(i, p));
+  const now = all.find((f) => f.price === s.price) || forecast(i, s.price);
+  const best = all.reduce((a, f) => f.profit > a.profit ? f : a);
+  const top = Math.max(1, best.profit);
+  return tiles([['Want to buy', Math.round(now.want) + '/day'], ['Can serve', Math.round(service(i) * DAY) + '/day'], ['Likely profit', fmt(now.profit) + '/day']]) +
+    '<div class="note">Profit at each price (50% to 200%). Blue is yours, green earns most.</div><div class="curve">' +
+    all.map((f) => '<i class="' + (f.price === s.price ? 'now' : f === best ? 'best' : '') + '" style="height:' + Math.max(0, Math.round(f.profit / top * 100)) + '%"></i>').join('') + '</div>' +
+    '<div class="note">Best today: <b>' + best.price + '%</b> (' + fmt(best.profit) + '). Over 130% costs you stars.</div>';
+}
 function panelBody() {
   const b = BIZ[sel], s = S.biz[sel];
   if (!s.own) {
@@ -433,6 +457,7 @@ function panelBody() {
   }
   if (tab === 'run') {
     return g(btn('down', '➖', s.price <= 50), '<button disabled style="flex:2;background:#eef3f7;color:#1d2b38">Price ' + s.price + '% · $' + (b.sale * s.price / 100).toFixed(2).replace('.00', '') + '</button>', btn('upp', '➕', s.price >= 200)) +
+      priceMeter(sel) +
       g(btn('hire', '🙋 Hire (' + s.staff + '/' + MAXSTAFF + ') ' + fmt(wage(sel)) + '/day', s.staff >= MAXSTAFF), btn('fire', 'Let one go', !s.staff)) +
       g(btn('clean', '🧽 Clean (' + Math.round(s.clean) + '%) ' + fmt(cleanCost(sel)), s.clean >= 99 || S.money < cleanCost(sel)), btn('up', s.lvl >= MAXLVL ? 'MAX LEVEL' : '⬆️ Upgrade ' + fmt(upCost(sel)), s.lvl >= MAXLVL || S.money < upCost(sel))) +
       g(...ADS.map((a, k) => btn('ad' + k, a.name + ' ' + fmt(adCost(sel, k)), !!s.ad || S.money < adCost(sel, k)))) +
