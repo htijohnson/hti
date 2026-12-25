@@ -110,6 +110,7 @@ td,th{padding:3px;text-align:right;border-bottom:1px solid #dde6ee}td:first-chil
   <p>Keep customers happy to earn <b>stars</b>: good supplies, fair prices, a clean shop and enough staff.</p>
   <p>Open a shop's <b>Supply Chain</b> to grow and make your own supplies. It costs much less than the supplier!</p>
   <p>Hire a <b>foreman</b> to fix breakdowns automatically.</p>
+  <p>A <b>CFO</b> can set prices for you, but he's spendy.</p>
   <p>Watch out for your rival, <b>Max Moneybags</b>! Buy every business to own the town.</p>
   <div class="row"><button class="buy" id="go">LET'S GO</button></div>
 </div></div>
@@ -190,7 +191,7 @@ const freshBiz = (b, i) => ({ id:b.id, own:i === 0, stock:i === 0 ? 25 : 0, lvl:
   clean:100, rep:3, ad:null, keep:50, chain:freshChain(), t:0, q:0, today:stats(), last:stats() });
 const roll = () => Math.random() < 0.35 ? 0 : Math.floor(Math.random() * WEATHER.length);
 const fresh = () => ({ v:3, money:40, earned:0, won:false, savedAt:0, day:1, clock:0, weather:0, next:roll(), event:null,
-  rival:null, debt:0, history:[], served:0, biz:BIZ.map(freshBiz) });
+  rival:null, debt:0, cfo:false, cfoSpent:0, cfoT:0, history:[], served:0, biz:BIZ.map(freshBiz) });
 
 let S = fresh(), flash = '', flashLeft = 0;
 
@@ -321,6 +322,8 @@ function newDay() {
     profit += s.today.sales - s.today.supplies - s.today.bills;
     s.last = s.today; s.today = stats();
   });
+  const sales = S.biz.reduce((n, s) => n + (s.own ? s.last.sales : 0), 0);
+  if (S.cfo) { const n = cfoPay(sales); total += n; profit -= n; S.cfoSpent += n; }
   // Bills you can't pay go on the bank loan.
   if (S.money >= total) S.money -= total;
   else { S.debt += total - S.money; S.money = 0; notes.push('🏦 Bills went on your loan'); }
@@ -330,6 +333,8 @@ function newDay() {
     const paid = Math.min(S.debt, Math.floor(S.money * 0.25));
     S.money -= paid; S.debt -= paid;
   }
+  const treat = splurge(sales);
+  if (treat) profit -= treat.n;
   const hit = trouble();
   if (hit) notes.push(hit);
   S.history.push(Math.round(profit)); if (S.history.length > 14) S.history.shift();
@@ -345,6 +350,8 @@ function newDay() {
     const ok = EVENTS.filter((e) => !e.id || S.biz[at(e.id)].own);
     S.event = ok[Math.floor(Math.random() * ok.length)]; notes.push(S.event.text);
   }
+  if (S.cfo) cfoPrices();
+  if (treat) notes.push(treat.text);
   say('🌅 Day ' + S.day + ' · Yesterday ' + (profit >= 0 ? '+' : '') + fmt(profit) + (notes.length ? ' · ' + notes[notes.length - 1] : ''));
   save();
 }
@@ -352,6 +359,7 @@ function newDay() {
 function tick(dt) {
   flashLeft -= dt;
   S.clock += dt;
+  if (S.cfo && (S.cfoT += dt) >= 2) { S.cfoT = 0; cfoPrices(); }
   S.biz.forEach((s, i) => {
     const b = BIZ[i];
     if (!s.own || b.factory) return;
@@ -426,6 +434,26 @@ function forecast(i, price) {
   const cost = unit(i) * (built(i) && !broken(i) ? 0.2 : 1);
   return { price, want, sell, profit: sell * (BIZ[i].sale * price / 100 - cost) - bills(i) };
 }
+// The CFO prices every shop for the most profit, but stays at 130% or less to protect the stars.
+const CFO_FEE = 300;
+const SPLURGES = ['🖊️ a golden pen', '🍣 a fancy sushi lunch', '🪑 a massage chair', '⛳ a "business" golf trip', '🐠 an office fish tank', '🚁 a helicopter ride', '🕶️ designer sunglasses', '☕ a $900 coffee machine'];
+const cfoPay = (sales) => Math.max(10, Math.round(sales * 0.05));
+function cfoPrices() {
+  S.biz.forEach((s, i) => {
+    if (!s.own || BIZ[i].factory) return;
+    let best = forecast(i, 100);
+    for (let p = 50; p <= 130; p += 10) { const f = forecast(i, p); if (f.profit > best.profit) best = f; }
+    s.price = best.price;
+  });
+}
+// Once a night: maybe he treats himself with the company money.
+function splurge(sales) {
+  if (!S.cfo || Math.random() > 0.3) return null;
+  const n = Math.min(Math.floor(S.money), Math.round(Math.max(20, sales * (0.05 + Math.random() * 0.15))));
+  if (n <= 0) return null;
+  S.money -= n; S.cfoSpent += n;
+  return { n, text:'🤵 Your CFO bought ' + SPLURGES[Math.floor(Math.random() * SPLURGES.length)] + ' for ' + fmt(n) + '!' };
+}
 function priceMeter(i) {
   const s = S.biz[i], all = [];
   for (let p = 50; p <= 200; p += 10) all.push(forecast(i, p));
@@ -456,7 +484,8 @@ function panelBody() {
       '<div class="note">' + (PERISH[s.id] ? '⚠️ ' + Math.round(PERISH[s.id] * 100) + '% of leftovers spoil overnight.' : 'These supplies never spoil.') + ' Premium earns more stars.</div>';
   }
   if (tab === 'run') {
-    return g(btn('down', '➖', s.price <= 50), '<button disabled style="flex:2;background:#eef3f7;color:#1d2b38">Price ' + s.price + '% · $' + (b.sale * s.price / 100).toFixed(2).replace('.00', '') + '</button>', btn('upp', '➕', s.price >= 200)) +
+    return g(btn('down', '➖', S.cfo || s.price <= 50), '<button disabled style="flex:2;background:#eef3f7;color:#1d2b38">Price ' + s.price + '% · $' + (b.sale * s.price / 100).toFixed(2).replace('.00', '') + '</button>', btn('upp', '➕', S.cfo || s.price >= 200)) +
+      g(btn('cfo', S.cfo ? '🤵 CFO sets prices · let him go' : '🤵 Hire a CFO ' + fmt(CFO_FEE), !S.cfo && S.money < CFO_FEE, S.cfo ? '' : 'chainbtn')) +
       priceMeter(sel) +
       g(btn('hire', '🙋 Hire (' + s.staff + '/' + MAXSTAFF + ') ' + fmt(wage(sel)) + '/day', s.staff >= MAXSTAFF), btn('fire', 'Let one go', !s.staff)) +
       g(btn('clean', '🧽 Clean (' + Math.round(s.clean) + '%) ' + fmt(cleanCost(sel)), s.clean >= 99 || S.money < cleanCost(sel)), btn('up', s.lvl >= MAXLVL ? 'MAX LEVEL' : '⬆️ Upgrade ' + fmt(upCost(sel)), s.lvl >= MAXLVL || S.money < upCost(sel))) +
@@ -480,6 +509,8 @@ function report() {
     ['💰', 'Earn $10,000', S.earned >= 10000], ['📈', '$5,000 profit in a day', S.history.some((p) => p >= 5000)], ['🏭', 'Own the factory', S.biz[at('factory')].own],
     ['🤑', 'Earn $1,000,000', S.earned >= 1000000], ['👑', 'Own the town', S.won]];
   return tiles([['Net worth', fmt(worth)], ['Town rating', stars(rating)], ['Customers', S.served.toLocaleString()], ['Daily bills', fmt(mine.reduce((n, o) => n + bills(o.i), 0))], ['Loan', fmt(S.debt)], ['Earned ever', fmt(S.earned)]]) +
+    '<div class="note"><b>🤵 CFO' + (S.cfo ? ' ✓' : '') + '</b> sets every price for you. Paid 5% of sales each night, and he likes to splurge. Cost so far: ' + fmt(S.cfoSpent) + '</div>' +
+    g(btn('cfo', S.cfo ? 'Let the CFO go' : 'Hire CFO ' + fmt(CFO_FEE), !S.cfo && S.money < CFO_FEE)) +
     '<div class="note">Profit, last ' + S.history.length + ' days</div><canvas id="chart" width="320" height="110"></canvas>' +
     '<table><tr><th>Yesterday</th><th>⭐</th><th>Lost</th><th>Profit</th></tr>' + mine.filter((o) => !BIZ[o.i].factory).map((o) => '<tr><td>' + BIZ[o.i].icon + ' ' + BIZ[o.i].name + '</td><td>' + o.s.rep.toFixed(1) + '</td><td>' + o.s.last.lost + '</td><td>' + fmt(o.s.last.sales - o.s.last.supplies - o.s.last.bills) + '</td></tr>').join('') + '</table>' +
     g(btn('borrow', '🏦 Borrow ' + fmt(loanSize()), S.debt >= loanSize() * 3), btn('repay', 'Pay back', !S.debt || S.money < 1)) +
@@ -494,9 +525,14 @@ function openReport() {
   h.forEach((v, k) => { const size = Math.abs(v) / max * (v >= 0 ? 66 : 36); c.fillStyle = v >= 0 ? '#2a9d55' : '#e1482f'; c.fillRect(k * 22 + 6, v >= 0 ? 70 - size : 71, 18, size); });
 }
 
+function toggleCfo() {
+  if (S.cfo) { S.cfo = false; say('👋 CFO let go. You set the prices now.'); }
+  else if (pay(CFO_FEE)) { S.cfo = true; cfoPrices(); say('🤵 CFO hired! He likes nice things.'); }
+}
 function act(a) {
   const i = sel, b = BIZ[i], s = S.biz[i];
   if (a === 'chain') { openChain(); return; }
+  if (a === 'cfo') toggleCfo();
   if (a === 'buy' && i === nextUp() && pay(b.cost)) {
     s.own = true; burst(i); tab = 'stock';
     say('🎊 You bought the ' + b.name + '!' + (b.factory ? ' Supplies are 40% off!' : ' Now stock it!'));
@@ -523,6 +559,7 @@ $('panel').addEventListener('click', (e) => {
 $('rep-body').addEventListener('click', (e) => {
   const a = e.target.dataset.a;
   if (!a || e.target.disabled) return;
+  if (a === 'cfo') toggleCfo();
   if (a === 'borrow') { const n = loanSize(); S.money += n; S.debt += n; }
   if (a === 'repay') { const n = Math.min(S.debt, Math.floor(S.money)); S.debt -= n; S.money -= n; }
   save(); openReport(); draw();
