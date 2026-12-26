@@ -102,7 +102,7 @@ header{position:static}
   <div id="news"></div>
 </header>
 <canvas id="town" role="img" aria-label="Your town. Tap a building."></canvas>
-<div class="links"><button id="btn-report"><span>📊</span>Report</button><button id="btn-bank"><span>🏦</span>Bank</button><button id="btn-market"><span>🏪</span>Market</button><button id="btn-consult"><span>👔</span>Advice</button><button id="btn-leaderboard"><span>🏆</span>Top</button><button id="help"><span>❓</span>Help</button></div>
+<div class="links"><button id="btn-town"><span>🏘️</span>Town</button><button id="btn-report"><span>📊</span>Report</button><button id="btn-bank"><span>🏦</span>Bank</button><button id="btn-market"><span>🏪</span>Market</button><button id="btn-consult"><span>👔</span>Advice</button><button id="btn-leaderboard"><span>🏆</span>Top</button><button id="help"><span>❓</span>Help</button></div>
 <div class="row"><button id="reset">🔄 Start over</button></div>
 <div data-hti-account-bar style="margin-top:10px"></div>
 <p class="sub" style="text-align:center">A game by Head Trauma, inc.</p>
@@ -908,6 +908,10 @@ $('bank-body').addEventListener('click', (e) => {
   if (a === 'borrow') { const n = loanSize(); S.money += n; S.debt += n; }
   if (a === 'repay') { const n = Math.min(S.debt, Math.floor(S.money)); S.debt -= n; S.money -= n; }
   save(); draw();
+});
+$('btn-town').addEventListener('click', () => {
+  ['chain', 'report', 'bank', 'market', 'consult', 'overlay-leaderboard'].forEach((id) => $(id).classList.add('hidden'));
+  window.scrollTo(0, 0); draw();
 });
 $('btn-report').addEventListener('click', openReport);
 $('rep-close').addEventListener('click', () => $('report').classList.add('hidden'));
