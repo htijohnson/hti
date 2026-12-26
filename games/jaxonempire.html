@@ -246,7 +246,7 @@ const freshBiz = (b, i) => ({ id:b.id, own:i === 0, stock:i === 0 ? 25 : 0, lvl:
   clean:100, rep:3, coupon:false, hold:false, hr:false, hrOn:false, hrT:0, ad:null, keep:50, chain:freshChain(), wh:{ lvl:0, stock:0 }, t:0, q:0, today:stats(), last:stats() });
 const roll = () => Math.random() < 0.35 ? 0 : Math.floor(Math.random() * WEATHER.length);
 const fresh = () => ({ v:3, money:40, earned:0, won:false, savedAt:0, day:1, clock:0, weather:0, next:roll(), event:null,
-  rival:null, debt:0, mktLevel:3, mkt:false, mktSpent:0, advice:null, market:{}, offer:null, job:null, payProfit:false, cfo:false, cfoSpent:0, cfoT:0, history:[], served:0, biz:BIZ.map(freshBiz) });
+  rival:null, debt:0, mktLevel:3, mkt:false, mktSpent:0, advice:null, market:{}, offer:null, job:null, payProfit:false, probation:0, sure:false, cfo:false, cfoSpent:0, cfoT:0, history:[], served:0, biz:BIZ.map(freshBiz) });
 
 let S = fresh(), flash = '', flashLeft = 0;
 
@@ -457,10 +457,10 @@ function newDay() {
   else { S.debt += total - S.money; S.money = 0; notes.push('🏦 Bills went on your loan'); }
   // Interest, then a quarter of your cash goes toward the loan.
   if (S.debt > 0) {
-    interest = Math.ceil(S.debt * 1.04) - S.debt;
+    interest = Math.min(Math.ceil(S.debt * 1.04) - S.debt, interestCap());
     S.debt += interest;
     // Optionally put the whole day's profit toward it, never less than the usual quarter.
-    repaid = Math.min(S.debt, Math.floor(Math.min(S.money, Math.max(S.money * 0.25, S.payProfit ? profit : 0))));
+    repaid = Math.min(S.debt, Math.floor(Math.min(S.money, Math.max(S.money * 0.25, S.payProfit || S.probation ? profit : 0))));
     S.money -= repaid; S.debt -= repaid;
   }
   const treat = splurge(sales);
@@ -475,6 +475,7 @@ function newDay() {
   if (hit) notes.push(hit);
   S.history.push(Math.round(profit)); if (S.history.length > 14) S.history.shift();
 
+  if (S.probation && !--S.probation) notes.push('🎩 The mayor\'s strings are off. You can borrow again.');
   S.day++; S.weather = S.next; S.next = roll(); S.event = null;
   if (S.rival && --S.rival.days <= 0) { notes.push('😎 Max Moneybags gave up!'); S.rival = null; }
   const mine = S.biz.filter((s) => s.own && s.id !== 'factory');
@@ -764,12 +765,28 @@ function report() {
     '<div class="note">' + awards.map((a) => (a[2] ? a[0] : '🔒') + ' ' + a[1]).join('<br>') + '</div>';
 }
 const loanSize = () => { const n = nextUp(); return Math.max(100, Math.round((n < 0 ? 100000 : BIZ[n].cost) / 2)); };
+// Interest never charges more than 4% of one loan, so debt can't run away.
+const interestCap = () => Math.ceil(loanSize() * 0.04);
+// The Mayor's Bailout: for debt past three loans' worth.
+const canBail = () => !S.probation && S.debt > loanSize() * 3;
+function bailout() {
+  if (!canBail()) return;
+  if (!S.sure) { S.sure = true; return; }   // first tap only asks
+  const lost = Math.floor(S.money / 2);
+  S.money -= lost; S.debt = loanSize(); S.probation = 10; S.sure = false;
+  say('🎩 The mayor bailed you out! It cost ' + fmt(lost) + '.');
+}
+const bailBox = () => S.probation
+  ? '<div class="note">🎩 <b>Bailout strings:</b> ' + S.probation + ' more night(s). No borrowing, and nightly profit pays the loan.</div>'
+  : !canBail() ? '' : '<div class="note">🎩 <b>Mayor\'s Bailout:</b> cuts your debt to ' + fmt(loanSize()) + '. You keep every business, but it costs half your cash (' + fmt(Math.floor(S.money / 2)) +
+    '). For 10 nights you can\'t borrow and profit pays the loan.</div>' + g(btn('bailout', S.sure ? '⚠️ Tap again to take the bailout' : '🎩 Take the bailout', false, 'buy'));
 function bank() {
   const n = S.night;
   return tiles([['Cash', fmt(S.money)], ['You owe', fmt(S.debt)], ['Loan size', fmt(loanSize())]]) +
-    g(btn('borrow', '🏦 Borrow ' + fmt(loanSize()), S.debt >= loanSize() * 3), btn('repay', 'Pay back', !S.debt || S.money < 1)) +
-    g(btn('payprofit', S.payProfit ? '✅ Nightly profit pays the loan: ON' : '⬜ Nightly profit pays the loan: OFF', false, S.payProfit ? 'buy' : '')) +
-    '<div class="note">The loan grows 4% every night, then a quarter of your cash goes to pay it. Unpaid bills are added to the loan.</div>' +
+    g(btn('borrow', '🏦 Borrow ' + fmt(loanSize()), S.probation || S.debt >= loanSize() * 3), btn('repay', 'Pay back', !S.debt || S.money < 1)) +
+    g(btn('payprofit', S.payProfit || S.probation ? '✅ Nightly profit pays the loan: ON' : '⬜ Nightly profit pays the loan: OFF', !!S.probation, S.payProfit || S.probation ? 'buy' : '')) +
+    bailBox() +
+    '<div class="note">The loan grows 4% every night (never more than ' + fmt(interestCap()) + '), then a quarter of your cash goes to pay it. Unpaid bills are added to the loan.</div>' +
     (n && (n.loanStart || n.added || n.loanEnd) ? '<div class="note"><b>Last night</b></div><table>' +
       [['Before', fmt(n.loanStart)], ['Unpaid bills added', '+' + fmt(n.added)], ['Interest (4%)', '+' + fmt(n.interest)], ['Paid back', '-' + fmt(n.repaid)], ['Owed after', fmt(n.loanEnd)]]
         .map((x) => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>').join('') + '</table>' : '');
@@ -815,7 +832,7 @@ const consultFee = () => Math.max(25, Math.round(S.biz.reduce((n, s) => n + (s.o
 function findAdvice() {
   const tips = [];
   const tip = (rank, text) => tips.push({ rank, text });
-  if (S.debt > 0) tip(90, '🏦 You owe ' + fmt(S.debt) + ' and it grows 4% a night. Pay it down' + (S.payProfit ? '.' : ', or switch on profit payoff at the Bank.'));
+  if (S.debt > 0) tip(90, '🏦 You owe ' + fmt(S.debt) + ' and it grows every night. ' + (canBail() ? 'The mayor\'s bailout is waiting at the Bank.' : 'Pay it down' + (S.payProfit || S.probation ? '.' : ', or switch on profit payoff at the Bank.')));
   S.biz.forEach((s, i) => {
     const b = BIZ[i];
     if (!s.own || b.factory) return;
@@ -919,7 +936,7 @@ $('panel').addEventListener('click', (e) => {
   else if (e.target.dataset.a && !e.target.disabled) { act(e.target.dataset.a); save(); }
   draw();
 });
-$('btn-bank').addEventListener('click', () => { $('bank').classList.remove('hidden'); renderBank(); });
+$('btn-bank').addEventListener('click', () => { S.sure = false; $('bank').classList.remove('hidden'); renderBank(); });
 $('bank-close').addEventListener('click', () => $('bank').classList.add('hidden'));
 $('rep-body').addEventListener('click', (e) => {
   const a = e.target.dataset.a;
@@ -933,6 +950,7 @@ $('rep-body').addEventListener('click', (e) => {
 $('bank-body').addEventListener('click', (e) => {
   const a = e.target.dataset.a;
   if (!a || e.target.disabled) return;
+  if (a === 'bailout') bailout(); else S.sure = false;
   if (a === 'payprofit') S.payProfit = !S.payProfit;
   if (a === 'borrow') { const n = loanSize(); S.money += n; S.debt += n; }
   if (a === 'repay') { const n = Math.min(S.debt, Math.floor(S.money)); S.debt -= n; S.money -= n; }
