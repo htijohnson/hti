@@ -87,6 +87,9 @@ header{position:static}
 .veil{padding-top:calc(var(--banner) + 8px)}
 .veil .card{max-height:calc(100vh - var(--banner) - var(--nav) - 10px);max-height:calc(100dvh - var(--banner) - 24px)}
 #chain{top:var(--banner)}
+.push{gap:3px}
+.push button{background:#dde6ee;color:#52697d}
+#panel .push button.on,.push button.on{background:#e6609a;color:#fff}
 </style>
 </head>
 <body>
@@ -238,7 +241,7 @@ const freshBiz = (b, i) => ({ id:b.id, own:i === 0, stock:i === 0 ? 25 : 0, lvl:
   clean:100, rep:3, coupon:false, hold:false, hr:false, hrOn:false, hrT:0, ad:null, keep:50, chain:freshChain(), wh:{ lvl:0, stock:0 }, t:0, q:0, today:stats(), last:stats() });
 const roll = () => Math.random() < 0.35 ? 0 : Math.floor(Math.random() * WEATHER.length);
 const fresh = () => ({ v:3, money:40, earned:0, won:false, savedAt:0, day:1, clock:0, weather:0, next:roll(), event:null,
-  rival:null, debt:0, mkt:false, mktSpent:0, advice:null, market:{}, offer:null, job:null, payProfit:false, cfo:false, cfoSpent:0, cfoT:0, history:[], served:0, biz:BIZ.map(freshBiz) });
+  rival:null, debt:0, mktLevel:3, mkt:false, mktSpent:0, advice:null, market:{}, offer:null, job:null, payProfit:false, cfo:false, cfoSpent:0, cfoT:0, history:[], served:0, biz:BIZ.map(freshBiz) });
 
 let S = fresh(), flash = '', flashLeft = 0;
 
@@ -625,13 +628,16 @@ function adGain(i, k) {
   return gain;
 }
 function marketing() {
-  let budget = S.money * 0.25;
+  const push = PUSH[S.mktLevel - 1];
+  let budget = S.money * push.cash;
   S.biz.forEach((s, i) => {
     if (!s.own || BIZ[i].factory || s.ad) return;
-    let pick = -1, most = 0;
+    let pick = -1, most = -Infinity;
     ADS.forEach((ad, k) => {
-      const net = adGain(i, k), cost = adCost(i, k);
-      if (net > most && net > cost * 0.5 && cost <= budget) { most = net; pick = k; }
+      const cost = adCost(i, k);
+      if (cost > budget) return;
+      const net = adGain(i, k);
+      if (net > most && (push.edge === null || (net > 0 && net >= cost * push.edge))) { most = net; pick = k; }
     });
     // Answer Max with flyers, but only if the shop has room for customers.
     if (pick < 0 && S.rival && S.rival.id === s.id && demand(i) < service(i) && adCost(i, 0) <= budget) pick = 0;
@@ -647,6 +653,16 @@ function careForStars(i) {
   if (s.rep < 3) s.coupon = true; else if (s.rep >= 3.5) s.coupon = false;
   if (s.rep < 3.5) s.hold = true; else if (s.rep >= 4) s.hold = false;
 }
+// How hard marketing spends: share of cash per morning, and the payback it wants from an ad.
+const PUSH = [
+  { name:'Careful', cash:0.10, edge:1 },
+  { name:'Modest',  cash:0.15, edge:0.75 },
+  { name:'Normal',  cash:0.25, edge:0.5 },
+  { name:'Bold',    cash:0.45, edge:0 },
+  { name:'All out', cash:0.75, edge:null }   // advertises everywhere, payback or not
+];
+const pushBar = () => '<div class="note">Ad budget: <b>' + PUSH[S.mktLevel - 1].name + '</b> · up to ' + fmt(S.money * PUSH[S.mktLevel - 1].cash) + ' each morning</div>' +
+  '<div class="g push">' + PUSH.map((x, k) => btn('push' + (k + 1), String(k + 1), false, k < S.mktLevel ? 'on' : '')).join('') + '</div>';
 function toggleMkt() {
   if (S.mkt) { S.mkt = false; say('👋 Marketing manager let go.'); }
   else if (pay(MKT_FEE)) { S.mkt = true; marketing(); say('📣 Marketing manager hired!'); }
@@ -687,7 +703,7 @@ function panelBody() {
       g(btn('hire', '🙋 Hire (' + s.staff + '/' + MAXSTAFF + ') ' + fmt(wage(sel)) + '/day', s.hrOn || s.staff >= MAXSTAFF), btn('fire', 'Let one go', s.hrOn || !s.staff)) +
       g(btn('hr', s.hr ? (s.hrOn ? '🎓 Manager runs staff ✓ · turn off' : '🎓 Let the manager run staff') : !s.mgr ? '🎓 Staff upgrade: hire a manager first' : '🎓 Upgrade manager to run staff ' + fmt(hrCost(sel)), !s.mgr || (!s.hr && S.money < hrCost(sel)), s.hr ? '' : 'chainbtn')) +
       g(btn('clean', '🧽 Clean (' + Math.round(s.clean) + '%) ' + fmt(cleanCost(sel)), s.clean >= 99 || S.money < cleanCost(sel)), btn('up', s.lvl >= MAXLVL ? 'MAX LEVEL' : '⬆️ Upgrade ' + fmt(upCost(sel)), s.lvl >= MAXLVL || S.money < upCost(sel))) +
-      g(btn('mkt', S.mkt ? '📣 Marketing manager runs ads · let go' : '📣 Hire marketing manager ' + fmt(MKT_FEE), !S.mkt && S.money < MKT_FEE, S.mkt ? '' : 'chainbtn')) +
+      g(btn('mkt', S.mkt ? '📣 Marketing manager runs ads · let go' : '📣 Hire marketing manager ' + fmt(MKT_FEE), !S.mkt && S.money < MKT_FEE, S.mkt ? '' : 'chainbtn')) + (S.mkt ? pushBar() : '') +
       g(...ADS.map((a, k) => btn('ad' + k, a.name + ' ' + fmt(adCost(sel, k)), !!s.ad || S.money < adCost(sel, k)))) +
       '<div class="note">Demand: <b>' + level(want / can / 1.3) + '</b> · ' + (want > can * 1.1 ? '🚶 Lines too long: hire or raise the price.' : 'Staff are keeping up.') + (s.ad ? ' 📣 Ad running ' + s.ad.days + ' day(s).' : '') + (S.mkt && s.coupon ? ' 🎟️ Coupons out: 15% off until stars recover.' : '') + (S.mkt && S.cfo && s.hold ? ' 🛑 Marketing is holding the CFO to 130%.' : '') + '</div>';
   }
@@ -733,7 +749,7 @@ function report() {
     '<div class="note"><b>🤵 CFO' + (S.cfo ? ' ✓' : '') + '</b> sets every price for you. Paid 5% of sales each night, and he likes to splurge. Cost so far: ' + fmt(S.cfoSpent) + '</div>' +
     g(btn('cfo', S.cfo ? 'Let the CFO go' : 'Hire CFO ' + fmt(CFO_FEE), !S.cfo && S.money < CFO_FEE)) +
     '<div class="note"><b>📣 Marketing manager' + (S.mkt ? ' ✓' : '') + '</b> runs ads for every shop when they should pay off, fights Max, brings 10% more customers and looks after your stars (good press, coupons, and a 130% limit on the CFO for weak shops). Paid 3% of sales each night, plus the ads. Works best when your shops have spare staff. Salary so far: ' + fmt(S.mktSpent) + '</div>' +
-    g(btn('mkt', S.mkt ? 'Let the marketing manager go' : 'Hire marketing manager ' + fmt(MKT_FEE), !S.mkt && S.money < MKT_FEE)) +
+    g(btn('mkt', S.mkt ? 'Let the marketing manager go' : 'Hire marketing manager ' + fmt(MKT_FEE), !S.mkt && S.money < MKT_FEE)) + (S.mkt ? pushBar() : '') +
     '<div class="note">Profit, last ' + S.history.length + ' days</div><canvas id="chart" width="320" height="110"></canvas>' +
     nightly() +
     '<div class="note">' + awards.map((a) => (a[2] ? a[0] : '🔒') + ' ' + a[1]).join('<br>') + '</div>';
@@ -865,6 +881,7 @@ function act(a) {
   if (a === 'chain') { openChain(); return; }
   if (a === 'cfo') toggleCfo();
   if (a === 'mkt') toggleMkt();
+  if (a.startsWith('push')) S.mktLevel = Number(a.slice(4));
   if (a === 'buy' && i === nextUp() && pay(b.cost)) {
     s.own = true; burst(i); tab = 'stock';
     say('🎊 You bought the ' + b.name + '!' + (b.factory ? ' Supplies are 40% off!' : ' Now stock it!'));
@@ -897,8 +914,11 @@ $('btn-bank').addEventListener('click', () => { $('bank').classList.remove('hidd
 $('bank-close').addEventListener('click', () => $('bank').classList.add('hidden'));
 $('rep-body').addEventListener('click', (e) => {
   const a = e.target.dataset.a;
-  if ((a !== 'cfo' && a !== 'mkt') || e.target.disabled) return;
-  if (a === 'cfo') toggleCfo(); else toggleMkt();
+  if (!a || e.target.disabled) return;
+  if (a.startsWith('push')) S.mktLevel = Number(a.slice(4));
+  else if (a === 'cfo') toggleCfo();
+  else if (a === 'mkt') toggleMkt();
+  else return;
   save(); draw();
 });
 $('bank-body').addEventListener('click', (e) => {
