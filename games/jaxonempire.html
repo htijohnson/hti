@@ -235,7 +235,7 @@ const TROUBLE = [['🐛 Bugs!','🥶 Frost!','🌵 No water!'], ['🐛 Bugs!','�
 const freshChain = () => ({ lvl:[0, 0, 0, 0, 1], bin:[0, 0, 0], out:0, load:0, trip:0, full:false, foreman:false, fixT:0, bad:[null, null, null, null, null] });
 const stats = () => ({ sold:0, lost:0, sales:0, supplies:0, bills:0, util:0, pay:0 });
 const freshBiz = (b, i) => ({ id:b.id, own:i === 0, stock:i === 0 ? 25 : 0, lvl:1, mgr:false, staff:0, price:100, quality:1,
-  clean:100, rep:3, hr:false, hrOn:false, hrT:0, ad:null, keep:50, chain:freshChain(), wh:{ lvl:0, stock:0 }, t:0, q:0, today:stats(), last:stats() });
+  clean:100, rep:3, coupon:false, hold:false, hr:false, hrOn:false, hrT:0, ad:null, keep:50, chain:freshChain(), wh:{ lvl:0, stock:0 }, t:0, q:0, today:stats(), last:stats() });
 const roll = () => Math.random() < 0.35 ? 0 : Math.floor(Math.random() * WEATHER.length);
 const fresh = () => ({ v:3, money:40, earned:0, won:false, savedAt:0, day:1, clock:0, weather:0, next:roll(), event:null,
   rival:null, debt:0, mkt:false, mktSpent:0, advice:null, market:{}, offer:null, job:null, payProfit:false, cfo:false, cfoSpent:0, cfoT:0, history:[], served:0, biz:BIZ.map(freshBiz) });
@@ -430,6 +430,7 @@ function newDay() {
       const t = s.today, want = t.sold + t.lost;
       let stars = 3 + QUALITY[s.quality].stars + (s.price > 130 ? -0.8 : s.price < 85 ? 0.5 : 0) + (s.clean - 75) / 35 - (want ? t.lost / want * 2.5 : 0) + (s.lvl - 1) * 0.2 + (built(i) ? 0.5 : 0);
       s.rep = Math.max(0.5, Math.min(5, s.rep + (stars - s.rep) * 0.4));
+      careForStars(i);
       const rot = Math.floor(s.stock * (PERISH[s.id] || 0));
       if (rot) { s.stock -= rot; notes.push(BIZ[i].icon + ' ' + rot + ' spoiled'); }
       if (s.ad && --s.ad.days <= 0) s.ad = null;
@@ -506,7 +507,7 @@ function tick(dt) {
     s.t = Math.min(1.5, s.t + service(i) * dt);
     while (s.q >= 1 && s.t >= 1 && s.stock) {
       s.q--; s.t--; s.stock--;
-      const v = b.sale * s.price / 100;
+      const v = b.sale * s.price / 100 * couponCut(i);
       S.money += v; S.earned += v; S.served++; s.today.sold++; s.today.sales += v;
       s.clean = Math.max(0, s.clean - 0.6 / (1 + s.staff * 0.5));
       sold(i, v);
@@ -563,7 +564,7 @@ function forecast(i, price) {
   s.price = keep;
   const sell = Math.min(want, service(i) * DAY);
   const cost = unit(i) * (built(i) && !broken(i) ? 0.2 : 1);
-  return { price, want, sell, profit: sell * (BIZ[i].sale * price / 100 - cost) - bills(i) };
+  return { price, want, sell, profit: sell * (BIZ[i].sale * price / 100 * couponCut(i) - cost) - bills(i) };
 }
 // The CFO prices every shop for the most profit today, anywhere from 50% to 200%.
 const CFO_FEE = 300;
@@ -573,7 +574,8 @@ function cfoPrices() {
   S.biz.forEach((s, i) => {
     if (!s.own || BIZ[i].factory) return;
     let best = forecast(i, 100);
-    for (let p = 50; p <= 200; p += 10) { const f = forecast(i, p); if (f.profit > best.profit) best = f; }
+    const top = S.mkt && s.hold ? 130 : 200;
+    for (let p = 50; p <= top; p += 10) { const f = forecast(i, p); if (f.profit > best.profit) best = f; }
     s.price = best.price;
   });
 }
@@ -636,6 +638,15 @@ function marketing() {
     if (pick >= 0 && runAd(i, pick)) budget -= adCost(i, pick);
   });
 }
+// Looking after the stars: good press, coupons for weak shops, and a price limit on the CFO.
+const couponCut = (i) => S.mkt && S.biz[i].coupon ? 0.85 : 1;
+function careForStars(i) {
+  const s = S.biz[i];
+  if (!S.mkt) { s.coupon = s.hold = false; return; }
+  s.rep = Math.min(5, s.rep + (s.coupon ? 0.5 : 0.25));   // public relations, more with coupons
+  if (s.rep < 3) s.coupon = true; else if (s.rep >= 3.5) s.coupon = false;
+  if (s.rep < 3.5) s.hold = true; else if (s.rep >= 4) s.hold = false;
+}
 function toggleMkt() {
   if (S.mkt) { S.mkt = false; say('👋 Marketing manager let go.'); }
   else if (pay(MKT_FEE)) { S.mkt = true; marketing(); say('📣 Marketing manager hired!'); }
@@ -678,7 +689,7 @@ function panelBody() {
       g(btn('clean', '🧽 Clean (' + Math.round(s.clean) + '%) ' + fmt(cleanCost(sel)), s.clean >= 99 || S.money < cleanCost(sel)), btn('up', s.lvl >= MAXLVL ? 'MAX LEVEL' : '⬆️ Upgrade ' + fmt(upCost(sel)), s.lvl >= MAXLVL || S.money < upCost(sel))) +
       g(btn('mkt', S.mkt ? '📣 Marketing manager runs ads · let go' : '📣 Hire marketing manager ' + fmt(MKT_FEE), !S.mkt && S.money < MKT_FEE, S.mkt ? '' : 'chainbtn')) +
       g(...ADS.map((a, k) => btn('ad' + k, a.name + ' ' + fmt(adCost(sel, k)), !!s.ad || S.money < adCost(sel, k)))) +
-      '<div class="note">Demand: <b>' + level(want / can / 1.3) + '</b> · ' + (want > can * 1.1 ? '🚶 Lines too long: hire or raise the price.' : 'Staff are keeping up.') + (s.ad ? ' 📣 Ad running ' + s.ad.days + ' day(s).' : '') + '</div>';
+      '<div class="note">Demand: <b>' + level(want / can / 1.3) + '</b> · ' + (want > can * 1.1 ? '🚶 Lines too long: hire or raise the price.' : 'Staff are keeping up.') + (s.ad ? ' 📣 Ad running ' + s.ad.days + ' day(s).' : '') + (S.mkt && s.coupon ? ' 🎟️ Coupons out: 15% off until stars recover.' : '') + (S.mkt && S.cfo && s.hold ? ' 🛑 Marketing is holding the CFO to 130%.' : '') + '</div>';
   }
   const t = s.today, y = s.last, net = (d) => d.sales - d.supplies - d.bills;
   const row = (name, f) => '<tr><td>' + name + '</td><td>' + f(t) + '</td><td>' + f(y) + '</td></tr>';
@@ -721,7 +732,7 @@ function report() {
   return tiles([['Net worth', fmt(worth)], ['Town rating', stars(rating)], ['Customers', S.served.toLocaleString()], ['Daily bills', fmt(mine.reduce((n, o) => n + bills(o.i), 0))], ['Loan', fmt(S.debt)], ['Earned ever', fmt(S.earned)]]) +
     '<div class="note"><b>🤵 CFO' + (S.cfo ? ' ✓' : '') + '</b> sets every price for you. Paid 5% of sales each night, and he likes to splurge. Cost so far: ' + fmt(S.cfoSpent) + '</div>' +
     g(btn('cfo', S.cfo ? 'Let the CFO go' : 'Hire CFO ' + fmt(CFO_FEE), !S.cfo && S.money < CFO_FEE)) +
-    '<div class="note"><b>📣 Marketing manager' + (S.mkt ? ' ✓' : '') + '</b> runs ads for every shop when they should pay off, fights Max, and brings 10% more customers. Paid 3% of sales each night, plus the ads. Works best when your shops have spare staff. Salary so far: ' + fmt(S.mktSpent) + '</div>' +
+    '<div class="note"><b>📣 Marketing manager' + (S.mkt ? ' ✓' : '') + '</b> runs ads for every shop when they should pay off, fights Max, brings 10% more customers and looks after your stars (good press, coupons, and a 130% limit on the CFO for weak shops). Paid 3% of sales each night, plus the ads. Works best when your shops have spare staff. Salary so far: ' + fmt(S.mktSpent) + '</div>' +
     g(btn('mkt', S.mkt ? 'Let the marketing manager go' : 'Hire marketing manager ' + fmt(MKT_FEE), !S.mkt && S.money < MKT_FEE)) +
     '<div class="note">Profit, last ' + S.history.length + ' days</div><canvas id="chart" width="320" height="110"></canvas>' +
     nightly() +
@@ -1061,6 +1072,7 @@ function building(i) {
     for (let k = 0; k < s.staff; k++) person(L.x + 20 + k * 11, L.y + 94, b.roof, 0);
     label(s.rep.toFixed(1) + '⭐', L.x + L.w - 20, top + 26, 10, '#7a5200');
     if (broken(i) && clock % 1 < 0.65) label('⚠️', mid, top + 30, 22);
+    if (S.mkt && s.coupon) label('🎟️', L.x + 32, top + 28, 14);
     if (s.ad) label('📣', L.x + 14, top + 28, 16);
     if (S.rival && S.rival.id === s.id) label('😎', L.x + L.w - 16, top - 20, 20);
   }
