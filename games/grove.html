@@ -182,6 +182,9 @@
     .muted { color: #7dd3fc; font-size: 8px; }
     .err { color: #fca5a5; min-height: 14px; font-size: 8px; }
     .acct { margin: 8px 0 4px; font-family: system-ui, sans-serif; font-size: 12px; }
+    body.holiday.newyear .logo { text-shadow: 3px 3px 0 #7e22ce, 6px 6px 0 #0f172a; }
+    body.holiday.newyear .card { box-shadow: 0 0 0 4px #facc15, 0 0 0 8px #7e22ce, 0 20px 40px rgba(0,0,0,.5); }
+    body.newyear .xmas { color: #fde047; text-shadow: 2px 2px 0 #581c87; }
 </style>
 </head>
 <body>
@@ -353,10 +356,19 @@
         const [m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', month: '2-digit', day: '2-digit' }).format(new Date()).split('-').map(Number);
         return m === 12 || (m === 1 && d <= 6);
     }
+
+    // New Year's takes over the holiday theme from Dec 25 to Jan 6 (Pacific time)
+    function newYearSeason() {
+        const [m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', month: '2-digit', day: '2-digit' }).format(new Date()).split('-').map(Number);
+        return (m === 12 && d >= 25) || (m === 1 && d <= 6);
+    }
+    const NEWYEAR = newYearSeason();
     function holidayPref() { try { return localStorage.getItem(HOLIDAY_KEY); } catch (e) { return null; } }
     let HOLIDAY = holidayPref() === 'on' || (holidayPref() !== 'off' && holidaySeason());
     // newest first; bump GAME_VERSION and add an entry for every update
     const VERSION_NOTES = [
+        { v: '2.2', d: 'Dec 25, 2026', items: [
+            'HAUOLI MAKAHIKI HOU 🎆 Fireworks and confetti over the grove, party hats on the crabs, and gold lights in the palms through Jan 6.'] },
         { v: '2.1', d: 'Dec 16, 2026', items: [
             'NEW: Fried Rice Cannon 🍚 unlocks at Survival wave 100. Fire it up and for 10s every bird you tap explodes.',
             'Crab Pot and Blessing of Pele now work on birds, and birds don\'t get as absurdly tanky late game.',
@@ -2753,7 +2765,7 @@
             });
         }
         if (HOLIDAY) {
-            const LIGHTS = ['#ef4444', '#22c55e', '#facc15', '#3b82f6', '#f472b6'];
+            const LIGHTS = NEWYEAR ? ['#facc15', '#f8fafc', '#fde68a', '#a855f7', '#38bdf8'] : ['#ef4444', '#22c55e', '#facc15', '#3b82f6', '#f472b6'];
             fronds.forEach((f, fi) => pts(f).forEach(([px, py], k) => {
                 if (k % 3 === 0 && k > 0) { ctx.fillStyle = '#f8fafc'; ctx.fillRect(px, py - 1, 2, 1); }
                 if (k % 3 === 2) {
@@ -2888,7 +2900,46 @@
         return frames[f];
     }
 
+    function drawPartyHat(x, y, w) {
+        const h = Math.max(4, Math.round(w * 0.9));
+        const cols = ['#facc15', '#a855f7', '#38bdf8'];
+        const c = cols[Math.abs(Math.round(w)) % 3];
+        ctx.fillStyle = OUT;
+        for (let i = 0; i <= h; i++) { const cw = Math.max(1, Math.round(w * (1 - i / (h + 1)))); ctx.fillRect(x + Math.floor((w - cw) / 2) - 1, y - i, cw + 2, 2); }
+        for (let i = 0; i < h; i++) {
+            const cw = Math.max(1, Math.round(w * (1 - i / (h + 1))));
+            ctx.fillStyle = i % 3 === 1 ? '#f8fafc' : c;
+            ctx.fillRect(x + Math.floor((w - cw) / 2), y - i, cw, 1);
+        }
+        ctx.fillStyle = '#f472b6'; ctx.fillRect(x + Math.floor(w / 2) - 1, y - h - 2, 3, 3);
+    }
+
+    // fireworks bursts and falling confetti, driven only by the game clock
+    function drawNewYearSky() {
+        const cols = ['#facc15', '#f472b6', '#38bdf8', '#a855f7', '#4ade80'];
+        for (let b = 0; b < 3; b++) {
+            const period = 2.6 + b * 0.7, n = Math.floor(S.time / period + b * 0.37), a = (S.time / period + b * 0.37) % 1;
+            if (a > 0.5) continue;
+            const bx = 20 + ((n * 97 + b * 131) % (W - 40)), by = 45 + ((n * 53 + b * 89) % 90);
+            const r = 4 + a * 52;
+            ctx.globalAlpha = 1 - a * 2;
+            ctx.fillStyle = cols[(n + b) % cols.length];
+            for (let i = 0; i < 14; i++) {
+                const t = i / 14 * Math.PI * 2;
+                ctx.fillRect(Math.round(bx + Math.cos(t) * r), Math.round(by + Math.sin(t) * r + a * a * 30), 2, 2);
+            }
+            ctx.globalAlpha = 1;
+        }
+        for (let i = 0; i < 30; i++) {
+            const fx = ((i * 41.7 + Math.sin(S.time * 1.3 + i) * 8) % W + W) % W;
+            const fy = ((i * 67.3 + S.time * (14 + (i % 4) * 4)) % (H + 10)) - 5;
+            ctx.fillStyle = cols[i % cols.length];
+            ctx.fillRect(Math.round(fx), Math.round(fy), 2, 1);
+        }
+    }
+
     function drawSantaHat(x, y, w, dir = 1) {
+        if (NEWYEAR) { drawPartyHat(x, y, w); return; }
         const h = Math.max(3, Math.round(w * 0.6));
         // dark outline, red cone leaning to one side, white band and pom-pom
         ctx.fillStyle = OUT;
@@ -3113,6 +3164,7 @@
                 ctx.fillStyle = i % 3 ? '#ffffff' : '#dbeafe';
                 ctx.fillRect(Math.round(fx), Math.round(fy), i % 4 === 0 ? 2 : 1, i % 4 === 0 ? 2 : 1);
             }
+            if (NEWYEAR) drawNewYearSky();
         }
         for (const f of S.floats) drawText(ctx, f.text, f.x, f.y, f.color);
         // active buff timers
@@ -3378,7 +3430,7 @@
         }
         h += '<h4>POWER-UPS</h4>Clear a wave to earn a charge for each power-up you have unlocked (hold up to 2). After you use one, it recharges for 60 seconds.<br><br>';
         for (const k of POWER_ORDER) { const d = POWERS[k]; h += `<div class="hrow"><img src="${PICONS[k]}"><div><b>${d.name}</b>${d.need > 1 && d.need < 99 ? ` · unlocks after Island ${d.need - 1}` : ''}<br>${d.desc}</div></div>`; }
-        h += '<h4>HOLIDAYS 🎄</h4>From Dec 1 to Jan 6 the grove gets snow, twinkling palm lights, Santa-hatted crabs and three seasonal defenders: Kanakaloka, the Snowman and the Elf. Turn it on or off from the title screen.';
+        h += '<h4>HOLIDAYS 🎄</h4>From Dec 1 to Jan 6 the grove gets snow, twinkling palm lights, hats on the crabs (party hats and fireworks for New Year from Dec 25) and three seasonal defenders: Kanakaloka, the Snowman and the Elf. Turn it on or off from the title screen.';
         h += '<h4>COUPLE BONUS 💕</h4>Coconut Eddie and Masha are a couple. When Eddie is within 3 tiles of a Masha he punches 15% harder and heals twice as fast, and she plays 15% faster with charms lasting 1.5s longer.';
         h += '<h4>SURVIVAL</h4>Pick ♾ SURVIVAL on the island list (or in a co-op lobby). Waves never stop: the next one rolls in 8s after you clear a wave, or 25s after the last crab appears. Crabs get tougher every wave, bosses arrive every 10 waves, and after wave 30 they come in pairs and trios. Power-ups unlock as you survive: Musubi after wave 2, Pineapple after 5, Crab Pot after 10, Poi Pounder after 15 and Pele after 20. How far can you get?';
         h += '<h4>MUSIC</h4>Drop a <b>music.ogg</b> or <b>music.mp3</b> into the <b>games/grove/</b> folder and it plays instead of the built-in chiptune.';
@@ -3797,7 +3849,13 @@
         if (room) { C.prefill = room.toUpperCase().slice(0, 5); setTimeout(openCoop, 300); }
     }
 
+    function applyHolidayText() {
+        document.body.classList.toggle('newyear', HOLIDAY && NEWYEAR);
+        if (NEWYEAR) $('xmas-line').textContent = '🎆 HAUOLI MAKAHIKI HOU! 2027 🎆';
+    }
+
     function applyHolidayUI() {
+        applyHolidayText();
         document.body.classList.toggle('holiday', HOLIDAY);
         $('btn-holiday').textContent = `❄️ HOLIDAY THEME: ${HOLIDAY ? 'ON' : 'OFF'}`;
         buildBuildGrid();
@@ -3980,6 +4038,7 @@
         buildBuildGrid();
         helpBody();
         $('ver').textContent = `v${GAME_VERSION}`;
+        applyHolidayText();
         document.body.classList.toggle('holiday', HOLIDAY);
         $('btn-holiday').textContent = `❄️ HOLIDAY THEME: ${HOLIDAY ? 'ON' : 'OFF'}`;
         $('notes-body').innerHTML = VERSION_NOTES.map((n) => `<div class="ver">v${n.v}<small>${n.d}</small></div><ul>${n.items.map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>`).join('');

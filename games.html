@@ -724,6 +724,13 @@
         return m === 12 || (m === 1 && d <= 6);
     })();
 
+    // New Year's takes over from Christmas, Dec 25 to Jan 6
+    const NEWYEAR = (() => {
+        const [m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', month: '2-digit', day: '2-digit' })
+            .format(new Date()).split('-').map(Number);
+        return (m === 12 && d >= 25) || (m === 1 && d <= 6);
+    })();
+
     const GAMES = [
         // ---- Runners ----
         {
@@ -771,11 +778,13 @@
 
         // ---- Strategy ----
         {
-            id: 'grove', file: 'games/grove.html', title: "Coconut Eddie's Grove Defender", icon: HOLIDAY ? '🎄' : '🌴',
-            category: 'strategy', tag: HOLIDAY ? '🎄 Holiday Update · 16-Bit TD' : '16-Bit Tower Defense', color: HOLIDAY ? '#ef4444' : '#4ade80',
+            id: 'grove', file: 'games/grove.html', title: "Coconut Eddie's Grove Defender", icon: NEWYEAR ? '🎆' : HOLIDAY ? '🎄' : '🌴',
+            category: 'strategy', tag: NEWYEAR ? "🎆 New Year's · 16-Bit TD" : HOLIDAY ? '🎄 Holiday Update · 16-Bit TD' : '16-Bit Tower Defense', color: HOLIDAY ? '#ef4444' : '#4ade80',
             features: ['leaderboard', 'saves', 'coop'], isNew: true,
-            art: HOLIDAY ? 'games/grove/eddie_xmas.jpg' : 'games/grove/eddie.jpg',
-            desc: HOLIDAY
+            art: HOLIDAY && !NEWYEAR ? 'games/grove/eddie_xmas.jpg' : 'games/grove/eddie.jpg',
+            desc: NEWYEAR
+                ? "Hauoli Makahiki Hou! Fireworks over the grove and crabs in party hats. Ring in 2027 with Eddie, Masha and the ohana in solo, co-op or endless Survival."
+                : HOLIDAY
                 ? "Mele Kalikimaka! Snow has fallen on the grove and the crabs are wearing Santa hats. Team up with Kanakaloka, a Snowman and an Elf, plus Eddie, Masha and the ohana, in solo, co-op or endless Survival."
                 : 'Coconut Eddie and Masha call in the ohana! Command Eddie, charm crabs with Masha\'s accordion, and hire Maui, Kimo, Kai, Malia, Tutu and more to stop crabs, General Cluck and The Big Kahuna. Solo, 2–4 player co-op, Daily Island and endless Survival.'
         },
@@ -801,11 +810,13 @@
             desc: "The Humbugs are after the presents and Santa is NOT having it! Put Christmas trees, snowmen, elves and Mrs. Claus on the wreaths, drag a fired-up Santa into the action, and let Rudolph's nose turn Humbugs nice. Talking, no reading needed, with a guided Elf School for beginners."
         },
         {
-            id: 'dispatch', file: 'games/dispatch.html', title: 'Metro Dispatch', icon: HOLIDAY ? '🎄' : '🚨',
-            category: 'strategy', tag: HOLIDAY ? '🎄 Holiday Update · 911 RTS' : '911 Tactical RTS', color: HOLIDAY ? '#ef4444' : '#fb7185',
+            id: 'dispatch', file: 'games/dispatch.html', title: 'Metro Dispatch', icon: NEWYEAR ? '🎆' : HOLIDAY ? '🎄' : '🚨',
+            category: 'strategy', tag: NEWYEAR ? "🎆 New Year's · 911 RTS" : HOLIDAY ? '🎄 Holiday Update · 911 RTS' : '911 Tactical RTS', color: HOLIDAY ? '#ef4444' : '#fb7185',
             features: ['leaderboard', 'saves'],
-            art: HOLIDAY ? 'games/covers/dispatch_xmas.svg' : 'games/covers/dispatch.svg',
-            desc: HOLIDAY
+            art: NEWYEAR ? 'games/covers/dispatch_newyear.svg' : HOLIDAY ? 'games/covers/dispatch_xmas.svg' : 'games/covers/dispatch.svg',
+            desc: NEWYEAR
+                ? "Ring in 2027 on the night shift! Fireworks fires, champagne corks, party crashers and icy roads. Tap the New Year blimp for a bonus."
+                : HOLIDAY
                 ? "Snow has fallen on Metro City! Race Engines, Ambulances, Patrol cars, Heavy Rescue and Tow rigs over icy roads to Christmas tree fires, black ice pileups, cold exposure calls and a runaway reindeer. Tap Santa's sleigh for a present."
                 : 'Command Fire Engines, Ambulances, Police Cruisers, and Heavy Tow rigs across a live city map! Extinguish blazes, extract crash victims, and protect city reputation.'
         },
@@ -913,7 +924,12 @@
         ...(HOLIDAY ? [{
             id: 'christmas', label: '🎄 Christmas',
             blurb: 'Holiday games and holiday updates.',
-            games: ['xmastd', 'grove', 'dispatch']
+            games: NEWYEAR ? ['xmastd'] : ['xmastd', 'grove', 'dispatch']
+        }] : []),
+        ...(NEWYEAR ? [{
+            id: 'newyear', label: "🎆 New Year's",
+            blurb: 'Ring in 2027.',
+            games: ['grove', 'dispatch']
         }] : [])
     ];
 

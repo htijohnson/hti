@@ -354,7 +354,7 @@
                 <p class="font-display font-semibold text-sm sm:text-lg tracking-widest uppercase text-sky-400 mt-1">
                     First Responders • City Emergency RTS
                 </p>
-                <p class="xmas-only font-display font-bold text-xs sm:text-sm tracking-widest uppercase text-emerald-300 mt-1.5">🎄 Happy Holidays • Drive safe on the ice 🎄</p>
+                <p id="seasonLine" class="xmas-only font-display font-bold text-xs sm:text-sm tracking-widest uppercase text-emerald-300 mt-1.5">🎄 Happy Holidays • Drive safe on the ice 🎄</p>
                 <p class="text-xs sm:text-sm font-semibold text-amber-400/90 mt-1.5 tracking-wide">
                     a game by Head Trauma, inc.
                 </p>
@@ -796,7 +796,7 @@
                         <li><b class="text-white">Mass casualties (MCI)</b>: pileups and collapses hurt 5–6 people. Medics tag everyone first (🔴 Immediate, 🟡 Delayed, 🟢 Minor), then take the reds. Untagged patients get worse faster. The Medical Bus takes the yellows and greens.</li>
                         <li><b class="text-white">Hospitals</b>: the closest hospital, plus a Trauma Center that pays more for critical patients. A full hospital goes on diversion for a while (see the line under the minimap), and ambulances go to the other one.</li>
                         <li><b class="text-white">Mutual aid</b>: out of units? 🤝 Mutual Aid in the dock borrows an engine, ambulance or ladder from the next town for $400. It leaves when its job is done. Once a minute.</li>
-                        <li><b class="text-white">Holiday season</b> (Dec 1 – Jan 6, or switch it on from the title screen): snow and icy roads, plus holiday calls in every mode. Christmas Tree Fires burn hot and spread fast, Cold Exposure patients get worse quickly, and a Runaway Reindeer needs a Patrol car to corral it. Tap Santa's sleigh when it flies over for a $100 present.</li>
+                        <li><b class="text-white">Holiday season</b> (Dec 1 – Jan 6, or switch it on from the title screen): snow and icy roads, plus holiday calls in every mode. Christmas Tree Fires burn hot and spread fast, Cold Exposure patients get worse quickly, and a Runaway Reindeer needs a Patrol car to corral it. Tap Santa's sleigh when it flies over for a $100 present. From Dec 25 it turns into a New Year's celebration, with fireworks calls and a blimp.</li>
                         <li>Trapped victims need an Engine or a Heavy Rescue to cut them out first. Then an Ambulance can take them. A Rescue crew frees someone in about 1½ seconds; an Engine crew takes about 5½ (about 2 in the Campaign).</li>
                         <li>Losing a victim: <b class="text-rose-400">-5% reputation</b> and that call's payout drops by 40%.</li>
                         <li>Delivering a patient to Metro General pays <b class="text-amber-300">$48–$120</b>, depending on how healthy they were when picked up.</li>
@@ -3897,6 +3897,12 @@ function holidaySeason() {
         .format(new Date()).split('-').map(Number);
     return m === 12 || (m === 1 && d <= 6);
 }
+// New Year's takes over the holiday theme from Dec 25 to Jan 6 (Pacific time)
+function newYearSeason() {
+    const [m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', month: '2-digit', day: '2-digit' }).format(new Date()).split('-').map(Number);
+    return (m === 12 && d >= 25) || (m === 1 && d <= 6);
+}
+const NEWYEAR = newYearSeason();
 function holidayPref() { try { return localStorage.getItem(HOLIDAY_KEY); } catch (e) { return null; } }
 let HOLIDAY = holidayPref() === 'on' || (holidayPref() !== 'off' && holidaySeason());
 
@@ -3910,7 +3916,7 @@ const HG = {
     ground: '#7f90a4', lot: '#95a5b8', park: '#b8c5d3', water: '#2c5f93', ice: 'rgba(226, 238, 250, 0.55)',
     roof: '#e4ebf3', bank: '#d5dee8', realBg: '#8797ab', realPark: '#b8c5d3', realRoofs: ['#dbe3ec', '#d3dbe4', '#d8e0ea']
 };
-const LIGHT_COLORS = ['#ef4444', '#22c55e', '#facc15', '#38bdf8'];
+const LIGHT_COLORS = NEWYEAR ? ['#facc15', '#f8fafc', '#a855f7', '#38bdf8'] : ['#ef4444', '#22c55e', '#facc15', '#38bdf8'];
 
 // Snow on a roof, tinted by the roof underneath so every building still looks different
 const snowRoofCache = {};
@@ -3924,6 +3930,13 @@ function snowRoof(hex) {
 
 function applyHolidayClass() {
     document.body.classList.toggle('holiday', HOLIDAY);
+    if (NEWYEAR) {
+        const line = document.getElementById('seasonLine');
+        line.textContent = '🎆 Happy New Year 2027 • Celebrate safely 🎆';
+        line.classList.replace('text-emerald-300', 'text-amber-300');
+        const hat = document.querySelector('.xmas-hat');
+        if (hat) hat.innerHTML = '<path d="M6 30 L32 28 L20 0Z" fill="#a855f7"/><path d="M11 20 L28 18 L26 13 L13 15Z" fill="#facc15"/><circle cx="20" cy="2" r="4" fill="#facc15"/>';
+    }
     const btn = document.getElementById('btnHoliday');
     if (btn) btn.textContent = `❄️ Holiday Theme: ${HOLIDAY ? 'On' : 'Off'}`;
 }
@@ -3951,6 +3964,13 @@ const HOLIDAY_CALL_TYPES = {
     POLICE: [['Present Thief', 2], ['Porch Pirate', 3], ['Runaway Reindeer', 3]]
 };
 
+if (NEWYEAR) Object.assign(HOLIDAY_CALL_TYPES, {
+    FIRE: [['Fireworks Roof Fire', 1], ['Sparkler Dumpster Fire', 3], ['Chimney Fire', 3]],
+    MEDICAL: [['Cold Exposure', 1], ['Firework Burn', 2], ['Champagne Cork to the Eye', 3], ['Too Much Party Dip', 3]],
+    CRASH: [['Black Ice Pileup', 1], ['Snowplow Collision', 2], ['Slid Into a Snowbank', 3]],
+    POLICE: [['Countdown Party Crasher', 2], ['Illegal Fireworks', 3], ['Noise Complaint', 3]]
+});
+
 function holidayCallPool(category, rng) {
     if (!holidayCalls() || !HOLIDAY_CALL_TYPES[category]) return null;
     return rng() < 0.45 ? HOLIDAY_CALL_TYPES[category] : null;
@@ -3960,6 +3980,33 @@ function holidayCallPool(category, rng) {
 function applyHolidayCall(inc, rng) {
     const loc = inc;
     switch (inc.title) {
+        case 'Fireworks Roof Fire':
+            inc.subtitle = 'A stray rocket landed on the roof • Engine + EMS';
+            inc.fastSpread = true;
+            for (const f of inc.fires) { f.hp = f.maxHp = 125; }
+            if (!inc.victims.length) inc.victims.push(makeVictim(loc.x + 28, loc.y + 24));
+            break;
+        case 'Sparkler Dumpster Fire':
+            inc.subtitle = 'Still-hot sparklers in the trash • Engine';
+            break;
+        case 'Firework Burn':
+            inc.subtitle = 'Held on a little too long • Ambulance';
+            break;
+        case 'Champagne Cork to the Eye':
+            inc.subtitle = 'Early celebration • Ambulance';
+            break;
+        case 'Too Much Party Dip':
+            inc.subtitle = 'Stomach ache of the new year • Ambulance';
+            break;
+        case 'Countdown Party Crasher':
+            inc.subtitle = 'Crashed the party and ran • Police';
+            break;
+        case 'Illegal Fireworks':
+            inc.subtitle = 'Setting off mortars in the street • Police';
+            break;
+        case 'Noise Complaint':
+            inc.subtitle = 'Somebody is counting down very early • Police';
+            break;
         case 'Christmas Tree Fire':
             inc.subtitle = 'Dry trees burn fast and spread quickly • Engine + EMS';
             inc.fastSpread = true;
@@ -4014,7 +4061,7 @@ function applyHolidayCall(inc, rng) {
     }
 }
 
-const HOLIDAY_MAJOR_TITLES = { COLLAPSE: 'Snow-Load Roof Collapse', RIOT: 'Toy Store Stampede' };
+const HOLIDAY_MAJOR_TITLES = { COLLAPSE: 'Snow-Load Roof Collapse', RIOT: NEWYEAR ? 'Countdown Crowd Crush' : 'Toy Store Stampede' };
 function holidayMajorTitle(inc, kind) {
     if (!holidayCalls()) return;
     if (HOLIDAY_MAJOR_TITLES[kind]) inc.title = HOLIDAY_MAJOR_TITLES[kind];
@@ -4169,9 +4216,9 @@ function drawTownTree() {
         ctx.font = 'bold 11px Chakra Petch, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#0f172a';
-        ctx.fillText('TOWN CHRISTMAS TREE', x + 1, y + 52);
+        ctx.fillText(NEWYEAR ? 'COUNTDOWN TREE 2027' : 'TOWN CHRISTMAS TREE', x + 1, y + 52);
         ctx.fillStyle = '#fef9c3';
-        ctx.fillText('TOWN CHRISTMAS TREE', x, y + 51);
+        ctx.fillText(NEWYEAR ? 'COUNTDOWN TREE 2027' : 'TOWN CHRISTMAS TREE', x, y + 51);
     }
 }
 
@@ -4254,8 +4301,8 @@ function updateSleigh(dt) {
     const rng = streamRng('sleigh', state.sleighN = (state.sleighN || 0) + 1);
     state.sleighTimer = 70 + rng() * 60;
     state.sleigh = { t: 0, dur: 9, yf: 0.16 + rng() * 0.2, dir: rng() < 0.5 ? 1 : -1, gift: true };
-    sound.playSleighBells();
-    radioLog('🎅', 'NORAD', 'Unidentified sleigh crossing the city. Tap it for a present!', '#fca5a5');
+    if (NEWYEAR) radioLog('🎆', 'DISPATCH', 'The New Year blimp is over the city. Tap it for a bonus!', '#fde047');
+    else { sound.playSleighBells(); radioLog('🎅', 'NORAD', 'Unidentified sleigh crossing the city. Tap it for a present!', '#fca5a5'); }
 }
 
 function sleighPos(vw, vh) {
@@ -4273,6 +4320,7 @@ function drawSleigh(vw, vh) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(s.dir, 1);
+    if (NEWYEAR) { ctx.restore(); drawBlimp(x, y, s); return; }
     const t = performance.now() / 120;
     // reindeer team (ahead of the sleigh)
     ctx.strokeStyle = '#78350f';
@@ -4321,6 +4369,28 @@ function drawSleigh(vw, vh) {
     }
 }
 
+function drawBlimp(x, y, s) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#7e22ce';
+    ctx.beginPath(); ctx.ellipse(20, -8, 62, 22, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#facc15';
+    const back = s.dir > 0 ? -38 : 78;
+    ctx.beginPath(); ctx.moveTo(back, -8); ctx.lineTo(back - s.dir * 18, -26); ctx.lineTo(back - s.dir * 18, 10); ctx.closePath(); ctx.fill();
+    ctx.fillRect(6, 14, 28, 8);
+    ctx.font = 'bold 14px Chakra Petch, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fef9c3';
+    ctx.fillText('HAPPY 2027', 20, -3);
+    if (s.gift) {
+        ctx.font = 'bold 11px Chakra Petch, sans-serif';
+        ctx.fillStyle = '#0f172a'; ctx.fillText('🎉 TAP FOR A BONUS', 21, 39);
+        ctx.fillStyle = '#fef08a'; ctx.fillText('🎉 TAP FOR A BONUS', 20, 38);
+    }
+    ctx.restore();
+}
+
 // Returns true when the tap caught the sleigh's present
 function tapSleigh(clientX, clientY) {
     const s = state.sleigh;
@@ -4329,17 +4399,25 @@ function tapSleigh(clientX, clientY) {
     if (Math.abs(clientX - (x + s.dir * 40)) > 95 || Math.abs(clientY - y) > 45) return false;
     s.gift = false;
     state.budget += SLEIGH_GIFT;
-    sound.playHoHo();
+    if (!NEWYEAR) sound.playHoHo();
     buzz([20, 30, 20]);
     const w = screenToWorld(clientX, clientY);
-    spawnFloatingText(w.x, w.y, `🎁 +$${SLEIGH_GIFT} from Santa!`, '#fde047');
-    radioLog('🎅', 'SANTA', `Ho ho ho! A little something for the crews, Dispatch. +$${SLEIGH_GIFT}`, '#fca5a5');
+    spawnFloatingText(w.x, w.y, NEWYEAR ? `🎉 +$${SLEIGH_GIFT} Happy New Year!` : `🎁 +$${SLEIGH_GIFT} from Santa!`, '#fde047');
+    radioLog(NEWYEAR ? '🎆' : '🎅', NEWYEAR ? 'MAYOR' : 'SANTA', NEWYEAR ? `Happy New Year to the crews! +$${SLEIGH_GIFT}` : `Ho ho ho! A little something for the crews, Dispatch. +$${SLEIGH_GIFT}`, '#fca5a5');
     updateHUD();
     return true;
 }
 
 // ---- Little touches on units and people ----
 function drawSantaHat(x, y, s = 1) {
+    if (NEWYEAR) {
+        ctx.fillStyle = '#a855f7';
+        ctx.beginPath(); ctx.moveTo(x - 4 * s, y - 3 * s); ctx.lineTo(x + 4 * s, y - 3 * s); ctx.lineTo(x, y - 13 * s); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(x - 2.5 * s, y - 7 * s, 5 * s, 1.8 * s);
+        ctx.beginPath(); ctx.arc(x, y - 13 * s, 1.8 * s, 0, Math.PI * 2); ctx.fill();
+        return;
+    }
     ctx.fillStyle = '#dc2626';
     ctx.beginPath();
     ctx.moveTo(x - 5 * s, y - 3 * s); ctx.lineTo(x + 5 * s, y - 3 * s); ctx.lineTo(x + 3 * s, y - 11 * s);
@@ -4352,6 +4430,15 @@ function drawSantaHat(x, y, s = 1) {
 
 // Vehicle decorations, drawn in the vehicle's own frame (front is +x)
 function drawVehicleDecor(u, len, wid, lx, ly) {
+    if (NEWYEAR) {
+        const phase = Math.floor(performance.now() / 400);
+        for (let i = 0; i < 5; i++) {
+            ctx.fillStyle = LIGHT_COLORS[(i + phase) % 4];
+            ctx.fillRect(-len / 2 + 6 + i * ((len - 16) / 4) + lx, -wid / 2 + 1 + ly, 2.5, 2.5);
+            ctx.fillRect(-len / 2 + 6 + i * ((len - 16) / 4) + lx, wid / 2 - 3.5 + ly, 2.5, 2.5);
+        }
+        return;
+    }
     if (u.type === 'POLICE' || u.type === 'RIOT') {
         // reindeer antlers and a red nose
         ctx.strokeStyle = '#a16207';
@@ -4409,6 +4496,28 @@ function drawGiftBox(x, y) {
     ctx.fillRect(x - 4, y - 1, 8, 2);
 }
 
+// ---- New Year fireworks (screen space) ----
+function drawFireworks(c, vw, vh, t) {
+    const cols = ['#facc15', '#f472b6', '#38bdf8', '#a855f7', '#4ade80'];
+    c.save();
+    for (let b = 0; b < 3; b++) {
+        const period = 2.6 + b * 0.7, q = t / period + b * 0.37, n = Math.floor(q), a = q - n;
+        if (a > 0.5) continue;
+        const x = vw * (((n * 0.618 + b * 0.31) % 1) * 0.8 + 0.1), y = vh * (((n * 0.382 + b * 0.17) % 1) * 0.35 + 0.1);
+        const r = 8 + a * 150;
+        c.globalAlpha = (1 - a * 2) * 0.85;
+        c.fillStyle = cols[(n + b) % cols.length];
+        c.beginPath();
+        for (let i = 0; i < 20; i++) {
+            const ang = i / 20 * Math.PI * 2, px = x + Math.cos(ang) * r, py = y + Math.sin(ang) * r + a * a * 90;
+            c.moveTo(px + 2.5, py);
+            c.arc(px, py, 2.5, 0, Math.PI * 2);
+        }
+        c.fill();
+    }
+    c.restore();
+}
+
 // ---- Title screen snow ----
 let titleSnowRunning = false;
 function titleSnowStart() {
@@ -4441,6 +4550,7 @@ function titleSnowStart() {
             c2.arc(x, f.y * h, f.r, 0, Math.PI * 2);
         }
         c2.fill();
+        if (NEWYEAR) drawFireworks(c2, w, h, now / 1000);
         requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -5158,6 +5268,7 @@ function render() {
     ctx.restore();
 
     drawWeather(vw, vh, shakeX, shakeY);
+    if (HOLIDAY && NEWYEAR) drawFireworks(ctx, vw, vh, performance.now() / 1000);
     if (HOLIDAY) drawSleigh(vw, vh);
 
     ctx.save();
@@ -8901,8 +9012,13 @@ setView25(VIEW25);
 // ============================================================================
 // VERSION & WHAT'S NEW
 // ============================================================================
-const GAME_VERSION = '1.9.1';
+const GAME_VERSION = '1.9.2';
 const CHANGELOG = [
+    { v: '1.9.2', title: "New Year's Update 🎆", items: [
+        'Fireworks over the city, party hats on the crews, and a countdown tree through Jan 6.',
+        'New Year calls: fireworks fires and burns, champagne corks, party crashers and more.',
+        "The New Year blimp flies over instead of Santa's sleigh. Tap it for a $100 bonus."
+    ] },
     { v: '1.9.1', title: 'Steadier Screen', items: [
         'The Active Calls list no longer jumps up and down when units change status or radio messages come and go, so tapping a call hits the call you meant.',
         'Units are grouped in four tabs: Fire & Rescue (engines, ladders, heavy rescues, tenders, the chief), EMS (ambulances and the Medical Bus), Police (patrol and riot units) and Tow.',
