@@ -76,16 +76,29 @@ main{padding-bottom:calc(min(290px,42vh) + var(--nav) + 20px)}
 #reset{background:#3d5a73}
 #chain{padding-bottom:calc(var(--nav) + 20px);z-index:4}
 .veil{z-index:6}
+/* banner: money, today's takings and the clock, above every screen */
+:root{--banner:calc(52px + env(safe-area-inset-top))}
+#banner{position:fixed;left:0;right:0;top:0;z-index:8;max-width:520px;margin:0 auto;height:var(--banner);padding:env(safe-area-inset-top) 10px 0;background:#0b1d2c;border-radius:0 0 14px 14px;box-shadow:0 3px 10px #0007;display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
+#banner #money{font-size:24px;line-height:1.1}
+#income{font-size:13px;font-weight:700;color:#ffd54a}
+#dayline{text-align:right;font-weight:700;line-height:1.35}
+body{padding-top:var(--banner)}
+header{position:static}
+.veil{padding-top:calc(var(--banner) + 8px)}
+.veil .card{max-height:calc(100vh - var(--banner) - var(--nav) - 10px);max-height:calc(100dvh - var(--banner) - 24px)}
+#chain{top:var(--banner)}
 </style>
 </head>
 <body>
+<div id="banner">
+  <div><div id="money">$0</div><div id="income"></div></div>
+  <div class="sub" id="dayline"></div>
+</div>
 <main>
 <header>
   <h1>👑 Jaxon's Business Empire</h1>
-  <div id="money">$0</div>
   <div class="sub" id="goaltext"></div>
   <div class="bar"><i id="goalbar"></i></div>
-  <div class="sub" id="dayline"></div>
   <div id="news"></div>
 </header>
 <canvas id="town" role="img" aria-label="Your town. Tap a building."></canvas>
@@ -953,7 +966,8 @@ function draw() {
   text('money', fmt(S.money));
   text('goaltext', (S.won ? '👑 You own the town!' : 'Town owned: ' + owned() + ' of ' + BIZ.length) + (S.debt ? ' · Loan ' + fmt(S.debt) : ' · Earned ' + fmt(S.earned)));
   $('goalbar').style.width = (owned() / BIZ.length * 100) + '%';
-  text('dayline', 'Day ' + S.day + ' ' + WEATHER[S.weather].icon + ' ' + WEATHER[S.weather].name + ' · ' + Math.ceil(DAY - S.clock) + 's · Tomorrow ' + WEATHER[S.next].icon);
+  text('income', '📈 +' + fmt(S.biz.reduce((a, s) => a + s.today.sales, 0)) + ' in today');
+  $('dayline').innerText = 'Day ' + S.day + ' · ⏱️ ' + Math.ceil(DAY - S.clock) + 's\n' + WEATHER[S.weather].icon + ' ' + WEATHER[S.weather].name + ' · Tomorrow ' + WEATHER[S.next].icon;
   text('news', flashLeft > 0 ? flash : S.event ? S.event.text : S.rival ? '😎 Max is copying your ' + BIZ[at(S.rival.id)].name : '');
   const b = BIZ[sel], s = S.biz[sel];
   text('p-icon', b.icon); text('p-name', b.name);
