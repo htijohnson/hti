@@ -565,7 +565,7 @@ function forecast(i, price) {
   const cost = unit(i) * (built(i) && !broken(i) ? 0.2 : 1);
   return { price, want, sell, profit: sell * (BIZ[i].sale * price / 100 - cost) - bills(i) };
 }
-// The CFO prices every shop for the most profit, but stays at 130% or less to protect the stars.
+// The CFO prices every shop for the most profit today, anywhere from 50% to 200%.
 const CFO_FEE = 300;
 const SPLURGES = ['🖊️ a golden pen', '🍣 a fancy sushi lunch', '🪑 a massage chair', '⛳ a "business" golf trip', '🐠 an office fish tank', '🚁 a helicopter ride', '🕶️ designer sunglasses', '☕ a $900 coffee machine'];
 const cfoPay = (sales) => Math.max(10, Math.round(sales * 0.05));
@@ -573,7 +573,7 @@ function cfoPrices() {
   S.biz.forEach((s, i) => {
     if (!s.own || BIZ[i].factory) return;
     let best = forecast(i, 100);
-    for (let p = 50; p <= 130; p += 10) { const f = forecast(i, p); if (f.profit > best.profit) best = f; }
+    for (let p = 50; p <= 200; p += 10) { const f = forecast(i, p); if (f.profit > best.profit) best = f; }
     s.price = best.price;
   });
 }
