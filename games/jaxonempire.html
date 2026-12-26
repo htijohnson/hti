@@ -635,19 +635,23 @@ function adGain(i, k) {
 function marketing() {
   const push = PUSH[S.mktLevel - 1];
   let budget = S.money * push.cash;
+  // Price up every ad that qualifies, then spend on the most profitable first.
+  const picks = [];
   S.biz.forEach((s, i) => {
     if (!s.own || BIZ[i].factory || s.ad) return;
-    let pick = -1, most = -Infinity;
     ADS.forEach((ad, k) => {
-      const cost = adCost(i, k);
-      if (cost > budget) return;
+      if (adCost(i, k) > budget) return;
       const net = adGain(i, k);
-      if (net > most && (push.edge === null || (net > 0 && net >= cost * push.edge))) { most = net; pick = k; }
+      if (push.edge === null || (net > 0 && net >= adCost(i, k) * push.edge)) picks.push({ i, k, net });
     });
-    // Answer Max with flyers, but only if the shop has room for customers.
-    if (pick < 0 && S.rival && S.rival.id === s.id && demand(i) < service(i) && adCost(i, 0) <= budget) pick = 0;
-    if (pick >= 0 && runAd(i, pick)) budget -= adCost(i, pick);
   });
+  picks.sort((a, b) => b.net - a.net).forEach((p) => {
+    const cost = adCost(p.i, p.k);
+    if (cost <= budget && runAd(p.i, p.k)) budget -= cost;   // runAd skips a shop that already has one
+  });
+  // Then answer Max with flyers, if the shop has room for customers.
+  const i = S.rival ? at(S.rival.id) : -1;
+  if (i >= 0 && demand(i) < service(i) && adCost(i, 0) <= budget) runAd(i, 0);
 }
 // Looking after the stars: good press, coupons for weak shops, and a price limit on the CFO.
 const couponCut = (i) => S.mkt && S.biz[i].coupon ? 0.85 : 1;
