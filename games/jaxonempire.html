@@ -1007,7 +1007,10 @@ function draw() {
   text('goaltext', (S.won ? '👑 You own the town!' : 'Town owned: ' + owned() + ' of ' + BIZ.length) + (S.debt ? ' · Loan ' + fmt(S.debt) : ' · Earned ' + fmt(S.earned)));
   $('goalbar').style.width = (owned() / BIZ.length * 100) + '%';
   // fixed costs due tonight: utilities and all pay (not the CFO's or marketing's share of sales)
-  text('income', '📈 +' + fmt(S.biz.reduce((a, s) => a + s.today.sales, 0)) + ' in today');
+  // big numbers are shortened so both fit on one line
+  const short = (n) => Math.abs(n) < 10000 ? fmt(n) : (n < 0 ? '-$' : '$') + (Math.abs(n) >= 1e6 ? (Math.abs(n) / 1e6).toFixed(1) + 'M' : Math.round(Math.abs(n) / 1000) + 'k');
+  const last = S.history[S.history.length - 1];
+  text('income', '📈 +' + short(S.biz.reduce((a, s) => a + s.today.sales, 0)) + ' in today' + (last === undefined ? '' : ' · Yest. ' + (last >= 0 ? '+' : '') + short(last)));
   text('fixed', '💸 ' + fmt(S.biz.reduce((a, s, i) => a + (s.own ? bills(i) : 0), 0)) + '/day fixed costs');
   $('dayline').innerText = 'Day ' + S.day + ' · ⏱️ ' + Math.ceil(DAY - S.clock) + 's\n' + WEATHER[S.weather].icon + ' ' + WEATHER[S.weather].name + ' · Tomorrow ' + WEATHER[S.next].icon;
   text('news', flashLeft > 0 ? flash : S.event ? S.event.text : S.rival ? '😎 Max is copying your ' + BIZ[at(S.rival.id)].name : '');
