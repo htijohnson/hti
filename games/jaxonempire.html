@@ -91,12 +91,16 @@ header{position:static}
 .push{gap:3px}
 .push button{background:#dde6ee;color:#52697d}
 #panel .push button.on,.push button.on{background:#e6609a;color:#fff}
+#banner .when{text-align:right}
+#banner #dayline{font-size:12px;line-height:1.3}
+#awake{display:inline-block;padding:1px 8px;font-size:11px;line-height:16px;border-radius:9px;background:#3d5a73}
+#awake.on{background:#ffd54a;color:#1d2b38}
 </style>
 </head>
 <body>
 <div id="banner">
   <div><div id="money">$0</div><div id="income"></div><div id="fixed"></div></div>
-  <div class="sub" id="dayline"></div>
+  <div class="when"><div class="sub" id="dayline"></div><button id="awake" aria-pressed="false">🔅 Screen on: OFF</button></div>
 </div>
 <main>
 <header>
@@ -1215,6 +1219,41 @@ setInterval(() => {
 }, 100);
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.savedAt) save(true); });
 draw();
+})();
+</script>
+<script>
+// Keep the phone's screen from sleeping while the game is open.
+(function () {
+  const btn = document.getElementById('awake'), KEY = 'hti_jaxonempire_awake';
+  if (!('wakeLock' in navigator)) { btn.style.display = 'none'; return; }
+  let want = false, lock = null, asking = false;
+  try { want = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  const show = () => {
+    btn.textContent = !want ? '🔅 Screen on: OFF' : lock ? '🔆 Screen on: ON' : '🔅 Screen on: tap';
+    btn.classList.toggle('on', !!lock);
+    btn.setAttribute('aria-pressed', String(want));
+  };
+  async function hold() {
+    if (!want || lock || asking || document.hidden) return;
+    asking = true;
+    try {
+      lock = await navigator.wakeLock.request('screen');
+      lock.addEventListener('release', () => { lock = null; show(); });
+      if (!want) await lock.release();
+    } catch (e) {}   // refused, for example in low power mode
+    asking = false; show();
+  }
+  btn.addEventListener('click', () => {
+    // A saved "on" that hasn't taken hold yet just needs this tap.
+    want = want && !lock ? true : !want;
+    try { localStorage.setItem(KEY, want ? '1' : '0'); } catch (e) {}
+    if (!want && lock) lock.release(); else hold();
+    show();
+  });
+  // The phone drops the lock when you leave the page, so take it again on return.
+  document.addEventListener('visibilitychange', hold);
+  document.addEventListener('pointerup', (e) => { if (e.target !== btn) hold(); });
+  show(); hold();
 })();
 </script>
 <script type="module" src="./leaderboard.js"></script>
