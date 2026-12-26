@@ -1051,6 +1051,16 @@ function angry(i) {
   const L = lot(i);
   if (pops.length < 40) pops.push({ x:L.x + 20 + Math.random() * 100, y:L.y + 108, t:0, text:'😠' });
 }
+// Car wash customers drive in, and come out sudsy and clean.
+function custCar(x, y, color, facing, washed) {
+  box(x - 14, y - 6, 28, 11, color, 4);
+  box(x - 8, y - 13, 16, 8, color, 3);
+  box(x - 6, y - 11, 12, 5, '#dff3ff', 2);
+  box(x + facing * 11 - 2, y - 4, 4, 3, '#fff7b0', 1);
+  cx.fillStyle = '#222';
+  [-8, 8].forEach((d) => { cx.beginPath(); cx.arc(x + d, y + 5, 3.5, 0, 7); cx.fill(); });
+  if (washed) label('✨', x + 10, y - 14, 10);
+}
 function person(x, y, color, step) {
   box(x - 4, y - 8, 8, 11, color, 3);
   cx.fillStyle = '#f2c29b'; cx.beginPath(); cx.arc(x, y - 12, 4.5, 0, 7); cx.fill();
@@ -1123,7 +1133,9 @@ function scene(dt) {
   people.forEach((p) => {
     const L = lot(p.i), door = L.x + L.w / 2;
     const k = p.t < 1 ? p.t : 2 - p.t; // walk in, then back out
-    person(180 + (door - 180) * k, L.y + 108, p.color, p.t);
+    const x = 180 + (door - 180) * k;
+    if (BIZ[p.i].id === 'car') custCar(x, L.y + 108, p.color, (door > 180) === (p.t < 1) ? 1 : -1, p.t > 1);
+    else person(x, L.y + 108, p.color, p.t);
     if (p.t > 1 && !p.paid) { p.paid = true; pops.push({ x:door, y:L.y + 100, t:0, text:'+' + fmtMoney(p.v) }); }
   });
   const w = S.weather;
