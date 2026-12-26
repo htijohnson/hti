@@ -19,7 +19,7 @@
 html,body{height:100%;overflow:hidden;background:#082033;color:#fff;font-family:'Lilita One','Trebuchet MS',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
 .hidden{display:none!important}
-button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:8px 14px;background:#2d3f4d;color:#fff;box-shadow:0 4px 0 #000a;letter-spacing:.04em;font-size:clamp(13px,3.4vh,18px)}
+button{touch-action:none;font:inherit;cursor:pointer;border:0;border-radius:12px;padding:8px 14px;background:#2d3f4d;color:#fff;box-shadow:0 4px 0 #000a;letter-spacing:.04em;font-size:clamp(13px,3.4vh,18px)}
 button:active,button.held{transform:translateY(2px);box-shadow:0 2px 0 #000a;filter:brightness(1.25)}
 button:disabled{opacity:.45;cursor:default}
 .big{background:linear-gradient(#ff6a3d,#d42a14);font-size:clamp(18px,5vh,28px);padding:clamp(7px,1.8vh,13px) clamp(16px,3vw,28px);box-shadow:0 5px 0 #7a1406,0 8px 18px #0006;border-radius:14px}
@@ -44,6 +44,7 @@ button:disabled{opacity:.45;cursor:default}
 .pad.l{left:max(16px,env(safe-area-inset-left))}.pad.r{right:max(16px,env(safe-area-inset-right))}
 .pad.c{left:50%;transform:translateX(-50%)}
 .ctl{width:clamp(62px,19vh,92px);height:clamp(62px,19vh,92px);border-radius:50%;background:#000a;border:3px solid #fff8;font-size:clamp(15px,4.4vh,23px);padding:0}
+.stick,.stick *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .stick{width:clamp(108px,34vh,156px);height:clamp(108px,34vh,156px);border-radius:50%;background:#0007;border:3px solid #fff8;position:relative;touch-action:none}
 .knob{position:absolute;left:50%;top:50%;width:44%;height:44%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9fc4d8 60%,#5d8499);box-shadow:0 4px 8px #000a;transform:translate(-50%,-50%);pointer-events:none}
 #rjoy b,#rjoy span{position:absolute;left:0;right:0;text-align:center;font-weight:400;font-size:clamp(11px,3vh,15px);text-shadow:0 1px 3px #000;pointer-events:none}
@@ -1172,6 +1173,17 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => { if (KM[e.key]) KM[e.key].forEach((k) => { keys[k] = false; }); });
 addEventListener('contextmenu', (e) => e.preventDefault());
+/* iPad Safari ignores user-scalable=no, so its pinch and double-tap zoom are blocked here.
+   Cancelling touchstart on the held controls still leaves their pointer events working. */
+const noDefault = (e) => { if (e.cancelable) e.preventDefault(); };
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(ev, noDefault, { passive: false });
+for (const el of [$('c'), $('joy'), $('rjoy'), $('strike'), ...document.querySelectorAll('.ctl')]) for (const ev of ['touchstart', 'touchend']) el.addEventListener(ev, noDefault, { passive: false });
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || !e.target.closest('.card')) noDefault(e); }, { passive: false });
+let lastTouch = 0;
+document.addEventListener('touchend', (e) => {
+  const quick = Date.now() - lastTouch < 350; lastTouch = Date.now();
+  if (quick && !e.target.closest('button, input, a, .card, .stick, [data-hti-account-bar]')) noDefault(e);
+}, { passive: false });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { engine(0); for (const k in keys) keys[k] = false; joyReset(); } });
 
 /* ================= loop ================= */
