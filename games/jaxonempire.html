@@ -66,6 +66,16 @@ td,th{padding:3px;text-align:right;border-bottom:1px solid #dde6ee}td:first-chil
 .curve i{flex:1;background:#b9c8d6;border-radius:3px 3px 0 0;min-height:2px}
 .curve i.best{background:#2a9d55}.curve i.now{background:#2f7de1}
 .row{display:flex;gap:6px;margin-top:8px}
+/* menu bar that stays at the bottom; the shop panel sits on top of it */
+:root{--nav:calc(56px + env(safe-area-inset-bottom))}
+.links{position:fixed;left:0;right:0;bottom:0;z-index:5;max-width:520px;margin:0 auto;height:var(--nav);padding:5px 6px env(safe-area-inset-bottom);background:#0b1d2c;display:flex;flex-wrap:nowrap;gap:4px}
+.links button{flex:1 1 0;min-width:0;height:46px;padding:2px 0;font-size:11px;background:#3d5a73}
+.links button span{display:block;font-size:19px;line-height:1.2}
+#panel{bottom:var(--nav);margin-bottom:0;height:min(290px,42vh);padding-bottom:10px}
+main{padding-bottom:calc(min(290px,42vh) + var(--nav) + 20px)}
+#reset{background:#3d5a73}
+#chain{padding-bottom:calc(var(--nav) + 20px);z-index:4}
+.veil{z-index:6}
 </style>
 </head>
 <body>
@@ -79,7 +89,8 @@ td,th{padding:3px;text-align:right;border-bottom:1px solid #dde6ee}td:first-chil
   <div id="news"></div>
 </header>
 <canvas id="town" role="img" aria-label="Your town. Tap a building."></canvas>
-<div class="links"><button id="btn-report">📊 Report</button><button id="btn-bank">🏦 Bank</button><button id="btn-market">🏪 Market</button><button id="btn-consult">👔 Consultant</button><button id="btn-leaderboard">🏆 Top</button><button id="help">❓ Help</button><button id="reset">🔄 Start over</button></div>
+<div class="links"><button id="btn-report"><span>📊</span>Report</button><button id="btn-bank"><span>🏦</span>Bank</button><button id="btn-market"><span>🏪</span>Market</button><button id="btn-consult"><span>👔</span>Advice</button><button id="btn-leaderboard"><span>🏆</span>Top</button><button id="help"><span>❓</span>Help</button></div>
+<div class="row"><button id="reset">🔄 Start over</button></div>
 <div data-hti-account-bar style="margin-top:10px"></div>
 <p class="sub" style="text-align:center">A game by Head Trauma, inc.</p>
 </main>
