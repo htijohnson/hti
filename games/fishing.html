@@ -31,6 +31,12 @@ button:disabled{opacity:.45;cursor:default}
 #top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .pill{background:#000a;border:2px solid var(--line);border-radius:14px;padding:4px 12px;font-size:clamp(13px,3.6vh,19px);line-height:1.25;text-shadow:0 2px 0 #000}
 .pill small{display:block;font-family:system-ui,sans-serif;font-weight:700;font-size:.64em;color:#bfe3f5}
+.rankbar{position:relative;height:7px;min-width:120px;background:#0009;border:1px solid #fff6;border-radius:6px;overflow:hidden;margin-top:3px}
+.rankbar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ffd23f,#ff8a1f);transition:width .6s}
+#shopRank{max-width:420px;margin:6px auto 0}
+#shop .card>.row:last-child{position:sticky;bottom:calc(-1 * clamp(10px,2.8vh,20px));background:#10202b;padding:8px 0;margin-top:4px}
+@media (max-height:420px){#shop h2{font-size:22px}}
+#shopRank .rankbar{height:14px}
 #money{color:var(--gold)}
 #topR{display:flex;gap:8px;pointer-events:auto}
 #hint{position:fixed;left:50%;top:max(62px,17vh);transform:translateX(-50%);background:#000b;padding:5px 14px;border-radius:20px;font-size:clamp(12px,3.4vh,17px);white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis}
@@ -38,13 +44,15 @@ button:disabled{opacity:.45;cursor:default}
 .pad.l{left:max(16px,env(safe-area-inset-left))}.pad.r{right:max(16px,env(safe-area-inset-right))}
 .pad.c{left:50%;transform:translateX(-50%)}
 .ctl{width:clamp(62px,19vh,92px);height:clamp(62px,19vh,92px);border-radius:50%;background:#000a;border:3px solid #fff8;font-size:clamp(15px,4.4vh,23px);padding:0}
-#joy{width:clamp(108px,34vh,156px);height:clamp(108px,34vh,156px);border-radius:50%;background:#0007;border:3px solid #fff8;position:relative;touch-action:none}
-#knob{position:absolute;left:50%;top:50%;width:44%;height:44%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9fc4d8 60%,#5d8499);box-shadow:0 4px 8px #000a;transform:translate(-50%,-50%);pointer-events:none}
+.stick{width:clamp(108px,34vh,156px);height:clamp(108px,34vh,156px);border-radius:50%;background:#0007;border:3px solid #fff8;position:relative;touch-action:none}
+.knob{position:absolute;left:50%;top:50%;width:44%;height:44%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9fc4d8 60%,#5d8499);box-shadow:0 4px 8px #000a;transform:translate(-50%,-50%);pointer-events:none}
+#rjoy b,#rjoy span{position:absolute;left:0;right:0;text-align:center;font-weight:400;font-size:clamp(11px,3vh,15px);text-shadow:0 1px 3px #000;pointer-events:none}
+#rjoy b{top:7px}#rjoy span{bottom:7px}#rjoy .knob{z-index:1}
 #castBtn{position:fixed;pointer-events:auto;transform:translate(-50%,-100%);white-space:nowrap}
 #tension{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(36vw,340px);height:26px;border:2px solid #fff;border-radius:14px;background:#000b;overflow:hidden}
 #tFill{position:absolute;left:0;top:0;bottom:0;width:0}
 #tension span{position:relative;display:block;text-align:center;font-size:13px;line-height:22px;text-shadow:0 1px 2px #000,0 0 4px #000}
-#strike{position:fixed;left:50%;top:56%;transform:translate(-50%,-50%);pointer-events:auto;animation:pulse .25s infinite alternate;white-space:nowrap}
+#strike{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:auto;animation:pulse .25s infinite alternate;white-space:nowrap}
 @keyframes pulse{to{transform:translate(-50%,-50%) scale(1.1)}}
 .screen{position:fixed;inset:0;z-index:10}
 #title{display:flex;align-items:center;padding:8px 12px 8px max(4vw,env(safe-area-inset-left));background:linear-gradient(90deg,#04121de8 0%,#04121daa 36%,#04121d00 62%)}
@@ -87,7 +95,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <div id="hud" class="hidden">
   <div id="top">
-    <div class="pill"><span id="money">$0</span><small id="hold">Storage 0/4</small></div>
+    <div class="pill"><span id="money">$0</span><small id="hold">Storage 0/4</small><div class="rankbar"><i id="hudBar"></i></div><small id="hudNext"></small></div>
     <div class="pill" id="finder" style="text-align:center"></div>
     <div id="topR"><button class="icon" id="btnHold" aria-label="Fish storage">🐟</button><button class="icon" id="btnMute" aria-label="Sound on or off">🔊</button><button class="icon" id="btnMenu" aria-label="Menu">☰</button></div>
   </div>
@@ -98,9 +106,9 @@ button:disabled{opacity:.45;cursor:default}
     <div class="pad l"><button class="ctl" data-k="left" aria-label="Steer left">◀</button><button class="ctl" data-k="right" aria-label="Steer right">▶</button></div>
     <div class="pad r"><button class="ctl" data-k="rev">REV</button><button class="ctl" data-k="gas" style="background:#1f7a3acc">GAS</button></div>
   </div>
-  <div id="boatPad" class="hidden"><button id="castBtn" class="big gold hidden">🎣 CAST</button><div class="pad r"><button class="hidden gold" id="loadBtn">🛻 Load boat</button><button class="big hidden" id="dockBtn">⚓ Dock &amp; shop</button></div><div class="pad l"><div id="joy" aria-label="Boat joystick"><div id="knob"></div></div><button id="baitBtn">Bait: Worm</button></div></div>
+  <div id="boatPad" class="hidden"><button id="castBtn" class="big gold hidden">🎣 CAST</button><div class="pad r"><button class="hidden gold" id="loadBtn">🛻 Load boat</button><button class="big hidden" id="dockBtn">⚓ Dock &amp; shop</button></div><div class="pad l"><div id="joy" class="stick" aria-label="Boat joystick"><div id="knob" class="knob"></div></div><button id="baitBtn">Bait: Worm</button></div></div>
   <div id="fishPad" class="hidden">
-    <div class="pad l"><button id="upBtn" class="ctl" data-k="up" style="background:#1f7a3acc">▲<br>REEL</button><button class="ctl" data-k="down">▼<br>DROP</button></div>
+    <div class="pad l"><div id="rjoy" class="stick" aria-label="Reel joystick: up to reel, down to drop"><b>▲ REEL</b><span>▼ DROP</span><div id="rknob" class="knob"></div></div></div>
     <div class="pad r"><button id="quitCast">✖ Pull line in</button></div>
     <div id="tension" class="hidden"><div id="tFill"></div><span id="tTxt">LINE TENSION</span></div>
     <button id="strike" class="big hidden">❗ SET THE HOOK!</button>
@@ -120,7 +128,7 @@ button:disabled{opacity:.45;cursor:default}
 <div id="how" class="screen veil hidden"><div class="card"><h2>How to play</h2>
   <p><b>Truck:</b> steer with ◀ ▶, drive with GAS and REV. Follow the yellow arrow to your boat, then tow it to the ramp.</p>
   <p><b>Lake:</b> drive the boat with the joystick. Tap your boat, then CAST. Bubbles mark hot spots. The deepest hole is northwest of the middle.</p>
-  <p><b>Underwater:</b> DROP and REEL to set your depth. When a fish bites, SET THE HOOK. Hold REEL to bring it up, and let go when the line goes red.</p>
+  <p><b>Underwater:</b> Push the left stick up to reel and down to drop. When a fish bites, SET THE HOOK. Push up to bring it in, and let go when the line goes red.</p>
   <p><b>Shop:</b> drive back to the ramp to sell fish. Bigger boats hold more. Better poles reach deeper.</p>
   <p><b>New lakes:</b> earn money to rank up, then load your boat at the ramp and tow it somewhere new. New lakes have tougher fish that want new lures.</p>
   <div class="row"><button class="big" data-close>Got it</button></div></div></div>
@@ -131,6 +139,7 @@ button:disabled{opacity:.45;cursor:default}
 <div id="holdView" class="screen veil hidden"><div class="card"><h2>Fish storage</h2><div id="holdList" class="sys"></div><div class="row"><button class="big" data-close>Close</button></div></div></div>
 
 <div id="shop" class="screen veil hidden"><div class="card"><h2>Rogue's Bait Shack</h2><p id="shopMsg"></p>
+  <div id="shopRank"><div class="rankbar"><i id="shopBar"></i></div><p id="shopNext"></p></div>
   <div class="cols">
     <div class="box"><h3>🐟 Sell catch</h3><div class="sys" id="sellInfo"></div><button class="gold" id="sellBtn">Sell all</button></div>
     <div class="box"><h3>🛶 Boat</h3><div class="sys" id="boatInfo"></div><button id="boatBuy"></button></div>
@@ -696,8 +705,23 @@ const TR = { x: 0, z: 0, h: 0 };
 const BT = { x: 0, z: 0, h: Math.PI, v: 0, ready: false, cast: 0, cx: 0, cz: 0 };
 let launchT = 0;
 /* boat joystick: x right, y down, both -1..1 (north is up, so it maps straight onto the lake) */
-const joy = { x: 0, y: 0, id: null };
-function joyReset() { joy.x = joy.y = 0; joy.id = null; $('knob').style.left = $('knob').style.top = '50%'; }
+function makeStick(baseId, knobId, vertical) {
+  const base = $(baseId), knob = $(knobId), st = { x: 0, y: 0, id: null };
+  st.reset = () => { st.x = st.y = 0; st.id = null; knob.style.left = knob.style.top = '50%'; };
+  const move = (e) => {
+    const r = base.getBoundingClientRect(), R = r.width * .36;
+    let dx = vertical ? 0 : e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
+    const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
+    st.x = dx / R; st.y = dy / R;
+    knob.style.left = 'calc(50% + ' + dx + 'px)'; knob.style.top = 'calc(50% + ' + dy + 'px)';
+  };
+  base.addEventListener('pointerdown', (e) => { e.preventDefault(); audioInit(); st.id = e.pointerId; try { base.setPointerCapture(e.pointerId); } catch (err) {} move(e); });
+  base.addEventListener('pointermove', (e) => { if (e.pointerId === st.id) move(e); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) base.addEventListener(ev, (e) => { if (e.pointerId === st.id) st.reset(); });
+  return st;
+}
+const joy = makeStick('joy', 'knob'), rod = makeStick('rjoy', 'rknob', true);
+function joyReset() { joy.reset(); rod.reset(); }
 
 const show = (id, on) => $(id).classList.toggle('hidden', !on);
 let hintTimer = 0;
@@ -707,6 +731,14 @@ function hud() {
   $('money').textContent = '$' + S.money.toLocaleString();
   $('hold').textContent = 'Storage ' + used() + '/' + BOATS[S.boat].hold + ' · ' + RANKS[rankOf(S.earned)][0];
   $('baitBtn').textContent = 'Bait: ' + BAITS[S.bait];
+  rankProgress();
+}
+function rankProgress() {
+  const i = rankOf(S.earned), next = RANKS[i + 1];
+  const pct = next ? (S.earned - RANKS[i][1]) / (next[1] - RANKS[i][1]) * 100 : 100;
+  $('hudBar').style.width = $('shopBar').style.width = pct + '%';
+  $('hudNext').textContent = next ? '$' + (next[1] - S.earned).toLocaleString() + ' to ' + next[0] : 'Top rank!';
+  $('shopNext').textContent = next ? RANKS[i][0] + ' → ' + next[0] + ': $' + S.earned.toLocaleString() + ' of $' + next[1].toLocaleString() + ' in sales' : RANKS[i][0] + ' · Top rank!';
 }
 function pads(m) { joyReset(); show('drivePad', m === 'drive'); show('boatPad', m === 'boat'); show('fishPad', m === 'fish'); for (const k in keys) keys[k] = false; document.querySelectorAll('.held').forEach((b) => b.classList.remove('held')); }
 
@@ -846,16 +878,6 @@ canvas.addEventListener('pointerdown', (e) => {
   BT.ready = Math.hypot(hit.x - BT.x, hit.z - BT.z) < 5.5;
   if (BT.ready) { tone(660, .08); hint(''); }
 });
-function joyMove(e) {
-  const r = $('joy').getBoundingClientRect(), R = r.width * .36;
-  let dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
-  const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
-  joy.x = dx / R; joy.y = dy / R;
-  $('knob').style.left = 'calc(50% + ' + dx + 'px)'; $('knob').style.top = 'calc(50% + ' + dy + 'px)';
-}
-$('joy').addEventListener('pointerdown', (e) => { e.preventDefault(); audioInit(); joy.id = e.pointerId; try { $('joy').setPointerCapture(e.pointerId); } catch (err) {} joyMove(e); });
-$('joy').addEventListener('pointermove', (e) => { if (e.pointerId === joy.id) joyMove(e); });
-for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) $('joy').addEventListener(ev, (e) => { if (e.pointerId === joy.id) joyReset(); });
 $('castBtn').addEventListener('click', () => {
   BT.ready = false; BT.v = 0; BT.cast = .001; joyReset();
   BT.cx = BT.x + Math.sin(BT.h) * 11; BT.cz = BT.z + Math.cos(BT.h) * 11;
@@ -879,7 +901,7 @@ function startFishing() {
   keel.clear(); const b = boatModel(S.boat); b.rotation.y = Math.PI / 2; b.scale.setScalar(.75); b.position.set(-5, .2, 0); keel.add(b);
   buildLure(); sky.material.color.set(L.sea[0]).lerp(mix.set('#ffffff'), .25); camSnap = true; pads('fish'); castLine.visible = bobber.visible = false; BT.cast = 0;
   show('tension', false); show('strike', false); show('quitCast', true);
-  hint((L.lures.length && !L.lures.includes(S.bait) ? 'These fish want a ' + L.lures.map((i) => BAITS[i]).join(' or ') + '. ' : 'DROP and REEL to pick your depth. Wait for a bite.') + (F.water > POLES[S.pole].line + 5 ? ' Bottom is ' + Math.round(F.water) + ' ft.' : ''), 5);
+  hint((L.lures.length && !L.lures.includes(S.bait) ? 'These fish want a ' + L.lures.map((i) => BAITS[i]).join(' or ') + '. ' : 'Left stick: down to drop, up to reel. Wait for a bite.') + (F.water > POLES[S.pole].line + 5 ? ' Bottom is ' + Math.round(F.water) + ' ft.' : ''), 5);
 }
 function clearFish() { for (const f of F.fish) { sea.remove(f.mesh); f.mesh.userData.dispose(); } F.fish = []; }
 function spawnFish(anywhere) {
@@ -910,7 +932,7 @@ function updateFish(f, dt) {
     const tx = lx - f.dir * mouth, ty = ly;
     const dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy);
     spd = clamp(d * .9, .8, 3.6); f.x += dx / (d || 1) * spd * dt; f.y += dy / (d || 1) * spd * dt; f.z = lerp(f.z, 0, dt * 2);
-    if (d < .5 && f.t > 1.2) { f.state = 'bite'; F.bite = L.bite; show('strike', true); tone(880, .1); tone(1320, .14, 'square', .08, .1); bubble(lx, ly, 6); if (navigator.vibrate) navigator.vibrate(90); }
+    if (d < .5 && f.t > 1.2) { f.state = 'bite'; F.bite = L.bite; placeStrike(); show('strike', true); tone(880, .1); tone(1320, .14, 'square', .08, .1); bubble(lx, ly, 6); if (navigator.vibrate) navigator.vibrate(90); }
     else if (f.t > 9) { f.state = 'cruise'; F.biter = null; f.cool = 5; }
   } else if (f.state === 'bite') {
     f.x = lx - f.dir * mouth * .9 + Math.sin(time * 30) * .1; f.y = ly + Math.sin(time * 23) * .08; spd = 6;
@@ -929,25 +951,35 @@ function updateFish(f, dt) {
   f.mesh.rotation.z = f.state === 'hooked' ? Math.sin(time * 7) * .15 : 0;
   f.mesh.userData.swim(f.ph, f.state === 'hooked' ? .28 : .17);
 }
+/* the hook button jumps somewhere new each bite, clear of the other controls */
+let lastStrike = { x: 50, y: 45 };
+function placeStrike() {
+  let x, y, n = 0;
+  do { x = rand(32, 74); y = rand(28, 66); } while (Math.hypot(x - lastStrike.x, (y - lastStrike.y) * .7) < 18 && ++n < 30);
+  lastStrike = { x, y };
+  $('strike').style.left = x + '%'; $('strike').style.top = y + '%';
+}
 function flee(f, msg) { f.state = 'flee'; f.dir = f.x > F.x ? 1 : -1; F.biter = F.hooked = null; show('strike', false); show('tension', false); show('quitCast', true); F.tension = 0; hint(msg, 3); tone(200, .25, 'sawtooth', .06, 0, 90); }
 $('strike').addEventListener('pointerdown', (e) => {
   e.preventDefault(); const f = F.biter; if (!f || f.state !== 'bite') return;
   f.state = 'hooked'; F.hooked = f; F.biter = null; F.tension = 35; F.slack = 0; F.surge = 0; F.surgeT = 1.2;
   show('strike', false); show('tension', true); show('quitCast', false); tone(440, .1); tone(880, .15, 'square', .06, .08);
-  hint('Fish on! Hold REEL. Let go when it fights.', 4);
+  hint('Fish on! Push up to reel. Let go when it fights.', 4);
 });
 function updateFishing(dt) {
   const pole = POLES[S.pole], f = F.hooked;
-  if (F.target !== undefined) { F.depth = Math.min(F.target, F.depth + dt * 9); if (F.depth >= F.target || keys.up || keys.down) F.target = undefined; }
+  /* how hard the stick (or arrow key) is reeling or dropping, 0..1 */
+  const reel = keys.up ? 1 : rod.y < -.18 ? -rod.y : 0, drop = keys.down ? 1 : rod.y > .18 ? rod.y : 0;
+  if (F.target !== undefined) { F.depth = Math.min(F.target, F.depth + dt * 9); if (F.depth >= F.target || reel || drop) F.target = undefined; }
   if (f) {
     F.surgeT -= dt;
     if (F.surgeT <= 0) { F.surge = F.surge ? 0 : 1; F.surgeT = F.surge ? rand(.7, 1.5) * L.fight : rand(1.1, 2.4) / L.fight; if (F.surge) bubble(f.x, f.y, 5); }
     const heft = f.sp.str * (.8 + .5 * (f.w - f.sp.w[0]) / (f.sp.w[1] - f.sp.w[0]));
     const ratio = heft / pole.power;
-    if (keys.up) {
-      F.depth -= dt * clamp(5 + pole.line * .06 - heft, 2.5, 16) * (F.surge ? .25 : 1);
-      F.tension += dt * (F.surge ? 30 + 36 * clamp(ratio, .3, 2) : 4 + 9 * clamp(ratio, .3, 2));
-      F.click -= dt; if (F.click <= 0) { tone(1500, .02, 'square', .025); F.click = .09; }
+    if (reel) {
+      F.depth -= dt * reel * clamp(5 + pole.line * .06 - heft, 2.5, 16) * (F.surge ? .25 : 1);
+      F.tension += dt * reel * (F.surge ? 30 + 36 * clamp(ratio, .3, 2) : 4 + 9 * clamp(ratio, .3, 2));
+      F.click -= dt; if (F.click <= 0) { tone(1500, .02, 'square', .025); F.click = .09 / Math.max(.4, reel); }
     } else {
       F.tension -= dt * (F.surge ? 14 : 45);
       F.depth += dt * (F.surge ? heft * 2.2 : .3);
@@ -964,8 +996,7 @@ function updateFishing(dt) {
     $('tTxt').textContent = F.surge ? 'IT\'S RUNNING! EASE OFF' : 'LINE TENSION';
   } else if (!F.caught && !(F.biter && F.biter.state === 'bite')) {
     const sp = 6 + pole.line * .07;
-    if (keys.down) F.depth = Math.min(F.max, F.depth + sp * dt);
-    if (keys.up) F.depth = Math.max(1, F.depth - sp * dt);
+    F.depth = clamp(F.depth + sp * (drop - reel) * dt, 1, Math.max(1, F.max));
   }
   /* lure swings back and forth */
   if (!f) F.x = Math.sin(time * 1.05) * 3.6; else F.x = lerp(F.x, Math.sin(time * (F.surge ? 2.1 : 1)) * (F.surge ? 5 : 2), 1 - Math.exp(-4 * dt));
