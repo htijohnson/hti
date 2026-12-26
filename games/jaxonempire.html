@@ -77,10 +77,11 @@ main{padding-bottom:calc(min(290px,42vh) + var(--nav) + 20px)}
 #chain{padding-bottom:calc(var(--nav) + 20px);z-index:4}
 .veil{z-index:6}
 /* banner: money, today's takings and the clock, above every screen */
-:root{--banner:calc(52px + env(safe-area-inset-top))}
+:root{--banner:calc(62px + env(safe-area-inset-top))}
 #banner{position:fixed;left:0;right:0;top:0;z-index:8;max-width:520px;margin:0 auto;height:var(--banner);padding:env(safe-area-inset-top) 10px 0;background:#0b1d2c;border-radius:0 0 14px 14px;box-shadow:0 3px 10px #0007;display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
-#banner #money{font-size:24px;line-height:1.1}
-#income{font-size:13px;font-weight:700;color:#ffd54a}
+#banner #money{font-size:23px;line-height:1.1}
+#income,#fixed{font-size:12px;font-weight:700;line-height:1.3;color:#ffd54a}
+#fixed{color:#ffab91}
 #dayline{text-align:right;font-weight:700;line-height:1.35}
 body{padding-top:var(--banner)}
 header{position:static}
@@ -94,7 +95,7 @@ header{position:static}
 </head>
 <body>
 <div id="banner">
-  <div><div id="money">$0</div><div id="income"></div></div>
+  <div><div id="money">$0</div><div id="income"></div><div id="fixed"></div></div>
   <div class="sub" id="dayline"></div>
 </div>
 <main>
@@ -1001,7 +1002,9 @@ function draw() {
   text('money', fmt(S.money));
   text('goaltext', (S.won ? '👑 You own the town!' : 'Town owned: ' + owned() + ' of ' + BIZ.length) + (S.debt ? ' · Loan ' + fmt(S.debt) : ' · Earned ' + fmt(S.earned)));
   $('goalbar').style.width = (owned() / BIZ.length * 100) + '%';
+  // fixed costs due tonight: utilities and all pay (not the CFO's or marketing's share of sales)
   text('income', '📈 +' + fmt(S.biz.reduce((a, s) => a + s.today.sales, 0)) + ' in today');
+  text('fixed', '💸 ' + fmt(S.biz.reduce((a, s, i) => a + (s.own ? bills(i) : 0), 0)) + '/day fixed costs');
   $('dayline').innerText = 'Day ' + S.day + ' · ⏱️ ' + Math.ceil(DAY - S.clock) + 's\n' + WEATHER[S.weather].icon + ' ' + WEATHER[S.weather].name + ' · Tomorrow ' + WEATHER[S.next].icon;
   text('news', flashLeft > 0 ? flash : S.event ? S.event.text : S.rival ? '😎 Max is copying your ' + BIZ[at(S.rival.id)].name : '');
   const b = BIZ[sel], s = S.biz[sel];
