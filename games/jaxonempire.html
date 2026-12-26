@@ -574,26 +574,42 @@ function manageStaff(i) {
 }
 // The marketing manager runs ads for every shop when they should pay off, and answers Max.
 const MKT_FEE = 400;
-const mktPay = (sales) => Math.max(15, Math.round(sales * 0.04));
+const mktPay = (sales) => Math.max(5, Math.round(sales * 0.03));
 function runAd(i, k) {
   const s = S.biz[i], n = adCost(i, k);
   if (s.ad || !pay(n)) return false;
   s.ad = { type:k, days:ADS[k].days }; s.today.bills += n;
   return true;
 }
+// Extra profit an ad should bring over its run, or -1 if the shop couldn't serve the crowd.
+function adGain(i, k) {
+  const s = S.biz[i], today = S.weather, event = S.event;
+  let gain = -adCost(i, k);
+  // today's weather, then tomorrow's forecast, then an unknown (plain) day
+  [today, S.next, 2].slice(0, ADS[k].days).forEach((w, day) => {
+    S.weather = w; if (day) S.event = null;
+    const base = forecast(i, s.price).profit;
+    s.ad = { type:k, days:1 };
+    const f = forecast(i, s.price);
+    s.ad = null;
+    // A packed shop only turns extra customers away.
+    gain += f.want <= service(i) * DAY * 1.1 ? f.profit - base : 0;
+  });
+  S.weather = today; S.event = event;
+  return gain;
+}
 function marketing() {
+  let budget = S.money * 0.25;
   S.biz.forEach((s, i) => {
     if (!s.own || BIZ[i].factory || s.ad) return;
-    const base = forecast(i, s.price).profit;
     let pick = -1, most = 0;
     ADS.forEach((ad, k) => {
-      s.ad = { type:k, days:ad.days };
-      const net = (forecast(i, s.price).profit - base) * ad.days - adCost(i, k);
-      s.ad = null;
-      if (net > most && adCost(i, k) <= S.money * 0.3) { most = net; pick = k; }
+      const net = adGain(i, k), cost = adCost(i, k);
+      if (net > most && net > cost * 0.5 && cost <= budget) { most = net; pick = k; }
     });
-    if (pick < 0 && S.rival && S.rival.id === s.id) pick = 0;
-    if (pick >= 0) runAd(i, pick);
+    // Answer Max with flyers, but only if the shop has room for customers.
+    if (pick < 0 && S.rival && S.rival.id === s.id && demand(i) < service(i) && adCost(i, 0) <= budget) pick = 0;
+    if (pick >= 0 && runAd(i, pick)) budget -= adCost(i, pick);
   });
 }
 function toggleMkt() {
@@ -681,7 +697,7 @@ function report() {
   return tiles([['Net worth', fmt(worth)], ['Town rating', stars(rating)], ['Customers', S.served.toLocaleString()], ['Daily bills', fmt(mine.reduce((n, o) => n + bills(o.i), 0))], ['Loan', fmt(S.debt)], ['Earned ever', fmt(S.earned)]]) +
     '<div class="note"><b>🤵 CFO' + (S.cfo ? ' ✓' : '') + '</b> sets every price for you. Paid 5% of sales each night, and he likes to splurge. Cost so far: ' + fmt(S.cfoSpent) + '</div>' +
     g(btn('cfo', S.cfo ? 'Let the CFO go' : 'Hire CFO ' + fmt(CFO_FEE), !S.cfo && S.money < CFO_FEE)) +
-    '<div class="note"><b>📣 Marketing manager' + (S.mkt ? ' ✓' : '') + '</b> runs ads for every shop when they should pay off, fights Max, and brings 10% more customers. Paid 4% of sales each night, plus the ads. Salary so far: ' + fmt(S.mktSpent) + '</div>' +
+    '<div class="note"><b>📣 Marketing manager' + (S.mkt ? ' ✓' : '') + '</b> runs ads for every shop when they should pay off, fights Max, and brings 10% more customers. Paid 3% of sales each night, plus the ads. Works best when your shops have spare staff. Salary so far: ' + fmt(S.mktSpent) + '</div>' +
     g(btn('mkt', S.mkt ? 'Let the marketing manager go' : 'Hire marketing manager ' + fmt(MKT_FEE), !S.mkt && S.money < MKT_FEE)) +
     '<div class="note">Profit, last ' + S.history.length + ' days</div><canvas id="chart" width="320" height="110"></canvas>' +
     nightly() +
