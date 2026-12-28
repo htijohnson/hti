@@ -1,6 +1,6 @@
 METRO DISPATCH: FIRST RESPONDERS — CHANGELOG
 a game by Head Trauma, inc.
-Updated 2026-12-14 — current version: v1.10
+Updated 2026-12-14 — current version: v1.10.1
 
 VERSIONS (shown in the game under "What's New" on the title screen)
      v1.0  First release (the original index.html)
@@ -696,3 +696,5 @@ New files (in /hti/games/dispatch/maps/):
 - Wider workshop, manual, pause and title screens on large monitors.
 - Phone landscape: slimmer side panel, unit tabs above the menu, popups
   that fit the screen.
+
+v1.10.1: Station 2 now raises the fleet limit by up to 6 (8 -> 14).

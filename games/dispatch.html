@@ -858,7 +858,7 @@
 
                 <section id="m-fleet">
                     <h3 class="font-display font-bold text-lg text-white uppercase mb-1">3. Your Fleet</h3>
-                    <p>You start with one Engine, one Ambulance and one Patrol car at Metro Emergency HQ. Your fleet can hold up to 8 units.</p>
+                    <p>You start with one Engine, one Ambulance and one Patrol car at Metro Emergency HQ. Your fleet can hold up to 8 units, and Station 2 adds room for up to 6 more.</p>
                     <div class="mt-2 rounded-xl border border-slate-700 overflow-hidden text-[12px]">
                         <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 bg-slate-800 font-display font-bold uppercase text-[10px] text-slate-400"><span>Unit</span><span>Job</span><span>Cost</span></div>
                         <div class="grid grid-cols-[auto_1fr_auto] gap-x-3 px-3 py-1.5 border-t border-slate-800"><span>🚒 Engine</span><span>Puts out fires. Can cut trapped victims free with the Jaws of Life, but slowly (in Free Play a Heavy Rescue is much faster).</span><span class="text-amber-300">$450</span></div>
@@ -2139,10 +2139,17 @@ function burnFuel(u, amount) {
     }
 }
 
+// Station 2 brings its own bays, so it raises the fleet limit (never past the parking spots on this map)
+function fleetCap() {
+    const cap = lvl('maxFleet', 8);
+    if (!state.station2) return cap;
+    return Math.min(cap + PARK_SLOTS.S2.length, PARK_SLOTS.HQ.length + PARK_SLOTS.S2.length);
+}
+
 function buyUnit(type) {
     const spec = UNIT_SPECS[type];
     if (state.mode === 'campaign' && !state.level.buy.includes(type)) return;
-    const cap = lvl('maxFleet', 8);
+    const cap = fleetCap();
     if (state.units.filter(x => !x.mutual).length >= cap) {
         spawnFloatingText(state.camera.x, state.camera.y, `Max Fleet Size (${cap}) Reached!`, '#f87171');
         return;
@@ -2183,7 +2190,7 @@ function buyStation2() {
             for (let c = S2_TILES.c0; c <= S2_TILES.c1; c++) state.grid[r][c] = T_STATION2;
         }
     }
-    radioLog('🏢', 'DISPATCH', 'Station 2 is open on the east side. New units will be based there.', '#c084fc');
+    radioLog('🏢', 'DISPATCH', `Station 2 is open on the east side. New units will be based there. Fleet limit is now ${fleetCap()}.`, '#c084fc');
     spawnFloatingText(state.s2BayPos.x, state.s2BayPos.y - TILE_SIZE * 2, 'STATION 2 OPEN!', '#c084fc');
     sound.playSuccess();
     screenFlash('rgba(168, 85, 247, 0.6)', 0.25);
@@ -6965,7 +6972,7 @@ function renderFleetTray() {
     const units = groupUnits(g);
     const avail = units.filter(isAvailable);
     const busy = units.filter(u => !isAvailable(u));
-    const cap = lvl('maxFleet', 8);
+    const cap = fleetCap();
     const fleetCount = state.units.filter(u => !u.mutual).length;
 
     // One buy button per unit type in this tab
@@ -9207,8 +9214,11 @@ setView25(VIEW25);
 // ============================================================================
 // VERSION & WHAT'S NEW
 // ============================================================================
-const GAME_VERSION = '1.10';
+const GAME_VERSION = '1.10.1';
 const CHANGELOG = [
+    { v: '1.10.1', title: 'Room at Station 2', items: [
+        'Buying Station 2 now raises the fleet limit by up to 6, so you can keep buying units.'
+    ] },
     { v: '1.10', title: 'Cleaner Menus', items: [
         'PC: a compact dock, with unit menus that pop up over their tab and get out of the way once you pick a unit.',
         'PC: keyboard controls (1-4, U, H, M, Space, Esc), right-click quick orders, and click outside a window to close it.',
