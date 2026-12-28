@@ -152,6 +152,106 @@
         body.phone-land #trayGrid { grid-template-columns: 1fr; max-height: none; }
         body.phone-land #activeCallsList, body.phone-land #radioLog { max-height: none; }
         body.phone-land #sheetHandle { display: none !important; }
+        /* ================= v1.10: MENUS & POPUPS ================= */
+        .key-hint { display: none; }
+        .title-col { display: contents; }
+
+        /* ---- PC & tablet: compact dock, unit menus pop up over their tab ---- */
+        body:not(.phone) #bottomDock {
+            left: 50%; right: auto; bottom: 10px; transform: translateX(-50%);
+            width: max-content; max-width: calc(100vw - 20px);
+            border: 1px solid #1e293b; border-radius: 20px; padding: 8px 10px;
+        }
+        body:not(.phone) #dockFooter { display: none; }
+        body:not(.phone) #fleetTray:not(.hidden) {
+            position: absolute; bottom: calc(100% + 8px); width: min(430px, calc(100vw - 20px));
+            background: rgba(15, 23, 42, 0.97); border-color: #38bdf8; box-shadow: 0 18px 50px rgba(0,0,0,.55);
+            animation: popIn .14s ease-out;
+        }
+        body:not(.phone) #trayGrid { grid-template-columns: 1fr 1fr; max-height: min(42vh, 360px); overflow-y: auto; }
+        @keyframes popIn { from { opacity: 0; transform: translateY(8px); } }
+        @media (pointer: fine) {
+            body:not(.phone) .key-hint {
+                display: inline-block; margin-left: 2px; padding: 0 5px; border-radius: 5px; border: 1px solid #475569;
+                font: 700 9px/14px 'Inter', sans-serif; color: #94a3b8; align-self: flex-start;
+            }
+        }
+        @media (min-width: 900px) and (min-height: 560px) {
+            body:not(.phone) #leftPanel { width: 18.5rem; }
+            body:not(.phone) #activeCallsList { max-height: 44vh; }
+            body:not(.phone) #upgradeModal > div { max-width: 56rem; }
+            body:not(.phone) #upgradeList { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
+            body:not(.phone) #manualModal > div {
+                max-width: 62rem; display: grid; grid-template-columns: 13rem 1fr; grid-template-rows: auto minmax(0, 1fr);
+            }
+            body:not(.phone) #manualModal > div > :first-child { grid-column: 1 / -1; }
+            body:not(.phone) #manualNav { flex-direction: column; overflow-y: auto; border-bottom: 0; border-right: 1px solid #1e293b; }
+            body:not(.phone) .man-nav { text-align: left; padding: 7px 10px; }
+            body:not(.phone) #manualBody { font-size: 14px; }
+            body:not(.phone) #campaignModal > div, body:not(.phone) #whatsNewModal > div { max-width: 56rem; }
+            /* Pause / results: two columns when there is something to put in both */
+            body:not(.phone) #modalOverlay > div:has(#reportCard:not(.hidden)):has(#modalScoreboardSection:not(.hidden)),
+            body:not(.phone) #modalOverlay > div:has(#reportCard:not(.hidden)):has(#campaignResult:not(.hidden)) {
+                max-width: 56rem; display: grid; grid-template-columns: 1fr 1fr; align-items: start;
+            }
+            body:not(.phone) #modalOverlay > div > :not(#reportCard):not(#campaignResult):not(#modalScoreboardSection) { grid-column: 1 / -1; }
+            body:not(.phone) #modalBadge { justify-self: center; }
+        }
+        /* Title screen side by side: nothing to scroll for on a PC */
+        @media (min-width: 1024px) {
+            body:not(.phone) .title-wrap { max-width: 66rem; display: grid; grid-template-columns: 1fr 1fr; column-gap: 2rem; align-items: center; }
+            body:not(.phone) .title-col { display: flex; flex-direction: column; align-items: center; gap: 1rem; min-width: 0; }
+            body:not(.phone) .title-wrap > :not(.title-col) { grid-column: 1 / -1; }
+        }
+
+        /* ---- Phones ---- */
+        body.phone #upgradeModal, body.phone #leaderboardModal, body.phone #modalOverlay { padding: 6px; }
+        body.phone:not(.phone-land) #upgradeModal, body.phone:not(.phone-land) #leaderboardModal { align-items: flex-end; }
+        body.phone #upgradeModal > div { padding: 14px; max-height: 94dvh; animation: popIn .16s ease-out; }
+        body.phone #btnStartGame { min-height: 52px; }
+        body.phone:not(.phone-land) #btnStartGame { position: sticky; bottom: 4px; z-index: 5; }
+
+        body.phone-land #bottomDock { width: min(40vw, 300px); }
+        body.phone-land #topHud { right: min(40vw, 300px); }
+        body.phone-land #minimapContainer { right: calc(min(40vw, 300px) + 6px); }
+        body.phone-land #fleetContainer { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        body.phone-land #fleetContainer > button { min-width: 0; padding: 4px 6px; gap: 6px; }
+        body.phone-land #upgradeModal > div { max-width: 46rem; gap: 6px; }
+        body.phone-land #upgradeModal p { display: none; }
+        body.phone-land #upgradeList { display: grid; grid-template-columns: 1fr 1fr; align-content: start; min-height: 0; }
+        body.phone-land #btnCloseUpgrades { padding: 8px; }
+        body.phone-land #modalOverlay > div { max-width: 42rem; padding: 12px; gap: 8px; }
+        body.phone-land #modalDesc { display: none; }
+        body.phone-land #defaultButtons { flex-direction: row; }
+        body.phone-land .title-wrap { max-width: 100%; display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem; align-items: center; }
+        body.phone-land .title-col { display: flex; flex-direction: column; align-items: center; gap: .5rem; min-width: 0; }
+        body.phone-land .title-wrap > :not(.title-col) { grid-column: 1 / -1; }
+        body.phone-land #titleScreen h1 { font-size: 2.25rem; }
+        body:not(.phone) #bottomDock > div { max-width: none; }
+        body:not(.phone) #fleetContainer { flex-wrap: wrap; justify-content: center; }
+        body.phone-land #fleetContainer { grid-template-columns: repeat(6, 1fr); }
+        body.phone-land #fleetContainer > button[data-group] { grid-column: span 3; }
+        body.phone-land #fleetContainer > button:not([data-group]) { grid-column: span 2; justify-content: center; }
+        body.phone-land #fleetContainer > button:not([data-group]) > span:first-child { display: none; }
+        /* keep a tappable unit on screen without scrolling */
+        body.phone-land #radioTicker, body.phone-land #trayGrid > [class*="text-amber-400/80"] { display: none; }
+        body.phone-land #fleetContainer > button[data-group] > div > div:first-child { font-size: 11px; white-space: nowrap; }
+        body.phone-land #fleetContainer > button[data-group] > div > div:nth-child(3),
+        body.phone-land #fleetContainer > button[data-group] > span:not([data-need]) { display: none; }
+        body.phone-land #fleetContainer > button[data-group] > span:first-child { display: inline; font-size: 16px; }
+        body.phone-land #fleetTray { padding: 4px 6px; gap: 4px; }
+        /* landscape: unit tabs sit above the open menu so they're never pushed off screen */
+        body.phone-land #fleetContainer { order: -1; }
+        body.phone-land #titleScreen { padding: 8px; }
+        body.phone-land .title-col { gap: 6px; }
+        body.phone-land #btnCampaign, body.phone-land #btnRealLife { padding-top: 6px; padding-bottom: 6px; }
+        body.phone-land .title-col > div:has(.mode-btn) { padding: 6px; }
+        body.phone-land .title-col > div:has(.mode-btn) > div:first-child { display: none; }
+        body.phone-land .mode-btn { padding: 6px; }
+        body.phone-land .mode-btn > div:last-child { display: none; }
+        body.phone-land .title-col > div:has(#btnStartGame) { flex-direction: row; gap: 6px; }
+        body.phone-land #btnStartGame, body.phone-land #btnStartLeaderboard, body.phone-land #btnStartManual { padding: 8px 10px; font-size: 14px; }
+        body.phone-land #btnStartLeaderboard span:last-child, body.phone-land #btnStartManual span:last-child { display: none; }
     </style>
 </head>
 <body class="text-slate-100 relative">
@@ -337,7 +437,8 @@
     <!-- TITLE SCREEN OVERLAY -->
     <div id="titleScreen" class="fixed inset-0 z-40 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-between p-4 sm:p-6 overflow-y-auto">
         <canvas id="titleSnow" class="xmas-only fixed inset-0 w-full h-full pointer-events-none"></canvas>
-        <div class="w-full max-w-xl my-auto flex flex-col items-center text-center gap-4 sm:gap-5">
+        <div class="title-wrap w-full max-w-xl my-auto flex flex-col items-center text-center gap-4 sm:gap-5">
+            <div class="title-col">
             <div class="xmas-only xmas-lights" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
             <!-- Strobe Badge -->
             <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-slate-700 siren-bg text-xs font-display font-bold tracking-widest uppercase text-slate-200">
@@ -376,6 +477,8 @@
             </div>
             <button id="btnHoliday" class="px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-emerald-700/70 text-emerald-200 font-display font-bold text-[11px] uppercase tracking-wider transition active:scale-95">❄️ Holiday Theme: On</button>
 
+            </div>
+            <div class="title-col">
             <!-- Campaign -->
             <button id="btnCampaign" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-violet-700 to-indigo-700 hover:from-violet-600 hover:to-indigo-600 active:scale-[0.98] border border-violet-400/50 shadow-lg shadow-violet-700/30 flex items-center justify-between gap-3 transition">
                 <div class="text-left">
@@ -436,6 +539,8 @@
                     <span>📖</span>
                     <span>MANUAL</span>
                 </button>
+            </div>
+
             </div>
 
             <!-- Compact Field Manual / Legend -->
@@ -743,6 +848,8 @@
                         <div><b class="text-white">Minimap</b> — tap to jump there</div>
                         <div><b class="text-white">Banner → LOCATE</b> — jump to the newest call</div>
                         <div><b class="text-white">RTB</b> — send the selected unit back to base</div>
+                        <div><b class="text-white">Right-click a unit</b> in the dock (PC) — quick orders</div>
+                        <div><b class="text-white">Keys (PC)</b> — 1-4 unit menus, U workshop, H HQ, M mute, Space or P pause, V 2.5D, Esc close</div>
                         <div><b class="text-white">Home</b> — switch a unit between HQ and Station 2</div>
                     </div>
                     <p class="mt-2"><b class="text-white">Reading a call on the map:</b> the colored tag is its priority (P1/P2/P3) and the blue bar is time left (red when it's getting short). An orange fuse under it means a fire is about to spread. The icons are the unit types still needed; faded icons are needed later, after another unit finishes its part.</p>
@@ -6635,6 +6742,7 @@ function attachLongPress(card, u) {
         timer = null;
     };
     card.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return; // right-click has its own handler
         fired = false;
         startX = e.clientX;
         startY = e.clientY;
@@ -6651,7 +6759,10 @@ function attachLongPress(card, u) {
     card.addEventListener('pointermove', e => {
         if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10) cancel();
     });
-    card.addEventListener('contextmenu', e => e.preventDefault());
+    card.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        if (!isPhone()) openPopover(u, card);
+    });
     card.addEventListener('click', () => {
         if (fired) {
             fired = false;
@@ -6663,6 +6774,7 @@ function attachLongPress(card, u) {
             state.selectedUnitId = u.id;
             sound.playUnitChirp(u.type);
         }
+        if (!isPhone()) state.expandedGroup = null; // get out of the way of the map
         updateFleetUI();
         updateSelectedUnitBar();
     });
@@ -6769,6 +6881,7 @@ function updateFleetUI() {
                 <div class="text-[10px] font-bold ${readyCls} leading-tight">${units.length === 0 ? `None • from $${cheapest}` : `${ready}/${units.length} ready`}</div>
                 <div class="flex gap-0.5 mt-0.5 h-1.5">${dots}</div>
             </div>
+            <span class="key-hint">${DOCK_GROUPS.indexOf(g) + 1}</span>
             <span class="text-slate-400 text-[10px] ml-0.5">${open ? '▾' : '▴'}</span>
             <span data-need="${type}" class="${need > 0 ? '' : 'hidden'} absolute -top-1.5 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow" title="Calls needing this unit type with none assigned">${need}</span>`;
         card.onclick = () => {
@@ -6800,7 +6913,8 @@ function updateFleetUI() {
         <div class="text-left">
             <div class="text-[10px] font-display font-bold uppercase leading-none">Upgrades</div>
             <div class="text-[10px] font-bold text-sky-300 leading-tight">Workshop</div>
-        </div>`, openUpgrades, 'border-sky-600/70');
+        </div>
+        <span class="key-hint">U</span>`, openUpgrades, 'border-sky-600/70');
 
     if (!lvl('station2', true)) {
         // Station 2 isn't part of this campaign level
@@ -6942,12 +7056,27 @@ function updateNeedBadges() {
     }
 }
 
+// PC: centre the open unit menu over its dock tab, kept on screen
+function positionFleetTray() {
+    const tray = document.getElementById('fleetTray');
+    tray.style.left = '';
+    if (isPhone() || !state.expandedGroup) return;
+    const tab = document.querySelector(`#fleetContainer [data-group="${state.expandedGroup}"]`);
+    if (!tab || !tray.offsetParent) return;
+    const host = tray.offsetParent.getBoundingClientRect();
+    const t = tab.getBoundingClientRect();
+    const w = tray.offsetWidth;
+    const x = Math.max(10, Math.min(window.innerWidth - w - 10, t.left + t.width / 2 - w / 2));
+    tray.style.left = `${Math.round(x - host.left - tray.offsetParent.clientLeft)}px`;
+}
+
 // Keep the selected-unit bar and the call log clear of the (variable-height) dock
 function layoutOverlays() {
     if (isPhone()) return; // the phone sheet lays itself out
     const dock = document.getElementById('bottomDock');
     if (dock.classList.contains('hidden')) return;
-    const dockH = dock.offsetHeight;
+    positionFleetTray();
+    const dockH = dock.offsetHeight + 10; // the floating dock sits 10px off the bottom
     const bar = document.getElementById('selectedUnitBar');
     bar.style.bottom = `${dockH + 8}px`;
     const panel = document.getElementById('leftPanel');
@@ -7247,7 +7376,7 @@ function startGame() {
     state.paused = false;
     state.pausedByUpgrades = false;
     state.pausedByManual = false;
-    state.expandedGroup = 'FIRE';
+    state.expandedGroup = isPhone() ? 'FIRE' : null;
     document.getElementById('radioTicker').innerHTML = '';
     sheetTab = 'units';
     document.body.dataset.tab = 'units';
@@ -7286,7 +7415,7 @@ function startGame() {
     if (state.mode === 'campaign') {
         state.units.forEach(u => { u.fuel = state.level.fuelStart; u.lowFuelWarned = u.fuel < 25; });
         applyVeteranCrews();
-        state.expandedGroup = groupOf(startFleet[0]);
+        if (isPhone()) state.expandedGroup = groupOf(startFleet[0]);
     }
     state.selectedUnitId = null;
 
@@ -7642,8 +7771,74 @@ document.getElementById('btnCloseManual').addEventListener('click', closeManual)
 document.querySelectorAll('.man-nav').forEach(btn => btn.addEventListener('click', () => {
     document.getElementById(btn.dataset.sec).scrollIntoView({ behavior: 'smooth', block: 'start' });
 }));
+// ---- Keyboard, click-away and backdrop closing ----
+const isShown = id => !document.getElementById(id).classList.contains('hidden');
+const clickId = id => document.getElementById(id).click();
+// Popups, topmost first
+const POPUPS = [
+    ['manualModal', () => closeManual()],
+    ['whatsNewModal', () => document.getElementById('whatsNewModal').classList.add('hidden')],
+    ['leaderboardModal', () => clickId('btnCloseLeaderboard')],
+    ['upgradeModal', () => closeUpgrades()],
+    ['briefingModal', () => clickId('btnBriefingBack')],
+    ['campaignModal', () => closeCampaign()],
+    ['realModal', () => clickId('btnCloseReal')]
+];
+// Click outside a popup to close it
+for (const [id, close] of POPUPS) {
+    let downOnBackdrop = false;
+    const el = document.getElementById(id);
+    el.addEventListener('pointerdown', e => { downOnBackdrop = e.target === el; });
+    el.addEventListener('click', e => { if (downOnBackdrop && e.target === el) close(); });
+}
+
+function closeFleetMenu() {
+    if (!state.expandedGroup) return false;
+    state.expandedGroup = null;
+    updateFleetUI();
+    return true;
+}
+
 document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !document.getElementById('manualModal').classList.contains('hidden')) closeManual();
+    if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.hti-acct-overlay')?.offsetParent) return;
+    const typing = !!e.target.closest('input, textarea');
+    const popup = POPUPS.find(([id]) => isShown(id));
+    if (e.key === 'Escape') {
+        if (popup) popup[1]();
+        else if (isShown('unitPopover')) hidePopover();
+        else if (!state.running) return;
+        else if (state.paused) { if (isShown('modalOverlay')) clickId('btnResume'); }
+        else if (!closeFleetMenu()) {
+            if (state.selectedUnitId !== null) clickId('btnDeselect');
+            else clickId('btnPause');
+        }
+        return;
+    }
+    if (typing || e.repeat || !state.running) return;
+    const k = e.key.toLowerCase();
+    if (k === ' ' || k === 'p') {
+        e.preventDefault(); // or Space also presses whatever button was last clicked
+        document.activeElement?.blur();
+        if (popup) return;
+        if (!state.paused) clickId('btnPause');
+        else if (isShown('modalOverlay')) clickId('btnResume');
+        return;
+    }
+    if (k === 'u' && isShown('upgradeModal')) return closeUpgrades();
+    if (popup || state.paused) return;
+    const group = DOCK_GROUPS.filter(g => groupTypes(g).length).find(g => DOCK_GROUPS.indexOf(g) === Number(k) - 1);
+    if (group) {
+        state.expandedGroup = state.expandedGroup === group.key ? null : group.key;
+        hidePopover();
+        if (isPhone()) setSheetTab('units');
+        updateFleetUI();
+    } else if (k === 'u') openUpgrades();
+    else if (k === 'h') clickId('btnCenterHQ');
+    else if (k === 'm') clickId('btnMute');
+});
+// PC: clicking the map puts the unit menu away (and still does what the click did)
+document.getElementById('gameCanvas').addEventListener('pointerdown', () => {
+    if (!isPhone() && state.running) closeFleetMenu();
 });
 window.addEventListener('resize', () => layoutOverlays());
 
@@ -9012,8 +9207,14 @@ setView25(VIEW25);
 // ============================================================================
 // VERSION & WHAT'S NEW
 // ============================================================================
-const GAME_VERSION = '1.9.2';
+const GAME_VERSION = '1.10';
 const CHANGELOG = [
+    { v: '1.10', title: 'Cleaner Menus', items: [
+        'PC: a compact dock, with unit menus that pop up over their tab and get out of the way once you pick a unit.',
+        'PC: keyboard controls (1-4, U, H, M, Space, Esc), right-click quick orders, and click outside a window to close it.',
+        'Wider workshop, manual, pause and title screens on big monitors.',
+        'Phones: a slimmer side panel in landscape, and popups that fit the screen.'
+    ] },
     { v: '1.9.2', title: "New Year's Update 🎆", items: [
         'Fireworks over the city, party hats on the crews, and a countdown tree through Jan 6.',
         'New Year calls: fireworks fires and burns, champagne corks, party crashers and more.',

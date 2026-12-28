@@ -1,6 +1,6 @@
 METRO DISPATCH: FIRST RESPONDERS — CHANGELOG
 a game by Head Trauma, inc.
-Updated 2026-12-14 — current version: v1.9.1
+Updated 2026-12-14 — current version: v1.10
 
 VERSIONS (shown in the game under "What's New" on the title screen)
      v1.0  First release (the original index.html)
@@ -686,3 +686,13 @@ New files (in /hti/games/dispatch/maps/):
      allows.
 15.3 Manual and What's New updated.
 
+=====================================================================
+16. CLEANER MENUS (v1.10)
+=====================================================================
+- PC: compact dock; unit menus pop up over their tab, start closed, and
+  close when you pick a unit, click the map or press Esc.
+- PC keys: 1-4 unit menus, U workshop, H HQ, M mute, Space/P pause, Esc.
+- Right-click a unit for quick orders. Click outside a window to close it.
+- Wider workshop, manual, pause and title screens on large monitors.
+- Phone landscape: slimmer side panel, unit tabs above the menu, popups
+  that fit the screen.
