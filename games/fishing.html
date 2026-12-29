@@ -916,13 +916,15 @@ function spawnFish(anywhere) {
   const size = clamp((huge ? 3.6 : 1.5) + Math.cbrt(w) * (huge ? .65 : 1.05), 2, 7.5) * 1.12;
   const mesh = fishMesh(sp); mesh.scale.setScalar(size); sea.add(mesh);
   const dir = Math.random() < .5 ? 1 : -1;
-  F.fish.push({ sp, w, size, mesh, x: anywhere ? rand(-16, 16) : -dir * rand(17, 22), y: -d, z: rand(-2.5, .2), dir, v: rand(1.2, 2.8), ph: rand(0, 6), state: 'cruise', cool: rand(1, 3), t: 0 });
+  F.fish.push({ sp, w, size, mesh, x: anywhere ? rand(-16, 16) : -dir * rand(17, 22), y: -d, home: -d, z: rand(-2.5, .2), dir, v: rand(1.2, 2.8), ph: rand(0, 6), state: 'cruise', cool: rand(1, 3), t: 0 });
 }
+/* feet a fish will come up after the lure */
+const FOLLOW_UP = 6;
 function updateFish(f, dt) {
   const lx = F.x, ly = -F.depth, mouth = f.size * .5;
   f.cool -= dt; let spd = f.v;
   if (f.state === 'cruise') {
-    f.x += f.dir * spd * dt; f.y += Math.sin(time * .7 + f.ph) * .2 * dt;
+    f.x += f.dir * spd * dt; f.y += (Math.sin(time * .7 + f.ph) * .2 + (f.home - f.y) * .4) * dt;
     if (Math.abs(f.x) > 15) f.dir = f.x > 0 ? -1 : 1;
     if (!F.biter && !F.hooked && !F.caught && f.cool <= 0 && F.depth > 1.5 && Math.abs(f.y - ly) < 5 && Math.abs(f.x - lx) < 14) {
       f.cool = rand(1.2, 2.6);
@@ -930,11 +932,14 @@ function updateFish(f, dt) {
     }
   } else if (f.state === 'stalk') {
     f.t += dt; f.dir = lx > f.x ? 1 : -1;
-    const tx = lx - f.dir * mouth, ty = ly;
+    /* a fish only rises so far from its own water, so it can't be led up to the surface */
+    const top = Math.min(f.home + FOLLOW_UP, -Math.max(3, f.sp.d[0]));
+    if (ly > top + .25) { f.state = 'cruise'; F.biter = null; f.cool = 5; hint('It won\'t follow that high. Drop back down.', 2.5); }
+    const tx = lx - f.dir * mouth, ty = Math.min(ly, top);
     const dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy);
     spd = clamp(d * .9, .8, 3.6); f.x += dx / (d || 1) * spd * dt; f.y += dy / (d || 1) * spd * dt; f.z = lerp(f.z, 0, dt * 2);
-    if (d < .5 && f.t > 1.2) { f.state = 'bite'; F.bite = L.bite; placeStrike(); show('strike', true); tone(880, .1); tone(1320, .14, 'square', .08, .1); bubble(lx, ly, 6); if (navigator.vibrate) navigator.vibrate(90); }
-    else if (f.t > 9) { f.state = 'cruise'; F.biter = null; f.cool = 5; }
+    if (f.state === 'stalk' && d < .5 && f.t > 1.2) { f.state = 'bite'; F.bite = L.bite; placeStrike(); show('strike', true); tone(880, .1); tone(1320, .14, 'square', .08, .1); bubble(lx, ly, 6); if (navigator.vibrate) navigator.vibrate(90); }
+    else if (f.state === 'stalk' && f.t > 9) { f.state = 'cruise'; F.biter = null; f.cool = 5; }
   } else if (f.state === 'bite') {
     f.x = lx - f.dir * mouth * .9 + Math.sin(time * 30) * .1; f.y = ly + Math.sin(time * 23) * .08; spd = 6;
     F.bite -= dt;
