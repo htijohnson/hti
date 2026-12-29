@@ -98,7 +98,7 @@ button:disabled{opacity:.45;cursor:default}
   <div id="top">
     <div class="pill"><span id="money">$0</span><small id="hold">Storage 0/4</small><div class="rankbar"><i id="hudBar"></i></div><small id="hudNext"></small></div>
     <div class="pill" id="finder" style="text-align:center"></div>
-    <div id="topR"><button class="icon" id="btnHold" aria-label="Fish storage">🐟</button><button class="icon" id="btnMute" aria-label="Sound on or off">🔊</button><button class="icon" id="btnMenu" aria-label="Menu">☰</button></div>
+    <div id="topR"><button class="icon" id="btnLog" aria-label="Grandpa Spud's logbook">📖</button><button class="icon" id="btnHold" aria-label="Fish storage">🐟</button><button class="icon" id="btnMute" aria-label="Sound on or off">🔊</button><button class="icon" id="btnMenu" aria-label="Menu">☰</button></div>
   </div>
 </div>
 <div id="hint" class="hidden"></div>
@@ -131,6 +131,7 @@ button:disabled{opacity:.45;cursor:default}
   <p><b>Lake:</b> drive the boat with the joystick. Tap your boat, then CAST. Bubbles mark hot spots. The deepest hole is northwest of the middle.</p>
   <p><b>Underwater:</b> Push the left stick up to reel and down to drop. When a fish bites, SET THE HOOK. Push up to bring it in, and let go when the line goes red.</p>
   <p><b>Shop:</b> drive back to the ramp to sell fish. Bigger boats hold more. Better poles reach deeper.</p>
+  <p><b>Logbook:</b> tap 📖 to follow Grandpa Spud's campaign. Finish each page for a cash bonus, and watch out for Russet Rick.</p>
   <p><b>New lakes:</b> earn money to rank up, then load your boat at the ramp and tow it somewhere new. New lakes have tougher fish that want new lures.</p>
   <div class="row"><button class="big" data-close>Got it</button></div></div></div>
 
@@ -138,6 +139,8 @@ button:disabled{opacity:.45;cursor:default}
   <div class="row"><button class="big gold" id="keepBtn">Keep it</button><button id="releaseBtn">Release</button></div></div></div>
 
 <div id="holdView" class="screen veil hidden"><div class="card"><h2>Fish storage</h2><div id="holdList" class="sys"></div><div class="row"><button class="big" data-close>Close</button></div></div></div>
+
+<div id="logbook" class="screen veil hidden"><div class="card" style="width:min(92vw,560px)"><h2 id="logTitle"></h2><p id="logStory"></p><div class="box sys" id="logGoals" style="margin-top:8px;text-align:left"></div><p id="logReward"></p><div class="row"><button class="big" data-close>Let's fish</button></div></div></div>
 
 <div id="shop" class="screen veil hidden"><div class="card"><h2>Rogue's Bait Shack</h2><p id="shopMsg"></p>
   <div id="shopRank"><div class="rankbar"><i id="shopBar"></i></div><p id="shopNext"></p></div>
@@ -246,9 +249,56 @@ const SPECIES = [
 const likes = (sp, i) => sp.lures ? (sp.lures[i] ?? .05) : (i < 3 ? sp.bait[i] : .5);
 const slotsFor = (lb) => lb < 8 ? 1 : lb < 25 ? 2 : 3;
 
+/* ================= campaign ================= */
+/* goals: n of a species (any species if no id), or bag = total weight of your best 3 on this page */
+const STORY = [
+  { lake: 0, t: 'Grandpa\'s Logbook', s: 'Under the seat of the janky boat is Grandpa Spud\'s logbook. The first page says: "Learn the water, tater."', goals: [{ n: 3 }], pay: 75 },
+  { lake: 0, t: 'Meet Russet Rick', s: 'A slick potato in a shiny cap laughs at your boat. "Bet your best three can\'t weigh 9 pounds."', goals: [{ bag: 9 }], pay: 200 },
+  { lake: 0, t: 'Old Whiskers', s: 'Grandpa wrote: "Whiskers lives deep, 25 feet and down." You may need a longer pole.', goals: [{ id: 'catfish', n: 1 }], pay: 300 },
+  { lake: 1, t: 'Cold Water', s: 'The next pages are about Black Pine Reservoir. Bring a Jig or Crankbait and prove you can fish it.', goals: [{ id: 'smallmouth', n: 1 }, { id: 'brown', n: 1 }], pay: 800 },
+  { lake: 1, t: 'Rick Follows You', s: 'Russet Rick towed his boat up the mountain. "Sixty pounds in three fish, spud. Go on."', goals: [{ bag: 60 }], pay: 1500 },
+  { lake: 2, t: 'Into the Bayou', s: 'The pages smell like swamp. "Catch what hides in the weeds and what hugs the mud."', goals: [{ id: 'snakehead', n: 1 }, { id: 'bluecat', n: 1 }], pay: 2500 },
+  { lake: 2, t: 'The Last Page', s: 'One drawing fills the page: a long snout full of teeth. "I never landed her. You will."', goals: [{ id: 'gar', n: 1 }], pay: 10000 }
+];
+const newStory = () => ({ ch: 0, got: [], bag: [], seen: false });
+const goalDone = (g, i, st) => g.bag ? bagWeight(st) >= g.bag : (st.got[i] | 0) >= g.n;
+const bagWeight = (st) => +st.bag.reduce((a, w) => a + w, 0).toFixed(1);
+function goalText(g, i, st) {
+  if (g.bag) return 'Best 3 fish weigh ' + g.bag + ' lb · ' + bagWeight(st) + ' lb so far';
+  const sp = g.id && SPECIES.find((x) => x.id === g.id);
+  return 'Catch ' + (sp ? (g.n > 1 ? g.n + ' ' : 'a ') + sp.name : g.n + ' fish') + ' · ' + Math.min(st.got[i] | 0, g.n) + '/' + g.n;
+}
+/* count a landed fish toward the open page; returns a line for the catch card */
+function storyCatch(f) {
+  const st = S.story, c = STORY[st.ch];
+  if (!c || c.lake !== S.lake) return '';
+  c.goals.forEach((g, i) => { if (!g.bag && (!g.id || g.id === f.sp.id)) st.got[i] = (st.got[i] | 0) + 1; });
+  if (c.goals.some((g) => g.bag)) st.bag = [...st.bag, f.w].sort((a, b) => b - a).slice(0, 3);
+  if (!c.goals.every((g, i) => goalDone(g, i, st))) return '📖 ' + c.goals.map((g, i) => goalText(g, i, st)).join(' · ');
+  S.money += c.pay; S.story = Object.assign(newStory(), { ch: st.ch + 1 }); hud();
+  return '📖 PAGE COMPLETE: ' + c.t + '! +$' + c.pay.toLocaleString() + (STORY[S.story.ch] ? ' · Tap 📖 for the next page.' : ' · You finished Grandpa\'s logbook!');
+}
+function drawLog() {
+  const st = S.story, c = STORY[st.ch];
+  st.seen = true; save();
+  if (!c) {
+    $('logTitle').textContent = 'Logbook complete!';
+    $('logStory').textContent = 'You landed the fish Grandpa never could. Russet Rick tips his cap. Rogue is the best angler in the patch.';
+    $('logGoals').textContent = '✅ All ' + STORY.length + ' pages finished'; $('logReward').textContent = ''; return;
+  }
+  const lake = LAKES[c.lake];
+  $('logTitle').textContent = 'Page ' + (st.ch + 1) + ' of ' + STORY.length + ': ' + c.t;
+  $('logStory').textContent = c.s;
+  $('logGoals').replaceChildren(...[
+    '📍 ' + lake.name + (rankOf(S.earned) < lake.rank ? ' · locked until you rank up to ' + RANKS[lake.rank][0] + ' (sell more fish)' : S.lake !== c.lake ? ' · load your boat and tow it there' : ''),
+    ...c.goals.map((g, i) => (goalDone(g, i, st) ? '✅ ' : '⬜ ') + goalText(g, i, st))
+  ].map((t) => Object.assign(document.createElement('div'), { textContent: t })));
+  $('logReward').textContent = 'Reward: $' + c.pay.toLocaleString();
+}
+
 /* ================= save ================= */
 const KEY = 'hti_fishing_rogue';
-const fresh = () => ({ lake: 0, lures: [], money: 0, earned: 0, boat: 0, pole: 0, bait: 0, hold: [], launched: false, best: {}, savedAt: 0 });
+const fresh = () => ({ lake: 0, lures: [], money: 0, earned: 0, boat: 0, pole: 0, bait: 0, hold: [], launched: false, best: {}, story: newStory(), savedAt: 0 });
 let S = fresh();
 function adopt(d) {
   if (!d || typeof d !== 'object') return;
@@ -257,6 +307,8 @@ function adopt(d) {
   S.bait = S.bait < 3 || S.lures.includes(S.bait) ? S.bait | 0 : 0;
   S.lake = clamp(S.lake | 0, 0, LAKES.length - 1); if (rankOf(S.earned) < LAKES[S.lake].rank) S.lake = 0;
   S.hold = (S.hold || []).filter((f) => SPECIES.some((s) => s.id === f.id));
+  const st = Object.assign(newStory(), S.story);
+  S.story = { ch: clamp(st.ch | 0, 0, STORY.length), got: (Array.isArray(st.got) ? st.got : []).map((n) => n | 0), bag: (Array.isArray(st.bag) ? st.bag : []).map(Number).filter((w) => w > 0).slice(0, 3), seen: !!st.seen };
 }
 try { adopt(JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
 let cloudReady = false;
@@ -758,6 +810,8 @@ function startBoat(atRamp) {
   trailer.position.set(-9, 0, RAMP.z + 8); trailer.rotation.y = Math.PI; truck.position.set(-9, 0, RAMP.z + 13); truck.rotation.y = Math.PI;
   truck.children[truck.children.length - 1].visible = false;
   boatRig.getObjectByName('rogue').visible = true; boatRig.rotation.set(0, BT.h, 0);
+  /* first time on the water, open the logbook */
+  if (!S.story.seen) setTimeout(() => { if (mode === 'boat' && !S.story.seen) $('btnLog').click(); }, 900);
   camSnap = true; show('title', false); show('shop', false); show('hud', true); pads('boat'); hud(); castLine.visible = bobber.visible = false;
   hint('Drive with the joystick. Tap your boat to cast.', 6);
 }
@@ -1037,8 +1091,9 @@ function land(f) {
   $('catchName').textContent = f.sp.name + '!';
   const g = $('catchArt').getContext('2d'); g.clearRect(0, 0, 600, 300);
   g.drawImage(art(f.sp).cv, 44, 22, 512, 256);
+  const page = storyCatch(f);
   const fits = used() + slotsFor(f.w) <= BOATS[S.boat].hold;
-  $('catchInfo').textContent = f.w + ' lb · worth $' + value + ' · takes ' + slotsFor(f.w) + ' space' + (slotsFor(f.w) > 1 ? 's' : '') + (F.record ? ' · NEW PERSONAL BEST!' : '') + (fits ? '' : ' · Storage is full. Sell at the ramp or buy a bigger boat.');
+  $('catchInfo').textContent = f.w + ' lb · worth $' + value + ' · takes ' + slotsFor(f.w) + ' space' + (slotsFor(f.w) > 1 ? 's' : '') + (F.record ? ' · NEW PERSONAL BEST!' : '') + (fits ? '' : ' · Storage is full. Sell at the ramp or buy a bigger boat.') + (page ? ' · ' + page : '');
   $('keepBtn').disabled = !fits;
   pads('fish'); paused = true; show('catch', true); save();
 }
@@ -1144,6 +1199,7 @@ $('travelClose').addEventListener('click', () => { show('travel', false); paused
 
 let wasPaused = false;
 const openOver = (id) => { if (['catch', 'shop', 'travel'].some((i) => !$(i).classList.contains('hidden'))) return; paused = true; engine(0); for (const k in keys) keys[k] = false; joyReset(); show(id, true); };
+$('btnLog').addEventListener('click', () => { if (['catch', 'shop', 'travel'].some((i) => !$(i).classList.contains('hidden'))) return; drawLog(); openOver('logbook'); });
 $('btnHold').addEventListener('click', () => { $('holdList').innerHTML = holdHTML() + '<p>' + used() + ' of ' + BOATS[S.boat].hold + ' spaces used</p>'; openOver('holdView'); });
 $('btnMenu').addEventListener('click', () => { show('menuTow', mode === 'boat' || mode === 'drive'); openOver('menu'); });
 $('btnHow').addEventListener('click', () => show('how', true));
