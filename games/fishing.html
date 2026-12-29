@@ -77,7 +77,7 @@ button:disabled{opacity:.45;cursor:default}
 .box .sys{font-size:clamp(11px,2.8vh,13px);color:#cfe0ea;line-height:1.35}
 .box button{width:100%;margin-top:6px;font-size:clamp(12px,3vh,15px);padding:6px}
 .fishline{display:flex;justify-content:space-between;gap:6px}
-.lakes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;text-align:left}
+.lakes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px;text-align:left}
 .lakes .box button{margin-top:8px}
 .lb-row{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:8px;padding:4px 8px;text-align:left}
 .lb-row:nth-child(odd){background:#ffffff10}
@@ -107,7 +107,8 @@ button:disabled{opacity:.45;cursor:default}
     <div class="pad l"><button class="ctl" data-k="left" aria-label="Steer left">◀</button><button class="ctl" data-k="right" aria-label="Steer right">▶</button></div>
     <div class="pad r"><button class="ctl" data-k="rev">REV</button><button class="ctl" data-k="gas" style="background:#1f7a3acc">GAS</button></div>
   </div>
-  <div id="boatPad" class="hidden"><button id="castBtn" class="big gold hidden">🎣 CAST</button><div class="pad r"><button class="hidden gold" id="loadBtn">🛻 Load boat</button><button class="big hidden" id="dockBtn">⚓ Dock &amp; shop</button></div><div class="pad l"><div id="joy" class="stick" aria-label="Boat joystick"><div id="knob" class="knob"></div></div><button id="baitBtn">Bait: Worm</button></div></div>
+  <div id="boatPad" class="hidden"><button id="castBtn" class="big gold hidden">🎣 CAST</button><div class="pad r"><button class="hidden" id="peekBtn">👀 Watch pot</button><button class="hidden gold" id="potBtn"></button><button class="hidden gold" id="loadBtn">🛻 Load boat</button><button class="big hidden" id="dockBtn">⚓ Dock &amp; shop</button></div><div class="pad l"><div id="joy" class="stick" aria-label="Boat joystick"><div id="knob" class="knob"></div></div><button id="baitBtn">Bait: Worm</button></div></div>
+  <div id="potPad" class="hidden"><div class="pad l"><button id="potBack">🚤 Back to boat</button></div><div class="pad r"><button id="potBait">🐟 New bait · $25</button><button class="gold" id="potPull">⬆ Pull pot</button></div></div>
   <div id="fishPad" class="hidden">
     <div class="pad l"><div id="rjoy" class="stick" aria-label="Reel joystick: up to reel, down to drop"><b>▲ REEL</b><span>▼ DROP</span><div id="rknob" class="knob"></div></div></div>
     <div class="pad r"><button id="quitCast">✖ Pull line in</button></div>
@@ -132,6 +133,7 @@ button:disabled{opacity:.45;cursor:default}
   <p><b>Underwater:</b> Push the left stick up to reel and down to drop. When a fish bites, SET THE HOOK. Push up to bring it in, and let go when the line goes red.</p>
   <p><b>Shop:</b> drive back to the ramp to sell fish. Bigger boats hold more. Better poles reach deeper.</p>
   <p><b>Logbook:</b> tap 📖 to follow Grandpa Spud's campaign. Finish each page for a cash bonus, and watch out for Russet Rick.</p>
+  <p><b>Open Ocean:</b> big waves toss small boats. Drop up to 3 crab pots (bait costs $25 each time), go fish, then come back and pull them before the bait runs out and the crabs walk off.</p>
   <p><b>New lakes:</b> earn money to rank up, then load your boat at the ramp and tow it somewhere new. New lakes have tougher fish that want new lures.</p>
   <div class="row"><button class="big" data-close>Got it</button></div></div></div>
 
@@ -141,6 +143,8 @@ button:disabled{opacity:.45;cursor:default}
 <div id="holdView" class="screen veil hidden"><div class="card"><h2>Fish storage</h2><div id="holdList" class="sys"></div><div class="row"><button class="big" data-close>Close</button></div></div></div>
 
 <div id="logbook" class="screen veil hidden"><div class="card" style="width:min(92vw,560px)"><h2 id="logTitle"></h2><p id="logStory"></p><div class="box sys" id="logGoals" style="margin-top:8px;text-align:left"></div><p id="logReward"></p><div class="row"><button class="big" data-close>Let's fish</button></div></div></div>
+
+<div id="haul" class="screen veil hidden"><div class="card" style="width:min(90vw,420px)"><h2 id="haulName"></h2><p id="haulInfo"></p><div class="row"><button class="big" data-close>Back to fishing</button></div></div></div>
 
 <div id="shop" class="screen veil hidden"><div class="card"><h2>Rogue's Bait Shack</h2><p id="shopMsg"></p>
   <div id="shopRank"><div class="rankbar"><i id="shopBar"></i></div><p id="shopNext"></p></div>
@@ -188,11 +192,12 @@ const POLES = [
   { name: 'Fiberglass Rod', line: 35, power: 1.3, cost: 120 },
   { name: 'Graphite Rod', line: 70, power: 1.7, cost: 600 },
   { name: 'Deep Pro', line: 120, power: 2.3, cost: 2200 },
-  { name: 'Abyss Master', line: 200, power: 3.2, cost: 7000 }
+  { name: 'Abyss Master', line: 200, power: 3.2, cost: 7000 },
+  { name: 'Deep Sea Winch', line: 600, power: 4.6, cost: 12000 }
 ];
-const BAITS = ['Worm', 'Spinner', 'Minnow', 'Jig', 'Crankbait', 'Frog', 'Swimbait'];
+const BAITS = ['Worm', 'Spinner', 'Minnow', 'Jig', 'Crankbait', 'Frog', 'Swimbait', 'Squid'];
 /* lures past the first three are bought at the lake that sells them */
-const LURE_COST = { 3: 200, 4: 600, 5: 1500, 6: 3500 };
+const LURE_COST = { 3: 200, 4: 600, 5: 1500, 6: 3500, 7: 2500 };
 const RANKS = [['Spud Rookie', 0], ['Tater Angler', 400], ['Russet Pro', 1500], ['Yukon Master', 8000], ['Golden Rogue', 30000]];
 const rankOf = (earned) => RANKS.reduce((a, r, i) => (earned >= r[1] ? i : a), 0);
 const LAKES = [
@@ -204,7 +209,10 @@ const LAKES = [
     water: ['#4b9fb0', '#23668f', '#123e6b', '#071a36'], land: ['#a9a9a2', '#7f8a72', '#5d7257'], sky: '#b9cfe0', trees: ['#24553f', '#e8f1f4'], sea: ['#236e93', '#030f1f'] },
   { name: 'Gator Bayou', rank: 3, lures: [5, 6], bite: .9, fight: 1.25, blurb: 'Murky monsters. Bring a Frog or Swimbait, and your best pole.',
     rx: 132, k: (a) => .95 + .1 * Math.sin(4 * (a - Math.PI / 2)) + .08 * Math.sin(9 * (a - Math.PI / 2)), depth: 60, hole: 110, hx: -50, hz: -10,
-    water: ['#8a9a4a', '#54702f', '#33501f', '#1a2c10'], land: ['#6e5a36', '#4f6b2a', '#3f5a24'], sky: '#e8c99a', trees: ['#55702c', '#6f8a34'], sea: ['#5f7a35', '#0d1606'] }
+    water: ['#8a9a4a', '#54702f', '#33501f', '#1a2c10'], land: ['#6e5a36', '#4f6b2a', '#3f5a24'], sky: '#e8c99a', trees: ['#55702c', '#6f8a34'], sea: ['#5f7a35', '#0d1606'] },
+  { name: 'Open Ocean', rank: 3, lures: [7], bite: 1, fight: 1.2, ocean: true, blurb: 'Big waves, crab pots and deep sea fish. Small boats get tossed!',
+    rx: 170, k: () => 1, depth: 600, hole: 0, hx: 0, hz: 0,
+    water: ['#3f9fc0', '#1c6f9e', '#0f4a7a', '#072a52'], land: ['#e3cf98', '#9bbd5e', '#6fa84c'], sky: '#a9d6f5', trees: ['#2f7a3c', '#3b9048'], sea: ['#1f6f9c', '#010812'] }
 ];
 /* body: [top half-height, bottom half-height] at snout→tail stations, as a fraction of length */
 const STA = [0, .08, .2, .38, .56, .72, .82];
@@ -243,7 +251,18 @@ const SPECIES = [
   { id:'snakehead', lake:2, name:'Snakehead', d:[3,40], w:[4,20], base:240, lb:22, str:2.8, lures:{5:1,6:.3}, p:'long', back:'#2e2616', side:'#8d7a48', belly:'#ddd2a8', fin:'#5a4a2a', speck:['#17110a',46,9,20], mouth:1.7 },
   { id:'bluecat', lake:2, name:'Blue Catfish', d:[20,120], w:[15,110], base:400, lb:9, str:3.4, lures:{5:.3,6:1}, p:'cat', back:'#263a52', side:'#6d87a3', belly:'#e6e9ea', fin:'#3f556e', whisk:1, smooth:1, big:1 },
   { id:'gar', lake:2, name:'Alligator Gar', d:[8,130], w:[30,220], base:700, lb:8, str:4.2, lures:{6:1,5:.3}, p:'gar', back:'#33361f', side:'#7b7c4c', belly:'#d9d3ae', fin:'#8a743c', speck:['#171708',90,3,8], rear:1, big:1, eye:'#d8b040' },
-  { id:'arapaima', lake:2, name:'Arapaima', d:[60,170], w:[80,300], base:3000, lb:14, str:4.6, lures:{6:1,5:.4}, p:'long', back:'#1f332f', side:'#5f7a70', belly:'#c9c4b0', fin:'#a8342a', redtail:1, rear:1, big:1, rare:.3 }
+  { id:'arapaima', lake:2, name:'Arapaima', d:[60,170], w:[80,300], base:3000, lb:14, str:4.6, lures:{6:1,5:.4}, p:'long', back:'#1f332f', side:'#5f7a70', belly:'#c9c4b0', fin:'#a8342a', redtail:1, rear:1, big:1, rare:.3 },
+  /* Open Ocean */
+  { id:'mackerel', lake:3, name:'Pacific Mackerel', d:[2,90], w:[1,6], base:60, lb:14, str:1.3, lures:{1:1,2:.8,7:.7}, p:'trout', back:'#12506b', side:'#a9cbd2', belly:'#eef3f2', fin:'#56707a', bars:['#08222e',15,.75] },
+  { id:'mahi', lake:3, name:'Mahi-Mahi', d:[2,80], w:[10,60], base:250, lb:12, str:3, lures:{7:1,4:.4}, p:'bass', back:'#0f7f6a', side:'#c9d62a', belly:'#f7e56a', fin:'#1668a8', speck:['#0d5f86',90,3,6] },
+  { id:'tuna', lake:3, name:'Yellowfin Tuna', d:[20,220], w:[40,250], base:900, lb:11, str:4.6, lures:{7:1,6:.4}, p:'bass', back:'#0d1f3c', side:'#8ea4b8', belly:'#e8ecef', fin:'#e8b800', line:'#d9b21c', big:1, smooth:1 },
+  { id:'rockfish', lake:3, name:'Black Rockfish', d:[40,260], w:[2,12], base:110, lb:14, str:1.6, lures:{7:1,2:.6}, p:'bass', back:'#181c22', side:'#454c56', belly:'#9aa0a6', fin:'#22272d', speck:['#0a0c10',180,3,8], mouth:1.4 },
+  { id:'lingcod', lake:3, name:'Lingcod', d:[80,330], w:[6,70], base:250, lb:13, str:3, lures:{7:1,6:.5}, p:'long', back:'#33412c', side:'#6e7a52', belly:'#c9c8a4', fin:'#4c5a38', speck:['#b9782f',110,4,10], mouth:1.8 },
+  { id:'bluefin', lake:3, name:'Blue Shark', d:[30,320], w:[60,280], base:800, lb:9, str:5, lures:{7:1,6:.5}, p:'long', back:'#173a72', side:'#4f7fb5', belly:'#eef1f3', fin:'#24508a', hetero:1, smooth:1, big:1, mouth:1.6, eye:'#222222' },
+  { id:'swordfish', lake:3, name:'Swordfish', d:[150,480], w:[80,450], base:2200, lb:10, str:5.4, lures:{7:1}, p:'long', back:'#241f33', side:'#6a6478', belly:'#d8d5da', fin:'#2e2840', smooth:1, big:1, bill:1 },
+  { id:'sablefish', lake:3, name:'Sablefish', d:[260,600], w:[5,40], base:350, lb:15, str:2.4, lures:{7:1,2:.4}, p:'trout', back:'#0f1418', side:'#323c42', belly:'#7d868a', fin:'#14191d' },
+  { id:'angler', lake:3, name:'Deep Sea Anglerfish', d:[320,600], w:[8,60], base:1600, lb:20, str:2.8, lures:{7:1}, p:'pan', back:'#140c10', side:'#3a242a', belly:'#5a3a3c', fin:'#22141a', mouth:2.6, eye:'#7fe8ff', speck:['#000000',90,3,9] },
+  { id:'oarfish', lake:3, name:'Giant Oarfish', d:[280,600], w:[80,400], base:6000, lb:12, str:4.4, lures:{7:1}, p:'long', back:'#7d93a8', side:'#d5dee6', belly:'#f2f4f6', fin:'#d8362c', redtail:1, smooth:1, big:1, rare:.25 }
 ];
 /* how much a fish likes lure i */
 const likes = (sp, i) => sp.lures ? (sp.lures[i] ?? .05) : (i < 3 ? sp.bait[i] : .5);
@@ -298,7 +317,7 @@ function drawLog() {
 
 /* ================= save ================= */
 const KEY = 'hti_fishing_rogue';
-const fresh = () => ({ lake: 0, lures: [], money: 0, earned: 0, boat: 0, pole: 0, bait: 0, hold: [], launched: false, best: {}, story: newStory(), savedAt: 0 });
+const fresh = () => ({ lake: 0, lures: [], money: 0, earned: 0, boat: 0, pole: 0, bait: 0, hold: [], launched: false, best: {}, story: newStory(), pots: [], savedAt: 0 });
 let S = fresh();
 function adopt(d) {
   if (!d || typeof d !== 'object') return;
@@ -306,7 +325,9 @@ function adopt(d) {
   S.boat = clamp(S.boat | 0, 0, BOATS.length - 1); S.pole = clamp(S.pole | 0, 0, POLES.length - 1); S.lures = (S.lures || []).filter((i) => LURE_COST[i]);
   S.bait = S.bait < 3 || S.lures.includes(S.bait) ? S.bait | 0 : 0;
   S.lake = clamp(S.lake | 0, 0, LAKES.length - 1); if (rankOf(S.earned) < LAKES[S.lake].rank) S.lake = 0;
-  S.hold = (S.hold || []).filter((f) => SPECIES.some((s) => s.id === f.id));
+  S.hold = (S.hold || []).filter((f) => f.id === 'crab' || SPECIES.some((s) => s.id === f.id));
+  S.pots = (Array.isArray(S.pots) ? S.pots : []).filter((q) => q && Number.isFinite(q.x) && Number.isFinite(q.z)).slice(0, 3)
+    .map((q) => ({ x: q.x, z: q.z, t: +q.t || 0, next: +q.next || 0, crabs: (Array.isArray(q.crabs) ? q.crabs : []).map(Number).filter((w) => w > 0).slice(0, 8) }));
   const st = Object.assign(newStory(), S.story);
   S.story = { ch: clamp(st.ch | 0, 0, STORY.length), got: (Array.isArray(st.got) ? st.got : []).map((n) => n | 0), bag: (Array.isArray(st.bag) ? st.bag : []).map(Number).filter((w) => w > 0).slice(0, 3), seen: !!st.seen };
 }
@@ -509,12 +530,13 @@ const qAt = (x, z) => { const a = Math.atan2(z / RZ, x / RX); return Math.hypot(
 const lakePt = (a, q) => [Math.cos(a) * RX * shoreK(a) * q, Math.sin(a) * RZ * shoreK(a) * q];
 function depthAt(x, z) {
   const q = qAt(x, z); if (q >= 1) return 0;
+  if (L.ocean) return 8 + 592 * Math.pow(clamp((RAMP.z - 12 - z) / 150, 0, 1), 1.25);
   const hole = L.hole * Math.exp(-(((x - L.hx) / 30) ** 2 + ((z - L.hz) / 22) ** 2)) * clamp((1 - q) * 3, 0, 1);
   return clamp(3 + Math.pow(1 - q, 1.35) * L.depth + hole, 3, 200);
 }
 function ringMesh(qs, colorAt, yAt) {
   const SEG = 120, pos = [], col = [], c = new THREE.Color();
-  const v = (i, j) => { const a = i / SEG * Math.PI * 2, [x, z] = lakePt(a, qs[j]); c.set(colorAt(x, z, qs[j])); c.multiplyScalar(.95 + .09 * (Math.abs(Math.sin(i * 12.9 + j * 78.2) * 43758) % 1)); pos.push(x, yAt(qs[j]), z); col.push(c.r, c.g, c.b); };
+  const v = (i, j) => { const a = i / SEG * Math.PI * 2, [x, z] = lakePt(a, qs[j]); c.set(colorAt(x, z, qs[j])); c.multiplyScalar(.95 + .09 * (Math.abs(Math.sin(i * 12.9 + j * 78.2) * 43758) % 1)); pos.push(x, yAt(qs[j], x, z), z); col.push(c.r, c.g, c.b); };
   for (let j = 0; j < qs.length - 1; j++) for (let i = 0; i < SEG; i++) { v(i, j); v(i + 1, j); v(i + 1, j + 1); v(i, j); v(i + 1, j + 1); v(i, j + 1); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
@@ -527,8 +549,10 @@ function lakeRings() {
     if (d < 25) return mix.set(c[0]).lerp(mix2.set(c[1]), d / 25);
     if (d < 90) return mix.set(c[1]).lerp(mix2.set(c[2]), (d - 25) / 65);
     return mix.set(c[2]).lerp(mix2.set(c[3]), clamp((d - 90) / 100, 0, 1));
-  }, () => 0);
-  ringMesh([1, 1.035, 1.1, 1.3, 1.6, 2, 2.5, 3.2, 4.5], (x, z, q) => q < 1.04 ? L.land[0] : q < 1.11 ? L.land[1] : L.land[2], (q) => q <= 1.001 ? 0 : .12);
+  }, () => (L.ocean ? -4 : 0));
+  /* on the ocean only the south side is land */
+  const wet = (z) => L.ocean && z <= 66;
+  ringMesh([1, 1.035, 1.1, 1.3, 1.6, 2, 2.5, 3.2, 4.5], (x, z, q) => wet(z) ? L.water[3] : q < 1.04 ? L.land[0] : q < 1.11 ? L.land[1] : L.land[2], (q, x, z) => wet(z) ? -4 : q <= 1.001 ? (L.ocean ? -.3 : 0) : .12);
 }
 const RAMP = { x: 0, z: lakePt(Math.PI / 2, 1)[1] };   // the same spot on every lake
 const HOME = { x: 46, z: 168 };
@@ -558,7 +582,7 @@ function plantTrees() {
   let n = 0, seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 4000 && n < N; i++) {
     const [x, z] = lakePt(rnd() * Math.PI * 2, 1.09 + rnd() * rnd() * 1.5);
-    if (roadDist(x, z) < 11 || Math.hypot(x - HOME.x, z - HOME.z) < 30 || Math.hypot(x - 12, z - RAMP.z) < 16) continue;
+    if ((L.ocean && z < 74) || roadDist(x, z) < 11 || Math.hypot(x - HOME.x, z - HOME.z) < 30 || Math.hypot(x - 12, z - RAMP.z) < 16) continue;
     const k = .7 + rnd() * .8; s.set(k, k, k);
     m.compose(v.set(x, k, z), qn, s); trunk.setMatrixAt(n, m); m.compose(v.set(x, 4 * k, z), qn, s); c1.setMatrixAt(n, m); m.compose(v.set(x, 6.2 * k, z), qn, s); c2.setMatrixAt(n, m); n++;
   }
@@ -577,12 +601,39 @@ for (let i = 0; i < 9; i++) {
   for (let k = 0; k < 9; k++) ball(g, rand(-2.4, 2.4), 0, rand(-2.4, 2.4), .2, .1, .2, '#e9fbff', 0);
   world.add(g); spots.push({ g });
 }
+/* ---------- ocean swell ---------- */
+const swellAmp = (z) => (L.ocean ? clamp((RAMP.z - 10 - z) / 50, 0, 1) * 1.25 : 0);
+/* long rolling swells running in toward shore, with a smaller cross chop */
+const swell = (x, z) => swellAmp(z) * (1.25 * Math.sin(z * .36 + x * .08 + time * 2) + .45 * Math.sin((x + z) * .24 + time * 1.6) + .25 * Math.sin((x - z * .4) * .5 + time * 2.9));
+const chopGeo = new THREE.PlaneGeometry(140, 140, 112, 112).rotateX(-Math.PI / 2);
+/* flat-shaded, so the crests and troughs catch the light */
+chopGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(chopGeo.attributes.position.count * 3), 3));
+const chop = new THREE.Mesh(chopGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+chop.frustumCulled = false; chop.visible = false; world.add(chop);
+const deep = new THREE.Color(), pale = new THREE.Color(), tint = new THREE.Color();
+function updateChop() {
+  if (!L.ocean) return;
+  const cx = mode === 'boat' ? BT.x : mode === 'drive' ? T.x : 0, cz = mode === 'boat' ? BT.z : mode === 'drive' ? T.z : RAMP.z - 30;
+  chop.position.set(Math.round(cx / 2.5) * 2.5, 0, Math.min(Math.round(cz / 2.5) * 2.5, RAMP.z - 71));
+  const p = chopGeo.attributes.position, c = chopGeo.attributes.color;
+  deep.set(L.water[1]); pale.set('#eaf8ff');
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) + chop.position.x, z = p.getZ(i) + chop.position.z, h = swell(x, z), foam = clamp((h - 1.45) * 2.2, 0, .9);
+    p.setY(i, h - .05); tint.copy(deep).multiplyScalar(clamp(1 + h * .3, .5, 1.6)).lerp(pale, foam); c.setXYZ(i, tint.r, tint.g, tint.b);
+  }
+  p.needsUpdate = true; c.needsUpdate = true;
+  for (const m of sparkles) m.position.y = swell(m.position.x, m.position.z) + .05;
+  for (const q of spots) q.g.position.y = swell(q.g.position.x, q.g.position.z) + .1;
+}
 function buildLake(i) {
   world.remove(lakeGroup); lakeGroup.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh && o.geometry !== BOX) o.geometry.dispose(); });
   lakeGroup = new THREE.Group(); world.add(lakeGroup);
   L = LAKES[i]; RX = L.rx; shoreK = L.k;
   world.background.set(L.sky); world.fog.color.set(L.sky);
   lakeRings(); plantTrees();
+  chop.visible = !!L.ocean;
+  for (const m of sparkles) m.position.y = .05;
+  spots.forEach((q) => { q.g.position.y = .1; });
   if (i === 2) {   // lily pads and drowned stumps
     let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let n = 0; n < 130; n++) { const [x, z] = lakePt(rnd() * 6.283, .78 + rnd() * .19); if (Math.hypot(x, z - RAMP.z) < 24) continue;
@@ -598,7 +649,7 @@ const trailer = trailerModel(); world.add(trailer);
 const arrow = new THREE.Group();
 { const a = new THREE.Mesh(new THREE.ConeGeometry(.8, 2, 4), new THREE.MeshBasicMaterial({ color: '#ffd23f' })); a.rotation.x = Math.PI / 2; arrow.add(a); box(arrow, 0, 0, -1.6, .5, .5, 1.4, '#ffd23f'); }
 world.add(arrow);
-const boatRig = new THREE.Group(); world.add(boatRig);
+const boatRig = new THREE.Group(); world.add(boatRig); boatRig.rotation.order = 'YXZ';
 let boatMesh = null;
 function applyBoat() {
   if (boatMesh) boatRig.remove(boatMesh);
@@ -689,6 +740,7 @@ function fishMesh(sp) {
     if (s < 0) { const n = geo.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); }
     group.add(new THREE.Mesh(geo, m)); sides.push({ geo, base });
   }
+  if (sp.bill) { const b = new THREE.Mesh(new THREE.ConeGeometry(.02, .36, 5), mat('#4a4458')); b.rotation.z = -Math.PI / 2; b.position.set(.62, .008, 0); group.add(b); }
   group.userData.swim = (phase, amp) => {
     for (const { geo, base } of sides) {
       const p = geo.attributes.position;
@@ -745,6 +797,7 @@ function buildLure() {
   else if (S.bait === 3) { ball(lure, 0, .05, 0, .16, .15, .14, '#e3261b'); ball(lure, .09, .08, .11, .04, .04, .03, '#fff', 0); for (let i = -3; i <= 3; i++) box(lure, i * .05, -.3, 0, .03, .42, .03, i % 2 ? '#ffd23f' : '#2d2d2d', 0, i * .14); hook(0, -.5); }
   else if (S.bait === 4) { const f = ball(lure, 0, -.1, 0, .42, .22, .14, '#ff7b1f'); f.name = 'blade'; ball(lure, .24, -.04, .13, .06, .06, .03, '#111', 0); box(lure, .48, -.28, 0, .1, .3, .2, '#cfeaf2', 0, .7); hook(-.3, -.35); hook(.08, -.4); }
   else if (S.bait === 5) { ball(lure, 0, -.1, 0, .32, .2, .2, '#5da832'); ball(lure, .2, .08, .1, .09, .09, .09, '#f5e14a', 0); ball(lure, .2, .08, -.1, .09, .09, .09, '#f5e14a', 0); for (const z of [-.12, .12]) { box(lure, -.38, -.2, z, .36, .08, .08, '#3f7a22', 0, .5); box(lure, -.58, -.34, z, .24, .07, .07, '#3f7a22', 0, -.4); } hook(.05, -.4); }
+  else if (S.bait === 7) { ball(lure, 0, .08, 0, .14, .28, .14, '#ff8fb0'); ball(lure, .08, -.12, .11, .05, .05, .03, '#111', 0); for (let i = -2; i <= 2; i++) box(lure, i * .07, -.38, 0, .035, .38, .035, i % 2 ? '#ff5f8f' : '#ffd0de', 0, i * .2); hook(0, -.55); }
   else { for (let i = 0; i < 4; i++) ball(lure, .4 - i * .28, -.1, 0, .2 - i * .03, .2 - i * .035, .11, i % 2 ? '#3f7fa8' : '#e8eef0'); ball(lure, .48, -.05, .1, .05, .05, .03, '#111', 0); box(lure, -.64, -.1, 0, .2, .3, .04, '#3f7fa8'); hook(.2, -.42); hook(-.25, -.4); }
 }
 const fline = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 12 }, () => new THREE.Vector3())), new THREE.LineBasicMaterial({ color: '#f4fbff', transparent: true, opacity: .8 }));
@@ -793,7 +846,7 @@ function rankProgress() {
   $('hudNext').textContent = next ? '$' + (next[1] - S.earned).toLocaleString() + ' to ' + next[0] : 'Top rank!';
   $('shopNext').textContent = next ? RANKS[i][0] + ' → ' + next[0] + ': $' + S.earned.toLocaleString() + ' of $' + next[1].toLocaleString() + ' in sales' : RANKS[i][0] + ' · Top rank!';
 }
-function pads(m) { joyReset(); show('drivePad', m === 'drive'); show('boatPad', m === 'boat'); show('fishPad', m === 'fish'); for (const k in keys) keys[k] = false; document.querySelectorAll('.held').forEach((b) => b.classList.remove('held')); }
+function pads(m) { joyReset(); show('drivePad', m === 'drive'); show('boatPad', m === 'boat'); show('fishPad', m === 'fish'); show('potPad', m === 'pot'); for (const k in keys) keys[k] = false; document.querySelectorAll('.held').forEach((b) => b.classList.remove('held')); }
 
 function startDrive() {
   mode = 'drive'; lines = 360; resize();
@@ -879,6 +932,25 @@ function updateLaunch(dt) {
 /* ---------- boat ---------- */
 const nearRamp = () => Math.hypot(BT.x, BT.z - (RAMP.z - 6)) < 17;
 const reachable = () => Math.min(POLES[S.pole].line, depthAt(BT.x, BT.z));
+/* how much the sea pushes each boat around: the janky one gets it worst */
+const TOSS = [1, .7, .35, .12];
+const wave = { next: 5, air: 0, spin: 0 };
+function rideSwell(dt) {
+  const t = TOSS[S.boat], a = swellAmp(BT.z) / 1.25;
+  const sx = (swell(BT.x + 1.5, BT.z) - swell(BT.x - 1.5, BT.z)) / 3, sz = (swell(BT.x, BT.z + 1.5) - swell(BT.x, BT.z - 1.5)) / 3;
+  const nx = BT.x - sx * t * 5 * dt, nz = BT.z - sz * t * 5 * dt;
+  if (qAt(nx, nz) < .955) { BT.x = nx; BT.z = nz; }
+  if (!BT.cast) BT.h += Math.sin(time * 1.3 + BT.x * .1) * t * a * .7 * dt;
+  if (a > .6 && !BT.cast && t > .2 && (wave.next -= dt) <= 0) {
+    wave.next = rand(5, 10) / t; wave.air = 1; wave.spin = (Math.random() < .5 ? -1 : 1) * rand(1.5, 3.5) * t; BT.v *= 1 - t * .8;
+    splashSound(); for (let i = 0; i < 14; i++) wake(BT.x + rand(-3, 3), BT.z + rand(-3, 3));
+    if (t > .5) hint('A big wave throws your little boat!', 2);
+  }
+  wave.air = Math.max(0, wave.air - dt * .8); BT.h += wave.spin * wave.air * dt;
+  const fwd = sx * Math.sin(BT.h) + sz * Math.cos(BT.h), side = sx * Math.cos(BT.h) - sz * Math.sin(BT.h);
+  boatRig.position.set(BT.x, swell(BT.x, BT.z) + .25 + Math.sin(wave.air * Math.PI) * 4 * t, BT.z);
+  boatRig.rotation.set(-fwd * (.5 + t), BT.h, side * (.5 + t) + Math.sin(wave.air * 11) * .6 * t * wave.air);
+}
 function updateBoat(dt) {
   const B = BOATS[S.boat];
   let want = 0, jx = joy.x, jy = joy.y;
@@ -895,14 +967,16 @@ function updateBoat(dt) {
   BT.v = lerp(BT.v, want, 1 - Math.exp(-2.5 * dt));
   const nx = BT.x + Math.sin(BT.h) * BT.v * dt, nz = BT.z + Math.cos(BT.h) * BT.v * dt;
   if (qAt(nx, nz) < .955) { BT.x = nx; BT.z = nz; } else BT.v = 0;
-  boatRig.position.set(BT.x, .15 + Math.sin(time * 2.2) * .06, BT.z); boatRig.rotation.set(0, BT.h, Math.sin(time * 1.7) * .025);
+  if (L.ocean) rideSwell(dt);
+  else { boatRig.position.set(BT.x, .15 + Math.sin(time * 2.2) * .06, BT.z); boatRig.rotation.set(0, BT.h, Math.sin(time * 1.7) * .025); }
   if (BT.v > 3 && Math.random() < dt * 25) wake(BT.x - Math.sin(BT.h) * 4, BT.z - Math.cos(BT.h) * 4);
   engine(BT.v > .5 ? BT.v / 22 : 0);
   for (const s of spots) { s.t -= dt; if (s.t < 0) placeSpot(s); s.g.children.forEach((b, i) => { const k = (time * .8 + i * .37) % 1; b.scale.setScalar(.12 + k * .25); b.position.y = k * .25; }); }
   vp.set(BT.x, 38, BT.z + .01); va.set(BT.x, 0, BT.z); moveCam(dt, vp, va, NORTH, 6);
   const d = depthAt(BT.x, BT.z), max = POLES[S.pole].line;
   const hot = spots.some((s) => Math.hypot(s.x - BT.x, s.z - BT.z) < 6);
-  $('finder').innerHTML = 'Depth ' + Math.round(d) + ' ft<small>Your line: ' + max + ' ft' + (hot ? ' · 🫧 HOT SPOT' : '') + '</small>';
+  $('finder').innerHTML = 'Depth ' + Math.round(d) + ' ft<small>Your line: ' + max + ' ft' + (hot ? ' · 🫧 HOT SPOT' : '') + (S.pots.length ? ' · 🦀 ' + S.pots.map(potStatus).join(' / ') : '') + '</small>';
+  potButtons();
   show('dockBtn', nearRamp() && !BT.cast); show('loadBtn', nearRamp() && !BT.cast);
   show('castBtn', BT.ready && !BT.cast && BT.v < 2);
   if (BT.ready) { const p = va.set(BT.x, 3, BT.z).project(camera); $('castBtn').style.left = clamp((p.x + 1) / 2 * innerWidth, 70, innerWidth - 70) + 'px'; $('castBtn').style.top = ((1 - p.y) / 2 * innerHeight - 44) + 'px'; }
@@ -920,7 +994,7 @@ const wakes = [];
 function wake(x, z) {
   let w = wakes.find((q) => q.t <= 0);
   if (!w) { if (wakes.length > 80) return; w = { m: box(world, 0, 0, 0, 1, .03, 1, '#dff6ff') }; wakes.push(w); }
-  w.t = 1; w.m.position.set(x + rand(-.8, .8), .08, z + rand(-.8, .8)); w.m.rotation.y = rand(0, 3); w.m.visible = true;
+  w.t = 1; w.m.position.set(x + rand(-.8, .8), swell(x, z) + .08, z + rand(-.8, .8)); w.m.rotation.y = rand(0, 3); w.m.visible = true;
 }
 function updateWakes(dt) { for (const w of wakes) { if (w.t <= 0) continue; w.t -= dt * 1.2; w.m.scale.set(.9 * w.t, .03, .9 * w.t); if (w.t <= 0) w.m.visible = false; } }
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ground = new THREE.Plane(UP, 0), hit = V();
@@ -941,9 +1015,122 @@ $('castBtn').addEventListener('click', () => {
 });
 $('baitBtn').addEventListener('click', () => { const own = [0, 1, 2, ...S.lures].sort((a, b) => a - b); S.bait = own[(own.indexOf(S.bait) + 1) % own.length]; hud(); save(); tone(520, .08); });
 
+/* ---------- crab pots ---------- */
+const POT_MAX = 3, BAIT_COST = 25, BAIT_SECS = 150, LINGER = 20, LEAVE = 10, CRAB_MAX = 8;
+function tickPot(q, dt) {
+  const before = q.t; q.t += dt; q.next -= dt;
+  if (q.t < BAIT_SECS) { if (q.next <= 0) { if (q.crabs.length < CRAB_MAX) q.crabs.push(+lerp(1.4, 3.6, Math.pow(Math.random(), 1.6)).toFixed(1)); q.next = rand(8, 16); } }
+  else if (before < BAIT_SECS) { q.next = LINGER; if (mode !== 'title') hint('A crab pot is out of bait! Pull it before they leave.', 3); }
+  else if (q.next <= 0 && q.crabs.length) { q.crabs.pop(); q.next = LEAVE; }
+}
+const clock = (n) => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
+const potStatus = (q) => q.crabs.length + (q.t < BAIT_SECS ? ' (' + clock(BAIT_SECS - q.t) + ')' : ' (no bait!)');
+let potSave = 0;
+function updatePots(dt) {
+  for (const q of S.pots) tickPot(q, dt);
+  if (S.pots.length && (potSave += dt) > 15) { potSave = 0; save(); }
+}
+const marks = Array.from({ length: POT_MAX }, () => {
+  const g = new THREE.Group(); ball(g, 0, .4, 0, .9, .9, .9, '#ff7b1f'); cyl(g, 0, 1.8, 0, .1, .1, 2.4, '#e8e6de', 5);
+  const ok = box(g, .7, 2.7, 0, 1.3, .8, .12, '#2fae55'), out = box(g, .7, 2.7, 0, 1.3, .8, .12, '#e3261b'); g.visible = false; world.add(g); return { g, ok, out };
+});
+function updateMarks() {
+  marks.forEach((m, i) => {
+    const q = S.pots[i]; m.g.visible = !!q && !!L.ocean && mode !== 'title'; if (!q) return;
+    m.g.position.set(q.x, swell(q.x, q.z), q.z); m.g.rotation.z = Math.sin(time * 2 + i) * .2;
+    m.ok.visible = q.t < BAIT_SECS; m.out.visible = !m.ok.visible;
+  });
+}
+const nearPot = () => S.pots.find((q) => Math.hypot(q.x - BT.x, q.z - BT.z) < 8);
+function potButtons() {
+  const q = L.ocean && !BT.cast ? nearPot() : null, drop = !!L.ocean && !BT.cast && !q && !nearRamp() && S.pots.length < POT_MAX;
+  show('potBtn', !!q || drop); show('peekBtn', !!q);
+  $('potBtn').textContent = q ? '⬆ Pull pot' : '🦀 Drop pot · $' + BAIT_COST; $('potBtn').disabled = drop && S.money < BAIT_COST;
+}
+
+/* underwater view of a pot */
+const cage = new THREE.Group(); cage.visible = false; sea.add(cage);
+for (const y of [0, 2]) { for (const z of [-1.6, 1.6]) box(cage, 0, y, z, 4.6, .14, .14, '#b9a26a'); for (const x of [-2.3, 2.3]) box(cage, x, y, 0, .14, .14, 3.3, '#b9a26a'); }
+for (const x of [-2.3, -1.15, 0, 1.15, 2.3]) for (const z of [-1.6, 1.6]) box(cage, x, 1, z, .07, 2, .07, '#8f7c4c');
+box(cage, 0, 1.6, 0, .5, .7, .5, '#c7d3d8'); cyl(cage, 0, 2.6, 0, .05, .05, 1.2, '#e8e6de', 4);
+const rope = box(sea, 0, 0, 0, .08, 1, .08, '#e8e6de'); rope.visible = false;
+function crabMesh(scale) {
+  const g = new THREE.Group(); ball(g, 0, .35, 0, .55, .25, .4, '#c4532a');
+  for (const x of [-1, 1]) {
+    ball(g, x * .55, .4, .35, .22, .16, .18, '#d8642f'); ball(g, x * .18, .6, .3, .07, .09, .07, '#111', 0);
+    for (let i = 0; i < 3; i++) box(g, x * .62, .22, -.25 + i * .2, .42, .08, .09, '#a8421f', 0, -x * .45).name = 'leg';
+  }
+  g.scale.setScalar(scale); return g;
+}
+const PV = { q: null, phase: 'rest', t: 0, depth: 0, crabs: [] };
+const slot = (i) => [-1.6 + (i % 4) * 1.07, i < 4 ? .55 : -.6];
+const outside = () => [(Math.random() < .5 ? -1 : 1) * rand(7, 11), rand(-4, 2)];
+function addCrab(i, inside) {
+  const m = crabMesh(.62 + PV.q.crabs[i] * .08); sea.add(m);
+  PV.crabs.push({ m, from: outside(), to: slot(i), k: inside ? 1 : 0, leaving: false, ph: rand(0, 6) });
+}
+function clearPotView() { for (const c of PV.crabs) sea.remove(c.m); PV.crabs = []; cage.visible = rope.visible = false; lure.visible = fline.visible = keel.visible = true; PV.q = null; }
+function openPot(q, phase) {
+  PV.q = q; PV.phase = phase; PV.t = 0; PV.depth = depthAt(q.x, q.z); mode = 'pot'; lines = 480; resize(); engine(0); BT.v = 0; BT.ready = false;
+  clearFish(); lure.visible = fline.visible = keel.visible = false; cage.visible = rope.visible = true; floor.position.y = -PV.depth;
+  sky.material.color.set(L.sea[0]).lerp(mix.set('#ffffff'), .25);
+  for (let i = 0; i < q.crabs.length; i++) addCrab(i, true);
+  camSnap = true; pads('pot'); hint(phase === 'sink' ? 'Down it goes…' : '', 3);
+}
+function closePot() { clearPotView(); mode = 'boat'; lines = 360; resize(); camSnap = true; pads('boat'); hud(); hint(''); }
+function haul() {
+  const q = PV.q; let kept = 0, value = 0;
+  for (const w of q.crabs) if (used() < BOATS[S.boat].hold) { const v = Math.round(15 + 18 * w); S.hold.push({ id: 'crab', w, v }); kept++; value += v; }
+  const over = q.crabs.length - kept;
+  S.pots.splice(S.pots.indexOf(q), 1); closePot(); save();
+  $('haulName').textContent = q.crabs.length ? q.crabs.length + ' crab' + (q.crabs.length > 1 ? 's!' : '!') : 'Empty pot!';
+  $('haulInfo').textContent = (kept ? 'Stored ' + kept + ', worth $' + value + '. Sell them at the ramp.' : q.crabs.length ? '' : 'Pull it while the bait is still good.') + (over ? ' Storage is full, so ' + over + ' went back in the sea.' : '');
+  if (q.crabs.length) fanfare(); paused = true; show('haul', true);
+}
+function updatePotView(dt) {
+  const q = PV.q, bottom = -PV.depth - .7; PV.t += dt;
+  let y = bottom;
+  if (PV.phase === 'sink') { const k = clamp(PV.t / 3.5, 0, 1); y = lerp(-1, bottom, k * k * (3 - 2 * k)); if (Math.random() < dt * 14) bubble(rand(-2, 2), y + 1, 1); if (k >= 1) { PV.phase = 'rest'; splashSound(); hint('Crabs smell the bait. Watch them, or head back and fish.', 4); } }
+  if (PV.phase === 'rise') { const k = clamp(PV.t / 2.8, 0, 1); y = lerp(bottom, -1, k * k); if (Math.random() < dt * 14) bubble(rand(-2, 2), y + 1, 1); if (k >= 1) { haul(); return; } }
+  cage.position.set(0, y, 0); rope.position.set(0, (y + 3) / 2, 0); rope.scale.y = Math.max(.1, -y - 3);
+  let inPot = PV.crabs.filter((c) => !c.leaving).length;
+  while (inPot < q.crabs.length) addCrab(inPot++, false);
+  for (let i = PV.crabs.length - 1; i >= 0 && inPot > q.crabs.length; i--) if (!PV.crabs[i].leaving) { PV.crabs[i].leaving = true; inPot--; }
+  for (let i = PV.crabs.length - 1; i >= 0; i--) {
+    const c = PV.crabs[i];
+    c.k = clamp(c.k + dt * (c.leaving ? -.3 : .3), 0, 1);
+    if (c.leaving && c.k <= 0) { sea.remove(c.m); PV.crabs.splice(i, 1); continue; }
+    const walking = c.k < 1 && PV.phase === 'rest';
+    c.m.position.set(lerp(c.from[0], c.to[0], c.k), (PV.phase === 'rest' ? bottom : y) + .1 + (walking ? Math.abs(Math.sin(time * 9 + c.ph)) * .1 : 0), lerp(c.from[1], c.to[1], c.k));
+    c.m.children.forEach((leg) => { if (leg.name === 'leg') leg.rotation.z = Math.sin(time * (walking ? 14 : 3) + leg.position.z * 9 + c.ph) * .25; });
+  }
+  const narrow = Math.max(1, 1.9 / camera.aspect), cy = Math.min(y + 1, -3);
+  vp.set(0, cy + 3.5, 13 * narrow); va.set(0, cy, 0); moveCam(dt, vp, va, UP, 6);
+  const dk = clamp(PV.depth / 170, 0, .55);
+  sea.background.set(L.sea[0]).lerp(mix.set(L.sea[1]), dk); sea.fog.color.copy(sea.background); seaAmb.intensity = 1.7 - dk * .3;
+  rays.forEach((r) => { r.material.opacity = .08 * clamp(1 + cy / 35, 0, 1); });
+  weeds.forEach((w) => { w.rotation.z = Math.sin(time * 1.3 + w.userData.p) * .12; });
+  motes.position.set(Math.sin(time * .2) * 1.5, camera.position.y, 0);
+  for (const b of bubbles) { if (!b.visible) continue; b.position.y += dt * 3; b.userData.life -= dt; if (b.userData.life <= 0 || b.position.y > 0) b.visible = false; }
+  $('finder').innerHTML = 'Pot · ' + q.crabs.length + ' crab' + (q.crabs.length === 1 ? '' : 's') + '<small>' + (q.t < BAIT_SECS ? 'Bait lasts ' + clock(BAIT_SECS - q.t) : 'Out of bait! Crabs are leaving') + ' · ' + Math.round(PV.depth) + ' ft</small>';
+  $('potBait').disabled = S.money < BAIT_COST || q.t < 30 || PV.phase !== 'rest'; $('potPull').disabled = PV.phase === 'rise';
+}
+$('potBtn').addEventListener('click', () => {
+  if (mode !== 'boat' || paused || BT.cast || !L.ocean) return;
+  const q = nearPot();
+  if (q) { openPot(q, 'rise'); return; }
+  if (S.pots.length >= POT_MAX || S.money < BAIT_COST) return;
+  S.money -= BAIT_COST; const n = { x: BT.x, z: BT.z, t: 0, next: 7, crabs: [] }; S.pots.push(n); save(); hud(); tone(300, .3, 'sine', .08, 0, 120); openPot(n, 'sink');
+});
+$('peekBtn').addEventListener('click', () => { const q = nearPot(); if (mode === 'boat' && !paused && q) openPot(q, 'rest'); });
+$('potBack').addEventListener('click', closePot);
+$('potPull').addEventListener('click', () => { if (PV.phase !== 'rise') { PV.phase = 'rise'; PV.t = 0; } });
+$('potBait').addEventListener('click', () => { const q = PV.q; if (!q || S.money < BAIT_COST) return; S.money -= BAIT_COST; q.t = 0; q.next = 6; save(); hud(); tone(520, .1); });
+
 /* ---------- fishing ---------- */
 const F = { depth: 2, max: 15, water: 15, x: 0, hot: false, fish: [], spawn: 0, biter: null, hooked: null, bite: 0, tension: 0, slack: 0, surge: 0, surgeT: 0, caught: null, click: 0, msgT: 0 };
 function startFishing() {
+  lure.visible = fline.visible = keel.visible = true; keel.position.y = 0;
   mode = 'fish'; lines = 480; resize(); engine(0);
   F.water = depthAt(BT.cx, BT.cz); F.max = Math.min(POLES[S.pole].line, F.water - .5);
   F.depth = 1; F.x = 0; F.biter = F.hooked = F.caught = null; F.bite = F.tension = 0; F.spawn = 0;
@@ -1037,7 +1224,7 @@ function updateFishing(dt) {
     const heft = f.sp.str * (.8 + .5 * (f.w - f.sp.w[0]) / (f.sp.w[1] - f.sp.w[0]));
     const ratio = heft / pole.power;
     if (reel) {
-      F.depth -= dt * reel * clamp(5 + pole.line * .06 - heft, 2.5, 16) * (F.surge ? .25 : 1);
+      F.depth -= dt * reel * clamp(5 + pole.line * .06 - heft, 2.5, 30) * (F.surge ? .25 : 1);
       F.tension += dt * reel * (F.surge ? 30 + 36 * clamp(ratio, .3, 2) : 4 + 9 * clamp(ratio, .3, 2));
       F.click -= dt; if (F.click <= 0) { tone(1500, .02, 'square', .025); F.click = .09 / Math.max(.4, reel); }
     } else {
@@ -1058,6 +1245,7 @@ function updateFishing(dt) {
     const sp = 6 + pole.line * .07;
     F.depth = clamp(F.depth + sp * (drop - reel) * dt, 1, Math.max(1, F.max));
   }
+  keel.position.y = L.ocean ? Math.sin(time * 2.1) * .7 * TOSS[S.boat] : 0; keel.rotation.z = L.ocean ? Math.sin(time * 1.6) * .25 * TOSS[S.boat] : 0;
   /* lure swings back and forth */
   if (!f) F.x = Math.sin(time * 1.05) * 3.6; else F.x = lerp(F.x, Math.sin(time * (F.surge ? 2.1 : 1)) * (F.surge ? 5 : 2), 1 - Math.exp(-4 * dt));
   lure.position.set(F.x, -F.depth, 0); lure.visible = !f;
@@ -1090,7 +1278,8 @@ function land(f) {
   F.value = value; F.record = !(S.best[f.sp.id] >= f.w); if (F.record) S.best[f.sp.id] = f.w;
   $('catchName').textContent = f.sp.name + '!';
   const g = $('catchArt').getContext('2d'); g.clearRect(0, 0, 600, 300);
-  g.drawImage(art(f.sp).cv, 44, 22, 512, 256);
+  g.drawImage(art(f.sp).cv, f.sp.bill ? -14 : 44, 22, 512, 256);
+  if (f.sp.bill) { g.fillStyle = '#6a6478'; g.beginPath(); g.moveTo(482, 147); g.lineTo(596, 151); g.lineTo(482, 156); g.fill(); }
   const page = storyCatch(f);
   const fits = used() + slotsFor(f.w) <= BOATS[S.boat].hold;
   $('catchInfo').textContent = f.w + ' lb · worth $' + value + ' · takes ' + slotsFor(f.w) + ' space' + (slotsFor(f.w) > 1 ? 's' : '') + (F.record ? ' · NEW PERSONAL BEST!' : '') + (fits ? '' : ' · Storage is full. Sell at the ramp or buy a bigger boat.') + (page ? ' · ' + page : '');
@@ -1111,7 +1300,8 @@ if (window.HTI_SCOREBOARD_UI) {
   SB = window.HTI_SCOREBOARD_UI.create({ gameId: 'fishing', boardName: 'Fishing Top', defaultName: 'ROGUE', getScore: () => S.earned });
   for (const id of ['btn-leaderboard', 'btn-start-lb', 'victory-box']) show(id, true);
 }
-const holdHTML = () => S.hold.length ? S.hold.map((f) => `<div class="fishline"><span>${SPECIES.find((s) => s.id === f.id).name} (${+f.w} lb)</span><span>$${+f.v}</span></div>`).join('') : 'No fish yet.';
+const nameOf = (id) => (id === 'crab' ? 'Dungeness Crab' : SPECIES.find((s) => s.id === id).name);
+const holdHTML = () => S.hold.length ? S.hold.map((f) => `<div class="fishline"><span>${nameOf(f.id)} (${+f.w} lb)</span><span>$${+f.v}</span></div>`).join('') : 'No fish yet.';
 const holdTotal = () => S.hold.reduce((a, f) => a + (+f.v || 0), 0);
 function drawShop(msg) {
   $('shopMsg').textContent = msg || 'You have $' + S.money.toLocaleString() + '. Lifetime earnings $' + S.earned.toLocaleString() + '.';
@@ -1201,13 +1391,13 @@ let wasPaused = false;
 const openOver = (id) => { if (['catch', 'shop', 'travel'].some((i) => !$(i).classList.contains('hidden'))) return; paused = true; engine(0); for (const k in keys) keys[k] = false; joyReset(); show(id, true); };
 $('btnLog').addEventListener('click', () => { if (['catch', 'shop', 'travel'].some((i) => !$(i).classList.contains('hidden'))) return; drawLog(); openOver('logbook'); });
 $('btnHold').addEventListener('click', () => { $('holdList').innerHTML = holdHTML() + '<p>' + used() + ' of ' + BOATS[S.boat].hold + ' spaces used</p>'; openOver('holdView'); });
-$('btnMenu').addEventListener('click', () => { show('menuTow', mode === 'boat' || mode === 'drive'); openOver('menu'); });
+$('btnMenu').addEventListener('click', () => { show('menuTow', mode === 'boat' || mode === 'drive' || mode === 'pot'); openOver('menu'); });
 $('btnHow').addEventListener('click', () => show('how', true));
 $('menuHow').addEventListener('click', () => { show('menu', false); show('how', true); });
 document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { b.closest('.screen').classList.add('hidden'); paused = false; }));
-$('menuTow').addEventListener('click', () => { show('menu', false); paused = false; S.launched = true; save(); startBoat(true); });
+$('menuTow').addEventListener('click', () => { show('menu', false); paused = false; if (mode === 'pot') closePot(); S.launched = true; save(); startBoat(true); });
 $('menuTitle').addEventListener('click', () => {
-  show('menu', false); paused = false; if (mode === 'fish') endFishing(''); mode = 'title'; engine(0); pads(''); hint(''); show('hud', false); arrow.visible = false;
+  show('menu', false); paused = false; if (mode === 'fish') endFishing(''); if (mode === 'pot') closePot(); mode = 'title'; engine(0); pads(''); hint(''); show('hud', false); arrow.visible = false;
   show('btnSkip', S.launched); show('title', true); camSnap = true;
 });
 let resetArm = 0;
@@ -1266,15 +1456,18 @@ function step(dt) {
   else if (mode === 'load') updateLoad(dt);
   else if (mode === 'boat') updateBoat(dt);
   else if (mode === 'fish') updateFishing(dt);
+  else if (mode === 'pot') updatePotView(dt);
+  if (mode !== 'title') updatePots(dt);
+  if (mode !== 'fish' && mode !== 'pot') { updateChop(); updateMarks(); }
 }
-function render() { renderer.render(mode === 'fish' ? sea : world, camera); }
+function render() { renderer.render(mode === 'fish' || mode === 'pot' ? sea : world, camera); }
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   step(dt); render(); requestAnimationFrame(loop);
 }
 hud(); requestAnimationFrame(loop);
-if (location.hash === '#test') window.T32 = { LAKES, buildLake, startTow, hud, S: () => S, T, TR, BT, F, keys, step, render, startBoat, startFishing, land, SPECIES, art, mode: () => mode, buy: () => {} };
+if (location.hash === '#test') window.T32 = { LAKES, buildLake, startTow, hud, S: () => S, T, TR, BT, F, keys, step, render, startBoat, startFishing, land, SPECIES, art, mode: () => mode, buy: () => {}, swell, depthAt, PV };
 </script>
 </body>
 </html>
