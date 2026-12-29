@@ -54,6 +54,9 @@ button:disabled{opacity:.45;cursor:default}
 #tFill{position:absolute;left:0;top:0;bottom:0;width:0}
 #tension span{position:relative;display:block;text-align:center;font-size:13px;line-height:22px;text-shadow:0 1px 2px #000,0 0 4px #000}
 #strike{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:auto;animation:pulse .25s infinite alternate;white-space:nowrap}
+.potArrow{position:fixed;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;background:#000b;border:2px solid #2fae55;border-radius:14px;padding:3px 9px;font-size:13px;white-space:nowrap}
+.potArrow i{display:block;font-style:normal;font-size:24px;line-height:1;color:#ffd23f}
+.potArrow.out{border-color:#e3261b}
 @keyframes pulse{to{transform:translate(-50%,-50%) scale(1.1)}}
 .screen{position:fixed;inset:0;z-index:10}
 #title{display:flex;align-items:center;padding:8px 12px 8px max(4vw,env(safe-area-inset-left));background:linear-gradient(90deg,#04121de8 0%,#04121daa 36%,#04121d00 62%)}
@@ -102,6 +105,7 @@ button:disabled{opacity:.45;cursor:default}
   </div>
 </div>
 <div id="hint" class="hidden"></div>
+<div class="potArrow hidden"><i>➤</i><span></span></div><div class="potArrow hidden"><i>➤</i><span></span></div><div class="potArrow hidden"><i>➤</i><span></span></div>
 <div id="pads">
   <div id="drivePad" class="hidden">
     <div class="pad l"><button class="ctl" data-k="left" aria-label="Steer left">◀</button><button class="ctl" data-k="right" aria-label="Steer right">▶</button></div>
@@ -133,7 +137,7 @@ button:disabled{opacity:.45;cursor:default}
   <p><b>Underwater:</b> Push the left stick up to reel and down to drop. When a fish bites, SET THE HOOK. Push up to bring it in, and let go when the line goes red.</p>
   <p><b>Shop:</b> drive back to the ramp to sell fish. Bigger boats hold more. Better poles reach deeper.</p>
   <p><b>Logbook:</b> tap 📖 to follow Grandpa Spud's campaign. Finish each page for a cash bonus, and watch out for Russet Rick.</p>
-  <p><b>Open Ocean:</b> big waves toss small boats. Drop up to 3 crab pots (bait costs $25 each time), go fish, then come back and pull them before the bait runs out and the crabs walk off.</p>
+  <p><b>Open Ocean:</b> drop up to 3 crab pots (bait costs $25 each time), go fish, then come back and pull them before the bait runs out and the crabs walk off. An arrow at the edge of the screen points to each pot that is out of view.</p>
   <p><b>New lakes:</b> earn money to rank up, then load your boat at the ramp and tow it somewhere new. New lakes have tougher fish that want new lures.</p>
   <div class="row"><button class="big" data-close>Got it</button></div></div></div>
 
@@ -210,9 +214,9 @@ const LAKES = [
   { name: 'Gator Bayou', rank: 3, lures: [5, 6], bite: .9, fight: 1.25, blurb: 'Murky monsters. Bring a Frog or Swimbait, and your best pole.',
     rx: 132, k: (a) => .95 + .1 * Math.sin(4 * (a - Math.PI / 2)) + .08 * Math.sin(9 * (a - Math.PI / 2)), depth: 60, hole: 110, hx: -50, hz: -10,
     water: ['#8a9a4a', '#54702f', '#33501f', '#1a2c10'], land: ['#6e5a36', '#4f6b2a', '#3f5a24'], sky: '#e8c99a', trees: ['#55702c', '#6f8a34'], sea: ['#5f7a35', '#0d1606'] },
-  { name: 'Open Ocean', rank: 3, lures: [7], bite: 1, fight: 1.2, ocean: true, blurb: 'Big waves, crab pots and deep sea fish. Small boats get tossed!',
+  { name: 'Open Ocean', rank: 3, lures: [7], bite: 1, fight: 1.2, ocean: true, blurb: 'Crab pots and deep sea fish, down to 600 feet.',
     rx: 170, k: () => 1, depth: 600, hole: 0, hx: 0, hz: 0,
-    water: ['#3f9fc0', '#1c6f9e', '#0f4a7a', '#072a52'], land: ['#e3cf98', '#9bbd5e', '#6fa84c'], sky: '#a9d6f5', trees: ['#2f7a3c', '#3b9048'], sea: ['#1f6f9c', '#010812'] }
+    water: ['#4fb3d0', '#2b86b8', '#216f9f', '#1a5c8a'], land: ['#e3cf98', '#9bbd5e', '#6fa84c'], sky: '#a9d6f5', trees: ['#2f7a3c', '#3b9048'], sea: ['#1f6f9c', '#010812'] }
 ];
 /* body: [top half-height, bottom half-height] at snout→tail stations, as a fraction of length */
 const STA = [0, .08, .2, .38, .56, .72, .82];
@@ -549,10 +553,10 @@ function lakeRings() {
     if (d < 25) return mix.set(c[0]).lerp(mix2.set(c[1]), d / 25);
     if (d < 90) return mix.set(c[1]).lerp(mix2.set(c[2]), (d - 25) / 65);
     return mix.set(c[2]).lerp(mix2.set(c[3]), clamp((d - 90) / 100, 0, 1));
-  }, () => (L.ocean ? -4 : 0));
+  }, () => 0);
   /* on the ocean only the south side is land */
   const wet = (z) => L.ocean && z <= 66;
-  ringMesh([1, 1.035, 1.1, 1.3, 1.6, 2, 2.5, 3.2, 4.5], (x, z, q) => wet(z) ? L.water[3] : q < 1.04 ? L.land[0] : q < 1.11 ? L.land[1] : L.land[2], (q, x, z) => wet(z) ? -4 : q <= 1.001 ? (L.ocean ? -.3 : 0) : .12);
+  ringMesh([1, 1.035, 1.1, 1.3, 1.6, 2, 2.5, 3.2, 4.5], (x, z, q) => wet(z) ? L.water[3] : q < 1.04 ? L.land[0] : q < 1.11 ? L.land[1] : L.land[2], (q, x, z) => wet(z) || q <= 1.001 ? 0 : .12);
 }
 const RAMP = { x: 0, z: lakePt(Math.PI / 2, 1)[1] };   // the same spot on every lake
 const HOME = { x: 46, z: 168 };
@@ -601,39 +605,12 @@ for (let i = 0; i < 9; i++) {
   for (let k = 0; k < 9; k++) ball(g, rand(-2.4, 2.4), 0, rand(-2.4, 2.4), .2, .1, .2, '#e9fbff', 0);
   world.add(g); spots.push({ g });
 }
-/* ---------- ocean swell ---------- */
-const swellAmp = (z) => (L.ocean ? clamp((RAMP.z - 10 - z) / 50, 0, 1) * 1.25 : 0);
-/* long rolling swells running in toward shore, with a smaller cross chop */
-const swell = (x, z) => swellAmp(z) * (1.25 * Math.sin(z * .36 + x * .08 + time * 2) + .45 * Math.sin((x + z) * .24 + time * 1.6) + .25 * Math.sin((x - z * .4) * .5 + time * 2.9));
-const chopGeo = new THREE.PlaneGeometry(140, 140, 112, 112).rotateX(-Math.PI / 2);
-/* flat-shaded, so the crests and troughs catch the light */
-chopGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(chopGeo.attributes.position.count * 3), 3));
-const chop = new THREE.Mesh(chopGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
-chop.frustumCulled = false; chop.visible = false; world.add(chop);
-const deep = new THREE.Color(), pale = new THREE.Color(), tint = new THREE.Color();
-function updateChop() {
-  if (!L.ocean) return;
-  const cx = mode === 'boat' ? BT.x : mode === 'drive' ? T.x : 0, cz = mode === 'boat' ? BT.z : mode === 'drive' ? T.z : RAMP.z - 30;
-  chop.position.set(Math.round(cx / 2.5) * 2.5, 0, Math.min(Math.round(cz / 2.5) * 2.5, RAMP.z - 71));
-  const p = chopGeo.attributes.position, c = chopGeo.attributes.color;
-  deep.set(L.water[1]); pale.set('#eaf8ff');
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i) + chop.position.x, z = p.getZ(i) + chop.position.z, h = swell(x, z), foam = clamp((h - 1.45) * 2.2, 0, .9);
-    p.setY(i, h - .05); tint.copy(deep).multiplyScalar(clamp(1 + h * .3, .5, 1.6)).lerp(pale, foam); c.setXYZ(i, tint.r, tint.g, tint.b);
-  }
-  p.needsUpdate = true; c.needsUpdate = true;
-  for (const m of sparkles) m.position.y = swell(m.position.x, m.position.z) + .05;
-  for (const q of spots) q.g.position.y = swell(q.g.position.x, q.g.position.z) + .1;
-}
 function buildLake(i) {
   world.remove(lakeGroup); lakeGroup.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh && o.geometry !== BOX) o.geometry.dispose(); });
   lakeGroup = new THREE.Group(); world.add(lakeGroup);
   L = LAKES[i]; RX = L.rx; shoreK = L.k;
   world.background.set(L.sky); world.fog.color.set(L.sky);
   lakeRings(); plantTrees();
-  chop.visible = !!L.ocean;
-  for (const m of sparkles) m.position.y = .05;
-  spots.forEach((q) => { q.g.position.y = .1; });
   if (i === 2) {   // lily pads and drowned stumps
     let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let n = 0; n < 130; n++) { const [x, z] = lakePt(rnd() * 6.283, .78 + rnd() * .19); if (Math.hypot(x, z - RAMP.z) < 24) continue;
@@ -649,7 +626,7 @@ const trailer = trailerModel(); world.add(trailer);
 const arrow = new THREE.Group();
 { const a = new THREE.Mesh(new THREE.ConeGeometry(.8, 2, 4), new THREE.MeshBasicMaterial({ color: '#ffd23f' })); a.rotation.x = Math.PI / 2; arrow.add(a); box(arrow, 0, 0, -1.6, .5, .5, 1.4, '#ffd23f'); }
 world.add(arrow);
-const boatRig = new THREE.Group(); world.add(boatRig); boatRig.rotation.order = 'YXZ';
+const boatRig = new THREE.Group(); world.add(boatRig);
 let boatMesh = null;
 function applyBoat() {
   if (boatMesh) boatRig.remove(boatMesh);
@@ -932,25 +909,6 @@ function updateLaunch(dt) {
 /* ---------- boat ---------- */
 const nearRamp = () => Math.hypot(BT.x, BT.z - (RAMP.z - 6)) < 17;
 const reachable = () => Math.min(POLES[S.pole].line, depthAt(BT.x, BT.z));
-/* how much the sea pushes each boat around: the janky one gets it worst */
-const TOSS = [1, .7, .35, .12];
-const wave = { next: 5, air: 0, spin: 0 };
-function rideSwell(dt) {
-  const t = TOSS[S.boat], a = swellAmp(BT.z) / 1.25;
-  const sx = (swell(BT.x + 1.5, BT.z) - swell(BT.x - 1.5, BT.z)) / 3, sz = (swell(BT.x, BT.z + 1.5) - swell(BT.x, BT.z - 1.5)) / 3;
-  const nx = BT.x - sx * t * 5 * dt, nz = BT.z - sz * t * 5 * dt;
-  if (qAt(nx, nz) < .955) { BT.x = nx; BT.z = nz; }
-  if (!BT.cast) BT.h += Math.sin(time * 1.3 + BT.x * .1) * t * a * .7 * dt;
-  if (a > .6 && !BT.cast && t > .2 && (wave.next -= dt) <= 0) {
-    wave.next = rand(5, 10) / t; wave.air = 1; wave.spin = (Math.random() < .5 ? -1 : 1) * rand(1.5, 3.5) * t; BT.v *= 1 - t * .8;
-    splashSound(); for (let i = 0; i < 14; i++) wake(BT.x + rand(-3, 3), BT.z + rand(-3, 3));
-    if (t > .5) hint('A big wave throws your little boat!', 2);
-  }
-  wave.air = Math.max(0, wave.air - dt * .8); BT.h += wave.spin * wave.air * dt;
-  const fwd = sx * Math.sin(BT.h) + sz * Math.cos(BT.h), side = sx * Math.cos(BT.h) - sz * Math.sin(BT.h);
-  boatRig.position.set(BT.x, swell(BT.x, BT.z) + .25 + Math.sin(wave.air * Math.PI) * 4 * t, BT.z);
-  boatRig.rotation.set(-fwd * (.5 + t), BT.h, side * (.5 + t) + Math.sin(wave.air * 11) * .6 * t * wave.air);
-}
 function updateBoat(dt) {
   const B = BOATS[S.boat];
   let want = 0, jx = joy.x, jy = joy.y;
@@ -967,8 +925,7 @@ function updateBoat(dt) {
   BT.v = lerp(BT.v, want, 1 - Math.exp(-2.5 * dt));
   const nx = BT.x + Math.sin(BT.h) * BT.v * dt, nz = BT.z + Math.cos(BT.h) * BT.v * dt;
   if (qAt(nx, nz) < .955) { BT.x = nx; BT.z = nz; } else BT.v = 0;
-  if (L.ocean) rideSwell(dt);
-  else { boatRig.position.set(BT.x, .15 + Math.sin(time * 2.2) * .06, BT.z); boatRig.rotation.set(0, BT.h, Math.sin(time * 1.7) * .025); }
+  boatRig.position.set(BT.x, .15 + Math.sin(time * 2.2) * .06, BT.z); boatRig.rotation.set(0, BT.h, Math.sin(time * 1.7) * .025);
   if (BT.v > 3 && Math.random() < dt * 25) wake(BT.x - Math.sin(BT.h) * 4, BT.z - Math.cos(BT.h) * 4);
   engine(BT.v > .5 ? BT.v / 22 : 0);
   for (const s of spots) { s.t -= dt; if (s.t < 0) placeSpot(s); s.g.children.forEach((b, i) => { const k = (time * .8 + i * .37) % 1; b.scale.setScalar(.12 + k * .25); b.position.y = k * .25; }); }
@@ -994,7 +951,7 @@ const wakes = [];
 function wake(x, z) {
   let w = wakes.find((q) => q.t <= 0);
   if (!w) { if (wakes.length > 80) return; w = { m: box(world, 0, 0, 0, 1, .03, 1, '#dff6ff') }; wakes.push(w); }
-  w.t = 1; w.m.position.set(x + rand(-.8, .8), swell(x, z) + .08, z + rand(-.8, .8)); w.m.rotation.y = rand(0, 3); w.m.visible = true;
+  w.t = 1; w.m.position.set(x + rand(-.8, .8), .08, z + rand(-.8, .8)); w.m.rotation.y = rand(0, 3); w.m.visible = true;
 }
 function updateWakes(dt) { for (const w of wakes) { if (w.t <= 0) continue; w.t -= dt * 1.2; w.m.scale.set(.9 * w.t, .03, .9 * w.t); if (w.t <= 0) w.m.visible = false; } }
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ground = new THREE.Plane(UP, 0), hit = V();
@@ -1037,8 +994,28 @@ const marks = Array.from({ length: POT_MAX }, () => {
 function updateMarks() {
   marks.forEach((m, i) => {
     const q = S.pots[i]; m.g.visible = !!q && !!L.ocean && mode !== 'title'; if (!q) return;
-    m.g.position.set(q.x, swell(q.x, q.z), q.z); m.g.rotation.z = Math.sin(time * 2 + i) * .2;
+    m.g.position.set(q.x, 0, q.z); m.g.rotation.z = Math.sin(time * 2 + i) * .2;
     m.ok.visible = q.t < BAIT_SECS; m.out.visible = !m.ok.visible;
+  });
+}
+/* pins an arrow to the screen edge for each pot that is out of view */
+const arrowEls = [...document.querySelectorAll('.potArrow')], aim = V();
+function potArrows() {
+  arrowEls.forEach((el, i) => {
+    const q = mode === 'boat' && !paused && L.ocean && !BT.cast ? S.pots[i] : null;
+    let off = false;
+    if (q) {
+      camera.updateMatrixWorld(); aim.set(q.x, .5, q.z).project(camera);
+      off = Math.abs(aim.x) > .96 || Math.abs(aim.y) > .94;
+    }
+    el.classList.toggle('hidden', !off); if (!off) return;
+    /* direction on screen from the middle to the pot, clamped inside the buttons and panels */
+    const dx = aim.x * innerWidth / 2, dy = -aim.y * innerHeight / 2;
+    const k = Math.min((innerWidth / 2 - 50) / Math.abs(dx || 1), (innerHeight / 2 - 72) / Math.abs(dy || 1));
+    el.style.left = innerWidth / 2 + dx * k + 'px'; el.style.top = innerHeight / 2 + dy * k + 'px';
+    el.firstElementChild.style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad)';
+    el.lastElementChild.textContent = '🦀 ' + q.crabs.length + ' · ' + Math.round(Math.hypot(q.x - BT.x, q.z - BT.z) * 3) + ' ft';
+    el.classList.toggle('out', q.t >= BAIT_SECS);
   });
 }
 const nearPot = () => S.pots.find((q) => Math.hypot(q.x - BT.x, q.z - BT.z) < 8);
@@ -1130,7 +1107,7 @@ $('potBait').addEventListener('click', () => { const q = PV.q; if (!q || S.money
 /* ---------- fishing ---------- */
 const F = { depth: 2, max: 15, water: 15, x: 0, hot: false, fish: [], spawn: 0, biter: null, hooked: null, bite: 0, tension: 0, slack: 0, surge: 0, surgeT: 0, caught: null, click: 0, msgT: 0 };
 function startFishing() {
-  lure.visible = fline.visible = keel.visible = true; keel.position.y = 0;
+  lure.visible = fline.visible = keel.visible = true;
   mode = 'fish'; lines = 480; resize(); engine(0);
   F.water = depthAt(BT.cx, BT.cz); F.max = Math.min(POLES[S.pole].line, F.water - .5);
   F.depth = 1; F.x = 0; F.biter = F.hooked = F.caught = null; F.bite = F.tension = 0; F.spawn = 0;
@@ -1245,7 +1222,6 @@ function updateFishing(dt) {
     const sp = 6 + pole.line * .07;
     F.depth = clamp(F.depth + sp * (drop - reel) * dt, 1, Math.max(1, F.max));
   }
-  keel.position.y = L.ocean ? Math.sin(time * 2.1) * .7 * TOSS[S.boat] : 0; keel.rotation.z = L.ocean ? Math.sin(time * 1.6) * .25 * TOSS[S.boat] : 0;
   /* lure swings back and forth */
   if (!f) F.x = Math.sin(time * 1.05) * 3.6; else F.x = lerp(F.x, Math.sin(time * (F.surge ? 2.1 : 1)) * (F.surge ? 5 : 2), 1 - Math.exp(-4 * dt));
   lure.position.set(F.x, -F.depth, 0); lure.visible = !f;
@@ -1458,7 +1434,8 @@ function step(dt) {
   else if (mode === 'fish') updateFishing(dt);
   else if (mode === 'pot') updatePotView(dt);
   if (mode !== 'title') updatePots(dt);
-  if (mode !== 'fish' && mode !== 'pot') { updateChop(); updateMarks(); }
+  if (mode !== 'fish' && mode !== 'pot') updateMarks();
+  potArrows();
 }
 function render() { renderer.render(mode === 'fish' || mode === 'pot' ? sea : world, camera); }
 let last = performance.now();
@@ -1467,7 +1444,7 @@ function loop(now) {
   step(dt); render(); requestAnimationFrame(loop);
 }
 hud(); requestAnimationFrame(loop);
-if (location.hash === '#test') window.T32 = { LAKES, buildLake, startTow, hud, S: () => S, T, TR, BT, F, keys, step, render, startBoat, startFishing, land, SPECIES, art, mode: () => mode, buy: () => {}, swell, depthAt, PV };
+if (location.hash === '#test') window.T32 = { LAKES, buildLake, startTow, hud, S: () => S, T, TR, BT, F, keys, step, render, startBoat, startFishing, land, SPECIES, art, mode: () => mode, buy: () => {}, depthAt, PV };
 </script>
 </body>
 </html>
