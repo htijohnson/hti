@@ -307,16 +307,16 @@ function findQ(){
  cur=pickRoad();answered=false;clearOv();ctx={mode:'find',question:'Tap '+N[cur]+' on the map',answer:'',expected:N[cur],where:midLL(cur)};
  if(autoZoom){vb={...FULL}}setVB();
  panel.innerHTML=`<h2>Find the road</h2><p class="q">Tap <strong>${esc(N[cur])}</strong> on the map.</p>
- <p class="small">Zoom and drag as much as you like; a quick tap counts as your answer. Anywhere within about 500 ft of the road counts.</p>
+ <p class="small">Zoom and drag as much as you like; a quick tap counts as your answer. Anywhere within about 500 ft of the road counts, with a little more slack when zoomed out.</p>
  <div id="fb" class="fb"></div><div class="row"><button id="nx" class="pri">Skip</button></div>${optsHTML()}<div class="score" id="score"></div>`;
  bindOpts();drawScore();
  $('nx').onclick=()=>{if(!answered)score(false);findQ()};
 }
 function findTap(x,y){if(answered)return;answered=true;
- const b=nearest(x,y,cur),meters=b.d*M,tol=Math.max(150,14*upp()*M),tn=nearest(x,y);
+ const b=nearest(x,y,cur),meters=b.d*M,tol=Math.max(150,14*upp()*M),tn=nearest(x,y),onIt=tn.n===cur&&tn.d/upp()<20;
  ctx.answer=`Tapped ${fmt(meters)} from it`+(tn.d/upp()<20?`, on ${N[tn.n]}`:'');ctx.where=xyLL(x,y);
  dot(x,y,'var(--you)');
- if(meters<=tol){score(true);hiName(cur,'ok');fb(`Got it. That's <strong>${esc(N[cur])}</strong>.`,'good')}
+ if(meters<=tol||onIt){score(true);hiName(cur,'ok');fb(`Got it. That's <strong>${esc(N[cur])}</strong>.`,'good')}
  else{score(false);hiName(cur,'hl');addPath([[x,y],[b.qx,b.qy]],'hl2');const t=nearest(x,y);
   fb(`Off by ${fmt(meters)}. ${esc(N[cur])} is in red${t.d/upp()<20?`; you tapped ${esc(N[t.n])}`:''}.`,'bad');
   const ns=nodesOf(cur);let a=1e9,c=1e9,d=-1e9,e=-1e9;ns.forEach(i=>{a=Math.min(a,P[i][0]);c=Math.min(c,P[i][1]);d=Math.max(d,P[i][0]);e=Math.max(e,P[i][1])});fit(Math.min(a,x),Math.min(c,y),Math.max(d,x),Math.max(e,y),80)}
